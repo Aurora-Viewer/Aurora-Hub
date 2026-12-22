@@ -24,9 +24,15 @@ name=aurora-hub-$site
 from=$(dirname -- "$(readlink --canonicalize -- "$0")")
 
 echo "Programs…"
-export DEBIAN_FRONTEND=noninteractive
+export DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1
 apt-get update -qq
 apt-get install -y -qq cosign podman postgresql skopeo >/dev/null
+systemctl enable --quiet --now postgresql
+for _ in {1..30}; do pg_isready --quiet && break || sleep 1; done
+pg_isready --quiet || {
+	echo "PostgreSQL does not answer. See: systemctl status 'postgresql*'" >&2
+	exit 1
+}
 
 echo "Files…"
 install --directory /usr/local/lib/aurora-hub /etc/containers/systemd

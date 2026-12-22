@@ -70,6 +70,7 @@ took
 step "Install, with a version nobody signed: it must not run"
 publish one
 if sudo "$here/install.sh" test hub-test.example; then fail "An unsigned version was accepted"; fi
+systemctl cat "$name.service" >/dev/null || fail "The installation stopped before its end"
 if sudo podman container exists "$name"; then fail "An unsigned version was started"; fi
 digest=$(skopeo inspect --no-tags --tls-verify=false --format '{{.Digest}}' "docker://$registry:test")
 if "$tools/verify" "$registry@$digest" 2>/tmp/refusal; then fail "An unsigned version was accepted"; fi
