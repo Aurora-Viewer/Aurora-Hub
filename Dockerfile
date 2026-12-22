@@ -12,11 +12,11 @@ RUN HUB_VERSION="$HUB_VERSION" npm run build
 FROM docker.io/library/node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
 LABEL org.opencontainers.image.source=https://github.com/Aurora-Viewer/Aurora-Hub
 LABEL org.opencontainers.image.licenses=GPL-3.0-or-later
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
+# It listens on a file, not on a port: docs/SERVER.md says why.
+ENV NODE_ENV=production SOCKET_PATH=/run/hub/hub.sock
 WORKDIR /app
 COPY package.json LICENSE NOTICE.md server/healthy.js ./
 COPY --from=build /src/build ./build
 COPY --from=build /src/drizzle ./drizzle
 USER node
-EXPOSE 3000
 CMD ["node", "build"]

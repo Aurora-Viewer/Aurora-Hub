@@ -17,7 +17,6 @@ running=localhost/aurora-hub:$site
 remembered() { cat "$state/$1" 2>/dev/null || true; }
 start() {
 	podman tag "$image@$1" "$running" || return
-	systemctl reset-failed "$service" 2>/dev/null || true
 	# Comes back once the hub answers, or fails after a minute.
 	systemctl restart "$service"
 }

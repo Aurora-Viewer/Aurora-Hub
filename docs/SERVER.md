@@ -33,6 +33,10 @@ later version.
 | The database                                | PostgreSQL, `aurora-hub-test`, open to this server |
 | Which version runs, and the one before      | `/var/lib/aurora-hub/test`                         |
 
+The hub has no port. Caddy talks to it by a file, `/run/aurora-hub/test/hub.sock`, which is there
+only while the hub listens. With a port, a visitor who arrived in the instant before the hub was
+ready waited for nothing: the container tool opens the port a little too early.
+
 There is no password to keep. The hub runs under an account of its own, `aurora-hub-test`, which
 cannot sign in, and PostgreSQL recognises that account.
 
@@ -54,7 +58,7 @@ Then, the first time, in `/etc/caddy/Caddyfile`:
 import /usr/local/lib/aurora-hub/hub.caddy
 
 <address> {
-	import aurora-hub 3001
+	import aurora-hub test
 }
 ```
 
