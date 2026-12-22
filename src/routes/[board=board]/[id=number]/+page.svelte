@@ -5,13 +5,17 @@
 	import type { Answer } from '#lib/board.ts';
 	import MetaLine from '#lib/components/MetaLine.svelte';
 	import Pictures from '#lib/components/Pictures.svelte';
-	import StatusLabel from '#lib/components/StatusLabel.svelte';
 	import VoteBox from '#lib/components/VoteBox.svelte';
 	import WrittenText from '#lib/components/WrittenText.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
+	import { isOver } from '#lib/progress.ts';
+	import { tellRead } from '#lib/read.ts';
+	import { isTeam } from '#lib/roles.ts';
 	import type { PageProps } from './$types';
 	import Comments from './Comments.svelte';
 	import FollowButton from './FollowButton.svelte';
+	import Progress from './Progress.svelte';
+	import TeamHalf from './TeamHalf.svelte';
 
 	let { data, form }: PageProps = $props();
 	const i18n = getI18n();
@@ -28,7 +32,18 @@
 		latest = { on: post.id, answer };
 	};
 
-	const over = $derived(post.status === 'fixed' || post.status === 'released');
+	const over = $derived(isOver(post.status));
+
+	// Its news is read once the page is there: pointing at a link already asks for the page.
+	let told = '';
+	$effect(() => {
+		const { now } = data;
+		const news = data.bell?.rows.some((row) => row.id === post.id && row.unread);
+		const once = `${String(post.id)} ${now.toISOString()}`;
+		if (!news || told === once) return;
+		told = once;
+		void tellRead({ post: post.id, at: now });
+	});
 </script>
 
 <svelte:head>
@@ -36,35 +51,51 @@
 </svelte:head>
 
 <article aria-labelledby="post-title">
-	<div class="card">
-		<VoteBox {post} describedby="post-title" ondone={say} />
-		<h1 id="post-title">{post.title}</h1>
-		<div class="about">
-			<div class="line">
-				<MetaLine>
-					<span>{post.author ? t.by[post.kind](post.author) : t.byDeleted[post.kind]}</span>
-					<time datetime={post.createdAt.toISOString()}>
-						{i18n.t.ago(post.createdAt, data.now)}
-					</time>
-					<StatusLabel {post} />
-				</MetaLine>
-				<FollowButton {post} ondone={say} />
-			</div>
-			{#if !data.person}
-				<a class="text-link" href={signInFor(post, 'vote')}>
-					{t.signInToVote[post.kind]}
-				</a>
-			{:else if !post.voted && !over}
-				<p class="hint">{(post.status === 'declined' ? t.stillVote : t.whyVote)[post.kind]}</p>
-			{/if}
-			<div role="status">
-				{#if done && done in t.done}
-					<p class="done">
-						<IconCheck size={20} aria-hidden="true" />{t.done[done as keyof typeof t.done]}
-					</p>
+	<div class="card" class:team={isTeam(data.person?.role)}>
+		<div class="post">
+			<VoteBox {post} describedby="post-title" ondone={say} />
+			<h1 id="post-title">{post.title}</h1>
+			<div class="about">
+				<div class="line">
+					<MetaLine>
+						<span>{post.author ? t.by[post.kind](post.author) : t.byDeleted[post.kind]}</span>
+						<time datetime={post.createdAt.toISOString()}>
+							{i18n.t.ago(post.createdAt, data.now)}
+						</time>
+					</MetaLine>
+					<FollowButton {post} ondone={say} />
+				</div>
+				{#if !data.person}
+					<a class="text-link" href={signInFor(post, 'vote')}>
+						{t.signInToVote[post.kind]}
+					</a>
+				{:else if !post.voted && !over}
+					<p class="hint">{(post.status === 'declined' ? t.stillVote : t.whyVote)[post.kind]}</p>
 				{/if}
+				<div role="status">
+					{#if done && done in t.done}
+						<p class="done">
+							<IconCheck size={20} aria-hidden="true" />{t.done[done as keyof typeof t.done]}
+						</p>
+					{/if}
+				</div>
 			</div>
+			<div class="progress"><Progress {post} now={data.now} /></div>
 		</div>
+		{#if data.person && isTeam(data.person.role)}
+			{#key post.id}
+				<div class="team-half">
+					<TeamHalf
+						{post}
+						now={data.now}
+						role={data.person.role}
+						asking={data.comments.pinned !== undefined}
+						{done}
+						ondone={say}
+					/>
+				</div>
+			{/key}
+		{/if}
 	</div>
 
 	<div class="columns">
@@ -90,13 +121,39 @@
 
 <style>
 	.card {
+		border-radius: var(--radius-card);
+		background: var(--surface);
+	}
+
+	.post {
+		min-width: 0;
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr);
 		align-items: start;
 		gap: 8px 24px;
 		padding: 28px 32px;
-		border-radius: var(--radius-card);
-		background: var(--surface);
+	}
+
+	.progress {
+		grid-column: 1 / -1;
+		margin-top: 20px;
+	}
+
+	.team-half {
+		padding: 28px 32px;
+		border-top: 1px solid var(--divider);
+	}
+
+	@media (min-width: 1000px) {
+		.team {
+			display: grid;
+			grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+		}
+
+		.team-half {
+			border-top: 0;
+			border-left: 1px solid var(--divider);
+		}
 	}
 
 	.about {
@@ -166,8 +223,16 @@
 	}
 
 	@media (max-width: 700px) {
-		.card {
+		.post {
 			gap: 16px;
+			padding: 20px 16px;
+		}
+
+		.progress {
+			margin-top: 4px;
+		}
+
+		.team-half {
 			padding: 20px 16px;
 		}
 

@@ -9,7 +9,7 @@ import {
 } from '../board.ts';
 import { plainText, readWritten, type Block } from '../writing/written.ts';
 import type { Database } from './db/index.ts';
-import { comment, follow, person, picture, post, vote } from './db/schema.ts';
+import { comment, follow, person, picture, post, postStep, vote } from './db/schema.ts';
 import { readPictureRows } from './pictures.ts';
 
 export interface BoardPage {
@@ -56,6 +56,14 @@ function votedBy(viewer: string | undefined): SQL<boolean> {
 	return sql<boolean>`exists (select 1 from ${vote} where ${mine})`;
 }
 
+/** Why the post of the row is not planned: what the team said last. */
+function whyNot(): SQL<string | null> {
+	const said = and(eq(postStep.postId, post.id), eq(postStep.status, 'declined'));
+	return sql<string | null>`case when ${eq(post.status, 'declined')} then (
+		select ${postStep.text} from ${postStep} where ${said} order by ${postStep.id} desc limit 1
+	) end`;
+}
+
 /** The longest beginning of a text a list shows. */
 const EXCERPT = 240;
 
@@ -88,6 +96,7 @@ export async function readRows(
 			excerpt: sql<string>`left(${post.body}, ${sql.raw(String(3 * EXCERPT))})`,
 			status: post.status,
 			releasedIn: post.releasedIn,
+			whyNot: whyNot(),
 			votes: voteTotal,
 			voted: votedBy(viewer),
 			comments: commentTotal
@@ -137,7 +146,7 @@ function followedBy(viewer: string | undefined): SQL<boolean> {
 	return sql<boolean>`coalesce(${chosen}, ${post.authorId} = ${viewer} or ${votedBy(viewer)}, false)`;
 }
 
-export interface PostPage extends Omit<PostRow, 'excerpt'> {
+export interface PostPage extends Omit<PostRow, 'excerpt' | 'whyNot'> {
 	written: Block[];
 	/** How to see a problem too. */
 	steps: Block[];
@@ -196,7 +205,7 @@ export async function readPost(
 	};
 }
 
-function inBoard(board: Board, id: number): SQL | undefined {
+export function inBoard(board: Board, id: number): SQL | undefined {
 	return and(eq(post.id, id), eq(post.kind, kindOf(board)));
 }
 

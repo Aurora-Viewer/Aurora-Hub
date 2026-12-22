@@ -1,18 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { holdBack, open, signIn, write } from './open.ts';
-
-async function isReadable(page: Page, address: string) {
-	const { violations } = await new AxeBuilder({ page }).analyze();
-	expect(
-		violations.map(({ id, nodes }) => [id, nodes[0]?.html]),
-		address
-	).toEqual([]);
-	const wider = await page.evaluate(
-		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
-	);
-	expect(wider, `${address} scrolls sideways`).toBe(0);
-}
+import { holdBack, isReadable, open, signIn, write } from './open.ts';
 
 test('the home page opens on the problems, the most wanted first', async ({ page }) => {
 	await open(page, '/');
@@ -178,6 +165,25 @@ for (const locale of ['en', 'fr', 'ja']) {
 			await send.click();
 			await page.getByRole('alert').waitFor();
 			await isReadable(page, 'a comment being changed');
+		});
+
+		test('the team’s half, and the bell', async ({ page }) => {
+			await signIn(page, `manager.${locale}${isOnPhone(page) ? 'p' : 'd'}`.padEnd(39, 'm'));
+			await open(page, '/problems/14');
+			await page.locator('[data-opens="status"]').click();
+			await isReadable(page, 'the statuses');
+			await page.locator('[data-opens="status"]').click();
+			await page.locator('[data-opens="notPlanned"]').click();
+			await page.locator('.team-half form button.button').click();
+			await page.getByRole('alert').waitFor();
+			await isReadable(page, 'a refusal without its reason');
+			await page.locator('[aria-controls="bell"]').click();
+			await isReadable(page, 'the bell, empty');
+
+			await open(page, '/problems/11');
+			await page.locator('.progress summary').click();
+			await page.locator('li summary').click();
+			await isReadable(page, 'every step, and an answered question');
 		});
 	});
 }

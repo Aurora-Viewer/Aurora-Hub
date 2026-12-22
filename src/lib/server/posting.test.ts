@@ -106,7 +106,7 @@ describe('posting', () => {
 		expect(await join('ideas')).toBe(false);
 		expect(await join('problems')).toBe(true);
 		expect(await readPost(db, 'problems', id, other?.id)).toMatchObject({ votes: 2, voted: true });
-		const [comment] = await readComments(db, id, 10, other?.id);
+		const [comment] = (await readComments(db, id, 10, other?.id)).rows;
 		expect(comment?.pictures).toHaveLength(1);
 		expect(plainText(comment?.typed ?? '')).toBe(
 			`Same. ${en.post.steps} Look up ${en.post.viewer} Aurora_Viewer 0.9.16`

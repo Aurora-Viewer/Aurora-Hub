@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
+	import IconHelp from '@tabler/icons-svelte/icons/help-circle';
 	import IconPencil from '@tabler/icons-svelte/icons/pencil';
+	import IconThumb from '@tabler/icons-svelte/icons/thumb-up';
 	import IconTrash from '@tabler/icons-svelte/icons/trash';
 	import logo from '#lib/assets/aurora-logo.svg';
 	import type { Answer, CommentRow } from '#lib/board.ts';
@@ -14,10 +16,14 @@
 
 	interface Props {
 		comment: CommentRow;
+		/** It is the team's question. */
+		asked?: boolean;
+		/** Whoever reads this can say that this answer helps. */
+		judge?: boolean;
 		now: Date;
 		ondone: (answer: Answer | undefined) => void;
 	}
-	let { comment, now, ondone }: Props = $props();
+	let { comment, asked = false, judge = false, now, ondone }: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.comments);
 
@@ -57,8 +63,17 @@
 			<div class="head">
 				<p>
 					<strong>{comment.author ?? t.deleted}</strong>
-					{#if comment.fromTeam}
-						<span class="team"><img src={logo} alt="" width="16" height="16" />{t.team}</span>
+					{#if asked}
+						<span class="chip asked">
+							<IconHelp size={16} aria-hidden="true" />{i18n.t.questions.title}
+						</span>
+					{:else if comment.fromTeam}
+						<span class="chip"><img src={logo} alt="" width="16" height="16" />{t.team}</span>
+					{/if}
+					{#if comment.helped}
+						<span class="chip helped">
+							<IconThumb size={16} aria-hidden="true" />{i18n.t.questions.helped}
+						</span>
 					{/if}
 					<span class="when">
 						<time datetime={comment.createdAt.toISOString()}>
@@ -101,6 +116,19 @@
 			{:else}
 				<WrittenText text={comment.written} />
 				<Pictures pictures={comment.pictures} small />
+				{#if judge && !comment.mine}
+					<form method="POST" action="?/helps" use:enhance={stay(ondone)}>
+						<input type="hidden" name="id" value={comment.id} />
+						<input type="hidden" name="wanted" value={comment.helped ? 'no' : 'yes'} />
+						<button class="text-link">
+							{#if comment.helped}
+								{i18n.t.questions.notAfterAll}
+							{:else}
+								<IconThumb size={20} aria-hidden="true" />{i18n.t.questions.helps}
+							{/if}
+						</button>
+					</form>
+				{/if}
 			{/if}
 		</div>
 	{/if}
@@ -149,7 +177,7 @@
 		font-size: 14px;
 	}
 
-	.team {
+	.chip {
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
@@ -159,6 +187,15 @@
 		font-size: 14px;
 		line-height: 20px;
 		font-weight: 600;
+	}
+
+	.asked {
+		background: var(--violet-soft);
+		color: var(--violet-text);
+	}
+
+	.helped > :global(svg) {
+		color: var(--success);
 	}
 
 	/* Targets of 44 px that do not push the text down. */

@@ -2,13 +2,13 @@ import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { Kind, Status } from '../../board.ts';
 import { wordsToKeep } from '../words.ts';
 import type { Database } from './index.ts';
-import { comment, person, post, setting, vote } from './schema.ts';
+import { comment, person, post, postStep, setting, vote } from './schema.ts';
 
 // Made-up posts, so that the hub looks alive on a PC and in the tests. Nobody here exists, and
 // nothing was really reported: never copy a real post, name or place into this file.
 
 /** Change it with what is below: a PC and the test site then get the new posts for the old ones. */
-const EDITION = '3';
+const EDITION = '4';
 
 interface MadeUpPost {
 	kind: Kind;
@@ -18,6 +18,12 @@ interface MadeUpPost {
 	comments: number;
 	status: Status;
 	releasedIn?: string;
+	/** Why it is not planned. */
+	whyNot?: string;
+	/** What the team said on how it goes. */
+	updates?: string[];
+	/** What the team asks everyone, with the answers. */
+	question?: { asked: string; answers: string[]; helped?: boolean };
 }
 
 // The oldest first: the last one gets the highest number.
@@ -37,7 +43,8 @@ const POSTS: MadeUpPost[] = [
 		body: 'A list of the people who opened my profile this week.',
 		votes: 26,
 		comments: 7,
-		status: 'declined'
+		status: 'declined',
+		whyNot: 'Second Life never tells a viewer who opened a profile, so no viewer can show it.'
 	},
 	{
 		kind: 'idea',
@@ -54,7 +61,8 @@ const POSTS: MadeUpPost[] = [
 		body: 'With 40 or more avatars around, the tags stack on top of each other.\n\nMoving the camera closer does not separate them.',
 		votes: 57,
 		comments: 14,
-		status: 'fixed'
+		status: 'fixed',
+		updates: ['We found the cause: the tags forgot how tall they are.']
 	},
 	{
 		kind: 'problem',
@@ -71,7 +79,8 @@ const POSTS: MadeUpPost[] = [
 		body: 'Export 360° snapshots that open in panorama viewers.',
 		votes: 54,
 		comments: 8,
-		status: 'working'
+		status: 'working',
+		updates: ['The first pictures work. We are making them sharper before you can try them.']
 	},
 	{
 		kind: 'problem',
@@ -96,7 +105,17 @@ const POSTS: MadeUpPost[] = [
 		body: 'Show a small picture of each saved outfit, to find it at a glance.\n\nI have more than two hundred outfits, and the names alone do not help.',
 		votes: 210,
 		comments: 37,
-		status: 'planned'
+		status: 'planned',
+		question: {
+			asked: 'Would the picture taken when you save an outfit be enough?',
+			answers: [
+				'The picture from when I save it is enough for me.',
+				'I would like to take a new one after I change my hair.',
+				'Enough for me too!',
+				'Yes, as long as I can change it later.',
+				'Yes!'
+			]
+		}
 	},
 	{
 		kind: 'problem',
@@ -104,7 +123,9 @@ const POSTS: MadeUpPost[] = [
 		body: 'When the chat bar loses the focus, the letters W, A, S and D make me walk.',
 		votes: 18,
 		comments: 4,
-		status: 'declined'
+		status: 'declined',
+		whyNot:
+			'It is a setting: Preferences › Move & View › “Letter keys”. Choose “Start a chat” and the letters stay in the chat bar.'
 	},
 	{
 		kind: 'problem',
@@ -112,7 +133,21 @@ const POSTS: MadeUpPost[] = [
 		body: 'About one teleport in twenty stays grey; moving the camera does nothing.\n\nThe chat still works, and people around see me.',
 		votes: 96,
 		comments: 31,
-		status: 'working'
+		status: 'working',
+		updates: [
+			'We can make it happen here now, about one teleport in thirty.',
+			'We found the cause. The fix is being tested in busy places this week.'
+		],
+		question: {
+			asked:
+				'When the screen stays grey, does the **mini-map** still move?\n\nIf you can, tell us how long you waited too.',
+			answers: [
+				'Yes, the mini-map moves, and I see the other avatars on it.',
+				'Same here: it moves. I waited two minutes once, still grey.',
+				'It did not move for me, but the chat worked.'
+			],
+			helped: true
+		}
 	},
 	{
 		kind: 'problem',
@@ -136,7 +171,15 @@ const POSTS: MadeUpPost[] = [
 		body: 'Opening a folder with a few thousand items locks the whole viewer for 3 to 5 seconds.\n\nIt only happens the first time after I log in.',
 		votes: 142,
 		comments: 23,
-		status: 'review'
+		status: 'review',
+		question: {
+			asked:
+				'How many items are in the folder that freezes, roughly? And does it also freeze the **second** time you open it?',
+			answers: [
+				'About 4,000 items. The second time it opens at once.',
+				'Mine has 2,500 and it freezes every time.'
+			]
+		}
 	},
 	{
 		kind: 'problem',
@@ -316,6 +359,17 @@ const POSTS: MadeUpPost[] = [
 	}
 ];
 
+/** The way of a post to its status. */
+const WAYS: Record<Status, Status[]> = {
+	new: [],
+	review: ['review'],
+	planned: ['review', 'planned'],
+	working: ['review', 'planned', 'working'],
+	fixed: ['review', 'planned', 'working', 'fixed'],
+	released: ['review', 'planned', 'working', 'fixed', 'released'],
+	declined: ['review', 'declined']
+};
+
 const AUTHORS = ['nova.wren', 'juniper.vale', 'orin.moss', 'lumi.hart', 'sora.finch', 'ember.lake'];
 /** Someone of the team, who answers the most talked about posts. */
 const TEAM = 'kai.lumen';
@@ -407,9 +461,40 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 				}))
 			)
 		);
+		await step.insert(postStep).values(
+			posts.flatMap(({ id: postId }, index) => {
+				const made = POSTS[index];
+				const way = WAYS[made?.status ?? 'new'];
+				const updates = made?.updates ?? [];
+				// The updates come with the work, before it is fixed.
+				const working = way.indexOf('working') + 1;
+				const steps = [
+					...way.slice(0, working || way.length).map((status) => ({
+						status,
+						text: status === 'declined' ? made?.whyNot : null,
+						releasedIn: null
+					})),
+					...updates.map((text) => ({ status: null, text, releasedIn: null })),
+					...way.slice(working || way.length).map((status) => ({
+						status,
+						text: null,
+						releasedIn: status === 'released' ? made?.releasedIn : null
+					}))
+				];
+				const between = (now - postedAt(index)) / (steps.length + 1);
+				return steps.map((one, turn) => ({
+					...one,
+					postId,
+					personId: team?.id,
+					createdAt: new Date(postedAt(index) + (turn + 1) * between)
+				}));
+			})
+		);
 		await step.insert(comment).values(
 			posts.flatMap(({ id: postId }, index) => {
-				const total = POSTS[index]?.comments ?? 0;
+				const { question, comments = 0 } = POSTS[index] ?? {};
+				// The question and its answers count too.
+				const total = comments - (question ? question.answers.length + 1 : 0);
 				const { said, team: answer } = COMMENTS[POSTS[index]?.kind ?? 'problem'];
 				const between = (now - postedAt(index)) / (total + 1);
 				return Array.from({ length: total }, (_, turn) => {
@@ -423,5 +508,31 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 				});
 			})
 		);
+
+		for (const [index, { question }] of POSTS.entries()) {
+			const postId = posts[index]?.id;
+			if (!question || !postId) continue;
+			const askedAt = postedAt(index) + 0.8 * (now - postedAt(index));
+			const [asked] = await step
+				.insert(comment)
+				.values({
+					postId,
+					authorId: team?.id,
+					body: question.asked,
+					question: true,
+					createdAt: new Date(askedAt)
+				})
+				.returning({ id: comment.id });
+			await step.insert(comment).values(
+				question.answers.map((body, turn) => ({
+					postId,
+					authorId: people[(turn * 11 + index) % people.length]?.id,
+					body,
+					answerTo: asked?.id,
+					helpedAt: question.helped && turn === 1 ? new Date(now - HOUR) : null,
+					createdAt: new Date(askedAt + (turn + 1) * HOUR)
+				}))
+			);
+		}
 	});
 }

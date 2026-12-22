@@ -10,7 +10,8 @@ import {
 	primaryKey,
 	text,
 	timestamp,
-	uuid
+	uuid,
+	type AnyPgColumn
 } from 'drizzle-orm/pg-core';
 import { KINDS, STATUSES } from '../../board.ts';
 import { ROLES } from '../../roles.ts';
@@ -42,6 +43,8 @@ export const person = pgTable('person', {
 	// Their name in Second Life when they last signed in. It can change there.
 	username: text('username').notNull(),
 	role: personRole('role').notNull().default('resident'),
+	// "Mark all as read" in the bell: src/lib/server/bell.ts.
+	allReadAt: timestamp('all_read_at', { withTimezone: true }),
 	createdAt
 });
 
@@ -115,6 +118,60 @@ export const post = pgTable(
 	]
 );
 
+/**
+ * What the team did with a post, the oldest first: src/lib/server/steps.ts. A step gives the post a
+ * status, or says how it goes in plain words. The progress of a post and the bell are read from it,
+ * so that taking a step back takes its news back too.
+ */
+export const postStep = pgTable(
+	'post_step',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		postId: integer('post_id')
+			.notNull()
+			.references(() => post.id, { onDelete: 'cascade' }),
+		/** The status from then on. Empty for an update in plain words. */
+		status: postStatus('status'),
+		releasedIn: text('released_in'),
+		/** The update, or why a post is not planned: everyone reads it. */
+		text: text('text'),
+		// Who did it in the team. Residents never see it.
+		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
+		createdAt
+	},
+	(table) => [
+		index('post_step_post_idx').on(table.postId, table.createdAt),
+		index('post_step_person_idx').on(table.personId),
+		check('post_step_says_something', sql`num_nonnulls(${table.status}, ${table.text}) > 0`),
+		check(
+			'post_step_not_planned_says_why',
+			sql`${table.status} is distinct from 'declined' or ${table.text} is not null`
+		),
+		check(
+			'post_step_released_in_only_when_released',
+			sql`${table.releasedIn} is null or ${table.status} = 'released'`
+		)
+	]
+);
+
+/** When someone last read a post that had news for them. */
+export const lastRead = pgTable(
+	'last_read',
+	{
+		postId: integer('post_id')
+			.notNull()
+			.references(() => post.id, { onDelete: 'cascade' }),
+		personId: uuid('person_id')
+			.notNull()
+			.references(() => person.id, { onDelete: 'cascade' }),
+		at: timestamp('at', { withTimezone: true }).notNull()
+	},
+	(table) => [
+		primaryKey({ columns: [table.postId, table.personId] }),
+		index('last_read_person_idx').on(table.personId)
+	]
+);
+
 /** "Me too" on a problem, "I want this" on an idea: one per person and per post. */
 export const vote = pgTable(
 	'vote',
@@ -164,6 +221,14 @@ export const comment = pgTable(
 			.references(() => post.id, { onDelete: 'cascade' }),
 		authorId: uuid('author_id').references(() => person.id, { onDelete: 'set null' }),
 		body: text('body').notNull(),
+		/** The team asks everyone: src/lib/server/comments.ts. */
+		question: boolean('question').notNull().default(false),
+		// An answer whose question is gone is a comment like the others.
+		answerTo: integer('answer_to').references((): AnyPgColumn => comment.id, {
+			onDelete: 'set null'
+		}),
+		/** The team said "This helps". */
+		helpedAt: timestamp('helped_at', { withTimezone: true }),
 		createdAt,
 		editedAt: timestamp('edited_at', { withTimezone: true }),
 		// Its author can put it back for a while: src/lib/server/comments.ts. Then the row goes.
@@ -171,7 +236,8 @@ export const comment = pgTable(
 	},
 	(table) => [
 		index('comment_post_idx').on(table.postId, table.createdAt),
-		index('comment_author_idx').on(table.authorId)
+		index('comment_author_idx').on(table.authorId),
+		index('comment_answer_idx').on(table.answerTo)
 	]
 );
 

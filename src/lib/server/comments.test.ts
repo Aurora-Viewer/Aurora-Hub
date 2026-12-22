@@ -9,7 +9,8 @@ import {
 	readComment,
 	readComments,
 	REMOVED_LASTS,
-	removeComment
+	removeComment,
+	setHelped
 } from './comments.ts';
 import type { Database } from './db/index.ts';
 import { comment, person, post } from './db/schema.ts';
@@ -45,7 +46,8 @@ beforeEach(async () => {
 });
 
 const say = (authorId: string, body: string) => addComment(db, 'problems', postId, authorId, body);
-const seenBy = (viewer?: string, now?: Date) => readComments(db, postId, 100, viewer, now);
+const read = (viewer?: string, now?: Date) => readComments(db, postId, 100, viewer, now);
+const seenBy = async (viewer?: string, now?: Date) => (await read(viewer, now)).rows;
 const only = async (viewer?: string) => (await seenBy(viewer))[0]?.id ?? 0;
 
 describe('what someone typed', () => {
@@ -90,7 +92,9 @@ describe('the comments of a post', () => {
 	it('start with the newest when there are many', async () => {
 		for (const body of ['one', 'two', 'three']) await say(nova, body);
 		const two = await readComments(db, postId, 2);
-		expect(two.map((one) => one.written)).toEqual([readWritten('two'), readWritten('three')]);
+		expect(two.rows.map((one) => one.written)).toEqual([readWritten('two'), readWritten('three')]);
+		expect(two.older).toBe(true);
+		expect((await readComments(db, postId, 3)).older).toBe(false);
 	});
 
 	it('stay when their author’s account is deleted', async () => {
@@ -167,5 +171,82 @@ describe('removing a comment', () => {
 
 		await say(juniper, 'the next one');
 		expect(await db.$count(comment, eq(comment.id, id))).toBe(0);
+	});
+});
+
+describe('a question from the team', () => {
+	const ask = (body: string) =>
+		addComment(db, 'problems', postId, team, body, [], { question: true });
+	const answer = (authorId: string, body: string, answerTo: number | undefined) =>
+		addComment(db, 'problems', postId, authorId, body, [], { answerTo });
+	const words = (rows: { typed: string; written: unknown }[] | undefined) =>
+		rows?.map((one) => one.written);
+
+	it('comes first, with its answers, until one of them helps', async () => {
+		await say(juniper, 'before');
+		await ask('How many?');
+		await say(juniper, 'after');
+		const asked = await read(nova);
+		expect(asked.pinned).toMatchObject({ written: readWritten('How many?'), answers: [] });
+		expect(words(asked.rows)).toEqual([readWritten('before'), readWritten('after')]);
+
+		await answer(nova, 'Twelve', asked.pinned?.id);
+		await answer(juniper, 'Two', asked.pinned?.id);
+		const answered = await read(nova);
+		expect(words(answered.pinned?.answers)).toEqual([readWritten('Twelve'), readWritten('Two')]);
+		expect(answered.rows).toHaveLength(2);
+
+		const twelve = answered.pinned?.answers?.[0]?.id ?? 0;
+		expect(await setHelped(db, postId, twelve, team, true)).toBe(true);
+		const helped = await read();
+		expect(helped.pinned).toBeUndefined();
+		// It goes back to its place, with its answers.
+		expect(words(helped.rows)).toEqual([
+			readWritten('before'),
+			readWritten('How many?'),
+			readWritten('after')
+		]);
+		expect(helped.rows[1]?.answers).toMatchObject([{ helped: true }, { helped: false }]);
+
+		await setHelped(db, postId, twelve, team, false);
+		expect((await read()).pinned).toBeDefined();
+	});
+
+	it('gives its place to the next one', async () => {
+		await ask('One?');
+		await ask('Two?');
+		const { pinned, rows } = await read();
+		expect(pinned).toMatchObject({ written: readWritten('Two?') });
+		expect(words(rows)).toEqual([readWritten('One?')]);
+	});
+
+	it('leaves its answers behind when it goes', async () => {
+		await ask('Really?');
+		const id = (await read()).pinned?.id ?? 0;
+		await answer(nova, 'Yes', id);
+		await removeComment(db, postId, id, team);
+		const { pinned, rows } = await read(nova);
+		expect(pinned).toBeUndefined();
+		expect(words(rows)).toEqual([readWritten('Yes')]);
+		await putCommentBack(db, postId, id, team);
+		expect((await read()).pinned?.answers).toHaveLength(1);
+	});
+
+	it('is of its own post, and an answer to nothing is a comment', async () => {
+		await say(nova, 'not a question');
+		const id = await only();
+		await answer(juniper, 'So?', id);
+		await answer(juniper, 'Where?', 999_999_999);
+		expect(await seenBy()).toHaveLength(3);
+	});
+
+	it('is not answered by a comment, nor by whoever says that it helps', async () => {
+		await say(nova, 'a comment');
+		expect(await setHelped(db, postId, await only(), team, true)).toBe(false);
+		await ask('And?');
+		await answer(team, 'We found out', (await read()).pinned?.id);
+		const own = (await read()).pinned?.answers?.[0]?.id ?? 0;
+		expect(await setHelped(db, postId, own, team, true)).toBe(false);
+		expect(await setHelped(db, postId, own, juniper, true)).toBe(true);
 	});
 });

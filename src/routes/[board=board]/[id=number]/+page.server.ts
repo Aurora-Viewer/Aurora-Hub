@@ -1,5 +1,5 @@
 import { error, fail, type RequestEvent } from '@sveltejs/kit';
-import { readCommentsShown, type Answer, type Done } from '#lib/board.ts';
+import { readCommentsShown, STATUSES, type Answer, type Done } from '#lib/board.ts';
 import { readPost, setFollow, setVote } from '#lib/server/board.ts';
 import {
 	addComment,
@@ -7,13 +7,16 @@ import {
 	putCommentBack,
 	readComment,
 	readComments,
-	removeComment
+	removeComment,
+	setHelped
 } from '#lib/server/comments.ts';
 import { database } from '#lib/server/db/index.ts';
 import { typed } from '#lib/form.ts';
-import { signedIn } from '#lib/server/guard.ts';
+import { readSentences, readVersion } from '#lib/progress.ts';
+import { allowed, inTeam, signedIn } from '#lib/server/guard.ts';
 import { readPictures } from '#lib/server/pictures.ts';
 import { HourlyLimit } from '#lib/server/limit.ts';
+import { moveTo, postUpdate, readSteps, takeBack } from '#lib/server/steps.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Comments one person writes. */
@@ -22,22 +25,27 @@ const written = new HourlyLimit(30);
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const db = await database();
 	const viewer = locals.person?.id;
+	// Before anything is read: what comes meanwhile is still news.
+	const now = new Date();
 	const post = await readPost(db, params.board, params.id, viewer);
 	if (!post) error(404, 'No such post');
-	return {
-		post,
-		comments: await readComments(db, post.id, readCommentsShown(url.searchParams), viewer),
-		now: new Date()
-	};
+	const [progress, comments] = await Promise.all([
+		readSteps(db, post.id, viewer),
+		readComments(db, post.id, readCommentsShown(url.searchParams), viewer)
+	]);
+	return { post: { ...post, progress }, comments, now };
 };
 
 const did = (done: Done): Answer => ({ done });
 
-/** The comment an action is about. One that is nobody's is not found. */
+/** What an action is about. One that is nobody's is not found. */
+function readId(form: FormData, field: string): number {
+	const id = Number(typed(form, field));
+	return Number.isInteger(id) && id > 0 && id < 2 ** 31 ? id : 0;
+}
 async function aboutComment({ request }: RequestEvent) {
 	const form = await request.formData();
-	const id = Number(typed(form, 'id'));
-	return { form, id: Number.isInteger(id) && id > 0 && id < 2 ** 31 ? id : 0 };
+	return { form, id: readId(form, 'id') };
 }
 
 const gone = (id: number) => fail(404, { comment: id, why: 'gone' as const });
@@ -73,10 +81,11 @@ export const actions: Actions = {
 		const wait = written.take(id);
 		if (wait) return fail(429, { text, why: 'too-many' as const, ...wait });
 		const db = await database();
-		if (!(await addComment(db, board, postId, id, read.body, pictures.added))) {
+		const answerTo = readId(form, 'answer');
+		if (!(await addComment(db, board, postId, id, read.body, pictures.added, { answerTo }))) {
 			error(404, 'No such post');
 		}
-		return did('posted');
+		return did(answerTo ? 'answered' : 'posted');
 	},
 
 	edit: async (event) => {
@@ -104,5 +113,65 @@ export const actions: Actions = {
 		const { id } = await aboutComment(event);
 		if (!(await putCommentBack(await database(), event.params.id, id, person.id))) return gone(id);
 		return did('back');
+	},
+
+	// What the team does: TeamHalf.svelte.
+
+	move: async (event) => {
+		const person = allowed(event, 'change-posts');
+		const { board, id } = event.params;
+		const form = await event.request.formData();
+		const read = (field: string) => STATUSES.find((one) => one === typed(form, field));
+		const [from, to] = [read('from'), read('to')];
+		if (!from || !to) error(400, 'No such status');
+		const releasedIn = to === 'released' ? readVersion(typed(form, 'text')) : undefined;
+		if (to === 'released' && !releasedIn) return fail(400, { team: 'version' as const });
+		const why = to === 'declined' ? readSentences(typed(form, 'text')) : { text: undefined };
+		if ('why' in why) return fail(400, { team: why.why });
+		const db = await database();
+		const done = await moveTo(db, board, id, person, { from, to, releasedIn, why: why.text });
+		if ('step' in done) return did('moved');
+		if (done.refused === 'changed') return fail(409, { team: 'changed' as const });
+		error(done.refused === 'gone' ? 404 : 403, 'Not possible');
+	},
+
+	update: async (event) => {
+		const person = inTeam(event);
+		const { board, id } = event.params;
+		const read = readSentences(typed(await event.request.formData(), 'text'));
+		if ('why' in read) return fail(400, { team: read.why });
+		if (!(await postUpdate(await database(), board, id, person.id, read.text))) {
+			error(404, 'No such post');
+		}
+		return did('updated');
+	},
+
+	takeBack: async (event) => {
+		const person = inTeam(event);
+		const { board, id } = event.params;
+		const step = readId(await event.request.formData(), 'step');
+		const taken = await takeBack(await database(), board, id, step, person.id);
+		if (!taken) return fail(409, { team: 'late' as const });
+		return { done: 'undone', taken } satisfies Answer;
+	},
+
+	ask: async (event) => {
+		const person = inTeam(event);
+		const { board, id } = event.params;
+		const read = readSentences(typed(await event.request.formData(), 'text'));
+		if ('why' in read) return fail(400, { team: read.why });
+		const asking = { question: true };
+		if (!(await addComment(await database(), board, id, person.id, read.text, [], asking))) {
+			error(404, 'No such post');
+		}
+		return did('asked');
+	},
+
+	helps: async (event) => {
+		const person = inTeam(event);
+		const { form, id } = await aboutComment(event);
+		const wanted = typed(form, 'wanted') === 'yes';
+		const done = await setHelped(await database(), event.params.id, id, person.id, wanted);
+		return done ? did(wanted ? 'helped' : 'unhelped') : gone(id);
 	}
 };

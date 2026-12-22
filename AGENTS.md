@@ -54,6 +54,7 @@ GitHub runs the same checks, on a real PostgreSQL, and plays the life of the ser
 | `src/lib/roles.ts`       | Who may do what: the table of `docs/SPEC.md`, section 4                  |
 | `src/lib/i18n`           | Every text, in English, French and Japanese                              |
 | `src/lib/board.ts`       | Kinds, statuses, and what the address of a list or a post means          |
+| `src/lib/progress.ts`    | The steps of a post, and who may move it from one to another             |
 | `src/app.css`            | The colours, spacing and shared styles of `docs/DESIGN.md`               |
 | `src/env.ts`             | The only place that reads an environment variable of the app             |
 | `drizzle`                | The changes of the database, in order                                    |
@@ -63,11 +64,12 @@ GitHub runs the same checks, on a real PostgreSQL, and plays the life of the ser
 
 ## Rules of the code
 
-- **Rights are checked on the server, on every request**, by `signedIn` or `allowed`
+- **Rights are checked on the server, on every request**, by `signedIn`, `allowed` or `inTeam`
   (`src/lib/server/guard.ts`), the first line of a team page's `load` and of every action. Hiding a
   button is not a check.
 - **Sign-in on a PC is a made-up one**: any username but "nobody", and the code 482913. The names
-  `tester`, `qa`, `moderator`, `community`, `developer`, `manager` and `founder` have that role. None
+  `tester`, `qa`, `moderator`, `community`, `developer`, `manager` and `founder` have that role, and so
+  has `developer.two`. None
   of it is in a built hub. The real sign-in is tested on the grid by a person, never by an agent.
 - **Texts**: none is written in a component. Add it to `en.ts`, `fr.ts` and `ja.ts` in the same
   pull request; the type check fails when one is missing. Plain words, no jargon.

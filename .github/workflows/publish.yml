@@ -34,9 +34,16 @@ jobs:
         with:
           persist-credentials: false
       - name: Install cosign, the version the server has
+        # The packages come slowly at times: three short tries, rather than one that waits for ever.
+        timeout-minutes: 6
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq cosign
+          for try in 1 2 3; do
+            if sudo timeout 100 apt-get update -qq && sudo timeout 100 apt-get install -y -qq cosign; then
+              exit 0
+            fi
+            echo "Try $try did not work."
+          done
+          exit 1
       - name: Build
         run: podman build --build-arg HUB_VERSION="${GITHUB_SHA::7}" --tag "$IMAGE:$GITHUB_SHA" .
       - name: Sign in to the registry

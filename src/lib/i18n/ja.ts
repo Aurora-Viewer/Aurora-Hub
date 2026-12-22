@@ -1,4 +1,4 @@
-import { agoIn } from './ago.ts';
+import { agoIn, dayIn } from './ago.ts';
 import type { Messages } from './en.ts';
 
 // The hub's texts in Japanese. No plural: the count takes 件.
@@ -9,6 +9,7 @@ const cases = (count: number) => `${number.format(count)}件`;
 export const ja: Messages = {
 	siteName: 'Aurora Hub',
 	ago: agoIn('ja', 'たった今'),
+	day: dayIn('ja'),
 	testSite: (version) =>
 		`テストサイトです。内容は予告なく消えることがあります。バージョン ${version}`,
 
@@ -138,6 +139,111 @@ export const ja: Messages = {
 			created: 'ありがとうございます。投稿しました。動きがあったらお知らせします。',
 			joined: 'ありがとうございます。数に入りました。書いた内容はコメントにあります。'
 		}
+	},
+
+	progress: {
+		title: '進み具合',
+		parts: (kind, status) => {
+			if (status === 'fixed') return kind === 'problem' ? '修正済み' : '完成';
+			return status === 'released' ? 'アップデートで公開' : ja.status(kind, status, null);
+		},
+		all: 'すべてのステップ',
+		now: '現在',
+		since: (day) => `${day}から`,
+		reached: (kind, status, version) => {
+			const problem = kind === 'problem';
+			switch (status) {
+				case 'new':
+					return 'ここに投稿されました';
+				case 'review':
+					return 'チームが確認しています';
+				case 'planned':
+					return problem ? 'チームが修正します' : 'チームが作ります';
+				case 'working':
+					return problem ? '修正を準備しています' : '開発しています';
+				case 'fixed':
+					return problem
+						? '修正しました。次のアップデートに入ります'
+						: '完成しました。次のアップデートに入ります';
+				case 'released':
+					return version ? `Aurora ${version} で利用できます` : 'Aurora で利用できます';
+				case 'declined':
+					return '対応予定なし';
+			}
+		},
+		ahead: (kind, status) => {
+			const problem = kind === 'problem';
+			switch (status) {
+				case 'review':
+					return 'チームが確認します';
+				case 'planned':
+					return problem ? '修正するかどうかをチームが決めます' : '作るかどうかをチームが決めます';
+				case 'working':
+					return problem ? '修正を準備します' : '開発します';
+				case 'fixed':
+					return problem ? '修正が終わります' : '完成します';
+				default:
+					return 'Aurora のアップデートに入ります';
+			}
+		},
+		howToUpdate: 'アップデートの方法'
+	},
+
+	teamHalf: {
+		title: 'チーム用',
+		change: 'ステータスを変更',
+		send: '保存',
+		cancel: 'キャンセル',
+		undo: '元に戻す',
+		version: {
+			label: 'Aurora のどのバージョンに入りましたか？',
+			hint: '投稿に、アップデートの方法と一緒に表示されます。',
+			example: '例：0.9.17',
+			wrong: '0.9.17 のように番号を書いてください。'
+		},
+		notPlanned: {
+			open: '対応予定なし',
+			label: 'なぜですか？この理由は全員が読みます。',
+			example: '例：サーバーが決めることなので、どのビューアでも変えられません。',
+			send: '「対応予定なし」にする'
+		},
+		reopen: '再開する',
+		reopenHint: '「確認中」に戻り、フォローしている人に知らせます。',
+		update: {
+			open: '近況を投稿',
+			label: '全員に向けた近況',
+			hint: 'わかりやすい文を 1 つか 2 つ。フォローしている人に知らせます。',
+			example: {
+				problem: '例：原因がわかりました。今週中に修正します。',
+				idea: '例：最初の画像が動きました。今は速くしています。'
+			},
+			send: '投稿する'
+		},
+		question: {
+			open: '質問する',
+			label: {
+				problem: 'この不具合がある人への質問',
+				idea: 'これがほしい人への質問'
+			},
+			hint: 'コメントの上に表示され、フォローしている人に知らせます。',
+			again: 'コメントの上にある質問と入れ替わります。前の質問は一覧に残ります。',
+			example: {
+				problem: '例：ログインした直後にも起きますか？',
+				idea: '例：小さな画像で十分ですか？それとも大きな画像がよいですか？'
+			},
+			send: '質問する'
+		},
+		empty: '読む人にわかるように、一文書いてください。',
+		did: {
+			moved: 'ステータスを変更しました。',
+			declined: '「対応予定なし」にしました。フォローしている人に理由を知らせます。',
+			updated: '近況を投稿しました。',
+			undone: '元に戻しました。',
+			asked: '質問を投稿しました。'
+		},
+		changed: 'ほかの人が先にステータスを変更しました。これが新しいステータスです。',
+		late: '時間がたったため、元に戻せません。',
+		failed: 'うまくいきませんでした。少ししてからもう一度お試しください。'
 	},
 
 	posting: {
@@ -299,6 +405,58 @@ export const ja: Messages = {
 			`短い時間に多くのコメントを送りました。${number.format(minutes)} 分後にもう一度お試しください。`,
 		gone: 'このコメントはもうありません。',
 		failed: 'うまくいきませんでした。書いた文章は残っています。少ししてからもう一度お試しください。'
+	},
+
+	questions: {
+		title: 'チームからの質問',
+		hint: {
+			problem: '同じ不具合がありますか？あなたの答えが、原因を見つける助けになります。',
+			idea: 'これがほしいですか？あなたの答えが、よいものを作る助けになります。'
+		},
+		answer: '答える',
+		signIn: 'サインインして答える',
+		label: 'チームへの答え',
+		answered: 'ありがとうございます。答えを投稿しました。',
+		helps: '役に立った',
+		helped: 'チームの役に立ちました',
+		notAfterAll: '「役に立った」を取り消す',
+		answeredBy: (name) => `回答者：${name ?? '削除されたアカウント'}`,
+		answers: (count) => `答え ${cases(count)}`
+	},
+
+	bell: {
+		title: 'お知らせ',
+		button: (unread) => (unread === 0 ? 'お知らせ' : `お知らせ：未読 ${cases(unread)}`),
+		readAll: 'すべて既読にする',
+		allRead: 'すべて既読にしました。',
+		undo: '元に戻す',
+		fresh: '新着',
+		earlier: '以前',
+		none: '新しいお知らせはありません。',
+		noneHint: 'フォローした投稿、一票を入れた投稿、自分の投稿の動きがここに届きます。',
+		news: (kind, news) => {
+			switch (news.what) {
+				case 'question':
+					return 'チームからの質問があります';
+				case 'helped':
+					return 'あなたの答えがチームの役に立ちました';
+				case 'update':
+					return news.text;
+				case 'answer':
+					return news.more === 0
+						? `${news.by ?? 'だれか'} さんが質問に答えました`
+						: `${news.by ?? 'だれか'} さんとほか ${number.format(news.more)} 人が質問に答えました`;
+				case 'status':
+					switch (news.status) {
+						case 'declined':
+							return `対応予定なし：${news.why ?? ''}`;
+						case 'released':
+							return `${ja.status(kind, 'released', news.releasedIn)}。アップデートしてください`;
+						default:
+							return ja.progress.reached(kind, news.status, null);
+					}
+			}
+		}
 	},
 
 	status: (kind, status, version) => {

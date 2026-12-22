@@ -1,5 +1,24 @@
-import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, or, type SQL } from 'drizzle-orm';
-import { LONGEST_COMMENT, readTyped, type Board, type CommentRow } from '../board.ts';
+import {
+	and,
+	desc,
+	eq,
+	gt,
+	inArray,
+	isNotNull,
+	isNull,
+	lte,
+	ne,
+	notInArray,
+	or,
+	type SQL
+} from 'drizzle-orm';
+import {
+	LONGEST_COMMENT,
+	readTyped,
+	type Board,
+	type CommentRow,
+	type PostComments
+} from '../board.ts';
 import { isTeam } from '../roles.ts';
 import { readWritten } from '../writing/written.ts';
 import { hasPost } from './board.ts';
@@ -32,39 +51,68 @@ export function readComment(
 	return { body };
 }
 
-/** The newest comments of a post, in the order they were written. */
-export async function readComments(
-	db: Database,
-	postId: number,
-	rows: number,
-	viewer?: string,
-	now = new Date()
-): Promise<CommentRow[]> {
+/** What its author can still put back, and everyone else does not see. */
+function seenBy(viewer: string | undefined, now: Date): SQL | undefined {
 	const theirsToPutBack = viewer
 		? and(
 				eq(comment.authorId, viewer),
 				gt(comment.removedAt, new Date(now.getTime() - REMOVED_LASTS))
 			)
 		: undefined;
-	const found = await db
-		.select({
-			id: comment.id,
-			authorId: comment.authorId,
-			author: person.username,
-			role: person.role,
-			body: comment.body,
-			createdAt: comment.createdAt,
-			editedAt: comment.editedAt,
-			removedAt: comment.removedAt
-		})
-		.from(comment)
-		.leftJoin(person, eq(person.id, comment.authorId))
-		.where(and(eq(comment.postId, postId), or(isNull(comment.removedAt), theirsToPutBack)))
-		.orderBy(desc(comment.createdAt), desc(comment.id))
-		.limit(rows);
-	const ids = found.map((one) => one.id);
+	return or(isNull(comment.removedAt), theirsToPutBack);
+}
+
+/** The most answers of the questions on one page. */
+const MOST_ANSWERS = 200;
+
+/**
+ * The newest comments of a post, in the order they were written. Answers go with their question, and
+ * the question that waits for one comes first.
+ */
+export async function readComments(
+	db: Database,
+	postId: number,
+	rows: number,
+	viewer?: string,
+	now = new Date()
+): Promise<PostComments> {
+	const read = (where: SQL | undefined, most: number) =>
+		db
+			.select({
+				id: comment.id,
+				authorId: comment.authorId,
+				author: person.username,
+				role: person.role,
+				body: comment.body,
+				question: comment.question,
+				answerTo: comment.answerTo,
+				helpedAt: comment.helpedAt,
+				createdAt: comment.createdAt,
+				editedAt: comment.editedAt,
+				removedAt: comment.removedAt
+			})
+			.from(comment)
+			.leftJoin(person, eq(person.id, comment.authorId))
+			.where(and(eq(comment.postId, postId), seenBy(viewer, now), where))
+			.orderBy(desc(comment.createdAt), desc(comment.id))
+			.limit(most);
+
+	const { asked, open } = await readQuestions(db, postId);
+	// An answer whose question was removed is a comment like the others.
+	const alone = or(isNull(comment.answerTo), notInArray(comment.answerTo, asked));
+	const found = await read(and(alone, open ? ne(comment.id, open) : undefined), rows + 1);
+	const older = found.length > rows;
+	const shown = found.slice(0, rows);
+	const [pinned] = open ? await read(eq(comment.id, open), 1) : [];
+	if (pinned) shown.push(pinned);
+	const questions = shown.filter((one) => one.question && !one.removedAt).map((one) => one.id);
+	const answers = questions.length
+		? await read(inArray(comment.answerTo, questions), MOST_ANSWERS)
+		: [];
+
+	const ids = [...shown, ...answers].map((one) => one.id);
 	const pictures = ids.length ? await readPictureRows(db, inArray(picture.commentId, ids)) : [];
-	return found.reverse().map((one) => ({
+	const row = (one: (typeof found)[number]): CommentRow => ({
 		id: one.id,
 		author: one.author,
 		fromTeam: isTeam(one.role ?? undefined),
@@ -74,8 +122,49 @@ export async function readComments(
 		createdAt: one.createdAt,
 		edited: one.editedAt !== null,
 		mine: viewer !== undefined && one.authorId === viewer,
-		removed: one.removedAt !== null
-	}));
+		removed: one.removedAt !== null,
+		helped: one.helpedAt !== null && one.removedAt === null,
+		...(questions.includes(one.id) && {
+			answers: answers
+				.filter((each) => each.answerTo === one.id)
+				.reverse()
+				.map(row)
+		})
+	});
+	return {
+		pinned: pinned && row(pinned),
+		rows: found.slice(0, rows).reverse().map(row),
+		older
+	};
+}
+
+/** The questions of the team on a post, and the one that waits for an answer: the newest only. */
+async function readQuestions(db: Database, postId: number) {
+	const here = and(eq(comment.postId, postId), isNull(comment.removedAt));
+	const [asked, helped] = await Promise.all([
+		db
+			.select({ id: comment.id })
+			.from(comment)
+			.where(and(here, comment.question))
+			.orderBy(desc(comment.id)),
+		db
+			.select({ to: comment.answerTo })
+			.from(comment)
+			.where(and(here, isNotNull(comment.answerTo), isNotNull(comment.helpedAt)))
+	]);
+	const newest = asked[0]?.id;
+	return {
+		asked: asked.map((one) => one.id),
+		open: helped.some((one) => one.to === newest) ? undefined : newest
+	};
+}
+
+/** What a comment is, when it is more than one. */
+export interface Asking {
+	/** The team asks everyone: it is pinned until an answer helps. */
+	question?: boolean;
+	/** The question it answers. */
+	answerTo?: number | undefined;
 }
 
 /** False when there is no such post. */
@@ -85,18 +174,55 @@ export async function addComment(
 	postId: number,
 	authorId: string,
 	body: string,
-	pictures: ReadyPicture[] = []
+	pictures: ReadyPicture[] = [],
+	{ question = false, answerTo }: Asking = {}
 ): Promise<boolean> {
 	if (!(await hasPost(db, board, postId))) return false;
 	await db.transaction(async (step) => {
+		// What someone wrote is never lost: without its question, it is a comment.
+		const { asked } = answerTo ? await readQuestions(step, postId) : { asked: [] };
 		const [added] = await step
 			.insert(comment)
-			.values({ postId, authorId, body })
+			.values({
+				postId,
+				authorId,
+				body,
+				question,
+				answerTo: asked.find((id) => id === answerTo) ?? null
+			})
 			.returning({ id: comment.id });
 		if (added) await savePictures(step, { commentId: added.id }, pictures);
 	});
 	await eraseRemoved(db);
 	return true;
+}
+
+/**
+ * "This helps", or not after all. The question has its answer, so it is not pinned any more. False
+ * when it is not an answer of someone else.
+ */
+export async function setHelped(
+	db: Database,
+	postId: number,
+	id: number,
+	personId: string,
+	wanted: boolean,
+	now = new Date()
+): Promise<boolean> {
+	const done = await db
+		.update(comment)
+		.set({ helpedAt: wanted ? now : null })
+		.where(
+			and(
+				eq(comment.id, id),
+				eq(comment.postId, postId),
+				isNotNull(comment.answerTo),
+				isNull(comment.removedAt),
+				or(isNull(comment.authorId), ne(comment.authorId, personId))
+			)
+		)
+		.returning({ id: comment.id });
+	return done.length > 0;
 }
 
 /** Nobody sees them any more, not even their author. */

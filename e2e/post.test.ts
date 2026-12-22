@@ -99,12 +99,15 @@ test('someone comments, changes it, removes it and puts it back', async ({ page,
 
 test('the newest comments come first to the eye, the older ones when asked', async ({ page }) => {
 	await openPost(page, 'Inventory window freezes');
-	await expect(comments(page)).toHaveCount(10);
-	const newest = await comments(page).last().innerText();
+	// The team's question stays on top, with its answers: it is not one of them.
+	const thread = page.getByRole('region', { name: 'Comments' }).locator('> ol > li');
+	await expect(thread).toHaveCount(10);
+	const newest = await thread.last().innerText();
 	await page.getByRole('link', { name: 'Show older comments' }).click();
 	await expect(page).toHaveURL(/comments=60$/);
-	await expect(comments(page)).toHaveCount(23);
-	expect(await comments(page).last().innerText()).toBe(newest);
+	await expect(thread).toHaveCount(20);
+	expect(await thread.last().innerText()).toBe(newest);
+	await expect(page.getByText('Question from the team')).toHaveCount(1);
 	await expect(page.getByRole('link', { name: 'Show older comments' })).toHaveCount(0);
 	await page.goBack();
 	await expect(page).toHaveURL(/\/problems\?q=/);

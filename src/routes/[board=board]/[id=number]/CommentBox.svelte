@@ -22,6 +22,8 @@
 		action: string;
 		/** The one that is changed. */
 		comment?: number;
+		/** The question it answers. */
+		answerTo?: number;
 		text?: string;
 		pictures?: PictureRow[];
 		/** The cursor goes there at once. */
@@ -41,6 +43,7 @@
 		id,
 		action,
 		comment,
+		answerTo,
 		text = '',
 		pictures = [],
 		focus = false,
@@ -115,6 +118,7 @@
 	}}
 >
 	{#if comment}<input type="hidden" name="id" value={comment} />{/if}
+	{#if answerTo}<input type="hidden" name="answer" value={answerTo} />{/if}
 	<Editor
 		bind:this={editor}
 		{id}

@@ -1,0 +1,164 @@
+import { and, eq, sql } from 'drizzle-orm';
+import { MOST_ROWS_IN_BELL, type BellRow, type News } from '../bell.ts';
+import type { Status } from '../board.ts';
+import type { Database } from './db/index.ts';
+import { comment, follow, lastRead, person, post, postStep, vote } from './db/schema.ts';
+
+// What the bell says (docs/SPEC.md, section 10). Nothing is written when something happens: the news
+// is read from what is there. So whoever takes something back takes its news back, and a post that
+// thousands follow costs nothing more.
+
+/** Enough to fill the bell: a post seldom has more than a few. */
+const MOST_NEWS = 200;
+
+/**
+ * Everything someone is told, one line for each thing. They are told about a post from the day they
+ * wrote it, voted for it or followed it, and never about what they did themselves.
+ */
+const newsFor = (me: string) => sql`(
+	with told as (
+		select post_id, min(since) as since from (
+			select id, created_at from ${post} where author_id = ${me}
+			union all
+			select post_id, created_at from ${vote} where person_id = ${me}
+			union all
+			select post_id, created_at from ${follow} where person_id = ${me} and wanted
+		) as reasons(post_id, since)
+		where post_id not in (select post_id from ${follow} where person_id = ${me} and not wanted)
+		group by post_id
+	)
+	select step.post_id, step.created_at as at,
+		case when step.status is null then 'update' else 'status' end as what,
+		step.status::text as status, step.released_in, step.text, null::text as by
+	from ${postStep} as step join told using (post_id)
+	where step.created_at > told.since and step.person_id is distinct from ${me}
+	union all
+	select asked.post_id, asked.created_at, 'question', null, null, null, null
+	from ${comment} as asked join told using (post_id)
+	where asked.question and asked.removed_at is null
+		and asked.created_at > told.since and asked.author_id is distinct from ${me}
+		and not exists (
+			select 1 from ${comment} as later
+			where later.post_id = asked.post_id and later.question and later.removed_at is null
+				and later.id > asked.id
+		)
+		and not exists (
+			select 1 from ${comment} as answer
+			where answer.answer_to = asked.id and answer.helped_at is not null
+				and answer.removed_at is null
+		)
+	union all
+	select post_id, helped_at, 'helped', null, null, null, null
+	from ${comment}
+	where author_id = ${me} and helped_at is not null and answer_to is not null and removed_at is null
+	union all
+	select answer.post_id, answer.created_at, 'answer', null, null, null, someone.username
+	from ${comment} as asked
+	join ${comment} as answer on answer.answer_to = asked.id
+	left join ${person} as someone on someone.id = answer.author_id
+	where asked.author_id = ${me} and asked.question and asked.removed_at is null
+		and answer.author_id is distinct from ${me} and answer.removed_at is null
+) as news`;
+
+/** The posts with news for this person, the newest news first. */
+export async function readBell(db: Database, me: string): Promise<BellRow[]> {
+	const at = sql`news.at`.mapWith(lastRead.at);
+	const found = await db
+		.select({
+			id: post.id,
+			kind: post.kind,
+			title: post.title,
+			at,
+			what: sql<News['what']>`news.what`,
+			status: sql<Status>`news.status`,
+			releasedIn: sql<string | null>`news.released_in`,
+			text: sql<string | null>`news.text`,
+			by: sql<string | null>`news.by`,
+			unread: sql<boolean>`news.at > greatest(${lastRead.at}, ${person.allReadAt}, '-infinity')`
+		})
+		.from(newsFor(me))
+		.innerJoin(post, eq(post.id, sql`news.post_id`))
+		.innerJoin(person, eq(person.id, me))
+		.leftJoin(lastRead, and(eq(lastRead.postId, post.id), eq(lastRead.personId, me)))
+		.orderBy(sql`news.at desc`)
+		.limit(MOST_NEWS);
+
+	const posts = Map.groupBy(found, (one) => one.id);
+	return [...posts.values()].slice(0, MOST_ROWS_IN_BELL).flatMap((all) => {
+		const [newest] = all;
+		if (!newest) return [];
+		const { id, kind, title, unread } = newest;
+		// Once read, the newest thing is enough.
+		const news = tell(unread ? all.filter((one) => one.unread) : [newest]);
+		return { id, kind, title, at: newest.at, unread, news };
+	});
+}
+
+interface Happened {
+	what: News['what'];
+	status: Status;
+	releasedIn: string | null;
+	text: string | null;
+	by: string | null;
+}
+
+/** Several things on one line: the most important first, and two are enough. */
+function tell(happened: Happened[]): News[] {
+	const last = (what: News['what']) => happened.find((one) => one.what === what);
+	const [asked, moved, helped, updated, answered] = (
+		['question', 'status', 'helped', 'update', 'answer'] as const
+	).map(last);
+	const news: (News | undefined)[] = [
+		asked && { what: 'question' },
+		moved && {
+			what: 'status',
+			status: moved.status,
+			releasedIn: moved.releasedIn,
+			why: moved.text
+		},
+		helped && { what: 'helped' },
+		updated && { what: 'update', text: updated.text ?? '' },
+		answered && {
+			what: 'answer',
+			by: answered.by,
+			more: happened.filter((one) => one.what === 'answer').length - 1
+		}
+	];
+	return news.filter((one) => one !== undefined).slice(0, 2);
+}
+
+/** They read that post, as it was then. */
+export async function markRead(
+	db: Database,
+	personId: string,
+	postId: number,
+	at: Date
+): Promise<void> {
+	if ((await db.$count(post, eq(post.id, postId))) === 0) return;
+	await db
+		.insert(lastRead)
+		.values({ postId, personId, at })
+		.onConflictDoUpdate({
+			target: [lastRead.postId, lastRead.personId],
+			// A page left open since yesterday takes nothing back.
+			set: { at: sql`greatest(${lastRead.at}, excluded.at)` }
+		});
+}
+
+/** "Mark all as read". Gives what it was before, for Undo. */
+export async function markAllRead(
+	db: Database,
+	personId: string,
+	at: Date | null
+): Promise<Date | null> {
+	return db.transaction(async (step) => {
+		const me = eq(person.id, personId);
+		const [before] = await step
+			.select({ allReadAt: person.allReadAt })
+			.from(person)
+			.where(me)
+			.for('update');
+		await step.update(person).set({ allReadAt: at }).where(me);
+		return before?.allReadAt ?? null;
+	});
+}

@@ -1,0 +1,140 @@
+import { and, asc, desc, eq, isNotNull } from 'drizzle-orm';
+import type { Board, Status } from '../board.ts';
+import { canUndo, mayMove, type Step } from '../progress.ts';
+import { inBoard } from './board.ts';
+import type { Database } from './db/index.ts';
+import { post, postStep } from './db/schema.ts';
+import type { Person } from './sign-in/sessions.ts';
+
+// What the team does with a post: its status, and how it goes in plain words.
+
+/** The steps of a post, the oldest first. Who did them stays in the team. */
+export async function readSteps(db: Database, postId: number, viewer?: string): Promise<Step[]> {
+	const found = await db
+		.select({
+			id: postStep.id,
+			status: postStep.status,
+			releasedIn: postStep.releasedIn,
+			text: postStep.text,
+			at: postStep.createdAt,
+			personId: postStep.personId
+		})
+		.from(postStep)
+		.where(eq(postStep.postId, postId))
+		.orderBy(asc(postStep.id));
+	return found.map(({ personId, ...step }) => ({
+		...step,
+		mine: viewer !== undefined && personId === viewer
+	}));
+}
+
+/** One change at a time on a post: the second one waits for the first. */
+async function hold(step: Database, board: Board, id: number) {
+	const [found] = await step
+		.select({ status: post.status })
+		.from(post)
+		.where(inBoard(board, id))
+		.for('update');
+	return found;
+}
+
+export interface Move {
+	/** The status they saw. Someone else may have changed it since. */
+	from: Status;
+	to: Status;
+	/** For "released" only. */
+	releasedIn?: string | undefined;
+	/** For "Not planned" only. */
+	why?: string | undefined;
+}
+
+/** Gives a post another status, or says why not. */
+export async function moveTo(
+	db: Database,
+	board: Board,
+	id: number,
+	person: Pick<Person, 'id' | 'role'>,
+	{ from, to, releasedIn, why }: Move,
+	now = new Date()
+): Promise<{ step: number } | { refused: 'gone' | 'changed' | 'not-theirs' }> {
+	return db.transaction(async (step) => {
+		const found = await hold(step, board, id);
+		if (!found) return { refused: 'gone' };
+		if (found.status !== from) return { refused: 'changed' };
+		if (!mayMove(person.role, from, to)) return { refused: 'not-theirs' };
+		const next = { status: to, releasedIn: to === 'released' ? (releasedIn ?? null) : null };
+		await step.update(post).set(next).where(eq(post.id, id));
+		const [added] = await step
+			.insert(postStep)
+			.values({
+				...next,
+				postId: id,
+				text: to === 'declined' ? why : null,
+				personId: person.id,
+				createdAt: now
+			})
+			.returning({ id: postStep.id });
+		if (!added) throw new Error('The database kept no step');
+		return { step: added.id };
+	});
+}
+
+/** One or two plain sentences on how it goes. Nothing when there is no such post. */
+export async function postUpdate(
+	db: Database,
+	board: Board,
+	id: number,
+	personId: string,
+	text: string,
+	now = new Date()
+): Promise<{ step: number } | undefined> {
+	return db.transaction(async (step) => {
+		if (!(await hold(step, board, id))) return undefined;
+		const [added] = await step
+			.insert(postStep)
+			.values({ postId: id, text, personId, createdAt: now })
+			.returning({ id: postStep.id });
+		return added && { step: added.id };
+	});
+}
+
+/**
+ * Undo: the newest step, within the hour, for whoever did it. The post has the status of before.
+ * Gives what was written, to write it better. Nothing when it is too late.
+ */
+export async function takeBack(
+	db: Database,
+	board: Board,
+	id: number,
+	stepId: number,
+	personId: string,
+	now = new Date()
+): Promise<{ status: Status | null; text: string | null } | undefined> {
+	return db.transaction(async (step) => {
+		if (!(await hold(step, board, id))) return undefined;
+		const [newest] = await step
+			.select()
+			.from(postStep)
+			.where(eq(postStep.postId, id))
+			.orderBy(desc(postStep.id))
+			.limit(1);
+		if (newest?.id !== stepId || newest.personId !== personId || !canUndo(newest.createdAt, now)) {
+			return undefined;
+		}
+		await step.delete(postStep).where(eq(postStep.id, stepId));
+		const { status, text } = newest;
+		if (status) {
+			const [before] = await step
+				.select({ status: postStep.status, releasedIn: postStep.releasedIn })
+				.from(postStep)
+				.where(and(eq(postStep.postId, id), isNotNull(postStep.status)))
+				.orderBy(desc(postStep.id))
+				.limit(1);
+			await step
+				.update(post)
+				.set({ status: before?.status ?? 'new', releasedIn: before?.releasedIn ?? null })
+				.where(eq(post.id, id));
+		}
+		return { status, text };
+	});
+}

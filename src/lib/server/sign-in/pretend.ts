@@ -20,7 +20,10 @@ export const pretend: InWorld = {
 	}
 };
 
-/** On a PC, whoever signs in as "founder", "developer" or "qa" has that role. */
+/**
+ * On a PC, whoever signs in as "founder", "developer" or "qa" has that role, and so does
+ * "developer.two": there can be several.
+ */
 export function roleOnPc(username: string): Role {
-	return ROLES.find((role) => role === username) ?? 'resident';
+	return ROLES.find((role) => role === username.split('.')[0]) ?? 'resident';
 }

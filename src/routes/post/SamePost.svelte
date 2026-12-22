@@ -23,7 +23,7 @@
 			<StatusLabel {post} />
 		</MetaLine>
 		<p class="excerpt">{post.excerpt}</p>
-		<p class="why">{t.shared(post.shared)}</p>
+		<p class="why">{post.whyNot ?? t.shared(post.shared)}</p>
 	</div>
 	<div class="answers">{@render children()}</div>
 </article>

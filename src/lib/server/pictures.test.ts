@@ -136,7 +136,7 @@ describe('the pictures of a comment', () => {
 	it('stay in their order, change with it, and go with it', async () => {
 		const add = { ...red, adult: true };
 		await addComment(db, 'problems', postId, mine, '', [red, add]);
-		const read = async () => (await readComments(db, postId, 10, mine))[0];
+		const read = async () => (await readComments(db, postId, 10, mine)).rows[0];
 		const first = await read();
 		expect(first?.pictures.map((one) => one.adult)).toEqual([false, true]);
 		const id = first?.id ?? 0;

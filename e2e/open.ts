@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page } from '@playwright/test';
 
 /** Opens a page and waits until its buttons and fields answer. */
@@ -28,6 +29,19 @@ export async function holdBack(page: Page) {
 		await route.continue();
 	});
 	return come;
+}
+
+/** Nothing keeps anyone from reading it, and it does not scroll sideways. */
+export async function isReadable(page: Page, address: string) {
+	const { violations } = await new AxeBuilder({ page }).analyze();
+	expect(
+		violations.map(({ id, nodes }) => [id, nodes[0]?.html]),
+		address
+	).toEqual([]);
+	const wider = await page.evaluate(
+		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+	);
+	expect(wider, `${address} scrolls sideways`).toBe(0);
 }
 
 /** A name for each screen: the two run at the same time on one hub, with one count of the tries. */
