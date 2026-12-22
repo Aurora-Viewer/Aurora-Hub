@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
+	import type { ResolvedPathname } from '$app/types';
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
 	import { LONGEST_SENTENCES } from '#lib/progress.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
@@ -19,6 +20,8 @@
 		wrong: string | undefined;
 		onsend: SubmitFunction;
 		oncancel?: () => void;
+		/** The page without the question, when it is in the address. */
+		cancel?: ResolvedPathname;
 		/** What goes with it. */
 		children?: Snippet;
 	}
@@ -33,6 +36,7 @@
 		wrong,
 		onsend,
 		oncancel,
+		cancel,
 		children
 	}: Props = $props();
 	const i18n = getI18n();
@@ -81,7 +85,18 @@
 	{#if hint}<p id="team-hint" class="hint">{hint}</p>{/if}
 	<div class="buttons">
 		<button class="button">{send}</button>
-		{#if oncancel}
+		{#if cancel}
+			<a
+				class="text-link"
+				href={cancel}
+				onclick={(event) => {
+					event.preventDefault();
+					oncancel?.();
+				}}
+			>
+				{i18n.t.teamHalf.cancel}
+			</a>
+		{:else if oncancel}
 			<button type="button" class="text-link" onclick={oncancel}>{i18n.t.teamHalf.cancel}</button>
 		{/if}
 	</div>

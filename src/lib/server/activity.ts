@@ -4,7 +4,7 @@ import { LABEL_CHANGES, type ActivityRow, type Deed } from '../activity.ts';
 import { ROLES, SWITCHES } from '../roles.ts';
 import { SETTING_NAMES } from '../settings.ts';
 import type { Database } from './db/index.ts';
-import { change, decision, issue, person, post, postStep } from './db/schema.ts';
+import { change, decision, issue, person, post, postStep, work } from './db/schema.ts';
 
 // The activity log. What the team does with posts is read where it is already kept, so that nothing is
 // written twice; what the founders change has a table of its own, and so have the photos removed.
@@ -78,6 +78,25 @@ async function readIssues(db: Database, rows: number): Promise<ActivityRow[]> {
 	}));
 }
 
+async function readWorkDone(db: Database, rows: number): Promise<ActivityRow[]> {
+	const found = await db
+		.select({ work, post: named, username: about.username, who: person.username })
+		.from(work)
+		.innerJoin(post, eq(post.id, work.postId))
+		.leftJoin(about, eq(about.id, work.aboutId))
+		.leftJoin(person, eq(person.id, work.personId))
+		// What came with a merge is said by the merge.
+		.where(isNull(work.cameFrom))
+		.orderBy(desc(work.createdAt), desc(work.id))
+		.limit(rows);
+	return found.map(({ work: { id, what, createdAt, undoneAt }, post, username, who }) => ({
+		key: `work ${String(id)}`,
+		who,
+		at: createdAt,
+		deed: { is: what, post, username, undone: undoneAt !== null }
+	}));
+}
+
 type Changed = typeof change.$inferSelect;
 
 /** Nothing for a role, a right or a setting that this version of the hub does not know. */
@@ -100,6 +119,7 @@ function readChange(
 		return { is: 'github', project: after || before, connected: after !== '' };
 	}
 	if (what === 'ai') return { is: 'ai', connected: after !== '' };
+	if (what === 'take-work') return { is: 'take-work', on: after === 'yes' };
 	if (what === 'freeze') {
 		const until = new Date(after);
 		const on = after !== 'off';
@@ -137,7 +157,8 @@ export async function readActivity(
 		readStepsDone(db, rows + 1),
 		readDecisions(db, rows + 1),
 		readChanges(db, rows + 1),
-		readIssues(db, rows + 1)
+		readIssues(db, rows + 1),
+		readWorkDone(db, rows + 1)
 	]);
 	const all = found.flat().sort((a, b) => b.at.getTime() - a.at.getTime());
 	return { rows: all.slice(0, rows), more: all.length > rows };

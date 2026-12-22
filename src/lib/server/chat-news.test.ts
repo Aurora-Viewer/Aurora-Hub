@@ -9,6 +9,7 @@ import { harmless, LONGEST_MESSAGE, setChatNews, tellNews, writeNews } from './c
 import type { Database } from './db/index.ts';
 import { person, post } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
+import { giveTo, highlight } from './giving.ts';
 import { ObjectAway } from './sign-in/relay.ts';
 import { moveTo, takeBack } from './steps.ts';
 
@@ -68,6 +69,7 @@ async function wait(minutes: number) {
 		vote: ['created_at'],
 		follow: ['created_at'],
 		last_read: ['at'],
+		work: ['created_at'],
 		person: ['all_read_at', 'told_until', 'told_at']
 	};
 	for (const [table, columns] of Object.entries(times)) {
@@ -102,6 +104,21 @@ describe('the news in local chat', () => {
 		]);
 		// Once. And not to who did it.
 		expect(await tell(200)).toBe(0);
+		expect(texts(team)).toEqual([]);
+	});
+
+	it('tells someone what they were given to work on, and why it matters', async () => {
+		const [dev, by] = [
+			await newPerson('dev'),
+			{ id: team.id, role: 'founder' as const, rights: rightsOf('founder') }
+		];
+		await moment();
+		await giveTo(db, by, id, { from: undefined, to: dev.id });
+		await highlight(db, by, id, true, 'See evil.example now');
+		await tell(11);
+		expect(texts(dev)).toEqual([
+			expect.stringContaining('“Slow doors”: Assigned to you · Highlighted: See evil. example now')
+		]);
 		expect(texts(team)).toEqual([]);
 	});
 

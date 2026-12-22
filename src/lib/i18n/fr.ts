@@ -48,6 +48,7 @@ export const fr: Messages = {
 	},
 
 	teamPages: {
+		work: 'Mon travail',
 		moderation: 'Modération',
 		members: 'Membres et rôles',
 		settings: 'Réglages'
@@ -387,6 +388,59 @@ export const fr: Messages = {
 		yes: 'Créer quand même'
 	},
 
+	work: {
+		on: (name, status) =>
+			status === 'new' || status === 'review' ? `${name} regarde ce sujet` : `${name} y travaille`,
+		assign: 'Confier à…',
+		nobody: 'Personne',
+		worker: (name, holds) => `${name} · ${plural(holds, 'sujet', 'sujets')}`,
+		who: 'Qui s’en occupe',
+		whoOn: (title) => `Qui s’occupe de «\u00a0${title}\u00a0»`,
+		take: 'Je m’en occupe',
+		letGo: 'Ne plus m’en occuper',
+		highlight: {
+			open: 'Mettre en avant',
+			label: 'Pourquoi c’est important\u202f? (facultatif)',
+			hint: 'La personne qui s’en occupe le voit en premier, dans un cadre jaune. Seule l’équipe le sait.',
+			example: 'ex. Ça empêche des gens de se connecter.',
+			remove: 'Ne plus mettre en avant',
+			tag: 'Super important'
+		},
+		did: {
+			assigned: (name) => `Confié à ${name}.`,
+			taken: () => 'Vous vous en occupez.',
+			'let-go': () => 'Vous ne vous en occupez plus.',
+			unassigned: () => 'Ce n’est plus confié à personne.',
+			highlighted: () => 'C’est mis en avant.',
+			unhighlighted: () => 'Ce n’est plus mis en avant.'
+		},
+		changed: 'Quelqu’un d’autre vient de changer ça. Voici où ça en est.',
+
+		mine: 'Ce dont vous vous occupez',
+		mineNone: 'Rien ne vous est confié en ce moment.',
+		mineNoneHint: 'Ce qu’on vous confie arrive ici, et la cloche vous prévient.',
+		free: 'Pas encore confié',
+		freeHint: 'L’équipe a dit oui à ces sujets.',
+		freeNone: 'Tout ce que l’équipe a accepté est confié à quelqu’un.',
+		team: 'Ce dont l’équipe s’occupe',
+		teamNone: 'Rien n’est confié à quelqu’un d’autre en ce moment.',
+		taking: {
+			title: 'Les développeurs peuvent prendre du travail eux-mêmes',
+			hint: 'Ils ont un bouton «\u00a0Je m’en occupe\u00a0» sur ce qui n’est pas encore confié.'
+		},
+
+		log: {
+			assigned: (name) => `Confié à ${name}`,
+			taken: () => 'A pris un sujet',
+			'let-go': () => 'A laissé un sujet',
+			unassigned: (name) => `N’est plus confié à ${name}`,
+			highlighted: 'A mis un sujet en avant',
+			unhighlighted: 'Ne met plus un sujet en avant',
+			taking: (on) =>
+				`Les développeurs peuvent prendre du travail eux-mêmes\u00a0: ${on ? 'oui' : 'non'}`
+		}
+	},
+
 	moderation: {
 		waiting: (count) => `${plural(count, 'sujet', 'sujets')} à vérifier`,
 		newAccount: 'Nouveau compte',
@@ -489,6 +543,10 @@ export const fr: Messages = {
 			'link-github': {
 				title: 'Relier les sujets à GitHub',
 				hint: 'Rattacher un sujet à une issue qui existe déjà.'
+			},
+			assign: {
+				title: 'Donner du travail aux autres',
+				hint: 'Dire qui s’occupe d’un sujet, et mettre en avant ce qui compte le plus.'
 			}
 		},
 		needs: (right) => `Activez d’abord «\u00a0${right}\u00a0».`
@@ -867,6 +925,10 @@ export const fr: Messages = {
 					return 'L’équipe ne l’a pas publié';
 				case 'hidden':
 					return 'L’équipe l’a masqué';
+				case 'assigned':
+					return 'On vous l’a confié';
+				case 'highlighted':
+					return news.why ? `Mis en avant\u00a0: ${news.why}` : 'Mis en avant';
 				case 'question':
 					return 'L’équipe a une question';
 				case 'beta':

@@ -6,6 +6,8 @@
 	import IconRejected from '@tabler/icons-svelte/icons/eye-off';
 	import IconMerged from '@tabler/icons-svelte/icons/git-merge';
 	import IconHelp from '@tabler/icons-svelte/icons/help-circle';
+	import IconHighlight from '@tabler/icons-svelte/icons/highlight';
+	import IconUser from '@tabler/icons-svelte/icons/user';
 	import IconMessage from '@tabler/icons-svelte/icons/message';
 	import IconThumb from '@tabler/icons-svelte/icons/thumb-up';
 	import { postAddress, profileAddress } from '#lib/address.ts';
@@ -41,6 +43,8 @@
 	const LOOKS_LIKE: Record<Exclude<News['what'], 'status'>, Look> = {
 		rejected: { icon: IconRejected, color: 'var(--text-3)' },
 		hidden: { icon: IconRejected, color: 'var(--text-3)' },
+		assigned: { icon: IconUser, color: 'var(--violet-text)' },
+		highlighted: { icon: IconHighlight, color: 'var(--highlight)' },
 		question: { icon: IconHelp, color: 'var(--violet-text)' },
 		beta: LOOKS.fixed,
 		merged: { icon: IconMerged, color: 'var(--violet-text)' },

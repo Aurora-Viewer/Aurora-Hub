@@ -39,6 +39,7 @@ export const ja: Messages = {
 	},
 
 	teamPages: {
+		work: '自分の担当',
 		moderation: 'モデレーション',
 		members: 'メンバーと役割',
 		settings: '設定'
@@ -361,6 +362,58 @@ export const ja: Messages = {
 		yes: 'それでも作る'
 	},
 
+	work: {
+		on: (name, status) =>
+			`${name} さんが${status === 'new' || status === 'review' ? '確認しています' : '取り組んでいます'}`,
+		assign: '担当者を選ぶ…',
+		nobody: '担当者なし',
+		worker: (name, holds) => `${name} · ${cases(holds)}`,
+		who: '担当者',
+		whoOn: (title) => `「${title}」の担当者`,
+		take: '担当する',
+		letGo: '担当をやめる',
+		highlight: {
+			open: '最優先にする',
+			label: 'なぜ重要ですか？（任意）',
+			hint: '担当者には、黄色い枠つきで最初に表示されます。見えるのはチームだけです。',
+			example: '例：ログインできなくなります。',
+			remove: '最優先を外す',
+			tag: '最優先'
+		},
+		did: {
+			assigned: (name) => `${name} さんの担当にしました。`,
+			taken: () => 'あなたの担当になりました。',
+			'let-go': () => '担当をやめました。',
+			unassigned: () => '担当者はいなくなりました。',
+			highlighted: () => '最優先にしました。',
+			unhighlighted: () => '最優先を外しました。'
+		},
+		changed: 'ほかの人が先に変更しました。これが今の状態です。',
+
+		mine: 'あなたの担当',
+		mineNone: '今、あなたの担当はありません。',
+		mineNoneHint: '担当になるとここに届き、ベルでもお知らせします。',
+		free: 'まだ担当者がいないもの',
+		freeHint: 'チームが対応すると決めた投稿です。',
+		freeNone: '対応すると決めた投稿には、すべて担当者がいます。',
+		team: 'チームの担当',
+		teamNone: '今、ほかの人の担当はありません。',
+		taking: {
+			title: '開発者が自分で作業を選べる',
+			hint: '担当者がいないものに「担当する」ボタンが表示されます。'
+		},
+
+		log: {
+			assigned: (name) => `${name} の担当にする`,
+			taken: () => '投稿を担当',
+			'let-go': () => '投稿の担当をやめる',
+			unassigned: (name) => `${name} の担当を外す`,
+			highlighted: '投稿を最優先にする',
+			unhighlighted: '投稿の最優先を外す',
+			taking: (on) => `開発者が自分で作業を選べる：${on ? 'オン' : 'オフ'}`
+		}
+	},
+
 	moderation: {
 		waiting: (count) => `確認待ち ${cases(count)}`,
 		newAccount: '新しいアカウント',
@@ -461,6 +514,10 @@ export const ja: Messages = {
 			'link-github': {
 				title: '投稿を GitHub とつなぐ',
 				hint: 'すでにある issue に投稿を結びつけます。'
+			},
+			assign: {
+				title: 'ほかの人に作業を割り当てる',
+				hint: '投稿の担当者を決め、特に重要なものを目立たせます。'
 			}
 		},
 		needs: (right) => `先に「${right}」をオンにしてください。`
@@ -830,6 +887,10 @@ export const ja: Messages = {
 					return 'チームは公開しませんでした';
 				case 'hidden':
 					return 'チームが非表示にしました';
+				case 'assigned':
+					return 'あなたが担当になりました';
+				case 'highlighted':
+					return news.why ? `最優先：${news.why}` : '最優先になりました';
 				case 'question':
 					return 'チームからの質問があります';
 				case 'beta':

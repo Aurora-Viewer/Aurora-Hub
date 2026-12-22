@@ -60,6 +60,7 @@ export const en = {
 
 	/** The team's pages, as the header names them. */
 	teamPages: {
+		work: 'My work',
 		moderation: 'Moderation queue',
 		members: 'Members & roles',
 		settings: 'Settings'
@@ -396,6 +397,62 @@ export const en = {
 		yes: 'Create it anyway'
 	},
 
+	/** Who works on a post, and what matters most: on the page of a post, and src/routes/work. */
+	work: {
+		/** For everyone, under the progress. */
+		on: (name: string, status: Status) =>
+			`${name} is ${status === 'new' || status === 'review' ? 'looking into' : 'working on'} it`,
+		assign: 'Assign to…',
+		nobody: 'Nobody',
+		worker: (name: string, holds: number) => `${name} · ${plural(holds, 'post', 'posts')}`,
+		/** The name of the menu, for screen readers. */
+		who: 'Who works on it',
+		whoOn: (title: string) => `Who works on “${title}”`,
+		take: 'I’ll take it',
+		letGo: 'Let go',
+		highlight: {
+			open: 'Highlight',
+			label: 'Why does it matter? (optional)',
+			hint: 'Whoever works on it sees it first, in a yellow frame. Only the team knows.',
+			example: 'e.g. It stops people from logging in.',
+			remove: 'Remove the highlight',
+			tag: 'Super important'
+		},
+		did: {
+			assigned: (name: string) => `Assigned to ${name}.`,
+			taken: () => 'It’s yours.',
+			'let-go': () => 'You let it go.',
+			unassigned: () => 'It isn’t assigned any more.',
+			highlighted: () => 'It’s highlighted.',
+			unhighlighted: () => 'It isn’t highlighted any more.'
+		},
+		changed: 'Someone else just changed this. Here is how it is now.',
+
+		mine: 'What you work on',
+		mineNone: 'Nothing is assigned to you right now.',
+		mineNoneHint: 'When something is, it comes here, and the bell tells you.',
+		free: 'Not assigned yet',
+		freeHint: 'The team said yes to them.',
+		freeNone: 'Everything the team said yes to is assigned.',
+		team: 'What the team works on',
+		teamNone: 'Nothing is assigned to anyone else right now.',
+		taking: {
+			title: 'Developers can take work themselves',
+			hint: 'They get an “I’ll take it” button on what isn’t assigned yet.'
+		},
+
+		/** The activity log. */
+		log: {
+			assigned: (name: string) => `Assigned to ${name}`,
+			taken: () => 'Took a post',
+			'let-go': () => 'Let go of a post',
+			unassigned: (name: string) => `Not assigned to ${name} any more`,
+			highlighted: 'Highlighted a post',
+			unhighlighted: 'Removed a highlight',
+			taking: (on: boolean) => `Developers can take work themselves: ${on ? 'on' : 'off'}`
+		}
+	},
+
 	/** The moderation queue. */
 	moderation: {
 		waiting: (count: number) => `${plural(count, 'post', 'posts')} to check`,
@@ -499,6 +556,10 @@ export const en = {
 			'link-github': {
 				title: 'Link posts to GitHub',
 				hint: 'Tie a post to an issue that is already there.'
+			},
+			assign: {
+				title: 'Give work to others',
+				hint: 'Say who works on a post, and highlight what matters most.'
 			}
 		} satisfies Record<Switched, { title: string; hint: string }>,
 		needs: (right: string) => `Switch on “${right}” first.`
@@ -880,6 +941,10 @@ export const en = {
 					return 'The team didn’t publish it';
 				case 'hidden':
 					return 'The team hid it';
+				case 'assigned':
+					return 'Assigned to you';
+				case 'highlighted':
+					return news.why ? `Highlighted: ${news.why}` : 'Highlighted';
 				case 'question':
 					return 'The team has a question';
 				case 'beta':

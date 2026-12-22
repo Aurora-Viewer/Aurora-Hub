@@ -28,6 +28,9 @@
 	/* The button that does what cannot be undone, once it is asked a second time. */
 	--danger-face: #dc2626;
 	--danger-face-hover: #b91c1c;
+	/* What matters most to the team, and nothing else. */
+	--highlight: #facc15;
+	--highlight-soft: rgb(250 204 21 / 0.06);
 	/* How much waits for the team. */
 	--warn: #fb923c;
 	--focus: #a78bfa;

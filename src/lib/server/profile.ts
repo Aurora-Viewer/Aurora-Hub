@@ -11,7 +11,8 @@ import {
 	picture,
 	post,
 	session,
-	vote
+	vote,
+	work
 } from './db/schema.ts';
 
 // What someone finds on their profile (docs/SPEC.md, section 3).
@@ -135,7 +136,7 @@ export async function collectData(db: Database, me: string, site: string) {
 			.orderBy(asc(picture.place));
 	const about = { id: post.id, kind: post.kind, title: post.title };
 
-	const [[who], changes, sessions, posts, comments, votes, follows, ofPosts, ofComments] =
+	const [[who], changes, sessions, posts, comments, votes, follows, given, ofPosts, ofComments] =
 		await Promise.all([
 			db.select().from(person).where(eq(person.id, me)),
 			db.select().from(change).where(eq(change.aboutId, me)).orderBy(asc(change.id)),
@@ -159,6 +160,12 @@ export async function collectData(db: Database, me: string, site: string) {
 				.innerJoin(post, eq(post.id, follow.postId))
 				.where(eq(follow.personId, me))
 				.orderBy(asc(follow.createdAt)),
+			db
+				.select({ about, on: work.createdAt, what: work.what })
+				.from(work)
+				.innerJoin(post, eq(post.id, work.postId))
+				.where(and(eq(work.aboutId, me), isNull(work.undoneAt), isNull(work.cameFrom)))
+				.orderBy(asc(work.id)),
 			readPictures(isTheirs(me)),
 			readPictures(eq(comment.authorId, me))
 		]);
@@ -220,6 +227,7 @@ export async function collectData(db: Database, me: string, site: string) {
 			pictures: files(ofComments.filter((one) => one.commentId === id))
 		})),
 		votes: votes.map(({ about, on }) => ({ ...named(about), votedOn: on })),
-		follows: follows.map(({ about, on, follows }) => ({ ...named(about), follows, chosenOn: on }))
+		follows: follows.map(({ about, on, follows }) => ({ ...named(about), follows, chosenOn: on })),
+		work: given.map(({ about, on, what }) => ({ ...named(about), what, on }))
 	};
 }

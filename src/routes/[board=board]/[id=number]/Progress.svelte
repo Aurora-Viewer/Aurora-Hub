@@ -1,6 +1,7 @@
 <script lang="ts">
 	import IconChevron from '@tabler/icons-svelte/icons/chevron-down';
 	import IconMessage from '@tabler/icons-svelte/icons/message';
+	import IconUser from '@tabler/icons-svelte/icons/user';
 	import type { Kind, Status } from '#lib/board.ts';
 	import { LOOKS } from '#lib/components/looks.ts';
 	import MetaLine from '#lib/components/MetaLine.svelte';
@@ -16,6 +17,8 @@
 			releasedIn: string | null;
 			createdAt: Date;
 			progress: Step[];
+			/** Who works on it. */
+			holder: string | undefined;
 		};
 		now: Date;
 	}
@@ -63,6 +66,11 @@
 		</p>
 	{/if}
 
+	{#if post.holder}
+		<p class="holder">
+			<IconUser size={20} aria-hidden="true" />{i18n.t.work.on(post.holder, post.status)}
+		</p>
+	{/if}
 	{#if latest}
 		<div class="update">
 			<IconMessage size={20} aria-hidden="true" />
@@ -179,6 +187,13 @@
 		line-height: 22px;
 	}
 
+	.holder {
+		display: flex;
+		align-items: flex-start;
+		gap: 10px;
+		overflow-wrap: anywhere;
+	}
+
 	.why-not {
 		max-width: 720px;
 		overflow-wrap: anywhere;
@@ -190,6 +205,7 @@
 		max-width: 720px;
 	}
 
+	.holder > :global(svg),
 	.update > :global(svg) {
 		margin-top: 3px;
 		color: var(--text-3);

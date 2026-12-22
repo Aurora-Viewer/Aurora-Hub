@@ -55,7 +55,11 @@
 </svelte:head>
 
 <article aria-labelledby="post-title">
-	<div class="card" class:team={shown && isTeam(data.person?.role)}>
+	<div
+		class="card"
+		class:team={shown && isTeam(data.person?.role)}
+		class:highlight={data.work?.highlight}
+	>
 		<div class="post" class:alone={!shown}>
 			{#if shown}<VoteBox {post} describedby="post-title" ondone={say} />{/if}
 			<h1 id="post-title">{post.title}</h1>
@@ -92,7 +96,7 @@
 				<div class="progress"><Progress {post} now={data.now} /></div>
 			{/if}
 		</div>
-		{#if shown && data.person && isTeam(data.person.role)}
+		{#if shown && data.person && data.work}
 			{#key post.id}
 				<div class="team-half">
 					<TeamHalf
@@ -102,6 +106,7 @@
 						github={data.github}
 						labels={data.labels}
 						freeze={data.freeze}
+						work={data.work}
 						asking={data.comments.pinned !== undefined}
 						{done}
 						ondone={say}
@@ -133,6 +138,12 @@
 	.card {
 		border-radius: var(--radius-card);
 		background: var(--surface);
+	}
+
+	/* Over the line between its two halves. */
+	.highlight {
+		outline: 2px solid var(--highlight);
+		outline-offset: -2px;
 	}
 
 	.post {

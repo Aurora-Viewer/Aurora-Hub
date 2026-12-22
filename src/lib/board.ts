@@ -128,6 +128,8 @@ export type Done =
 	/** The team changed the status, posted an update, or took one back. */
 	| 'moved'
 	| 'updated'
+	/** Someone was given it, took it or let it go, or it matters most now, or not any more. */
+	| 'worked'
 	| 'undone'
 	/** The post has an issue on GitHub, or no more. */
 	| 'started'

@@ -2,7 +2,7 @@ import { tick } from 'svelte';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import type { ResolvedPathname } from '$app/types';
-import { postAddress, readHiding, type Hiding } from '#lib/address.ts';
+import { postAddress, readHiding, type Asked, type Hiding } from '#lib/address.ts';
 import { readCommentsShown, type Kind } from '#lib/board.ts';
 
 // The question a moderator answers before something is hidden. It is in the address, so that it works
@@ -17,8 +17,8 @@ interface PostId {
 export const readAsked = (): Hiding | undefined => readHiding(page.url.searchParams);
 
 /** The page as it is, with that question, or without any. */
-export function askAddress(post: PostId, hide?: Hiding): ResolvedPathname {
-	return postAddress(post, readCommentsShown(page.url.searchParams), hide);
+export function askAddress(post: PostId, asked?: Asked): ResolvedPathname {
+	return postAddress(post, readCommentsShown(page.url.searchParams), asked);
 }
 
 /** It is done: the page is brought up to date, without its question. */

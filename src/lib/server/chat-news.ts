@@ -4,7 +4,7 @@ import { boardOf } from '../board.ts';
 import { loadMessages, type Locale } from '../i18n/index.ts';
 import { readFresh } from './bell.ts';
 import type { Database } from './db/index.ts';
-import { comment, decision, follow, person, post, postStep, vote } from './db/schema.ts';
+import { comment, decision, follow, person, post, postStep, vote, work } from './db/schema.ts';
 import { ObjectAway, type InWorld } from './sign-in/relay.ts';
 
 // The news of the bell, said in local chat in Second Life (docs/SPEC.md, section 10). Nothing waits
@@ -60,6 +60,7 @@ function harmlessNews(news: News): News {
 		case 'merged':
 			return { ...news, title: cut(harmless(news.title), LONGEST_TITLE) };
 		case 'status':
+		case 'highlighted':
 			return { ...news, why: news.why && harmless(news.why) };
 		default:
 			return news;
@@ -115,6 +116,8 @@ async function findConcerned(db: Database, now: number): Promise<string[]> {
 					union all
 					select other_id, created_at from ${decision}
 					where other_id is not null and ${lately(decision.createdAt)}
+					union all
+					select post_id, created_at from ${work} where ${lately(work.createdAt)}
 				),
 				concerned(post_id, person_id) as (
 					select id, author_id from ${post} where id in ${touched}
@@ -125,6 +128,8 @@ async function findConcerned(db: Database, now: number): Promise<string[]> {
 					union all
 					select post_id, author_id from ${comment}
 					where (question or answer_to is not null) and post_id in ${touched}
+					union all
+					select post_id, about_id from ${work} where post_id in ${touched}
 				)
 				select at, person_id from happened join concerned using (post_id)
 			) as lately`

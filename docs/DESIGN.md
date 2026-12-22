@@ -85,15 +85,16 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   the star in the list of what one follows.
 - **Post page**: one card with the vote box, the title, who wrote it and when, the star on the
   right, then how it is going. Everything under it is on the page background. For the team, the card
-  is a decision card.
+  is a decision card, in a 2 px `highlight` frame when the post is highlighted.
 - **How it is going**: six thin bars, `primary` for what is done, `violet` for now, each with its
   word and its day. The status is there and nowhere else on the page. On a phone the bars keep only
-  the word of the current one. Under them, the newest line: an update of the team, or "Testers can try it now in the beta". Then
-  "All steps", folded.
+  the word of the current one. Under them, who works on it, by name, then the newest line: an update
+  of the team, or "Testers can try it now in the beta". Then "All steps", folded.
 - **The team's half**: with GitHub, the violet button "Start fixing" or "Accept idea" first, and the
-  number of the issue in the title line, on the right. One outlined button, "Change the status", then the quiet actions as text
-  buttons, "Hide this post" last. One box at a time takes their place, with a real example in it.
-  What was done is said there, with Undo.
+  number of the issue in the title line, on the right. Then who holds the post: the menu is the name
+  itself, or "Assign to…", and for a developer the button "I'll take it". One outlined button, "Change
+  the status", then the quiet actions as text buttons, "Let go" first and "Hide this post" last. One
+  box at a time takes their place, with a real example in it. What was done is said there, with Undo.
 - **Question from the team**: a `surface` card on top of the comments, with a violet chip and one
   button, "Answer". The answers are inside, set to the right.
 - **Comment**: a 40 px square with the first letter of the name, violet for one's own; the name, the
@@ -111,6 +112,9 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   takes the place of the buttons.
 - **Team menu**: a shield, the word "Team", and a `warn` dot when work is waiting. Each row has its
   count, dark on `warn`. On a phone the same rows are in the menu, whose button has the dot.
+- **My work**: rows, not cards: the icon of the kind, the title, the status, the issue, and who holds
+  it on the right, as a menu for who gives work. On a phone, one under the other. A highlighted row
+  has its frame and fill, and "Super important" with the reason under the title.
 - **Board card**: title, one quiet meta line, the holder's avatar, and at most one signal (Urgent,
   High, a failed check, or the highlight, which wins). Everything else is in the side panel, which
   never repeats the card.
