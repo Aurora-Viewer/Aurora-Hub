@@ -148,7 +148,16 @@ took
 
 step "A version that starts and never answers: back to the one before"
 publish silent 'CMD ["node", "--eval", "setInterval(() => {}, 1000)"]'
+# Meanwhile, a visitor gets a page that says so, and that tries again by itself.
+{
+	sleep 5
+	curl --silent --max-time 40 --include --output /tmp/moment http://localhost:8080/problems
+} &
+visitor=$!
 if update; then fail "A silent version was accepted"; fi
+wait "$visitor"
+head --lines=1 /tmp/moment
+grep 'Back in a moment</h1>' /tmp/moment || fail "The visitor did not see the page"
 [[ $(runs) == two ]] || fail "It did not go back"
 answers
 took
