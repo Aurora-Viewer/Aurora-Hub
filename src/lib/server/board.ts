@@ -1,7 +1,16 @@
 import { and, count, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
-import { kindOf, otherBoard, type Board, type BoardSearch, type PostRow } from '../board.ts';
+import {
+	kindOf,
+	otherBoard,
+	type Board,
+	type BoardSearch,
+	type PictureRow,
+	type PostRow
+} from '../board.ts';
+import { plainText, readWritten, type Block } from '../writing/written.ts';
 import type { Database } from './db/index.ts';
-import { comment, follow, person, post, vote } from './db/schema.ts';
+import { comment, follow, person, picture, post, vote } from './db/schema.ts';
+import { readPictureRows } from './pictures.ts';
 
 export interface BoardPage {
 	posts: PostRow[];
@@ -47,6 +56,51 @@ function votedBy(viewer: string | undefined): SQL<boolean> {
 	return sql<boolean>`exists (select 1 from ${vote} where ${mine})`;
 }
 
+/** The longest beginning of a text a list shows. */
+const EXCERPT = 240;
+
+/** The lines of a list, for these posts. */
+export async function readRows(
+	db: Database,
+	viewer: string | undefined,
+	where: SQL | undefined,
+	{ sort, rows }: Pick<BoardSearch, 'sort' | 'rows'> = { sort: 'popular', rows: 100 }
+): Promise<PostRow[]> {
+	const votes = db
+		.select({ postId: vote.postId, total: count().as('votes') })
+		.from(vote)
+		.groupBy(vote.postId)
+		.as('votes');
+	const comments = db
+		.select({ postId: comment.postId, total: count().as('comments') })
+		.from(comment)
+		.where(isNull(comment.removedAt))
+		.groupBy(comment.postId)
+		.as('comments');
+	const voteTotal = sql<number>`coalesce(${votes.total}, 0)`.mapWith(Number);
+	const commentTotal = sql<number>`coalesce(${comments.total}, 0)`.mapWith(Number);
+	const found = await db
+		.select({
+			id: post.id,
+			kind: post.kind,
+			title: post.title,
+			// Enough to fill it once the signs of the formatting are gone.
+			excerpt: sql<string>`left(${post.body}, ${sql.raw(String(3 * EXCERPT))})`,
+			status: post.status,
+			releasedIn: post.releasedIn,
+			votes: voteTotal,
+			voted: votedBy(viewer),
+			comments: commentTotal
+		})
+		.from(post)
+		.leftJoin(votes, eq(votes.postId, post.id))
+		.leftJoin(comments, eq(comments.postId, post.id))
+		.where(where)
+		.orderBy(...(sort === 'new' ? [] : [desc(voteTotal)]), desc(post.id))
+		.limit(rows);
+	return found.map((row) => ({ ...row, excerpt: plainText(row.excerpt).slice(0, EXCERPT) }));
+}
+
 /** One list, as its page shows it. */
 export async function readBoard(
 	db: Database,
@@ -61,39 +115,8 @@ export async function readBoard(
 			? and(everyMatch, inArray(post.status, ['fixed', 'released']))
 			: everyMatch;
 
-	const votes = db
-		.select({ postId: vote.postId, total: count().as('votes') })
-		.from(vote)
-		.groupBy(vote.postId)
-		.as('votes');
-	const comments = db
-		.select({ postId: comment.postId, total: count().as('comments') })
-		.from(comment)
-		.where(isNull(comment.removedAt))
-		.groupBy(comment.postId)
-		.as('comments');
-	const voteTotal = sql<number>`coalesce(${votes.total}, 0)`.mapWith(Number);
-	const commentTotal = sql<number>`coalesce(${comments.total}, 0)`.mapWith(Number);
-
 	const [posts, total] = await Promise.all([
-		db
-			.select({
-				id: post.id,
-				kind: post.kind,
-				title: post.title,
-				excerpt: sql<string>`left(${post.body}, 240)`,
-				status: post.status,
-				releasedIn: post.releasedIn,
-				votes: voteTotal,
-				voted: votedBy(viewer),
-				comments: commentTotal
-			})
-			.from(post)
-			.leftJoin(votes, eq(votes.postId, post.id))
-			.leftJoin(comments, eq(comments.postId, post.id))
-			.where(where)
-			.orderBy(...(search.sort === 'new' ? [] : [desc(voteTotal)]), desc(post.id))
-			.limit(search.rows),
+		readRows(db, viewer, where, search),
 		countPosts(db, where)
 	]);
 
@@ -115,7 +138,14 @@ function followedBy(viewer: string | undefined): SQL<boolean> {
 }
 
 export interface PostPage extends Omit<PostRow, 'excerpt'> {
-	body: string;
+	written: Block[];
+	/** How to see a problem too. */
+	steps: Block[];
+	/** Why an idea would help. */
+	why: Block[];
+	/** Where a problem was seen: the version of Aurora, the system, the graphics card. */
+	viewer: string | null;
+	pictures: PictureRow[];
 	/** Their name in Second Life, or nothing once their account is deleted. */
 	author: string | null;
 	createdAt: Date;
@@ -135,6 +165,9 @@ export async function readPost(
 			kind: post.kind,
 			title: post.title,
 			body: post.body,
+			steps: post.steps,
+			why: post.why,
+			viewer: post.viewer,
 			status: post.status,
 			releasedIn: post.releasedIn,
 			author: person.username,
@@ -146,11 +179,21 @@ export async function readPost(
 		.leftJoin(person, eq(person.id, post.authorId))
 		.where(inBoard(board, id));
 	if (!found) return undefined;
-	const [votes, comments] = await Promise.all([
+	const [votes, comments, pictures] = await Promise.all([
 		db.$count(vote, eq(vote.postId, id)),
-		db.$count(comment, and(eq(comment.postId, id), isNull(comment.removedAt)))
+		db.$count(comment, and(eq(comment.postId, id), isNull(comment.removedAt))),
+		readPictureRows(db, eq(picture.postId, id))
 	]);
-	return { ...found, votes, comments };
+	const { body, ...rest } = found;
+	return {
+		...rest,
+		written: readWritten(body),
+		steps: readWritten(found.steps ?? ''),
+		why: readWritten(found.why ?? ''),
+		votes,
+		comments,
+		pictures
+	};
 }
 
 function inBoard(board: Board, id: number): SQL | undefined {
@@ -198,7 +241,10 @@ export async function setFollow(
 		if (!(await hasPost(step, board, id))) return false;
 		await step.delete(follow).where(and(eq(follow.postId, id), eq(follow.personId, personId)));
 		// What is kept is a choice: a post they wrote or voted for is followed without one.
-		const now = await readPost(step, board, id, personId);
+		const [now] = await step
+			.select({ followed: followedBy(personId) })
+			.from(post)
+			.where(eq(post.id, id));
 		if (now?.followed !== wanted) {
 			await step
 				.insert(follow)

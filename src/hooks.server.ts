@@ -3,11 +3,14 @@ import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { LOCALE_COOKIE, pickLocale } from '#lib/i18n/index.ts';
 import { sessionCookie } from '#lib/server/cookies.ts';
 import { database } from '#lib/server/db/index.ts';
+import { checkPictures } from '#lib/server/pictures.ts';
 import { readSession } from '#lib/server/sign-in/sessions.ts';
+import { isSmall } from '#lib/server/size.ts';
 
-// The hub does not start on a database it cannot open or bring up to date.
+// The hub does not start on a database it cannot open or bring up to date, nor where it cannot read
+// pictures: the server then keeps the version it had.
 export const init: ServerInit = async () => {
-	await database();
+	await Promise.all([database(), checkPictures()]);
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -22,6 +25,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.person = session?.person;
 	if (token && !session) sessionCookie.forget(event.cookies);
 	else if (token && session?.longer) sessionCookie.keep(event.cookies, token);
+
+	// The login object is asked for its key first, and reads its size itself.
+	if (!session && !isSmall(event.request) && event.url.pathname !== '/in-world') {
+		return new Response('Too large', { status: 413 });
+	}
 
 	const response = await resolve(event, {
 		transformPageChunk: ({ html }) => html.replace('%lang%', locale),

@@ -5,6 +5,7 @@ import { agoIn } from './ago.ts';
 // The hub's texts in English, the language the others follow. Words: docs/SPEC.md, section 2.
 
 const number = new Intl.NumberFormat('en');
+const list = new Intl.ListFormat('en');
 const plural = (count: number, one: string, other: string) =>
 	`${number.format(count)} ${count === 1 ? one : other}`;
 
@@ -25,6 +26,7 @@ export const en = {
 		problems: 'Problems',
 		ideas: 'Ideas',
 		language: 'Language',
+		post: 'Post',
 		signIn: 'Sign in',
 		signOut: 'Sign out',
 		account: 'Your account',
@@ -113,6 +115,9 @@ export const en = {
 			idea: 'Shared from a deleted account'
 		},
 		body: { problem: 'What happened', idea: 'The idea' },
+		steps: 'How to see it too',
+		why: 'Why it would help',
+		viewer: 'Aurora version:',
 		whyVote: {
 			problem: 'Have it too? The more residents, the sooner the team fixes it.',
 			idea: 'Want it too? The more residents, the sooner the team builds it.'
@@ -137,8 +142,135 @@ export const en = {
 			voted: 'Thanks! Your vote is counted. We’ll tell you when this changes.',
 			unvoted: 'Your vote is taken back.',
 			followed: 'We’ll tell you when this changes.',
-			unfollowed: 'We won’t tell you about it any more.'
+			unfollowed: 'We won’t tell you about it any more.',
+			created: 'Thank you! It’s posted. We’ll tell you when something changes.',
+			joined: 'Thanks! Your vote is counted, and your details are in the comments.'
 		}
+	},
+
+	/** Report a problem or suggest an idea: src/routes/post. */
+	posting: {
+		step: (step: number) => `Step ${String(step)} of 2`,
+		kind: 'What is it?',
+		kinds: { problem: 'Report a problem', idea: 'Suggest an idea' },
+		name: 'Describe it in a few words',
+		nameHint: 'One sentence is enough. You can say more in the next step.',
+		nameExample: {
+			problem: 'e.g. Inventory freezes when I open a big folder',
+			idea: 'e.g. Show a small picture next to each outfit'
+		},
+		nameEmpty: 'Write a few words first, so we can look for posts like yours.',
+		similar: 'Is it one of these?',
+		similarHint: {
+			problem: 'If yours is here, press its arrow to say “Me too”. No need to post it again.',
+			idea: 'If yours is here, press its arrow to say “I want this”. No need to post it again.'
+		},
+		similarFound: (count: number) =>
+			`${plural(count, 'post looks', 'posts look')} like yours, under the title.`,
+		very: 'Very similar',
+		maybe: 'Maybe related',
+		shared: (words: string[]) => `Both say ${list.format(words.map((word) => `“${word}”`))}`,
+		counted: 'Thanks! Your vote is counted. No need to post it again.',
+		next: 'Next',
+		noneOfThese: 'None of these: go on',
+		anyway: 'Post mine anyway',
+		ask: 'Before you go on: is it this one?',
+		askLast: 'Before we post it: is it the same as this one?',
+		askLastHint: 'If you say yes, what you wrote is added there as a comment.',
+		yes: 'Yes, add my vote there',
+		/** For a post that already has their vote. */
+		yesAgain: 'Yes, add my details there',
+		no: 'No, mine is different',
+
+		details: 'Tell us more',
+		change: 'Change the title',
+		body: { problem: 'What happened?', idea: 'Describe your idea' },
+		bodyHint: {
+			problem: 'What did you do, and what did you see?',
+			idea: 'What would you like to be able to do?'
+		},
+		bodyExample: {
+			problem: 'e.g. I opened my Objects folder and the viewer stopped answering for 5 seconds.',
+			idea: 'e.g. In the Appearance window, each saved outfit would have its picture.'
+		},
+		optional: '(optional)',
+		steps: 'How can we see it too?',
+		stepsHint: 'Short steps, one per line.',
+		stepsExample: '1. Open the inventory\n2. Open a folder with a few thousand items',
+		viewer: 'Your Aurora version',
+		viewerHint:
+			'In Aurora: Help › About Aurora Viewer › Copy, then paste it here. We keep the version and your computer, never where you are.',
+		viewerExample: 'e.g. Aurora Viewer 0.9.16',
+		why: 'Why would it help you?',
+		whyExample: 'e.g. I have two hundred outfits, and the names alone don’t help.',
+		back: 'Back',
+		send: { problem: 'Post my problem', idea: 'Post my idea' },
+		sending: 'Posting…',
+		empty: { problem: 'Tell us what happened first.', idea: 'Describe your idea first.' },
+		tooMany: (minutes: number) =>
+			`That’s a lot of posts in a short time. Try again in ${plural(minutes, 'minute', 'minutes')}.`,
+		signedOut: 'You are signed out. Sign in again in another tab, then come back here and post.',
+		leave: 'Leave this page? What you wrote is not posted yet.',
+		after: {
+			title: 'What happens next',
+			problem: [
+				'Everyone can read it, and say “Me too”.',
+				'The team looks into it.',
+				'We tell you when it’s fixed.'
+			],
+			idea: [
+				'Everyone can read it, and say “I want this”.',
+				'The team looks into it.',
+				'We tell you when it’s ready.'
+			]
+		}
+	},
+
+	/** The box where people write: src/lib/writing/Editor.svelte. */
+	editor: {
+		tools: 'Formatting',
+		ctrl: 'Ctrl',
+		shift: 'Shift',
+		bold: 'Bold',
+		italic: 'Italic',
+		strike: 'Strikethrough',
+		link: 'Link',
+		bullets: 'List',
+		numbers: 'Numbered list',
+		quote: 'Quote',
+		code: 'Code',
+		picture: 'Add pictures',
+		linkAddress: 'Address of the link',
+		linkExample: 'https://…',
+		linkAdd: 'Add the link',
+		linkRemove: 'Remove the link',
+		linkWrong: 'This is not a web address.',
+		close: 'Close',
+		paste: 'Paste or drop pictures here too.',
+		drop: 'Drop the pictures to add them',
+		pictures: 'Your pictures',
+		pictureAt: (place: number) => `Picture ${String(place)}`,
+		removePicture: (place: number) => `Remove picture ${String(place)}`,
+		adult: 'Adult content',
+		adultHint: 'Readers see it blurred until they press “Show”.',
+		adultAll: 'These pictures have adult content',
+		tooManyPictures: (most: number) => `${number.format(most)} pictures at most.`,
+		wrongPicture: (name: string) =>
+			`We can’t read “${name}”. Try a PNG or JPEG picture of less than 4 MB.`,
+		still: 'A moving picture becomes a still one here.'
+	},
+
+	/** Pictures, where they are read: src/lib/components/Pictures.svelte. */
+	pictures: {
+		alt: (place: number, count: number) => `Picture ${String(place)} of ${String(count)}`,
+		open: (place: number, count: number) =>
+			`Open picture ${String(place)} of ${String(count)} in full`,
+		adult: 'Adult content',
+		show: 'Show',
+		hide: 'Hide',
+		close: 'Close',
+		previous: 'Previous picture',
+		next: 'Next picture'
 	},
 
 	comments: {
@@ -215,6 +347,10 @@ export const en = {
 			problem: 'Sign in to comment on this problem.',
 			idea: 'Sign in to comment on this idea.'
 		},
+		toPost: {
+			problem: 'Sign in to report a problem.',
+			idea: 'Sign in to suggest an idea.'
+		},
 		intro: 'No password, no e-mail: we send you a code in Second Life.',
 		name: 'Your Second Life username',
 		nameExample: 'e.g. nova.wren',
@@ -270,7 +406,6 @@ export const en = {
 
 	soon: {
 		titles: {
-			post: 'Post it',
 			help: 'Help',
 			privacy: 'Privacy',
 			legal: 'Legal notice'

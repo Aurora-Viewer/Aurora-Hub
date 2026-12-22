@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
@@ -78,11 +79,14 @@
 		};
 	}
 
-	function typed(event: Event & { currentTarget: HTMLInputElement }) {
-		code = event.currentTarget.value.normalize('NFKC').replace(/\D/g, '').slice(0, 6);
-		event.currentTarget.value = code;
+	function read() {
+		if (!field) return;
+		code = field.value.normalize('NFKC').replace(/\D/g, '').slice(0, 6);
+		field.value = code;
 		if (code.length === 6) checkForm?.requestSubmit();
 	}
+	// It may have been typed before the page was ready.
+	onMount(read);
 </script>
 
 <p class="step">{t.step(2)}</p>
@@ -121,8 +125,8 @@
 				inputmode="numeric"
 				autocomplete="one-time-code"
 				spellcheck="false"
-				value={code}
-				oninput={typed}
+				bind:value={code}
+				oninput={read}
 				readonly={busy === 'check'}
 				disabled={stage !== 'open'}
 				aria-invalid={codeIsWrong}

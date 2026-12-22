@@ -76,6 +76,9 @@ import /usr/local/lib/aurora-hub/hub.caddy
 | Make the key of the login object | `sudo /usr/local/lib/aurora-hub/login-key test`                 |
 | Make the first founder       | `sudo /usr/local/lib/aurora-hub/founder test <username>`            |
 
+The pictures people post are in the database, so the backups hold them too. Those files grow with
+them: look at their size now and then.
+
 Each backup is opened and read in full before it is kept. Bringing one back keeps what was there in
 a second database, `aurora-hub-test-old`, until the next time.
 

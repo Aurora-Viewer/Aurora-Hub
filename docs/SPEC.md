@@ -142,14 +142,24 @@ never the protection.
 Two steps:
 
 1. **Report a problem** or **Suggest an idea**, then the title. The title works as a
-   search: similar posts show right under it, each with a "Why", "Yes, add my vote
-   there" and "No, mine is different".
+   search: the similar posts show right under it, four at most, each with a "Why" and its
+   vote arrow. When one is "Very similar" and the person goes on, it is asked once: "Is it
+   this one?", with "Yes, add my vote there" and "No, mine is different".
 2. **Details**. A problem: what happened (required), how to see it too (optional),
    the Aurora version (optional, pasted from Help › About). An idea: the description
    (required), why it would help (optional). Pictures can be added to both.
 
 - A second check runs on the full text before posting. If the person says it is the
-  same, their vote and details go to the existing post as a comment.
+  same, their vote and details go to the existing post as a comment. That goes for a post
+  of their own too. A post they already said is different is not shown again.
+- Similar posts are found by their words, the "Not planned" ones too. The AI (section 6)
+  adds the ones that say the same thing in other words, or in another language.
+- The author's own vote is counted, and they follow their post.
+- From what is pasted as the Aurora version, only the version and the computer are kept:
+  never the place in Second Life where the person was.
+- What is typed survives a reload and a sign-in that ended. Leaving the page with something
+  written asks first. Pictures have to be added again after a reload.
+- A title has 120 characters at most, and one person posts 10 times an hour at most.
 - A wrong suggestion never blocks: anyone can still post.
 - "Something else? Contact the team" leads to a private request (section 9).
 - The first posts of new accounts with no payment info on file wait in the moderation
@@ -157,8 +167,11 @@ Two steps:
 
 ### 5.3 Text and pictures
 
-- One editor everywhere: bold, italics, lists, links, quotes, code, and pasted
-  pictures. Markdown works too.
+- One editor everywhere: bold, italics, struck text, lists, links, quotes, code, and pasted
+  pictures. Markdown works too, typed or pasted. It is what the hub keeps.
+- A post or a comment has 6 pictures at most, of 4 MB each. The browser makes a larger one
+  smaller before it is sent. A picture that moves becomes a still one. One person sends 200
+  an hour at most.
 - The person who posts a picture can mark it as adult content. Readers see it blurred,
   with a warning and a "Show" button. The AI may suggest the mark, and moderators can
   set it. A profile setting, off by default, shows such pictures at once.
@@ -468,8 +481,11 @@ Nothing changes on GitHub or Fider before step 4.
 - No secret in this repository: see the [README](../README.md#nothing-sensitive-here).
 - Every right is checked on the server, on every request.
 - The hub never shows an avatar's key, an IP address or a session identifier.
-- Uploaded pictures are checked and re-encoded, and their metadata removed.
-- Text from users is always escaped; Markdown goes through a strict list of allowed tags.
+- Uploaded pictures are checked and re-encoded, and their metadata removed. The file that was
+  sent is never kept.
+- Text from users is always escaped. Markdown never becomes HTML: the hub reads the few signs it
+  knows and shows them with its own components. A link goes to a web address only.
+- Someone who is not signed in cannot send anything large to the hub.
 - The activity log keeps who did what for every team decision.
 
 ## 14. Still open

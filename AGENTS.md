@@ -43,22 +43,23 @@ GitHub runs the same checks, on a real PostgreSQL, and plays the life of the ser
 
 ## Where things are
 
-| Folder                   | What it holds                                                        |
-| ------------------------ | -------------------------------------------------------------------- |
-| `src/routes`             | The pages. `+page.server.ts` reads the data, `+page.svelte` shows it |
-| `src/lib/components`     | What several pages share                                             |
-| `src/lib/server`         | What only the server may see: the database, the rules, the rights    |
-| `src/lib/server/db`      | The tables, and the made-up posts of a PC                            |
-| `src/lib/server/sign-in` | Codes, sessions, and the talk with the object in Second Life         |
-| `src/lib/roles.ts`       | Who may do what: the table of `docs/SPEC.md`, section 4              |
-| `src/lib/i18n`           | Every text, in English, French and Japanese                          |
-| `src/lib/board.ts`       | Kinds, statuses, and what the address of a list or a post means      |
-| `src/app.css`            | The colours, spacing and shared styles of `docs/DESIGN.md`           |
-| `src/env.ts`             | The only place that reads an environment variable of the app         |
-| `drizzle`                | The changes of the database, in order                                |
-| `e2e`                    | The tests in a browser                                               |
-| `server`                 | What the server runs, explained in `docs/SERVER.md`                  |
-| `in-world`               | The script of the object in Second Life (`docs/LOGIN_OBJECT.md`)     |
+| Folder                   | What it holds                                                            |
+| ------------------------ | ------------------------------------------------------------------------ |
+| `src/routes`             | The pages. `+page.server.ts` reads the data, `+page.svelte` shows it     |
+| `src/lib/components`     | What several pages share                                                 |
+| `src/lib/writing`        | The editor, and the only reader of Markdown, for the page and the server |
+| `src/lib/server`         | What only the server may see: the database, the rules, the rights        |
+| `src/lib/server/db`      | The tables, and the made-up posts of a PC                                |
+| `src/lib/server/sign-in` | Codes, sessions, and the talk with the object in Second Life             |
+| `src/lib/roles.ts`       | Who may do what: the table of `docs/SPEC.md`, section 4                  |
+| `src/lib/i18n`           | Every text, in English, French and Japanese                              |
+| `src/lib/board.ts`       | Kinds, statuses, and what the address of a list or a post means          |
+| `src/app.css`            | The colours, spacing and shared styles of `docs/DESIGN.md`               |
+| `src/env.ts`             | The only place that reads an environment variable of the app             |
+| `drizzle`                | The changes of the database, in order                                    |
+| `e2e`                    | The tests in a browser                                                   |
+| `server`                 | What the server runs, explained in `docs/SERVER.md`                      |
+| `in-world`               | The script of the object in Second Life (`docs/LOGIN_OBJECT.md`)         |
 
 ## Rules of the code
 

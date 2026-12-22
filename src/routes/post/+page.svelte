@@ -1,0 +1,107 @@
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import { afterNavigate, beforeNavigate, snapshot } from '$app/navigation';
+	import { getI18n } from '#lib/i18n/context.ts';
+	import type { PageProps } from './$types';
+	import DetailsStep from './DetailsStep.svelte';
+	import type { Draft, Step } from './draft.ts';
+	import NameStep from './NameStep.svelte';
+
+	let { data, form }: PageProps = $props();
+	const i18n = getI18n();
+	const t = $derived(i18n.t.posting);
+
+	let nameStep: Step & { read: () => void };
+	let detailsStep: Step & { open: (text: string) => void };
+	let sent = $state(false);
+	// Both steps stay on the page, so what is written in one is still there after the other.
+	let draft = $state<Draft>({ body: '', steps: '', viewer: '', why: '', pictures: 0 });
+
+	let seen = untrack(() => data.step);
+	afterNavigate(({ type, from }) => {
+		if (from?.route.id !== '/post') return;
+		// Back and Forward change what is typed; a title being typed does not come back from here.
+		if (type !== 'goto') nameStep.read();
+		// Another step is another page, for who does not see it.
+		if (data.step === seen) return;
+		seen = data.step;
+		(seen === 2 ? detailsStep : nameStep).focus();
+	});
+
+	// What was typed comes back after a reload, without the pictures.
+	snapshot<Draft>({
+		id: 'draft',
+		capture: () => $state.snapshot(draft),
+		restore: (kept) => {
+			draft = { ...kept, pictures: 0 };
+			detailsStep.open(kept.body);
+		}
+	});
+	beforeNavigate(({ cancel, to, type }) => {
+		if (sent || to?.route.id === '/post') return;
+		const { pictures, ...texts } = draft;
+		if (pictures === 0 && Object.values(texts).every((one) => one.trim() === '')) return;
+		// When the whole page closes, the browser asks by itself.
+		if (type === 'leave' || !confirm(t.leave)) cancel();
+	});
+</script>
+
+<svelte:head>
+	<title>{t.kinds[data.posting.kind]} · {i18n.t.siteName}</title>
+</svelte:head>
+
+<div class="progress">
+	<p>{t.step(data.step)}</p>
+	<span class="bar" aria-hidden="true"><span class:whole={data.step === 2}></span></span>
+</div>
+
+<div hidden={data.step === 2}><NameStep bind:this={nameStep} {data} /></div>
+<div hidden={data.step === 1}>
+	<DetailsStep
+		bind:this={detailsStep}
+		bind:draft
+		posting={data.posting}
+		{form}
+		onsent={() => {
+			sent = true;
+		}}
+	/>
+</div>
+
+<style>
+	.progress {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		margin-bottom: 40px;
+	}
+
+	.progress p {
+		color: var(--text-3);
+		font-size: 14px;
+		line-height: 20px;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.bar,
+	.bar span {
+		display: block;
+		height: 6px;
+		border-radius: var(--radius);
+	}
+
+	.bar {
+		background: var(--surface-2);
+	}
+
+	.bar span {
+		width: 50%;
+		background: var(--violet);
+		transition: width 0.24s;
+	}
+
+	.bar .whole {
+		width: 100%;
+	}
+</style>

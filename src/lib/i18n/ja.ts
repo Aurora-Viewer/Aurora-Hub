@@ -18,6 +18,7 @@ export const ja: Messages = {
 		problems: '不具合',
 		ideas: 'アイデア',
 		language: '言語',
+		post: '投稿する',
 		signIn: 'サインイン',
 		signOut: 'サインアウト',
 		account: 'アカウント',
@@ -106,6 +107,9 @@ export const ja: Messages = {
 		},
 		byDeleted: { problem: '報告者：削除されたアカウント', idea: '提案者：削除されたアカウント' },
 		body: { problem: '起きたこと', idea: 'アイデアの内容' },
+		steps: '同じ状態にする手順',
+		why: '役立つ理由',
+		viewer: 'Aurora のバージョン：',
 		whyVote: {
 			problem: '同じことが起きていますか？人数が多いほど、チームは早く修正します。',
 			idea: 'これがほしいですか？人数が多いほど、チームは早く作ります。'
@@ -130,8 +134,134 @@ export const ja: Messages = {
 			voted: 'ありがとうございます。数に入りました。動きがあったらお知らせします。',
 			unvoted: '取り消しました。',
 			followed: '動きがあったらお知らせします。',
-			unfollowed: '今後はお知らせしません。'
+			unfollowed: '今後はお知らせしません。',
+			created: 'ありがとうございます。投稿しました。動きがあったらお知らせします。',
+			joined: 'ありがとうございます。数に入りました。書いた内容はコメントにあります。'
 		}
+	},
+
+	posting: {
+		step: (step) => `ステップ ${String(step)} / 2`,
+		kind: '何を投稿しますか？',
+		kinds: { problem: '不具合を報告する', idea: 'アイデアを提案する' },
+		name: '短い言葉で説明してください',
+		nameHint: '一文で十分です。くわしくは次のステップで書けます。',
+		nameExample: {
+			problem: '例：大きなフォルダーを開くとインベントリが固まる',
+			idea: '例：各アウトフィットの横に小さな画像を表示する'
+		},
+		nameEmpty: '先に少し書いてください。似た投稿を探します。',
+		similar: 'この中にありますか？',
+		similarHint: {
+			problem:
+				'同じものがあれば、矢印を押して「私も」と伝えてください。もう一度投稿する必要はありません。',
+			idea: '同じものがあれば、矢印を押して「これがほしい」と伝えてください。もう一度投稿する必要はありません。'
+		},
+		similarFound: (count) => `似た投稿がタイトルの下に${cases(count)}あります。`,
+		very: 'とても似ています',
+		maybe: '関連するかもしれません',
+		shared: (words) => `どちらにも${words.map((word) => `「${word}」`).join('')}があります`,
+		counted: 'ありがとうございます。数に入りました。もう一度投稿する必要はありません。',
+		next: '次へ',
+		noneOfThese: 'この中にはない：次へ',
+		anyway: 'それでも投稿する',
+		ask: '次へ進む前に：これと同じですか？',
+		askLast: '投稿する前に：これと同じ内容ですか？',
+		askLastHint: '「はい」を選ぶと、書いた内容はその投稿のコメントになります。',
+		yes: 'はい、そこに一票入れる',
+		yesAgain: 'はい、そこに詳細を追加する',
+		no: 'いいえ、違う内容です',
+
+		details: 'くわしく教えてください',
+		change: 'タイトルを変更',
+		body: { problem: '何が起きましたか？', idea: 'アイデアを説明してください' },
+		bodyHint: {
+			problem: '何をして、何が見えましたか？',
+			idea: '何ができるようになるとよいですか？'
+		},
+		bodyExample: {
+			problem: '例：「オブジェクト」フォルダーを開いたら、ビューアが 5 秒間反応しなくなりました。',
+			idea: '例：「容姿」ウィンドウで、保存した各アウトフィットに画像が付きます。'
+		},
+		optional: '（任意）',
+		steps: '同じ状態にするには？',
+		stepsHint: '短い手順を 1 行に 1 つずつ書いてください。',
+		stepsExample: '1. インベントリを開く\n2. 数千個のアイテムがあるフォルダーを開く',
+		viewer: 'Aurora のバージョン',
+		viewerHint:
+			'Aurora の「ヘルプ › Auroraビューアについて › クリップボードにコピー」を押して、ここに貼り付けてください。保存するのはバージョンとパソコンの情報だけで、あなたの居場所は保存しません。',
+		viewerExample: '例：Aurora Viewer 0.9.16',
+		why: 'どのように役立ちますか？',
+		whyExample: '例：アウトフィットが 200 着あり、名前だけではわかりません。',
+		back: '戻る',
+		send: { problem: '不具合を投稿する', idea: 'アイデアを投稿する' },
+		sending: '投稿しています…',
+		empty: {
+			problem: '先に何が起きたか書いてください。',
+			idea: '先にアイデアを説明してください。'
+		},
+		tooMany: (minutes) =>
+			`短い時間に多くの投稿を送りました。${number.format(minutes)} 分後にもう一度お試しください。`,
+		signedOut:
+			'サインアウトしています。別のタブでもう一度サインインしてから、ここに戻って投稿してください。',
+		leave: 'このページを離れますか？書いた内容はまだ投稿されていません。',
+		after: {
+			title: 'このあとの流れ',
+			problem: [
+				'だれでも読めて、「私も」と伝えられます。',
+				'チームが確認します。',
+				'修正されたらお知らせします。'
+			],
+			idea: [
+				'だれでも読めて、「これがほしい」と伝えられます。',
+				'チームが確認します。',
+				'使えるようになったらお知らせします。'
+			]
+		}
+	},
+
+	editor: {
+		tools: '書式',
+		ctrl: 'Ctrl',
+		shift: 'Shift',
+		bold: '太字',
+		italic: '斜体',
+		strike: '取り消し線',
+		link: 'リンク',
+		bullets: 'リスト',
+		numbers: '番号付きリスト',
+		quote: '引用',
+		code: 'コード',
+		picture: '画像を追加',
+		linkAddress: 'リンクのアドレス',
+		linkExample: 'https://…',
+		linkAdd: 'リンクを追加',
+		linkRemove: 'リンクを外す',
+		linkWrong: 'ウェブのアドレスではありません。',
+		close: '閉じる',
+		paste: '画像はここに貼り付けたり、ドロップしたりもできます。',
+		drop: '画像をドロップして追加',
+		pictures: '追加した画像',
+		pictureAt: (place) => `画像 ${String(place)}`,
+		removePicture: (place) => `画像 ${String(place)} を外す`,
+		adult: 'アダルトコンテンツ',
+		adultHint: '読む人が「表示」を押すまで、ぼかして表示します。',
+		adultAll: 'これらの画像にはアダルトコンテンツが含まれます',
+		tooManyPictures: (most) => `画像は ${number.format(most)} 枚までです。`,
+		wrongPicture: (name) =>
+			`「${name}」を読み込めません。4 MB 未満の PNG か JPEG でお試しください。`,
+		still: '動く画像は、ここでは静止画になります。'
+	},
+
+	pictures: {
+		alt: (place, count) => `画像 ${String(place)} / ${String(count)}`,
+		open: (place, count) => `画像 ${String(place)} / ${String(count)} を大きく表示`,
+		adult: 'アダルトコンテンツ',
+		show: '表示',
+		hide: '隠す',
+		close: '閉じる',
+		previous: '前の画像',
+		next: '次の画像'
 	},
 
 	comments: {
@@ -207,6 +337,10 @@ export const ja: Messages = {
 			problem: 'サインインして、この不具合にコメントしましょう。',
 			idea: 'サインインして、このアイデアにコメントしましょう。'
 		},
+		toPost: {
+			problem: 'サインインして、不具合を報告しましょう。',
+			idea: 'サインインして、アイデアを提案しましょう。'
+		},
 		intro: 'パスワードもメールも不要です。Second Life の中でコードをお送りします。',
 		name: 'Second Life のユーザー名',
 		nameExample: '例：nova.wren',
@@ -261,7 +395,6 @@ export const ja: Messages = {
 
 	soon: {
 		titles: {
-			post: '投稿する',
 			help: 'ヘルプ',
 			privacy: 'プライバシー',
 			legal: '法的表示'

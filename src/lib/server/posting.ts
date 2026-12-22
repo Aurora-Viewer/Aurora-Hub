@@ -1,0 +1,96 @@
+import { LONGEST_BODY, LONGEST_MORE, readTyped, type Board, type Kind } from '../board.ts';
+import { typed } from '../form.ts';
+import type { Messages } from '../i18n/en.ts';
+import { readViewer } from '../viewer.ts';
+import { setVote } from './board.ts';
+import { addComment, isEmpty } from './comments.ts';
+import type { Database } from './db/index.ts';
+import { post, vote } from './db/schema.ts';
+import { savePictures, type ReadyPicture } from './pictures.ts';
+import { wordsToKeep } from './words.ts';
+
+/** What someone writes in the second step of posting. */
+export interface Details {
+	/** What happened, or the idea. */
+	body: string;
+	steps: string;
+	viewer: string;
+	why: string;
+}
+
+/** The details of a form, or the field that is wrong and why. */
+export function readDetails(
+	form: FormData,
+	kind: Kind
+): Details | { field: 'body' | 'steps' | 'why'; why: 'empty' | 'long' } {
+	const field = (name: string) => readTyped(typed(form, name));
+	const problem = kind === 'problem';
+	const details = {
+		body: field('body'),
+		steps: problem ? field('steps') : '',
+		viewer: problem ? readViewer(typed(form, 'viewer')) : '',
+		why: problem ? '' : field('why')
+	};
+	if (isEmpty(details.body)) return { field: 'body', why: 'empty' };
+	if (details.body.length > LONGEST_BODY) return { field: 'body', why: 'long' };
+	if (details.steps.length > LONGEST_MORE) return { field: 'steps', why: 'long' };
+	if (details.why.length > LONGEST_MORE) return { field: 'why', why: 'long' };
+	return details;
+}
+
+/** Everything they wrote, for the last look at what is already there. */
+export const everything = ({ body, steps, why }: Details): string =>
+	[body, steps, why].filter(Boolean).join('\n\n');
+
+/** Posts it, and counts its author's own vote. Gives its number. */
+export async function addPost(
+	db: Database,
+	authorId: string,
+	{ kind, title, body, steps, viewer, why }: Details & { kind: Kind; title: string },
+	pictures: ReadyPicture[]
+): Promise<number> {
+	return db.transaction(async (step) => {
+		const [added] = await step
+			.insert(post)
+			.values({
+				kind,
+				title,
+				body,
+				steps: steps || null,
+				viewer: viewer || null,
+				why: why || null,
+				...wordsToKeep(title, everything({ body, steps, viewer, why })),
+				authorId
+			})
+			.returning({ id: post.id });
+		if (!added) throw new Error('The database kept no post');
+		await step.insert(vote).values({ postId: added.id, personId: authorId });
+		await savePictures(step, { postId: added.id }, pictures);
+		return added.id;
+	});
+}
+
+/**
+ * "It is the same as this one": their vote goes there, and what they wrote becomes a comment. False
+ * when that post is not there.
+ */
+export async function joinPost(
+	db: Database,
+	board: Board,
+	id: number,
+	personId: string,
+	{ body, steps, viewer, why }: Details,
+	pictures: ReadyPicture[],
+	{ post: words }: Messages
+): Promise<boolean> {
+	return db.transaction(async (step) => {
+		if (!(await setVote(step, board, id, personId, true))) return false;
+		const text = [
+			body,
+			steps && `**${words.steps}**\n\n${steps}`,
+			why && `**${words.why}**\n\n${why}`,
+			viewer && `**${words.viewer}** ${viewer.replace(/([\\*_`~[\]])/g, '\\$1')}`
+		];
+		return addComment(step, board, id, personId, text.filter(Boolean).join('\n\n'), pictures);
+	});
+}

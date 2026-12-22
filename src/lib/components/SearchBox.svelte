@@ -28,6 +28,11 @@
 
 	afterNavigate(({ type }) => {
 		if (type === 'goto') return;
+		if (type === 'enter') {
+			// It was typed before the page was ready.
+			if (text !== search.text || sort !== search.sort) show();
+			return;
+		}
 		clearTimeout(waiting);
 		text = search.text;
 		sort = search.sort;

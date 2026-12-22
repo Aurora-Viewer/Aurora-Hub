@@ -1,3 +1,5 @@
+import type { Block } from './writing/written.ts';
+
 // What a list of posts is made of, shared by the pages and the server.
 
 /** The two lists residents see. The word is also the page's address. */
@@ -37,13 +39,36 @@ export interface PostRow {
 	comments: number;
 }
 
+/** A post that may say the same thing as the one someone is writing. */
+export interface SimilarPost extends PostRow {
+	/** "Very similar", or else "Maybe related". */
+	very: boolean;
+	/** The words both have, as this person typed them. */
+	shared: string[];
+}
+
+/** A picture, without the picture: /pictures/[id]/[size] has it. */
+export interface PictureRow {
+	id: string;
+	adult: boolean;
+	width: number;
+	height: number;
+}
+
+/** A picture as it is opened, in a page, and as an adult one shows before the reader asks for it. */
+export const PICTURE_SIZES = ['large', 'small', 'blurred'] as const;
+export type PictureSize = (typeof PICTURE_SIZES)[number];
+
 /** One comment, as its reader sees it. */
 export interface CommentRow {
 	id: number;
 	/** Their name in Second Life, or nothing once their account is deleted. */
 	author: string | null;
 	fromTeam: boolean;
-	body: string;
+	written: Block[];
+	/** What its author typed, for them only, to change it. */
+	typed: string;
+	pictures: PictureRow[];
 	createdAt: Date;
 	edited: boolean;
 	/** Written by the person who reads this. */
@@ -54,12 +79,32 @@ export interface CommentRow {
 
 /** What a button of a post's page did, for the page to say it. */
 export type Done =
-	'voted' | 'unvoted' | 'followed' | 'unfollowed' | 'posted' | 'saved' | 'removed' | 'back';
+	| 'voted'
+	| 'unvoted'
+	| 'followed'
+	| 'unfollowed'
+	| 'posted'
+	| 'saved'
+	| 'removed'
+	| 'back'
+	/** They just posted it, or added their details to it. */
+	| 'created'
+	| 'joined';
 export interface Answer {
 	done: Done;
 }
 
 export const LONGEST_COMMENT = 5000;
+export const LONGEST_TITLE = 120;
+export const LONGEST_BODY = 10_000;
+/** How to see a problem too, or why an idea would help. */
+export const LONGEST_MORE = 5000;
+/** Of one post or one comment. */
+export const MOST_PICTURES = 6;
+/** One picture, as it is sent. Whoever changes it looks at BODY_SIZE_LIMIT in the Dockerfile. */
+export const HEAVIEST_PICTURE = 4_000_000;
+/** The longest side of a picture the hub keeps, in pixels. */
+export const LARGEST_SIDE = 2560;
 /** The newest comments a post shows, and how many more "Show older comments" adds. */
 export const COMMENTS_SHOWN = 10;
 export const MORE_COMMENTS = 50;

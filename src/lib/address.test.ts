@@ -1,8 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
+import { LONGEST_TITLE } from './board.ts';
 
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
-const { postAddress, readPostAddress, readReason, readReturn, signInAddress, signInFor } =
-	await import('./address.ts');
+const {
+	postAddress,
+	postingAction,
+	postingAddress,
+	readNumbers,
+	readPostAddress,
+	readPosting,
+	readReason,
+	readReturn,
+	readTitle,
+	signInAddress,
+	signInFor,
+	signInToPost
+} = await import('./address.ts');
 
 const HUB = 'https://hub.example';
 
@@ -58,5 +71,43 @@ describe('a post’s page', () => {
 	it('does nothing for a reason it does not know', () => {
 		expect(readReason('delete')).toBeUndefined();
 		expect(readReason(null)).toBeUndefined();
+	});
+});
+
+describe('posting', () => {
+	const read = (address: string) => readPosting(new URL(address, HUB).searchParams);
+	const posting = { kind: 'idea', title: 'Tea & cakes = joy?', step: 2, not: [12, 7] } as const;
+
+	it('is all in the address', () => {
+		expect(postingAddress({})).toBe('/post');
+		expect(read('/post')).toEqual({ kind: 'problem', title: '', step: 1, not: [] });
+		expect(read(postingAddress({ ...posting, not: [12, 7] }))).toEqual(posting);
+		expect(read(`/post${postingAction('create', { ...posting, not: [12, 7] })}`)).toEqual(posting);
+	});
+
+	it('is found again after signing in', () => {
+		const params = new URL(signInToPost({ ...posting, not: [12, 7] }), HUB).searchParams;
+		expect(readReason(params.get('why'))).toBe('post');
+		expect(read(readReturn(params.get('to'), HUB))).toEqual(posting);
+	});
+
+	it('reads anything typed in the address', () => {
+		expect(read('/post?kind=secret&step=9&not=x&not=5&not=5.0.-1.6')).toEqual({
+			kind: 'problem',
+			title: '',
+			step: 1,
+			not: [5, 6]
+		});
+	});
+
+	it('has a title of one line', () => {
+		expect(readTitle('  Two\n\tlines \u0000 ')).toBe('Two lines');
+		expect(readTitle('a'.repeat(500))).toHaveLength(LONGEST_TITLE);
+		expect(readTitle(null)).toBe('');
+	});
+
+	it('remembers the last posts that were different, and not too many', () => {
+		const many = Array.from({ length: 50 }, (_, index) => index + 1);
+		expect(readNumbers(many.join('.'))).toEqual(many.slice(-20));
 	});
 });

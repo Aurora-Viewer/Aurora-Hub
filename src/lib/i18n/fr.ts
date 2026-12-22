@@ -5,6 +5,7 @@ import type { Messages } from './en.ts';
 // that never breaks (U+00A0, or U+202F before « ? » and « ! »).
 
 const number = new Intl.NumberFormat('fr');
+const list = new Intl.ListFormat('fr');
 // French counts zero as one: « 0 commentaire ».
 const plural = (count: number, one: string, other: string) =>
 	`${number.format(count)} ${count < 2 ? one : other}`;
@@ -26,6 +27,7 @@ export const fr: Messages = {
 		problems: 'Problèmes',
 		ideas: 'Idées',
 		language: 'Langue',
+		post: 'Publier',
 		signIn: 'Se connecter',
 		signOut: 'Se déconnecter',
 		account: 'Votre compte',
@@ -127,6 +129,9 @@ export const fr: Messages = {
 			idea: 'Proposée depuis un compte supprimé'
 		},
 		body: { problem: 'Ce qui se passe', idea: 'L’idée' },
+		steps: 'Comment le voir aussi',
+		why: 'En quoi cela aiderait',
+		viewer: 'Version d’Aurora\u00a0:',
 		whyVote: {
 			problem: 'Vous l’avez aussi\u202f? Plus vous êtes nombreux, plus vite l’équipe le corrige.',
 			idea: 'Vous la voulez aussi\u202f? Plus vous êtes nombreux, plus vite l’équipe la réalise.'
@@ -151,8 +156,137 @@ export const fr: Messages = {
 			voted: 'Merci\u202f! Votre vote est compté. On vous prévient quand ça avance.',
 			unvoted: 'Votre vote est retiré.',
 			followed: 'On vous prévient quand ça avance.',
-			unfollowed: 'On ne vous en parlera plus.'
+			unfollowed: 'On ne vous en parlera plus.',
+			created: 'Merci\u202f! C’est publié. On vous prévient quand ça avance.',
+			joined: 'Merci\u202f! Votre vote est compté, et vos détails sont dans les commentaires.'
 		}
+	},
+
+	posting: {
+		step: (step) => `Étape ${String(step)} sur 2`,
+		kind: 'De quoi s’agit-il\u202f?',
+		kinds: { problem: 'Signaler un problème', idea: 'Proposer une idée' },
+		name: 'Décrivez-le en quelques mots',
+		nameHint: 'Une phrase suffit. Vous pourrez en dire plus à l’étape suivante.',
+		nameExample: {
+			problem: 'ex. L’inventaire se fige quand j’ouvre un gros dossier',
+			idea: 'ex. Montrer une petite image à côté de chaque tenue'
+		},
+		nameEmpty: 'Écrivez d’abord quelques mots, pour qu’on cherche les sujets qui y ressemblent.',
+		similar: 'Est-ce l’un de ceux-ci\u202f?',
+		similarHint: {
+			problem:
+				'Si le vôtre est là, appuyez sur sa flèche pour dire «\u00a0Moi aussi\u00a0». Pas besoin de le signaler encore.',
+			idea: 'Si la vôtre est là, appuyez sur sa flèche pour dire «\u00a0Je le veux\u00a0». Pas besoin de la proposer encore.'
+		},
+		similarFound: (count) =>
+			`${plural(count, 'sujet ressemble', 'sujets ressemblent')} au vôtre, sous le titre.`,
+		very: 'Très proche',
+		maybe: 'Peut-être lié',
+		shared: (words) =>
+			`Les deux disent ${list.format(words.map((word) => `«\u00a0${word}\u00a0»`))}`,
+		counted: 'Merci\u202f! Votre vote est compté. Pas besoin de l’écrire encore.',
+		next: 'Suivant',
+		noneOfThese: 'Aucun de ceux-ci\u00a0: continuer',
+		anyway: 'Continuer quand même',
+		ask: 'Avant de continuer\u00a0: est-ce celui-ci\u202f?',
+		askLast: 'Avant de publier\u00a0: est-ce la même chose que ce sujet\u202f?',
+		askLastHint: 'Si vous dites oui, ce que vous avez écrit y est ajouté en commentaire.',
+		yes: 'Oui, ajouter mon vote',
+		yesAgain: 'Oui, y ajouter mes détails',
+		no: 'Non, le mien est différent',
+
+		details: 'Dites-nous en plus',
+		change: 'Changer le titre',
+		body: { problem: 'Que s’est-il passé\u202f?', idea: 'Décrivez votre idée' },
+		bodyHint: {
+			problem: 'Qu’avez-vous fait, et qu’avez-vous vu\u202f?',
+			idea: 'Qu’aimeriez-vous pouvoir faire\u202f?'
+		},
+		bodyExample: {
+			problem:
+				'ex. J’ai ouvert mon dossier Objets et le viewer n’a plus répondu pendant 5 secondes.',
+			idea: 'ex. Dans la fenêtre Apparence, chaque tenue enregistrée aurait son image.'
+		},
+		optional: '(facultatif)',
+		steps: 'Comment le voir aussi\u202f?',
+		stepsHint: 'Des étapes courtes, une par ligne.',
+		stepsExample: '1. Ouvrir l’inventaire\n2. Ouvrir un dossier de quelques milliers d’objets',
+		viewer: 'Votre version d’Aurora',
+		viewerHint:
+			'Dans Aurora\u00a0: Aide › À propos d’Aurora Viewer › Copier dans le presse-papiers, puis collez ici. On garde la version et votre ordinateur, jamais l’endroit où vous êtes.',
+		viewerExample: 'ex. Aurora Viewer 0.9.16',
+		why: 'En quoi cela vous aiderait-il\u202f?',
+		whyExample: 'ex. J’ai deux cents tenues, et leurs noms ne suffisent pas.',
+		back: 'Retour',
+		send: { problem: 'Publier mon problème', idea: 'Publier mon idée' },
+		sending: 'Publication…',
+		empty: {
+			problem: 'Dites d’abord ce qui s’est passé.',
+			idea: 'Décrivez d’abord votre idée.'
+		},
+		tooMany: (minutes) =>
+			`Ça fait beaucoup de sujets en peu de temps. Réessayez dans ${plural(minutes, 'minute', 'minutes')}.`,
+		signedOut:
+			'Vous n’êtes plus connecté. Reconnectez-vous dans un autre onglet, puis revenez publier ici.',
+		leave: 'Quitter cette page\u202f? Ce que vous avez écrit n’est pas encore publié.',
+		after: {
+			title: 'Et ensuite',
+			problem: [
+				'Tout le monde peut le lire, et dire «\u00a0Moi aussi\u00a0».',
+				'L’équipe regarde.',
+				'On vous prévient quand c’est corrigé.'
+			],
+			idea: [
+				'Tout le monde peut la lire, et dire «\u00a0Je le veux\u00a0».',
+				'L’équipe regarde.',
+				'On vous prévient quand c’est prêt.'
+			]
+		}
+	},
+
+	editor: {
+		tools: 'Mise en forme',
+		ctrl: 'Ctrl',
+		shift: 'Maj',
+		bold: 'Gras',
+		italic: 'Italique',
+		strike: 'Barré',
+		link: 'Lien',
+		bullets: 'Liste',
+		numbers: 'Liste numérotée',
+		quote: 'Citation',
+		code: 'Code',
+		picture: 'Ajouter des images',
+		linkAddress: 'Adresse du lien',
+		linkExample: 'https://…',
+		linkAdd: 'Ajouter le lien',
+		linkRemove: 'Retirer le lien',
+		linkWrong: 'Ce n’est pas une adresse web.',
+		close: 'Fermer',
+		paste: 'Collez ou déposez aussi des images ici.',
+		drop: 'Déposez les images pour les ajouter',
+		pictures: 'Vos images',
+		pictureAt: (place) => `Image ${String(place)}`,
+		removePicture: (place) => `Retirer l’image ${String(place)}`,
+		adult: 'Contenu adulte',
+		adultHint: 'Elle sera floutée, jusqu’à ce que le lecteur appuie sur «\u00a0Afficher\u00a0».',
+		adultAll: 'Ces images ont du contenu adulte',
+		tooManyPictures: (most) => `${number.format(most)} images au maximum.`,
+		wrongPicture: (name) =>
+			`Impossible de lire «\u00a0${name}\u00a0». Essayez une image PNG ou JPEG de moins de 4 Mo.`,
+		still: 'Une image animée devient fixe ici.'
+	},
+
+	pictures: {
+		alt: (place, count) => `Image ${String(place)} sur ${String(count)}`,
+		open: (place, count) => `Ouvrir l’image ${String(place)} sur ${String(count)} en grand`,
+		adult: 'Contenu adulte',
+		show: 'Afficher',
+		hide: 'Masquer',
+		close: 'Fermer',
+		previous: 'Image précédente',
+		next: 'Image suivante'
 	},
 
 	comments: {
@@ -228,6 +362,10 @@ export const fr: Messages = {
 			problem: 'Connectez-vous pour commenter ce problème.',
 			idea: 'Connectez-vous pour commenter cette idée.'
 		},
+		toPost: {
+			problem: 'Connectez-vous pour signaler un problème.',
+			idea: 'Connectez-vous pour proposer une idée.'
+		},
 		intro: 'Ni mot de passe, ni e-mail\u00a0: on vous envoie un code dans Second Life.',
 		name: 'Votre nom d’utilisateur Second Life',
 		nameExample: 'ex. nova.wren',
@@ -284,7 +422,6 @@ export const fr: Messages = {
 
 	soon: {
 		titles: {
-			post: 'L’ajouter',
 			help: 'Aide',
 			privacy: 'Confidentialité',
 			legal: 'Mentions légales'

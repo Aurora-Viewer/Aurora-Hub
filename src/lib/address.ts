@@ -1,6 +1,16 @@
 import { resolve } from '$app/paths';
 import type { ResolvedPathname } from '$app/types';
-import { BOARDS, boardOf, writeSearch, type Board, type BoardSearch, type Kind } from './board.ts';
+import {
+	BOARDS,
+	boardOf,
+	KINDS,
+	LONGEST_TITLE,
+	readTyped,
+	writeSearch,
+	type Board,
+	type BoardSearch,
+	type Kind
+} from './board.ts';
 
 /** The address of a list, with what is searched in it. */
 export function boardAddress(board: Board, search: Partial<BoardSearch>): ResolvedPathname {
@@ -24,8 +34,8 @@ export function signInFor(post: PostId, why: Reason): ResolvedPathname {
 	return signInAddress(`/${boardOf(post.kind)}/${String(post.id)}`, why);
 }
 
-/** What a visitor pressed on a post. The first two are done for them once they are signed in. */
-export const REASONS = ['vote', 'follow', 'comment'] as const;
+/** What a visitor pressed. The first two are done for them once they are signed in. */
+export const REASONS = ['vote', 'follow', 'comment', 'post'] as const;
 export type Reason = (typeof REASONS)[number];
 
 /** Sign in, then come back to this page. */
@@ -53,4 +63,60 @@ export function readPostAddress(path: string): { board: Board; id: number } | un
 	const [, name, id] = /^\/([a-z]+)\/([1-9][0-9]{0,8})$/.exec(path) ?? [];
 	const board = BOARDS.find((one) => one === name);
 	return board && { board, id: Number(id) };
+}
+
+/** How far someone is in posting. It is all in the address, so Back and a reload keep it. */
+export interface Posting {
+	kind: Kind;
+	title: string;
+	step: 1 | 2;
+	/** The posts they said are different from theirs. */
+	not: number[];
+}
+
+const MOST_NOT = 20;
+
+export function readPosting(params: URLSearchParams): Posting {
+	return {
+		kind: KINDS.find((kind) => kind === params.get('kind')) ?? 'problem',
+		title: readTitle(params.get('title')),
+		step: params.get('step') === '2' ? 2 : 1,
+		not: readNumbers(params.getAll('not').join('.'))
+	};
+}
+
+/** A title is one line. */
+export function readTitle(text: string | null): string {
+	return readTyped((text ?? '').replace(/\s+/g, ' ')).slice(0, LONGEST_TITLE);
+}
+
+/** The numbers of some posts, as an address or a form has them: 12.40.7 */
+export function readNumbers(text: string): number[] {
+	const numbers = text.split('.').filter((one) => /^[1-9][0-9]{0,8}$/.test(one));
+	return [...new Set(numbers.map(Number))].slice(-MOST_NOT);
+}
+
+function writePosting({ kind, title, step, not }: Partial<Posting>): string {
+	const params = new URLSearchParams();
+	if (kind && kind !== 'problem') params.set('kind', kind);
+	if (title) params.set('title', title);
+	if (step === 2) params.set('step', '2');
+	if (not?.length) params.set('not', not.slice(-MOST_NOT).join('.'));
+	return params.toString();
+}
+
+export function postingAddress(posting: Partial<Posting>): ResolvedPathname {
+	const text = writePosting(posting);
+	return resolve(text ? `/post?${text}` : '/post');
+}
+
+/** The same step, for the button that does this. */
+export function postingAction(name: 'create' | 'same', posting: Posting): string {
+	return `?/${name}&${writePosting(posting)}`;
+}
+
+/** Posting, for a visitor who has to sign in first. */
+export function signInToPost(posting: Partial<Posting>): ResolvedPathname {
+	const text = writePosting(posting);
+	return signInAddress(text ? `/post?${text}` : '/post', 'post');
 }
