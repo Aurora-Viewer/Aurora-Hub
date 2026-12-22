@@ -1,10 +1,11 @@
+import type { LabelChange } from '../activity.ts';
 import type { Kind, Status } from '../board.ts';
 import type { Mark } from '../progress.ts';
 import type { Role, Switched } from '../roles.ts';
 import type { SettingName } from '../settings.ts';
 import type { News } from '../bell.ts';
 import type { DeviceName } from '../profile.ts';
-import { agoIn, countryIn, dayIn, monthIn, usedIn } from './ago.ts';
+import { agoIn, countryIn, dayIn, monthIn, usedIn, weekdayIn } from './ago.ts';
 
 // The hub's texts in English, the language the others follow. Words: docs/SPEC.md, section 2.
 
@@ -16,6 +17,8 @@ const dollars = new Intl.NumberFormat('en', {
 	trailingZeroDisplay: 'stripIfInteger'
 });
 const list = new Intl.ListFormat('en');
+const either = new Intl.ListFormat('en', { type: 'disjunction' });
+const weekday = weekdayIn('en');
 const month = monthIn('en');
 const plural = (count: number, one: string, other: string) =>
 	`${number.format(count)} ${count === 1 ? one : other}`;
@@ -356,6 +359,43 @@ export const en = {
 		failed: 'That didn’t work. Try again in a moment.'
 	},
 
+	/** The labels of the team's work: src/lib/components/PostLabels.svelte. */
+	labels: {
+		title: 'Labels',
+		none: 'None yet',
+		change: 'Change the labels',
+		kinds: 'Kind of work',
+		parts: 'Part of Aurora',
+		done: 'Done',
+		locked: (labels: string[]) =>
+			`During the bugfix freeze, only a founder can add ${either.format(labels)}.`,
+		edit: 'Edit the list',
+		new: 'New label',
+		example: 'e.g. snapshots',
+		add: 'Add',
+		name: 'Use letters and numbers, 24 at most.',
+		known: 'This one is there already.',
+		remove: (label: string) => `Remove “${label}”`,
+		ask: (label: string) =>
+			`Remove “${label}”? The posts that have it lose it. It stays on GitHub.`,
+		yes: 'Yes, remove it',
+		back: 'Back'
+	},
+
+	/** The bugfix freeze: a line under the header, and what it stops. */
+	freeze: {
+		title: 'Bugfix freeze',
+		strip: (labels: string[], until: Date | null) =>
+			`Bugfix freeze${until ? ` until ${weekday(until)}` : ''}: only ${either.format(labels)}.`,
+		end: 'End it',
+		over: 'The bugfix freeze is over.',
+		stopped: (labels: string[]) =>
+			`It isn’t labelled ${either.format(labels)}: it waits until the freeze ends.`,
+		ask: (labels: string[]) =>
+			`There’s a bugfix freeze, and this post isn’t labelled ${either.format(labels)}. Create its issue anyway?`,
+		yes: 'Create it anyway'
+	},
+
 	/** The moderation queue. */
 	moderation: {
 		waiting: (count: number) => `${plural(count, 'post', 'posts')} to check`,
@@ -446,7 +486,11 @@ export const en = {
 			},
 			'change-posts': {
 				title: 'Change the status of a post',
-				hint: 'Say how far it is: “Looking into it”, “Being fixed”, “Fixed”.'
+				hint: 'Say how far it is: “Looking into it”, “Being fixed”, “Fixed”. And give it labels.'
+			},
+			'labels-and-epics': {
+				title: 'Edit the list of labels',
+				hint: 'Add a label that every post can have, or remove one.'
 			},
 			'approve-posts': {
 				title: 'Decide about a post',
@@ -495,6 +539,15 @@ export const en = {
 				choice: (most: number) => dollars.format(most)
 			}
 		} satisfies Record<SettingName, SettingTexts>,
+		freeze: {
+			title: 'Bugfix freeze',
+			hint: 'While it’s on, only some posts get an issue on GitHub. Founders can still start any post.',
+			off: 'Off',
+			on: 'No end date',
+			until: (day: Date) => `Until ${weekday(day)}`,
+			labels: 'What goes on during a freeze',
+			labelsHint: 'Posts with one of these labels. One at least.'
+		},
 		save: 'Save',
 		saved: 'Saved.',
 		undo: 'Undo',
@@ -580,11 +633,21 @@ export const en = {
 			right: (role: string, right: string, has: boolean) =>
 				`${role}: “${right}” switched ${has ? 'on' : 'off'}`,
 			setting: (title: string, before: string, after: string) => `${title}: ${before} → ${after}`,
-			issue: (number: number | null, made: boolean) =>
-				`${made ? 'Created' : 'Linked'} the GitHub issue${number ? ` #${String(number)}` : ''}`,
+			issue: (number: number | null, made: boolean, anyway: boolean) =>
+				`${made ? 'Created' : 'Linked'} the GitHub issue${number ? ` #${String(number)}` : ''}${anyway ? ' in spite of the bugfix freeze' : ''}`,
 			github: (project: string, connected: boolean) =>
 				`${connected ? 'Connected' : 'Disconnected'} GitHub: ${project}`,
-			ai: (connected: boolean) => `${connected ? 'Connected' : 'Disconnected'} the AI`
+			ai: (connected: boolean) => `${connected ? 'Connected' : 'Disconnected'} the AI`,
+			freeze: (on: boolean, until: Date | null) => {
+				if (!on) return 'Ended the bugfix freeze';
+				return `Turned on the bugfix freeze${until ? ` until ${weekday(until)}` : ''}`;
+			},
+			label: {
+				added: (label) => `Added the label “${label}”`,
+				removed: (label) => `Removed the label “${label}”`,
+				allowed: (label) => `“${label}” goes on during a bugfix freeze`,
+				stopped: (label) => `“${label}” waits during a bugfix freeze`
+			} satisfies Record<LabelChange, (label: string) => string>
 		}
 	},
 

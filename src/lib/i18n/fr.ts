@@ -1,4 +1,4 @@
-import { agoIn, countryIn, dayIn, monthIn, usedIn } from './ago.ts';
+import { agoIn, countryIn, dayIn, monthIn, usedIn, weekdayIn } from './ago.ts';
 import type { Messages } from './en.ts';
 
 // The hub's texts in French. Before « ? », « ! », « : » and inside the quotes, the space is one
@@ -12,6 +12,8 @@ const dollars = new Intl.NumberFormat('fr', {
 	trailingZeroDisplay: 'stripIfInteger'
 });
 const list = new Intl.ListFormat('fr');
+const either = new Intl.ListFormat('fr', { type: 'disjunction' });
+const weekday = weekdayIn('fr');
 const month = monthIn('fr');
 // French counts zero as one: « 0 commentaire ».
 const plural = (count: number, one: string, other: string) =>
@@ -351,6 +353,40 @@ export const fr: Messages = {
 		failed: 'Ça n’a pas marché. Réessayez dans un instant.'
 	},
 
+	labels: {
+		title: 'Étiquettes',
+		none: 'Aucune',
+		change: 'Changer les étiquettes',
+		kinds: 'Type de travail',
+		parts: 'Partie d’Aurora',
+		done: 'Terminé',
+		locked: (labels) => `Pendant le gel, seul un fondateur peut ajouter ${either.format(labels)}.`,
+		edit: 'Modifier la liste',
+		new: 'Nouvelle étiquette',
+		example: 'ex. snapshots',
+		add: 'Ajouter',
+		name: 'Des lettres sans accent et des chiffres, 24 au plus.',
+		known: 'Celle-ci existe déjà.',
+		remove: (label) => `Supprimer «\u00a0${label}\u00a0»`,
+		ask: (label) =>
+			`Supprimer «\u00a0${label}\u00a0»\u202f? Les sujets qui l’ont la perdent. Elle reste sur GitHub.`,
+		yes: 'Oui, supprimer',
+		back: 'Retour'
+	},
+
+	freeze: {
+		title: 'Gel des nouveautés',
+		strip: (labels, until) =>
+			`Gel des nouveautés${until ? ` jusqu’au ${weekday(until)}` : ''}\u00a0: seulement ${either.format(labels)}.`,
+		end: 'Y mettre fin',
+		over: 'Le gel est terminé.',
+		stopped: (labels) =>
+			`Il n’a pas l’étiquette ${either.format(labels)}\u00a0: il attend la fin du gel.`,
+		ask: (labels) =>
+			`C’est le gel des nouveautés, et ce sujet n’a pas l’étiquette ${either.format(labels)}. Créer quand même son issue\u202f?`,
+		yes: 'Créer quand même'
+	},
+
 	moderation: {
 		waiting: (count) => `${plural(count, 'sujet', 'sujets')} à vérifier`,
 		newAccount: 'Nouveau compte',
@@ -440,7 +476,11 @@ export const fr: Messages = {
 			},
 			'change-posts': {
 				title: 'Changer le statut d’un sujet',
-				hint: 'Dire où ça en est\u00a0: «\u00a0On regarde\u00a0», «\u00a0En correction\u00a0», «\u00a0Corrigé\u00a0».'
+				hint: 'Dire où ça en est\u00a0: «\u00a0On regarde\u00a0», «\u00a0En correction\u00a0», «\u00a0Corrigé\u00a0». Et lui donner des étiquettes.'
+			},
+			'labels-and-epics': {
+				title: 'Modifier la liste des étiquettes',
+				hint: 'Ajouter une étiquette pour tous les sujets, ou en supprimer une.'
 			},
 			'approve-posts': {
 				title: 'Décider pour un sujet',
@@ -487,6 +527,15 @@ export const fr: Messages = {
 				hint: 'Au-delà, le hub s’en passe jusqu’au mois suivant.',
 				choice: (most) => dollars.format(most)
 			}
+		},
+		freeze: {
+			title: 'Gel des nouveautés',
+			hint: 'Pendant le gel, seuls certains sujets ont une issue sur GitHub. Un fondateur peut quand même commencer n’importe quel sujet.',
+			off: 'Désactivé',
+			on: 'Sans date de fin',
+			until: (day) => `Jusqu’au ${weekday(day)}`,
+			labels: 'Ce qui continue pendant un gel',
+			labelsHint: 'Les sujets avec l’une de ces étiquettes. Une au moins.'
 		},
 		save: 'Enregistrer',
 		saved: 'Enregistré.',
@@ -574,11 +623,21 @@ export const fr: Messages = {
 			right: (role, right, has) =>
 				`${role}\u00a0: «\u00a0${right}\u00a0» ${has ? 'activé' : 'désactivé'}`,
 			setting: (title, before, after) => `${title}\u00a0: ${before} → ${after}`,
-			issue: (number, made) =>
-				`Issue GitHub${number ? ` #${String(number)}` : ''} ${made ? 'créée' : 'reliée'}`,
+			issue: (number, made, anyway) =>
+				`Issue GitHub${number ? ` #${String(number)}` : ''} ${made ? 'créée' : 'reliée'}${anyway ? ' malgré le gel' : ''}`,
 			github: (project, connected) =>
 				`GitHub ${connected ? 'connecté' : 'déconnecté'}\u00a0: ${project}`,
-			ai: (connected) => `IA ${connected ? 'connectée' : 'déconnectée'}`
+			ai: (connected) => `IA ${connected ? 'connectée' : 'déconnectée'}`,
+			freeze: (on, until) => {
+				if (!on) return 'A mis fin au gel des nouveautés';
+				return `A lancé le gel des nouveautés${until ? ` jusqu’au ${weekday(until)}` : ''}`;
+			},
+			label: {
+				added: (label) => `Étiquette «\u00a0${label}\u00a0» ajoutée`,
+				removed: (label) => `Étiquette «\u00a0${label}\u00a0» supprimée`,
+				allowed: (label) => `«\u00a0${label}\u00a0» continue pendant un gel`,
+				stopped: (label) => `«\u00a0${label}\u00a0» attend pendant un gel`
+			}
 		}
 	},
 

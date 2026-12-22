@@ -22,6 +22,7 @@
 	--teal: #5eead4;
 	--success: #4ade80;
 	--amber: #fcd34d;
+	--amber-soft: #2a210f;
 	--indigo: #a5b4fc;
 	--danger: #f87171;
 	/* The button that does what cannot be undone, once it is asked a second time. */
@@ -251,6 +252,14 @@ select {
 .button.quiet:hover {
 	border-color: var(--border-hover);
 	background: var(--surface-2-hover);
+}
+
+/* It says beside it why not now. */
+.button.stopped {
+	border: 1px solid var(--border);
+	background: transparent;
+	color: var(--text-3);
+	cursor: not-allowed;
 }
 
 .button.destroy {

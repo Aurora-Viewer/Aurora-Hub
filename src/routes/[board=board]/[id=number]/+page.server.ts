@@ -2,7 +2,7 @@ import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { readPostNumber } from '#lib/address.ts';
 import { boardOf, readCommentsShown, STATUSES, type Answer, type Done } from '#lib/board.ts';
 import { readIssueNumber, type IssueLine } from '#lib/github.ts';
-import { can } from '#lib/roles.ts';
+import { can, isTeam } from '#lib/roles.ts';
 import { readPost, setFollow, setVote } from '#lib/server/board.ts';
 import {
 	addComment,
@@ -23,7 +23,9 @@ import {
 	tellGitHubNow,
 	whoHas
 } from '#lib/server/github/issues.ts';
+import type { PostLabels } from '#lib/labels.ts';
 import { readSentences, readVersion } from '#lib/progress.ts';
+import { isFrozen } from '#lib/server/freeze.ts';
 import { allowed, inTeam, signedIn } from '#lib/server/guard.ts';
 import {
 	justHidPost,
@@ -33,6 +35,7 @@ import {
 	type Outcome
 } from '#lib/server/hiding.ts';
 import { readPictures } from '#lib/server/pictures.ts';
+import { addLabel, readLabels, readLabelsOf, removeLabel, setLabel } from '#lib/server/labels.ts';
 import { HourlyLimit } from '#lib/server/limit.ts';
 import { readMerged, readPair, undoDecision, whereIsNow } from '#lib/server/moderation.ts';
 import { hurry } from '#lib/server/github/watch.ts';
@@ -59,14 +62,15 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		if (there) redirect(302, `/${boardOf(there.kind)}/${String(there.id)}`);
 		error(404, 'No such post');
 	}
-	const [progress, comments, merged, github, justHid] = await Promise.all([
+	const [progress, comments, merged, github, labels, justHid] = await Promise.all([
 		readSteps(db, post.id, viewer),
 		readComments(db, post.id, readCommentsShown(url.searchParams), viewer, moderates),
 		readMerged(db, post.id, person, now),
 		readGitHub(db, post.id, person, now),
+		person && isTeam(person.role) ? readItsLabels(db, post.id, now) : undefined,
 		moderates && post.hidden === 'rejected' && justHidPost(db, viewer, post.id)
 	]);
-	return { post: { ...post, progress, justHid }, comments, merged, github, now };
+	return { post: { ...post, progress, justHid }, comments, merged, github, labels, now };
 };
 
 /** What the page says of GitHub, to who works with it: is it connected, and the issue of the post. */
@@ -79,6 +83,15 @@ async function readGitHub(
 	if (!person || !(can(person, 'approve-posts') || can(person, 'link-github'))) return undefined;
 	const [place, issue] = await Promise.all([readPlace(db), readIssue(db, id, person, now)]);
 	return { connected: place !== undefined, issue };
+}
+
+async function readItsLabels(db: Database, id: number, now: Date): Promise<PostLabels> {
+	const [all, has, frozen] = await Promise.all([
+		readLabels(db),
+		readLabelsOf(db, id),
+		isFrozen(db, id, now)
+	]);
+	return { all, has, frozen };
 }
 
 const did = (done: Done): Answer => ({ done });
@@ -94,8 +107,8 @@ async function aboutComment({ request }: RequestEvent) {
 }
 
 /** What the team asked for is not possible any more, or never was. */
-function refuse(why: 'gone' | 'changed' | 'not-theirs') {
-	if (why === 'changed') return fail(409, { team: why });
+function refuse(why: 'gone' | 'changed' | 'not-theirs' | 'frozen') {
+	if (why === 'changed' || why === 'frozen') return fail(409, { team: why });
 	error(why === 'gone' ? 404 : 403, 'Not possible');
 }
 
@@ -233,10 +246,11 @@ export const actions: Actions = {
 	start: async (event) => {
 		const person = allowed(event, 'approve-posts');
 		const { board, id } = event.params;
+		const anyway = typed(await event.request.formData(), 'anyway') === 'yes';
 		const [db, means] = await Promise.all([database(), readMeans()]);
 		const place = await readPlace(db);
 		if (!place) return fail(409, { team: 'failed' as const });
-		const done = await startWork(db, board, id, person, { project: place.project });
+		const done = await startWork(db, board, id, person, { project: place.project, anyway });
 		if ('refused' in done) return refuse(done.refused);
 		await tellGitHubNow(db, means);
 		return did('started');
@@ -278,6 +292,36 @@ export const actions: Actions = {
 		}
 		await tellGitHubNow(db, await readMeans());
 		return did('unlinked');
+	},
+
+	/** One label more, or one less. */
+	label: async (event) => {
+		const person = allowed(event, 'change-posts');
+		const { board, id } = event.params;
+		const form = await event.request.formData();
+		const wanted = typed(form, 'put-on') !== '';
+		const db = await database();
+		const about = readId(form, wanted ? 'put-on' : 'take-off');
+		const done = await setLabel(db, board, id, person, about, wanted);
+		if (done === 'gone') error(404, 'No such label');
+		if (done === 'frozen') return fail(409, { team: done });
+		await tellGitHubNow(db, await readMeans());
+		return did('labelled');
+	},
+
+	/** The list of labels, for all posts. */
+	addLabel: async (event) => {
+		const person = allowed(event, 'labels-and-epics');
+		const name = typed(await event.request.formData(), 'name');
+		const done = await addLabel(await database(), person, name);
+		return done === 'done' ? did('labelled') : fail(400, { team: done });
+	},
+
+	removeLabel: async (event) => {
+		const person = allowed(event, 'labels-and-epics');
+		const id = readId(await event.request.formData(), 'label');
+		if (!(await removeLabel(await database(), person, id))) error(404, 'No such label');
+		return did('labelled');
 	},
 
 	/** Shows this post beside another one: nothing is merged yet. */

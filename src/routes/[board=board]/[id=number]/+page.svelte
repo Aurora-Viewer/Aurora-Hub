@@ -100,6 +100,8 @@
 						now={data.now}
 						who={data.person}
 						github={data.github}
+						labels={data.labels}
+						freeze={data.freeze}
 						asking={data.comments.pinned !== undefined}
 						{done}
 						ondone={say}

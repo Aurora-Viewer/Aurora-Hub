@@ -11,6 +11,7 @@
 	import { POST_SETTINGS, SETTINGS, type HubAnswer, type SettingName } from '#lib/settings.ts';
 	import type { PageProps } from './$types';
 	import AiSetting from './AiSetting.svelte';
+	import FreezeSetting from './FreezeSetting.svelte';
 	import GitHubSetting from './GitHubSetting.svelte';
 
 	let { data, form }: PageProps = $props();
@@ -21,6 +22,7 @@
 	let latest = $state<HubAnswer>();
 	const answer = $derived<HubAnswer | undefined>(latest ?? form ?? undefined);
 	const saved = $derived(answer && 'saved' in answer ? answer : undefined);
+	const freeze = $derived(answer && 'freeze' in answer ? answer : undefined);
 	const test = $derived(answer && 'test' in answer ? answer.test : undefined);
 	const asking = $derived(answer && 'ask' in answer ? answer.ask : undefined);
 	const ai = $derived(answer && 'ai' in answer ? answer.ai : undefined);
@@ -39,6 +41,9 @@
 				// "Undo" is gone.
 				await tick();
 				document.getElementById(said.saved.name)?.focus();
+			} else if (submitter && 'freeze' in said) {
+				await tick();
+				document.getElementById('freeze')?.focus();
 			}
 		};
 
@@ -119,6 +124,13 @@
 	<section aria-labelledby="posts-title">
 		<h2 id="posts-title">{t.posts}</h2>
 		{#each POST_SETTINGS as name (name)}{@render value(name)}{/each}
+		<FreezeSetting
+			{...data.freeze}
+			kinds={data.kinds}
+			saved={freeze?.freeze}
+			undone={!!freeze?.undone}
+			{send}
+		/>
 	</section>
 
 	<section aria-labelledby="around-title">

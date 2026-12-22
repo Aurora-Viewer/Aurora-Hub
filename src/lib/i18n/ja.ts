@@ -1,4 +1,4 @@
-import { agoIn, countryIn, dayIn, monthIn, usedIn } from './ago.ts';
+import { agoIn, countryIn, dayIn, monthIn, usedIn, weekdayIn } from './ago.ts';
 import type { Messages } from './en.ts';
 
 // The hub's texts in Japanese. No plural: the count takes 件.
@@ -10,6 +10,8 @@ const dollars = new Intl.NumberFormat('ja', {
 	currencyDisplay: 'narrowSymbol',
 	trailingZeroDisplay: 'stripIfInteger'
 });
+const either = new Intl.ListFormat('ja', { type: 'disjunction' });
+const weekday = weekdayIn('ja');
 const month = monthIn('ja');
 const cases = (count: number) => `${number.format(count)}件`;
 
@@ -259,7 +261,7 @@ export const ja: Messages = {
 			number: (number) => `GitHub #${String(number)}`,
 			closed: 'クローズ済み',
 			waiting: 'GitHub が応答していません。あとでハブが自動で伝えます。',
-			refused: 'GitHub に拒否されました。ファウンダーが設定で接続を確認できます。'
+			refused: 'GitHub に拒否されました。創設者が設定で接続を確認できます。'
 		},
 		change: 'ステータスを変更',
 		send: '保存',
@@ -324,6 +326,39 @@ export const ja: Messages = {
 		changed: 'ほかの人が先にステータスを変更しました。これが新しいステータスです。',
 		late: '時間がたったため、元に戻せません。',
 		failed: 'うまくいきませんでした。少ししてからもう一度お試しください。'
+	},
+
+	labels: {
+		title: 'ラベル',
+		none: 'まだありません',
+		change: 'ラベルを変更',
+		kinds: '作業の種類',
+		parts: 'Aurora のどの部分か',
+		done: '完了',
+		locked: (labels) =>
+			`バグ修正期間中に ${either.format(labels)} を付けられるのは創設者だけです。`,
+		edit: 'リストを編集',
+		new: '新しいラベル',
+		example: '例：snapshots',
+		add: '追加',
+		name: '半角の英数字で 24 文字まで使えます。',
+		known: 'このラベルはすでにあります。',
+		remove: (label) => `「${label}」を削除`,
+		ask: (label) => `「${label}」を削除しますか？付いている投稿から外れます。GitHub には残ります。`,
+		yes: 'はい、削除する',
+		back: '戻る'
+	},
+
+	freeze: {
+		title: 'バグ修正期間',
+		strip: (labels, until) =>
+			`バグ修正期間${until ? `（${weekday(until)}まで）` : ''}：${either.format(labels)} だけ`,
+		end: '終了する',
+		over: 'バグ修正期間は終わりました。',
+		stopped: (labels) => `${either.format(labels)} のラベルがないため、期間が終わるまで待ちます。`,
+		ask: (labels) =>
+			`バグ修正期間中ですが、この投稿には ${either.format(labels)} のラベルがありません。それでも issue を作りますか？`,
+		yes: 'それでも作る'
 	},
 
 	moderation: {
@@ -413,7 +448,11 @@ export const ja: Messages = {
 			},
 			'change-posts': {
 				title: '投稿のステータスを変更',
-				hint: '「確認中」「修正中」「修正済み」など、今の状況を伝えます。'
+				hint: '「確認中」「修正中」「修正済み」など、今の状況を伝えます。ラベルも付けられます。'
+			},
+			'labels-and-epics': {
+				title: 'ラベルのリストを編集',
+				hint: 'どの投稿にも付けられるラベルを追加、または削除します。'
 			},
 			'approve-posts': {
 				title: '投稿について決める',
@@ -459,6 +498,15 @@ export const ja: Messages = {
 				hint: '上限に達すると、翌月まで AI なしで動きます。',
 				choice: (most) => dollars.format(most)
 			}
+		},
+		freeze: {
+			title: 'バグ修正期間',
+			hint: 'この期間中は、一部の投稿だけが GitHub の issue になります。創設者はどの投稿でも始められます。',
+			off: 'オフ',
+			on: '終了日なし',
+			until: (day) => `${weekday(day)}まで`,
+			labels: '期間中も続けるもの',
+			labelsHint: 'このどれかのラベルがある投稿です。少なくとも 1 つ必要です。'
 		},
 		save: '保存',
 		saved: '保存しました。',
@@ -545,10 +593,18 @@ export const ja: Messages = {
 			photo: (name) => `${name} の写真を外す`,
 			right: (role, right, has) => `${role}：「${right}」を${has ? 'オン' : 'オフ'}`,
 			setting: (title, before, after) => `${title}：${before} → ${after}`,
-			issue: (number, made) =>
-				`GitHub の issue${number ? ` #${String(number)}` : ''} を${made ? '作成' : 'リンク'}`,
+			issue: (number, made, anyway) =>
+				`${anyway ? 'バグ修正期間中に、' : ''}GitHub の issue${number ? ` #${String(number)}` : ''} を${made ? '作成' : 'リンク'}`,
 			github: (project, connected) => `GitHub を${connected ? '接続' : '接続解除'}：${project}`,
-			ai: (connected) => `AI を${connected ? '接続' : '接続解除'}`
+			ai: (connected) => `AI を${connected ? '接続' : '接続解除'}`,
+			freeze: (on, until) =>
+				on ? `バグ修正期間を開始${until ? `（${weekday(until)}まで）` : ''}` : 'バグ修正期間を終了',
+			label: {
+				added: (label) => `ラベル「${label}」を追加`,
+				removed: (label) => `ラベル「${label}」を削除`,
+				allowed: (label) => `バグ修正期間中も「${label}」を続ける`,
+				stopped: (label) => `バグ修正期間中は「${label}」を待たせる`
+			}
 		}
 	},
 

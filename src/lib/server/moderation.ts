@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle
 import { alias } from 'drizzle-orm/pg-core';
 import { boardOf, type Kind, type PostRow } from '../board.ts';
 import type { IssueLine } from '../github.ts';
+import type { Label } from '../labels.ts';
 import { en } from '../i18n/en.ts';
 import {
 	daysSince,
@@ -15,8 +16,10 @@ import { can, type Holder } from '../roles.ts';
 import { isShown, readPost, readRows, type PostPage } from './board.ts';
 import type { Database } from './db/index.ts';
 import { comment, decision, follow, lookAlike, person, picture, post, vote } from './db/schema.ts';
+import { isFrozen } from './freeze.ts';
 import { issueFollows, readIssue } from './github/issues.ts';
 import { aboutPost } from './hiding.ts';
+import { readLabels, readLabelsOf } from './labels.ts';
 import { asComment, asTyped } from './posting.ts';
 import { readSettings } from './settings.ts';
 import type { Person } from './sign-in/sessions.ts';
@@ -145,8 +148,8 @@ export type Item =
 	| { is: 'double'; pair: Pair }
 	/** Its issue was closed on GitHub: why not? */
 	| { is: 'closed'; post: PostPage; issue: IssueLine | undefined }
-	/** Many residents want it. */
-	| { is: 'ready'; post: PostPage };
+	/** Many residents want it. The bugfix freeze can keep it from starting. */
+	| { is: 'ready'; post: PostPage; labels: Label[]; frozen: boolean };
 
 export interface Queue {
 	count: number;
@@ -194,7 +197,14 @@ async function readItem(
 	const read = found && (await readPost(db, boardOf(found.kind), id, by.id, true));
 	if (!read) return undefined;
 	if (is === 'closed') return { is, post: read, issue: await readIssue(db, id, by, now) };
-	if (is === 'ready') return { is, post: read };
+	if (is === 'ready') {
+		const [all, has, frozen] = await Promise.all([
+			readLabels(db),
+			readLabelsOf(db, id),
+			isFrozen(db, id, now)
+		]);
+		return { is, post: read, labels: all.filter((label) => has.includes(label.id)), frozen };
+	}
 	return { is: 'new-account', post: read, days: found.born ? daysSince(found.born, now) : null };
 }
 

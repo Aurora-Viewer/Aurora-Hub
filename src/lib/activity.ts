@@ -4,8 +4,21 @@ import type { SettingName } from './settings.ts';
 
 // The activity log: who did what in the team (docs/SPEC.md, section 7.11).
 
-/** What only the founders change, and what is about someone and not about a post. */
-export const CHANGES = ['role', 'right', 'setting', 'github', 'ai', 'photo'] as const;
+/** What is about the hub or about someone, and not about a post. */
+export const CHANGES = [
+	'role',
+	'right',
+	'setting',
+	'github',
+	'ai',
+	'photo',
+	'freeze',
+	'label'
+] as const;
+
+/** A label of the team is new, is gone, or can start during a bugfix freeze or no more. */
+export const LABEL_CHANGES = ['added', 'removed', 'allowed', 'stopped'] as const;
+export type LabelChange = (typeof LABEL_CHANGES)[number];
 
 interface PostNamed {
 	id: number;
@@ -25,7 +38,14 @@ export type Deed =
 	/** Into the other one, or kept apart from it. */
 	| { is: 'merge' | 'separate'; post: PostNamed; other: PostNamed; undone: boolean }
 	/** On GitHub: a new one, or one that was there. No number until GitHub made it. */
-	| { is: 'issue'; post: PostNamed; number: number | null; made: boolean }
+	| {
+			is: 'issue';
+			post: PostNamed;
+			number: number | null;
+			made: boolean;
+			/** During a bugfix freeze, that a founder went past. */
+			anyway: boolean;
+	  }
 	/** Nobody's name once their account is deleted. */
 	| { is: 'role'; username: string | null; before: Role; after: Role }
 	/** Removed. */
@@ -34,7 +54,10 @@ export type Deed =
 	| { is: 'setting'; name: SettingName; before: number; after: number }
 	/** The project the hub is connected to, or was. */
 	| { is: 'github'; project: string; connected: boolean }
-	| { is: 'ai'; connected: boolean };
+	| { is: 'ai'; connected: boolean }
+	/** Until a day, or until a founder turns it off. */
+	| { is: 'freeze'; on: boolean; until: Date | null }
+	| { is: 'label'; name: string; did: LabelChange };
 
 export interface ActivityRow {
 	/** It tells the rows apart. */

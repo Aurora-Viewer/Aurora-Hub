@@ -1,10 +1,11 @@
-import { and, asc, desc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import type { Status } from '../../board.ts';
 import type { IssueLine } from '../../github.ts';
 import { canUndo } from '../../progress.ts';
 import { can } from '../../roles.ts';
 import type { Database } from '../db/index.ts';
-import { issue, picture, post, postStep, vote, WANTED } from '../db/schema.ts';
+import { issue, label, picture, post, postLabel, postStep, vote, WANTED } from '../db/schema.ts';
+import { readLabelNames } from '../labels.ts';
 import { asTyped } from '../posting.ts';
 import type { Person } from '../sign-in/sessions.ts';
 import { SiteAway } from '../way-out.ts';
@@ -29,6 +30,8 @@ export const isOrWillBeOpen = sql<boolean>`case when ${issue.wanted} is null the
 export interface Given {
 	project: string;
 	number?: number;
+	/** Even during a bugfix freeze: for a founder. */
+	anyway?: boolean;
 }
 
 /** Gives a post its issue. False when it already has one that is open. */
@@ -36,7 +39,7 @@ export async function giveIssue(
 	step: Database,
 	postId: number,
 	by: { id: string },
-	{ project, number }: Given,
+	{ project, number, anyway }: Given,
 	now: Date
 ): Promise<boolean> {
 	const [had] = await step.select().from(issue).where(eq(issue.postId, postId));
@@ -57,6 +60,7 @@ export async function giveIssue(
 		project,
 		number: number ?? null,
 		made: !number,
+		anyway,
 		wanted: number ? null : 'open'
 	});
 	return true;
@@ -149,7 +153,7 @@ export async function readIssue(
 /** The post that already has this issue. */
 export async function whoHas(
 	db: Database,
-	{ project, number }: Required<Given>
+	{ project, number }: { project: string; number: number }
 ): Promise<number | undefined> {
 	const [found] = await db
 		.select({ id: issue.postId })
@@ -253,19 +257,23 @@ async function findMade({ site, connection }: Round, to: ToTell): Promise<number
 	return recent.find(({ body }) => body?.includes(from))?.number;
 }
 
-async function make({ site, connection }: Round, to: ToTell): Promise<number> {
+async function make(
+	{ db, site, connection }: Round,
+	to: ToTell
+): Promise<Pick<Kept, 'labels'> & { number: number }> {
 	const { app, place } = connection;
 	const path = `/repos/${place.project}/issues`;
-	const wanted = issueOf(site, to);
+	const labels = await readLabelNames(db, to.id);
+	const wanted = { ...issueOf(site, to), labels };
 	const type = to.kind === 'problem' ? 'Bug' : 'Feature';
 	const ask = async (body: object) =>
 		(await app.ask(place.installation, 'POST', path, body)) as { number: number };
 	try {
-		return (await ask({ ...wanted, type })).number;
+		return { number: (await ask({ ...wanted, type })).number, labels };
 	} catch (reason) {
 		// An organization can have other types, or none.
 		if (!(reason instanceof GitHubRefused) || reason.status !== 422) throw reason;
-		return (await ask(wanted)).number;
+		return { number: (await ask(wanted)).number, labels };
 	}
 }
 
@@ -294,8 +302,9 @@ async function tell(round: Round, one: Kept): Promise<void> {
 				.where(and(eq(issue.postId, postId), isNull(issue.number), ne(issue.wanted, 'open')));
 			return;
 		}
-		number = found ?? (await make(round, to));
-		if (wanted === 'open') return isTold(db, one, { number, open: true });
+		const made = found === undefined ? await make(round, to) : { number: found };
+		number = made.number;
+		if (wanted === 'open') return isTold(db, one, { ...made, open: true });
 		await db.update(issue).set({ number }).where(eq(issue.postId, postId));
 	}
 	const path = `/repos/${place.project}/issues/${String(number)}`;
@@ -313,12 +322,50 @@ async function tell(round: Round, one: Kept): Promise<void> {
 	await isTold(db, one, { open: false, stage: 'dropped' });
 }
 
+/** The labels of a post, as its issue keeps them. */
+const itsLabels = sql`array(
+	select ${label.name} from ${postLabel}
+	join ${label} on ${label.id} = ${postLabel.labelId}
+	where ${postLabel.postId} = ${issue.postId}
+	order by ${label.name} collate "C"
+)`;
+
+/** Gives the issue the labels that the team changed on the hub. */
+async function tellLabels({ db, connection }: Round, postId: number): Promise<void> {
+	const [had] = await db.select().from(issue).where(eq(issue.postId, postId));
+	if (had?.number == null) return;
+	const labels = await readLabelNames(db, postId);
+	const added = labels.filter((name) => !had.labels.includes(name));
+	const gone = had.labels.filter((name) => !labels.includes(name));
+	if (added.length === 0 && gone.length === 0) return;
+	const { app, place } = connection;
+	const path = `/repos/${place.project}/issues/${String(had.number)}/labels`;
+	if (added.length > 0) await app.ask(place.installation, 'POST', path, { labels: added });
+	for (const name of gone) {
+		try {
+			await app.ask(place.installation, 'DELETE', `${path}/${encodeURIComponent(name)}`);
+		} catch (reason) {
+			// Someone took it off there too.
+			if (!(reason instanceof GitHubRefused) || reason.status !== 404) throw reason;
+		}
+	}
+	await db.update(issue).set({ labels, refused: false }).where(eq(issue.postId, postId));
+}
+
 /** Tells GitHub everything it does not know yet. "again" is for what it said no to as well. */
 async function tellAll(db: Database, means: Means | undefined, again: boolean): Promise<void> {
 	const waiting = await db
 		.select()
 		.from(issue)
-		.where(and(isNotNull(issue.wanted), again ? undefined : eq(issue.refused, false)))
+		.where(
+			and(
+				or(
+					isNotNull(issue.wanted),
+					and(isNotNull(issue.number), sql`${issue.labels} <> ${itsLabels}`)
+				),
+				again ? undefined : eq(issue.refused, false)
+			)
+		)
 		.orderBy(asc(issue.createdAt));
 	if (waiting.length === 0 || !means) return;
 	const connection = await readConnection(db, means);
@@ -329,7 +376,8 @@ async function tellAll(db: Database, means: Means | undefined, again: boolean): 
 		// The hub was connected to another project since.
 		if (one.project !== place.project) continue;
 		try {
-			await listened(tell(round, one));
+			if (one.wanted !== null) await listened(tell(round, one));
+			await listened(tellLabels(round, one.postId));
 		} catch (reason) {
 			if (!(reason instanceof GitHubRefused)) throw reason;
 			console.error('GitHub said no:', reason.message);

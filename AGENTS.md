@@ -62,11 +62,12 @@ GitHub runs the same checks, on a real PostgreSQL, and plays the life of the ser
 | `src/lib/i18n`                | Every text, in English, French and Japanese                              |
 | `src/lib/board.ts`            | Kinds, statuses, and what the address of a list or a post means          |
 | `src/lib/progress.ts`         | The steps of a post, and who may move it from one to another             |
+| `src/lib/labels.ts`           | The labels of the team's work, and the bugfix freeze                     |
 | `src/lib/moderation.ts`       | What moderators decide, and for how long it can be undone                |
 | `src/app.css`                 | The colours, spacing and shared styles of `docs/DESIGN.md`               |
 | `src/env.ts`                  | The only place that reads an environment variable of the app             |
 | `drizzle`                     | The changes of the database, in order                                    |
-| `e2e`                         | The tests in a browser                                                   |
+| `e2e`                         | The tests in a browser. `e2e/alone`: what changes the hub for everyone   |
 | `server`                      | What the server runs, explained in `docs/SERVER.md`                      |
 | `in-world`                    | The script of the object in Second Life (`docs/LOGIN_OBJECT.md`)         |
 

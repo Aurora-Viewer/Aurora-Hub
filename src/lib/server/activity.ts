@@ -1,6 +1,6 @@
 import { desc, eq, isNull } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import type { ActivityRow, Deed } from '../activity.ts';
+import { LABEL_CHANGES, type ActivityRow, type Deed } from '../activity.ts';
 import { ROLES, SWITCHES } from '../roles.ts';
 import { SETTING_NAMES } from '../settings.ts';
 import type { Database } from './db/index.ts';
@@ -70,11 +70,11 @@ async function readIssues(db: Database, rows: number): Promise<ActivityRow[]> {
 		.leftJoin(person, eq(person.id, issue.personId))
 		.orderBy(desc(issue.createdAt))
 		.limit(rows);
-	return found.map(({ issue: { number, made, createdAt }, post, who }) => ({
+	return found.map(({ issue: { number, made, anyway, createdAt }, post, who }) => ({
 		key: `issue ${String(post.id)}`,
 		who,
 		at: createdAt,
-		deed: { is: 'issue', post, number, made }
+		deed: { is: 'issue', post, number, made, anyway }
 	}));
 }
 
@@ -100,6 +100,15 @@ function readChange(
 		return { is: 'github', project: after || before, connected: after !== '' };
 	}
 	if (what === 'ai') return { is: 'ai', connected: after !== '' };
+	if (what === 'freeze') {
+		const until = new Date(after);
+		const on = after !== 'off';
+		return { is: 'freeze', on, until: Number.isNaN(until.getTime()) ? null : until };
+	}
+	if (what === 'label') {
+		const did = known(LABEL_CHANGES, after);
+		return did && name ? { is: 'label', name, did } : undefined;
+	}
 	const setting = known(SETTING_NAMES, name);
 	return setting && { is: 'setting', name: setting, before: Number(before), after: Number(after) };
 }

@@ -4,6 +4,7 @@ import { defineConfig } from '@playwright/test';
 // end. It uses the browser of the machine, so there is nothing to download: Edge on Windows, Chrome
 // elsewhere, or the one E2E_BROWSER names. E2E_PORT is for two of them at once on one PC.
 const PORT = Number(process.env.E2E_PORT ?? 5198);
+const ALONE = 'alone/*.test.ts';
 
 export default defineConfig({
 	testDir: 'e2e',
@@ -21,8 +22,23 @@ export default defineConfig({
 		trace: 'retain-on-failure'
 	},
 	projects: [
-		{ name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
-		{ name: 'phone', use: { viewport: { width: 390, height: 844 }, hasTouch: true } }
+		{
+			name: 'desktop',
+			testIgnore: ALONE,
+			use: { viewport: { width: 1440, height: 900 } }
+		},
+		{
+			name: 'phone',
+			testIgnore: ALONE,
+			use: { viewport: { width: 390, height: 844 }, hasTouch: true }
+		},
+		// What it changes would be in the way of the others.
+		{
+			name: 'alone',
+			testMatch: ALONE,
+			dependencies: ['desktop', 'phone'],
+			use: { viewport: { width: 1440, height: 900 } }
+		}
 	],
 	webServer: {
 		command: `npm run dev -- --port ${String(PORT)} --strictPort --bypass-lock`,
