@@ -3,11 +3,13 @@ import { LONGEST_TITLE } from './board.ts';
 
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
 const {
+	moderationAddress,
 	postAddress,
 	postingAction,
 	postingAddress,
 	readNumbers,
 	readPostAddress,
+	readPostNumber,
 	readPosting,
 	readReason,
 	readReturn,
@@ -109,5 +111,31 @@ describe('posting', () => {
 	it('remembers the last posts that were different, and not too many', () => {
 		const many = Array.from({ length: 50 }, (_, index) => index + 1);
 		expect(readNumbers(many.join('.'))).toEqual(many.slice(-20));
+	});
+});
+
+describe('the moderation queue', () => {
+	it('has an address with what was skipped, and with two posts to compare', () => {
+		expect(moderationAddress()).toBe('/moderation');
+		expect(moderationAddress({ skipped: [5, 9] })).toBe('/moderation?skipped=5.9');
+		expect(moderationAddress({ skipped: [5], pair: [3, 4] })).toBe(
+			'/moderation?pair=3.4&skipped=5'
+		);
+	});
+
+	it.each([
+		['1284', 1284],
+		[' #1284 ', 1284],
+		[`${HUB}/problems/1284`, 1284],
+		[`${HUB}/ideas/7?comments=40#comment`, 7],
+		['/problems/7', 7],
+		['0', undefined],
+		['12 84', undefined],
+		['the one about boats', undefined],
+		[`${HUB}/problems`, undefined],
+		['99999999999', undefined],
+		['', undefined]
+	])('reads the number of a post in %j', (text, number) => {
+		expect(readPostNumber(text)).toBe(number);
 	});
 });

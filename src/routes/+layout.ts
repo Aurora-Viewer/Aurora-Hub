@@ -6,5 +6,6 @@ export const load: LayoutLoad = async ({ data }) => ({
 	testSite: data.testSite,
 	person: data.person,
 	bell: data.bell,
+	waiting: data.waiting,
 	messages: await loadMessages(data.locale)
 });

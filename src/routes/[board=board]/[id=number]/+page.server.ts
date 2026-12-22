@@ -1,5 +1,7 @@
-import { error, fail, type RequestEvent } from '@sveltejs/kit';
-import { readCommentsShown, STATUSES, type Answer, type Done } from '#lib/board.ts';
+import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
+import { readPostNumber } from '#lib/address.ts';
+import { boardOf, readCommentsShown, STATUSES, type Answer, type Done } from '#lib/board.ts';
+import { can } from '#lib/roles.ts';
 import { readPost, setFollow, setVote } from '#lib/server/board.ts';
 import {
 	addComment,
@@ -16,6 +18,7 @@ import { readSentences, readVersion } from '#lib/progress.ts';
 import { allowed, inTeam, signedIn } from '#lib/server/guard.ts';
 import { readPictures } from '#lib/server/pictures.ts';
 import { HourlyLimit } from '#lib/server/limit.ts';
+import { readMerged, readPair, undoDecision, whereIsNow } from '#lib/server/moderation.ts';
 import { moveTo, postUpdate, readSteps, takeBack } from '#lib/server/steps.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -24,16 +27,22 @@ const written = new HourlyLimit(30);
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const db = await database();
-	const viewer = locals.person?.id;
+	const { id: viewer, role } = locals.person ?? {};
 	// Before anything is read: what comes meanwhile is still news.
 	const now = new Date();
-	const post = await readPost(db, params.board, params.id, viewer);
-	if (!post) error(404, 'No such post');
-	const [progress, comments] = await Promise.all([
+	const post = await readPost(db, params.board, params.id, viewer, can(role, 'moderation'));
+	if (!post) {
+		// Its old address still works. Not for ever: a merge can be undone.
+		const there = await whereIsNow(db, params.id);
+		if (there) redirect(302, `/${boardOf(there.kind)}/${String(there.id)}`);
+		error(404, 'No such post');
+	}
+	const [progress, comments, merged] = await Promise.all([
 		readSteps(db, post.id, viewer),
-		readComments(db, post.id, readCommentsShown(url.searchParams), viewer)
+		readComments(db, post.id, readCommentsShown(url.searchParams), viewer),
+		readMerged(db, post.id, role, now)
 	]);
-	return { post: { ...post, progress }, comments, now };
+	return { post: { ...post, progress }, comments, merged, now };
 };
 
 const did = (done: Done): Answer => ({ done });
@@ -153,6 +162,23 @@ export const actions: Actions = {
 		const taken = await takeBack(await database(), board, id, step, person.id);
 		if (!taken) return fail(409, { team: 'late' as const });
 		return { done: 'undone', taken } satisfies Answer;
+	},
+
+	/** Shows this post beside another one: nothing is merged yet. */
+	compare: async (event) => {
+		const person = allowed(event, 'merge-duplicates');
+		const other = readPostNumber(typed(await event.request.formData(), 'text')) ?? 0;
+		const pair = await readPair(await database(), event.params.id, other, person.id);
+		if (!pair) return fail(400, { team: 'number' as const });
+		redirect(303, `/moderation?pair=${String(event.params.id)}.${String(other)}`);
+	},
+
+	unmerge: async (event) => {
+		const person = allowed(event, 'merge-duplicates');
+		const id = readId(await event.request.formData(), 'decision');
+		const undone = await undoDecision(await database(), person, id);
+		if (undone?.what !== 'merge') return fail(409, { team: 'late' as const });
+		return did('unmerged');
 	},
 
 	ask: async (event) => {

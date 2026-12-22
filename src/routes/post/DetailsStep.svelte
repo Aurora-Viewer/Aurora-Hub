@@ -22,9 +22,11 @@
 		draft: Draft;
 		/** What the server refused, when the page was sent without JavaScript. */
 		form: ActionData;
+		/** A moderator reads it before everyone. */
+		held: boolean;
 		onsent: () => void;
 	}
-	let { posting, draft = $bindable(), form, onsent }: Props = $props();
+	let { posting, draft = $bindable(), form, held, onsent }: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.posting);
 	const kind = $derived(posting.kind);
@@ -54,6 +56,7 @@
 	const error = $derived.by(() => {
 		if (answer === 'signed-out') return t.signedOut;
 		if (answer === 'failed') return i18n.t.comments.failed;
+		if (refused?.full) return t.full.text;
 		if (refused?.wait) return t.tooMany(refused.wait.minutes);
 		if (refused?.pictures?.why === 'picture') {
 			return i18n.t.editor.wrongPicture(refused.pictures.name);
@@ -251,7 +254,7 @@
 	<aside aria-labelledby="next-title">
 		<h2 id="next-title">{t.after.title}</h2>
 		<ol>
-			{#each t.after[kind] as step, index (index)}
+			{#each [...(held ? [t.after.held] : []), ...t.after[kind]] as step, index (index)}
 				<li><span aria-hidden="true">{index + 1}</span>{step}</li>
 			{/each}
 		</ol>

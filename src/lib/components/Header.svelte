@@ -18,13 +18,18 @@
 	import Bell from './Bell.svelte';
 	import LanguageMenu from './LanguageMenu.svelte';
 	import SignOut from './SignOut.svelte';
+	import { isTeamPage, teamPagesFor, type Waiting } from './team-pages.ts';
+	import TeamLinks from './TeamLinks.svelte';
+	import TeamMenu from './TeamMenu.svelte';
 
 	interface Props {
 		locale: Locale;
 		person: { username: string; role: Role } | undefined;
 		bell: { rows: BellRow[]; at: Date } | undefined;
+		/** What waits on the team's pages. */
+		waiting: Waiting;
 	}
-	let { locale, person, bell }: Props = $props();
+	let { locale, person, bell, waiting }: Props = $props();
 	const i18n = getI18n();
 
 	const sections: { board: Board; icon: typeof IconBug }[] = [
@@ -33,6 +38,9 @@
 	];
 
 	const kind = $derived(kindOf(page.params.board === 'ideas' ? 'ideas' : 'problems'));
+
+	const teamPages = $derived(teamPagesFor(person?.role));
+	const someWaits = $derived(Object.values(waiting).some((count) => count > 0));
 
 	let open = $state(false);
 	let menuButton = $state<HTMLButtonElement>();
@@ -68,7 +76,12 @@
 			<img src={logo} alt="" width="36" height="36" />
 			<span class:short={person}>{i18n.t.siteName}</span>
 		</a>
-		<nav class="wide" aria-label={i18n.t.header.sections}>{@render links()}</nav>
+		<nav class="wide" aria-label={i18n.t.header.sections}>
+			{@render links()}
+			{#if teamPages.length > 0}
+				<TeamMenu pages={teamPages} {waiting} here={isTeamPage(page.route.id)} />
+			{/if}
+		</nav>
 		<div class="right">
 			<div class="wide"><LanguageMenu {locale} /></div>
 			{#if person && page.route.id !== '/post'}
@@ -90,14 +103,23 @@
 				type="button"
 				aria-expanded={open}
 				aria-controls="header-sheet"
-				aria-label={i18n.t.header.menu}
+				aria-label={someWaits
+					? `${i18n.t.header.menu}, ${i18n.t.header.waiting}`
+					: i18n.t.header.menu}
 				onclick={() => (open = !open)}
 			>
 				<IconMenu size={22} aria-hidden="true" />
+				{#if someWaits}<span class="dot" aria-hidden="true"></span>{/if}
 			</button>
 		</div>
 		<div id="header-sheet" class="sheet" hidden={!open}>
 			<nav aria-label={i18n.t.header.sections}>{@render links()}</nav>
+			{#if teamPages.length > 0}
+				<nav class="sheet-team" aria-labelledby="sheet-team">
+					<p id="sheet-team">{i18n.t.header.team}</p>
+					<TeamLinks pages={teamPages} {waiting} />
+				</nav>
+			{/if}
 			{#if person}
 				<section class="sheet-account" aria-label={i18n.t.header.account}>
 					<p><strong>{person.username}</strong> · {i18n.t.roles[person.role]}</p>
@@ -194,6 +216,7 @@
 	}
 
 	.menu {
+		position: relative;
 		display: none;
 		align-items: center;
 		justify-content: center;
@@ -209,6 +232,17 @@
 	.menu:hover,
 	.menu[aria-expanded='true'] {
 		background: var(--surface-2);
+	}
+
+	.dot {
+		position: absolute;
+		top: 8px;
+		right: 8px;
+		width: 11px;
+		height: 11px;
+		border: 2px solid var(--bg);
+		border-radius: 50%;
+		background: var(--warn);
 	}
 
 	.sheet {
@@ -247,6 +281,13 @@
 
 		.sheet .tab {
 			padding-inline: 12px;
+		}
+
+		.sheet-team p {
+			padding: 8px 12px 0;
+			color: var(--text-3);
+			font-size: 15px;
+			line-height: 22px;
 		}
 	}
 

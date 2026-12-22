@@ -1,0 +1,506 @@
+import { and, asc, count, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import { boardOf, type Kind, type PostRow } from '../board.ts';
+import { en } from '../i18n/en.ts';
+import {
+	daysSince,
+	HOLD_DAYS,
+	MOST_WAITING,
+	UNMERGE_LASTS,
+	type Decided,
+	type MergedPost
+} from '../moderation.ts';
+import { canUndo } from '../progress.ts';
+import { can, type Role } from '../roles.ts';
+import { isShown, readPost, readRows, type PostPage } from './board.ts';
+import type { Database } from './db/index.ts';
+import { comment, decision, follow, lookAlike, person, picture, post, vote } from './db/schema.ts';
+import { asComment, asTyped } from './posting.ts';
+import type { Person } from './sign-in/sessions.ts';
+
+// What moderators decide (docs/SPEC.md, section 7.1). Nothing is thrown away: a post that waits, was
+// refused or was merged stays in its table, and only "hidden" says why the lists do not have it. So
+// each decision can be taken back.
+
+const isOpen = isNull(decision.undoneAt);
+
+/** Whoever decides. */
+type By = Pick<Person, 'id' | 'role'>;
+
+/** Does what this person posts wait for a moderator, and may they post at all? */
+export async function readHold(
+	db: Database,
+	personId: string,
+	now = new Date()
+): Promise<{ held: boolean; full: boolean }> {
+	const [who] = await db
+		.select({ role: person.role, born: person.born, paymentInfo: person.paymentInfo })
+		.from(person)
+		.where(eq(person.id, personId));
+	const theirs = eq(post.authorId, personId);
+	// An account nobody knows the age of never waits: the object in Second Life may not say it.
+	const isNew =
+		who?.role === 'resident' &&
+		who.paymentInfo === false &&
+		who.born !== null &&
+		daysSince(who.born, now) < HOLD_DAYS;
+	if (!isNew) return { held: false, full: false };
+	const [known] = await db
+		.select({ published: count() })
+		.from(decision)
+		.innerJoin(post, eq(post.id, decision.postId))
+		.where(and(theirs, eq(decision.what, 'publish'), isOpen));
+	if (known && known.published > 0) return { held: false, full: false };
+	const waiting = await db.$count(post, and(theirs, eq(post.hidden, 'held')));
+	return { held: true, full: waiting >= MOST_WAITING };
+}
+
+const other = alias(post, 'other');
+
+/** The pairs nobody looked at yet, both in the lists. */
+function openPairs(db: Database) {
+	const apart = and(
+		eq(decision.what, 'separate'),
+		isOpen,
+		or(
+			and(eq(decision.postId, lookAlike.postId), eq(decision.otherId, lookAlike.otherId)),
+			and(eq(decision.postId, lookAlike.otherId), eq(decision.otherId, lookAlike.postId))
+		)
+	);
+	return db
+		.select({
+			id: lookAlike.postId,
+			title: post.title,
+			otherId: lookAlike.otherId,
+			shared: lookAlike.shared
+		})
+		.from(lookAlike)
+		.innerJoin(post, and(eq(post.id, lookAlike.postId), isShown))
+		.innerJoin(other, and(eq(other.id, lookAlike.otherId), isNull(other.hidden)))
+		.where(sql`not exists (select 1 from ${decision} where ${apart})`)
+		.orderBy(asc(lookAlike.postId), asc(lookAlike.place));
+}
+
+interface Waiting {
+	id: number;
+	title: string;
+	pair?: { otherId: number; shared: string[] };
+}
+
+/** Everything that waits for this person: first the posts nobody sees yet, the oldest first. */
+async function readWaiting(db: Database, role: Role): Promise<Waiting[]> {
+	const held: Waiting[] = await db
+		.select({ id: post.id, title: post.title })
+		.from(post)
+		.where(eq(post.hidden, 'held'))
+		.orderBy(asc(post.createdAt), asc(post.id));
+	if (!can(role, 'merge-duplicates')) return held;
+	// One question at a time about a post, however many it looks like.
+	const pairs = new Map<number, Waiting>();
+	for (const { id, title, ...pair } of await openPairs(db)) {
+		if (!pairs.has(id)) pairs.set(id, { id, title, pair });
+	}
+	return [...held, ...pairs.values()];
+}
+
+/** How much waits for this person, for the header. */
+export async function countWaiting(db: Database, role: Role): Promise<number> {
+	return (await readWaiting(db, role)).length;
+}
+
+/** Two posts side by side: the one that would go, and the one that would stay. */
+export interface Pair {
+	goes: PostRow;
+	stays: PostRow;
+	/** The words both have. */
+	shared: string[];
+}
+
+export type Item =
+	{ is: 'new-account'; post: PostPage; days: number | null } | { is: 'double'; pair: Pair };
+
+export interface Queue {
+	count: number;
+	now: { id: number; item: Item } | undefined;
+	/** The title of the one after it. */
+	next: string | undefined;
+}
+
+/**
+ * The moderation queue, at the post to decide about. Those that were skipped come last, in the order
+ * they were skipped.
+ */
+export async function readQueue(
+	db: Database,
+	{ id: personId, role }: By,
+	skipped: number[] = [],
+	now = new Date()
+): Promise<Queue> {
+	const waiting = await readWaiting(db, role);
+	const turn = (id: number) => skipped.lastIndexOf(id);
+	const [first, second] = waiting.toSorted((a, b) => turn(a.id) - turn(b.id));
+	const item = first && (await readItem(db, first, personId, now));
+	return {
+		count: waiting.length,
+		now: first && item && { id: first.id, item },
+		next: second?.title
+	};
+}
+
+async function readItem(
+	db: Database,
+	{ id, pair }: Waiting,
+	viewer: string,
+	now: Date
+): Promise<Item | undefined> {
+	if (pair) {
+		const found = await readPair(db, id, pair.otherId, viewer, pair.shared);
+		return found && { is: 'double', pair: found };
+	}
+	const [found] = await db
+		.select({ kind: post.kind, born: person.born })
+		.from(post)
+		.leftJoin(person, eq(person.id, post.authorId))
+		.where(eq(post.id, id));
+	const read = found && (await readPost(db, boardOf(found.kind), id, viewer, true));
+	return (
+		read && {
+			is: 'new-account',
+			post: read,
+			days: found.born ? daysSince(found.born, now) : null
+		}
+	);
+}
+
+/**
+ * Two posts that everyone sees. The one the team already works on stays; else the one with the most
+ * votes, then the oldest.
+ */
+export async function readPair(
+	db: Database,
+	one: number,
+	two: number,
+	viewer: string,
+	shared: string[] = []
+): Promise<Pair | undefined> {
+	if (one === two) return undefined;
+	const rows = await readRows(db, viewer, and(inArray(post.id, [one, two]), isShown));
+	const [stays, goes] = rows.sort(
+		(a, b) =>
+			Number(b.status !== 'new') - Number(a.status !== 'new') || b.votes - a.votes || a.id - b.id
+	);
+	return stays && goes && { goes, stays, shared };
+}
+
+/** Keeps a decision, and gives what the page says about it. */
+async function decide(
+	step: Database,
+	made: typeof decision.$inferInsert
+): Promise<Decided | undefined> {
+	const [added] = await step.insert(decision).values(made).returning({ id: decision.id });
+	return added && readDecided(step, added.id);
+}
+
+async function readDecided(db: Database, id: number): Promise<Decided | undefined> {
+	const [found] = await db
+		.select({
+			id: decision.id,
+			what: decision.what,
+			post: { id: post.id, title: post.title },
+			other: { id: other.id, title: other.title }
+		})
+		.from(decision)
+		.innerJoin(post, eq(post.id, decision.postId))
+		.leftJoin(other, eq(other.id, decision.otherId))
+		.where(eq(decision.id, id));
+	return found;
+}
+
+/** "Publish" or "Reject". Nothing when someone else just decided. */
+export async function decideHeld(
+	db: Database,
+	by: By,
+	id: number,
+	what: 'publish' | 'reject',
+	now = new Date()
+): Promise<Decided | undefined> {
+	return db.transaction(async (step) => {
+		const done = await step
+			.update(post)
+			.set({ hidden: what === 'publish' ? null : 'rejected' })
+			.where(and(eq(post.id, id), eq(post.hidden, 'held')))
+			.returning({ id: post.id });
+		if (done.length === 0) return undefined;
+		return decide(step, { postId: id, what, personId: by.id, createdAt: now });
+	});
+}
+
+/** Both posts, held until the end of the change. Nothing when one of them is not in the lists. */
+async function holdBoth(step: Database, one: number, two: number) {
+	const found = await step
+		.select()
+		.from(post)
+		.where(and(inArray(post.id, [one, two]), isShown))
+		// Always in the same order, so that two moderators never wait for each other.
+		.orderBy(asc(post.id))
+		.for('update');
+	const [a, b] = [found.find((row) => row.id === one), found.find((row) => row.id === two)];
+	return a && b && one !== two ? { a, b } : undefined;
+}
+
+/** "Keep separate": nobody is asked about these two again. */
+export async function keepApart(
+	db: Database,
+	by: By,
+	id: number,
+	otherId: number,
+	now = new Date()
+): Promise<Decided | undefined> {
+	return db.transaction(async (step) => {
+		if (!(await holdBoth(step, id, otherId))) return undefined;
+		const made = { postId: id, otherId, what: 'separate' as const };
+		return decide(step, { ...made, personId: by.id, createdAt: now });
+	});
+}
+
+/**
+ * Merges a post into another one: its votes, its comments and whoever follows it go there, and what
+ * it says becomes a comment there, with its pictures. The post itself stays, hidden, for Undo.
+ */
+export async function mergePosts(
+	db: Database,
+	by: By,
+	id: number,
+	into: number,
+	now = new Date()
+): Promise<Decided | undefined> {
+	return db.transaction(async (step) => {
+		const both = await holdBoth(step, id, into);
+		if (!both) return undefined;
+		const { a: goes, b: stays } = both;
+		await step.update(post).set({ hidden: 'merged', mergedInto: into }).where(eq(post.id, id));
+
+		// Who had put the star out here hears nothing from there either, unless they already do.
+		await step.execute(sql`
+			insert into ${follow} (post_id, person_id, wanted, came_from, created_at)
+			select ${into}, person_id, false, ${id}, ${now.toISOString()}::timestamptz
+			from ${follow}
+			where post_id = ${id} and not wanted and person_id is distinct from ${stays.authorId}
+				and person_id not in (select person_id from ${vote} where post_id = ${into})
+			on conflict do nothing`);
+		// From now on: what happened there before is no news for them.
+		await step.execute(sql`
+			insert into ${vote} (post_id, person_id, came_from, created_at)
+			select ${into}, person_id, ${id}, ${now.toISOString()}::timestamptz
+			from ${vote} where post_id = ${id}
+			on conflict do nothing`);
+		const voted = sql`(select person_id from ${vote} where post_id = ${into})`;
+		await step.execute(sql`
+			insert into ${follow} (post_id, person_id, wanted, came_from, created_at)
+			select ${into}, id, true, ${id}, ${now.toISOString()}::timestamptz
+			from ${person}
+			where (id in (select person_id from ${follow} where post_id = ${id} and wanted)
+					or (id = ${goes.authorId}
+						and id not in (select person_id from ${follow} where post_id = ${id})))
+				and id not in ${voted} and id is distinct from ${stays.authorId}
+			on conflict do nothing`);
+
+		await step
+			.update(comment)
+			.set({ postId: into, cameFrom: sql`coalesce(${comment.cameFrom}, ${id})` })
+			.where(eq(comment.postId, id));
+		const details = {
+			body: goes.body,
+			steps: goes.steps ?? '',
+			viewer: goes.viewer ?? '',
+			why: goes.why ?? ''
+		};
+		const [said] = await step
+			.insert(comment)
+			.values({
+				postId: into,
+				authorId: goes.authorId,
+				// English, the language the residents share.
+				body: `**${asTyped(goes.title)}**\n\n${asComment(details, en.post)}`,
+				createdAt: goes.createdAt
+			})
+			.returning({ id: comment.id });
+		if (!said) throw new Error('The database kept no comment');
+		await step
+			.update(picture)
+			.set({ postId: null, commentId: said.id })
+			.where(eq(picture.postId, id));
+
+		return decide(step, {
+			postId: id,
+			otherId: into,
+			what: 'merge',
+			commentId: said.id,
+			personId: by.id,
+			createdAt: now
+		});
+	});
+}
+
+/** This post, and those that were merged into it before. */
+const family = (id: number) => sql`(
+	with recursive family as (
+		select id from ${post} where id = ${id}
+		union
+		select merged.id from ${post} as merged join family on merged.merged_into = family.id
+	) select id from family
+)`;
+
+async function unmerge(step: Database, id: number, from: number, commentId: number | null) {
+	await step.update(post).set({ hidden: null, mergedInto: null }).where(eq(post.id, id));
+	// Someone who had also voted for another post merged there keeps a vote there, through that one.
+	const others = sql`(select id from ${post} where merged_into = ${from})`;
+	const voters = await step
+		.delete(vote)
+		.where(and(eq(vote.postId, from), eq(vote.cameFrom, id)))
+		.returning({ personId: vote.personId });
+	const followers = await step
+		.delete(follow)
+		.where(and(eq(follow.postId, from), eq(follow.cameFrom, id)))
+		.returning({ personId: follow.personId });
+	const those = (rows: { personId: string }[]) =>
+		sql`array[${sql.join(
+			rows.map((row) => sql`${row.personId}`),
+			sql`, `
+		)}]::uuid[]`;
+	if (voters.length > 0) {
+		await step.execute(sql`
+			insert into ${vote} (post_id, person_id, came_from)
+			select ${from}, person_id, min(post_id) from ${vote}
+			where post_id in ${others} and person_id = any(${those(voters)})
+			group by person_id`);
+	}
+	if (followers.length > 0) {
+		await step.execute(sql`
+			insert into ${follow} (post_id, person_id, wanted, came_from)
+			select ${from}, person_id, bool_or(wanted), min(post_id) from ${follow}
+			where post_id in ${others} and person_id = any(${those(followers)})
+			group by person_id`);
+	}
+	if (commentId) {
+		await step
+			.update(picture)
+			.set({ postId: id, commentId: null })
+			.where(eq(picture.commentId, commentId));
+		await step.delete(comment).where(eq(comment.id, commentId));
+	}
+	await step
+		.update(comment)
+		.set({ postId: id, cameFrom: sql`nullif(${comment.cameFrom}, ${id})` })
+		.where(and(eq(comment.postId, from), sql`${comment.cameFrom} in ${family(id)}`));
+}
+
+/**
+ * Undo. A merge: for 30 days, by whoever may merge. The rest: for an hour, by whoever did it. Nothing
+ * when it is too late, or when something else happened to the post since.
+ */
+export async function undoDecision(
+	db: Database,
+	by: By,
+	id: number,
+	now = new Date()
+): Promise<Decided | undefined> {
+	return db.transaction(async (step) => {
+		const [found] = await step
+			.select()
+			.from(decision)
+			.where(and(eq(decision.id, id), isOpen))
+			.for('update');
+		if (!found || !mayUndo(found, by, now)) return undefined;
+		const { postId, otherId, commentId, what } = found;
+
+		if (what === 'merge') {
+			// The post it is in has to be in the lists itself, or the comments are somewhere else.
+			const [there] = await step
+				.select({ id: post.id })
+				.from(post)
+				.where(and(eq(post.id, otherId ?? 0), isShown))
+				.for('update');
+			const [gone] = await step
+				.select({ into: post.mergedInto })
+				.from(post)
+				.where(eq(post.id, postId))
+				.for('update');
+			if (!there || gone?.into !== there.id) return undefined;
+			await unmerge(step, postId, there.id, commentId);
+		} else if (what !== 'separate') {
+			const asDecided = what === 'publish' ? isShown : eq(post.hidden, 'rejected');
+			const done = await step
+				.update(post)
+				.set({ hidden: 'held' })
+				.where(and(eq(post.id, postId), asDecided))
+				.returning({ id: post.id });
+			if (done.length === 0) return undefined;
+		}
+		await step.update(decision).set({ undoneAt: now }).where(eq(decision.id, id));
+		return readDecided(step, id);
+	});
+}
+
+function mayUndo(
+	{ what, personId, createdAt }: typeof decision.$inferSelect,
+	by: By,
+	now: Date
+): boolean {
+	if (what !== 'merge') return personId === by.id && canUndo(createdAt, now);
+	return can(by.role, 'merge-duplicates') && now.getTime() - createdAt.getTime() < UNMERGE_LASTS;
+}
+
+/** The posts that were merged into this one, the newest first. */
+export async function readMerged(
+	db: Database,
+	id: number,
+	role: Role | undefined,
+	now = new Date()
+): Promise<MergedPost[]> {
+	const found = await db
+		.select({
+			id: post.id,
+			kind: post.kind,
+			title: post.title,
+			author: person.username,
+			createdAt: post.createdAt,
+			into: post.mergedInto,
+			decision
+		})
+		.from(post)
+		.leftJoin(person, eq(person.id, post.authorId))
+		.leftJoin(decision, and(eq(decision.postId, post.id), eq(decision.what, 'merge'), isOpen))
+		.where(and(ne(post.id, id), eq(post.hidden, 'merged'), sql`${post.id} in ${family(id)}`))
+		.orderBy(desc(post.id));
+	return found.map(({ into, decision: made, ...one }) => ({
+		...one,
+		// One that came with another goes back with it.
+		undo: made && into === id && role && mayUndo(made, { id: '', role }, now) ? made.id : null
+	}));
+}
+
+/** Where a merged post is now. Nothing when it was never merged. */
+export async function whereIsNow(
+	db: Database,
+	id: number
+): Promise<{ id: number; kind: Kind } | undefined> {
+	const [found] = await db
+		.select({ id: post.id, kind: post.kind })
+		.from(post)
+		.where(
+			and(
+				ne(post.id, id),
+				isShown,
+				sql`${post.id} in (
+					with recursive way as (
+						select id, merged_into from ${post} where id = ${id}
+						union
+						select next.id, next.merged_into from ${post} as next
+							join way on way.merged_into = next.id
+					) select id from way
+				)`
+			)
+		);
+	return found;
+}

@@ -53,7 +53,7 @@
 			id="team-text"
 			name="text"
 			autocomplete="off"
-			maxlength="40"
+			maxlength="200"
 			placeholder={example}
 			aria-invalid={!!wrong}
 			aria-describedby={described}

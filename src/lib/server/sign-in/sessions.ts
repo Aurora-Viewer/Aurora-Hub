@@ -24,14 +24,14 @@ export async function openSession(
 ): Promise<string> {
 	const token = newSecret();
 	await db.transaction(async (step) => {
-		// The avatar's key is who they are. Their name follows: it can change in Second Life.
+		// The avatar's key is who they are. The rest follows: it can change in Second Life. What is not
+		// known this time stays as it was.
+		const { key, username, born, paymentInfo } = avatar;
+		const known = { username, role, born, paymentInfo };
 		const [signedIn] = await step
 			.insert(person)
-			.values({ avatarKey: avatar.key, username: avatar.username, role })
-			.onConflictDoUpdate({
-				target: person.avatarKey,
-				set: { username: avatar.username, role }
-			})
+			.values({ avatarKey: key, ...known })
+			.onConflictDoUpdate({ target: person.avatarKey, set: known })
 			.returning({ id: person.id });
 		if (!signedIn) throw new Error('The account was not kept');
 		await step

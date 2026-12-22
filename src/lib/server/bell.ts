@@ -1,8 +1,9 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, or, sql } from 'drizzle-orm';
 import { MOST_ROWS_IN_BELL, type BellRow, type News } from '../bell.ts';
 import type { Status } from '../board.ts';
+import { isShown } from './board.ts';
 import type { Database } from './db/index.ts';
-import { comment, follow, lastRead, person, post, postStep, vote } from './db/schema.ts';
+import { comment, decision, follow, lastRead, person, post, postStep, vote } from './db/schema.ts';
 
 // What the bell says (docs/SPEC.md, section 10). Nothing is written when something happens: the news
 // is read from what is there. So whoever takes something back takes its news back, and a post that
@@ -58,6 +59,25 @@ const newsFor = (me: string) => sql`(
 	left join ${person} as someone on someone.id = answer.author_id
 	where asked.author_id = ${me} and asked.question and asked.removed_at is null
 		and answer.author_id is distinct from ${me} and answer.removed_at is null
+	union all
+	select made.post_id, made.created_at,
+		case when made.what = 'publish' then 'published' else 'rejected' end, null, null, null, null
+	from ${decision} as made join ${post} as theirs on theirs.id = made.post_id
+	where made.what in ('publish', 'reject') and made.undone_at is null
+		and theirs.author_id = ${me} and made.person_id is distinct from ${me}
+	union all
+	select made.other_id, made.created_at, 'merged', null, null, gone.title, null
+	from ${decision} as made join ${post} as gone on gone.id = made.post_id
+	where made.what = 'merge' and made.undone_at is null and made.person_id is distinct from ${me}
+		and (
+			gone.author_id = ${me}
+			or gone.id in (select post_id from ${vote} where person_id = ${me})
+			or gone.id in (select post_id from ${follow} where person_id = ${me} and wanted)
+		)
+		and not exists (
+			select 1 from ${follow}
+			where person_id = ${me} and not wanted and post_id in (gone.id, made.other_id)
+		)
 ) as news`;
 
 /** The posts with news for this person, the newest news first. */
@@ -80,6 +100,8 @@ export async function readBell(db: Database, me: string): Promise<BellRow[]> {
 		.innerJoin(post, eq(post.id, sql`news.post_id`))
 		.innerJoin(person, eq(person.id, me))
 		.leftJoin(lastRead, and(eq(lastRead.postId, post.id), eq(lastRead.personId, me)))
+		// One that was merged is told about where it is now.
+		.where(or(isShown, and(eq(post.hidden, 'rejected'), eq(post.authorId, me))))
 		.orderBy(sql`news.at desc`)
 		.limit(MOST_NEWS);
 
@@ -105,10 +127,11 @@ interface Happened {
 /** Several things on one line: the most important first, and two are enough. */
 function tell(happened: Happened[]): News[] {
 	const last = (what: News['what']) => happened.find((one) => one.what === what);
-	const [asked, moved, helped, updated, answered] = (
-		['question', 'status', 'helped', 'update', 'answer'] as const
+	const [rejected, asked, moved, merged, published, helped, updated, answered] = (
+		['rejected', 'question', 'status', 'merged', 'published', 'helped', 'update', 'answer'] as const
 	).map(last);
 	const news: (News | undefined)[] = [
+		rejected && { what: 'rejected' },
 		asked && { what: 'question' },
 		moved && {
 			what: 'status',
@@ -116,6 +139,8 @@ function tell(happened: Happened[]): News[] {
 			releasedIn: moved.releasedIn,
 			why: moved.text
 		},
+		merged && { what: 'merged', title: merged.text ?? '' },
+		published && { what: 'published' },
 		helped && { what: 'helped' },
 		updated && { what: 'update', text: updated.text ?? '' },
 		answered && {

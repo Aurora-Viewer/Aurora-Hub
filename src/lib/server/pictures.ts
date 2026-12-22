@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, max, notInArray, or, type SQL } from 'drizzle-orm';
+import { and, asc, eq, isNull, max, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import sharp from 'sharp';
 import {
 	HEAVIEST_PICTURE,
@@ -8,7 +8,7 @@ import {
 	type PictureSize
 } from '../board.ts';
 import type { Database } from './db/index.ts';
-import { comment, picture } from './db/schema.ts';
+import { comment, picture, post } from './db/schema.ts';
 import { HourlyLimit } from './limit.ts';
 
 // Pictures people add. The hub never keeps the file it receives: it reads the picture and makes a
@@ -194,16 +194,29 @@ export async function readPictureRows(
 		.orderBy(asc(picture.place), asc(picture.id));
 }
 
-/** One picture. Those of a removed comment are gone with it. */
+/**
+ * One picture. Those of a removed comment are gone with it, and those of a post that waits or was
+ * refused are for its author and the moderators.
+ */
 export async function readPicture(
 	db: Database,
 	id: string,
-	size: PictureSize
+	size: PictureSize,
+	viewer?: string,
+	moderates = false
 ): Promise<Uint8Array | undefined> {
+	const theirs = viewer ? eq(post.authorId, viewer) : undefined;
 	const [found] = await db
 		.select({ file: picture[size] })
 		.from(picture)
 		.leftJoin(comment, eq(comment.id, picture.commentId))
-		.where(and(eq(picture.id, id), or(isNull(picture.commentId), isNull(comment.removedAt))));
+		.innerJoin(post, eq(post.id, sql`coalesce(${picture.postId}, ${comment.postId})`))
+		.where(
+			and(
+				eq(picture.id, id),
+				isNull(comment.removedAt),
+				moderates ? undefined : or(isNull(post.hidden), theirs)
+			)
+		);
 	return found?.file;
 }

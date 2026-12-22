@@ -7,12 +7,13 @@
 	import IconCheck from '@tabler/icons-svelte/icons/circle-check';
 	import IconMinus from '@tabler/icons-svelte/icons/circle-minus';
 	import IconHelp from '@tabler/icons-svelte/icons/help-circle';
+	import IconMerge from '@tabler/icons-svelte/icons/git-merge';
 	import IconMessage from '@tabler/icons-svelte/icons/message';
 	import { STATUSES, type Answer, type Done, type Kind, type Status } from '#lib/board.ts';
 	import StatusLabel from '#lib/components/StatusLabel.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { canUndo, mayMove, type Step } from '#lib/progress.ts';
-	import type { Role } from '#lib/roles.ts';
+	import { can, type Role } from '#lib/roles.ts';
 	import { readAnswer } from '#lib/stay.ts';
 	import TeamBox from './TeamBox.svelte';
 
@@ -41,7 +42,7 @@
 	);
 	const mayDecline = $derived(mayMove(role, post.status, 'declined'));
 
-	type Open = 'status' | 'version' | 'notPlanned' | 'update' | 'question';
+	type Open = 'status' | 'version' | 'notPlanned' | 'update' | 'question' | 'merge';
 	let open = $state<Open>();
 	let text = $state('');
 	let wrong = $state<string>();
@@ -82,8 +83,8 @@
 			if (result.type !== 'success') {
 				const why = result.type === 'failure' ? (result.data?.['team'] as string) : 'failed';
 				wrong =
-					why === 'version'
-						? t.version.wrong
+					why === 'version' || why === 'number'
+						? t[why === 'version' ? 'version' : 'merge'].wrong
 						: why === 'empty' || why === 'changed' || why === 'late'
 							? t[why]
 							: t.failed;
@@ -169,6 +170,19 @@
 			onsend={act}
 			oncancel={close}
 		/>
+	{:else if open === 'merge'}
+		<TeamBox
+			action="?/compare"
+			label={t.merge.label}
+			hint={t.merge.hint}
+			example={t.merge.example}
+			send={t.merge.send}
+			short
+			bind:text
+			{wrong}
+			onsend={act}
+			oncancel={close}
+		/>
 	{:else}
 		{#if post.status === 'declined'}
 			{#if moves.length > 0}
@@ -221,6 +235,9 @@
 				{@render opener('update', IconMessage, t.update.open)}
 				{#if post.status !== 'declined'}
 					{@render opener('question', IconHelp, t.question.open)}
+				{/if}
+				{#if can(role, 'merge-duplicates')}
+					{@render opener('merge', IconMerge, t.merge.open)}
 				{/if}
 				{#if mayDecline}{@render opener('notPlanned', IconMinus, t.notPlanned.open)}{/if}
 			</div>

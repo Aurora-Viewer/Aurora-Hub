@@ -3,6 +3,7 @@ import {
 	boolean,
 	check,
 	customType,
+	date,
 	index,
 	integer,
 	pgEnum,
@@ -13,7 +14,8 @@ import {
 	uuid,
 	type AnyPgColumn
 } from 'drizzle-orm/pg-core';
-import { KINDS, STATUSES } from '../../board.ts';
+import { HIDDEN, KINDS, STATUSES } from '../../board.ts';
+import { DECISIONS } from '../../moderation.ts';
 import { ROLES } from '../../roles.ts';
 
 // The hub's tables. After a change here, run `npm run db:generate` and read the file it adds
@@ -34,6 +36,8 @@ const createdAt = timestamp('created_at', { withTimezone: true }).notNull().defa
 
 export const postKind = pgEnum('post_kind', KINDS);
 export const postStatus = pgEnum('post_status', STATUSES);
+export const postHidden = pgEnum('post_hidden', HIDDEN);
+export const decisionWhat = pgEnum('decision_what', DECISIONS);
 export const personRole = pgEnum('person_role', ROLES);
 
 export const person = pgTable('person', {
@@ -43,6 +47,10 @@ export const person = pgTable('person', {
 	// Their name in Second Life when they last signed in. It can change there.
 	username: text('username').notNull(),
 	role: personRole('role').notNull().default('resident'),
+	// The day their account was made in Second Life, and whether it has payment info on file. Empty
+	// when the object in Second Life did not say: src/lib/server/moderation.ts.
+	born: date('born'),
+	paymentInfo: boolean('payment_info'),
 	// "Mark all as read" in the bell: src/lib/server/bell.ts.
 	allReadAt: timestamp('all_read_at', { withTimezone: true }),
 	createdAt
@@ -70,6 +78,8 @@ export const signInCode = pgTable(
 		codeHash: text('code_hash').notNull(),
 		avatarKey: uuid('avatar_key').notNull(),
 		username: text('username').notNull(),
+		born: date('born'),
+		paymentInfo: boolean('payment_info'),
 		triesLeft: integer('tries_left').notNull(),
 		createdAt,
 		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
@@ -104,10 +114,24 @@ export const post = pgTable(
 		bodyWords: words('body_words'),
 		// Empty once the account is deleted: the post stays, signed "deleted account".
 		authorId: uuid('author_id').references(() => person.id, { onDelete: 'set null' }),
+		/** Why the lists do not have it. Empty for a post like any other: src/lib/server/moderation.ts. */
+		hidden: postHidden('hidden'),
+		/** The post that has its votes and its comments, once merged. */
+		mergedInto: integer('merged_into').references((): AnyPgColumn => post.id, {
+			onDelete: 'set null'
+		}),
 		createdAt
 	},
 	(table) => [
 		index('post_kind_status_idx').on(table.kind, table.status),
+		index('post_hidden_idx')
+			.on(table.hidden, table.createdAt)
+			.where(sql`${table.hidden} is not null`),
+		index('post_merged_into_idx').on(table.mergedInto),
+		check(
+			'post_merged_is_hidden',
+			sql`${table.mergedInto} is null or ${table.hidden} is not distinct from 'merged'`
+		),
 		index('post_author_idx').on(table.authorId),
 		index('post_title_words_idx').using('gin', table.titleWords),
 		index('post_body_words_idx').using('gin', table.bodyWords),
@@ -172,6 +196,10 @@ export const lastRead = pgTable(
 	]
 );
 
+/** The post it came from with a merge, so that Undo finds it again. */
+const cameFrom = () =>
+	integer('came_from').references((): AnyPgColumn => post.id, { onDelete: 'set null' });
+
 /** "Me too" on a problem, "I want this" on an idea: one per person and per post. */
 export const vote = pgTable(
 	'vote',
@@ -182,6 +210,7 @@ export const vote = pgTable(
 		personId: uuid('person_id')
 			.notNull()
 			.references(() => person.id, { onDelete: 'cascade' }),
+		cameFrom: cameFrom(),
 		createdAt
 	},
 	(table) => [
@@ -204,6 +233,7 @@ export const follow = pgTable(
 			.notNull()
 			.references(() => person.id, { onDelete: 'cascade' }),
 		wanted: boolean('wanted').notNull(),
+		cameFrom: cameFrom(),
 		createdAt
 	},
 	(table) => [
@@ -221,6 +251,7 @@ export const comment = pgTable(
 			.references(() => post.id, { onDelete: 'cascade' }),
 		authorId: uuid('author_id').references(() => person.id, { onDelete: 'set null' }),
 		body: text('body').notNull(),
+		cameFrom: cameFrom(),
 		/** The team asks everyone: src/lib/server/comments.ts. */
 		question: boolean('question').notNull().default(false),
 		// An answer whose question is gone is a comment like the others.
@@ -263,5 +294,56 @@ export const picture = pgTable(
 		index('picture_post_idx').on(table.postId),
 		index('picture_comment_idx').on(table.commentId),
 		check('picture_of_one_text', sql`num_nonnulls(${table.postId}, ${table.commentId}) = 1`)
+	]
+);
+
+/** Two posts that may say the same thing. The team says whether they do: moderation.ts. */
+export const lookAlike = pgTable(
+	'look_alike',
+	{
+		postId: integer('post_id')
+			.notNull()
+			.references(() => post.id, { onDelete: 'cascade' }),
+		otherId: integer('other_id')
+			.notNull()
+			.references(() => post.id, { onDelete: 'cascade' }),
+		/** The closest first. */
+		place: integer('place').notNull(),
+		/** The words both have, as the first one says them. */
+		shared: words('shared'),
+		createdAt
+	},
+	(table) => [
+		primaryKey({ columns: [table.postId, table.otherId] }),
+		index('look_alike_other_idx').on(table.otherId)
+	]
+);
+
+/** What a moderator decided about a post. One that was taken back stays, for the activity log. */
+export const decision = pgTable(
+	'decision',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		postId: integer('post_id')
+			.notNull()
+			.references(() => post.id, { onDelete: 'cascade' }),
+		what: decisionWhat('what').notNull(),
+		/** The post it was merged into, or kept apart from. */
+		otherId: integer('other_id').references(() => post.id, { onDelete: 'cascade' }),
+		/** The comment a merge made of the text of the post. */
+		commentId: integer('comment_id').references(() => comment.id, { onDelete: 'set null' }),
+		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
+		createdAt,
+		undoneAt: timestamp('undone_at', { withTimezone: true })
+	},
+	(table) => [
+		index('decision_post_idx').on(table.postId),
+		index('decision_other_idx').on(table.otherId),
+		index('decision_comment_idx').on(table.commentId),
+		index('decision_person_idx').on(table.personId),
+		check(
+			'decision_about_two_posts',
+			sql`(${table.what} in ('merge', 'separate')) = (${table.otherId} is not null)`
+		)
 	]
 );

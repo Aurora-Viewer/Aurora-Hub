@@ -25,7 +25,8 @@ key call;
 integer lastAnswer;
 integer problem;
 
-list lookUps; // three by three: the request, the task, the avatar once known
+// Five by five: the request, the task, then the avatar, their name and their age once known.
+list lookUps;
 list answers;
 
 // The text above the object. Everyone can read it: never the key.
@@ -47,10 +48,12 @@ ask()
     else llSetTimerEvent(NO_ANSWER);
 }
 
-answer(string task, string avatar, string username)
+// "born" is the day the account was made, "paid" is "1" when it has payment info on file: both are
+// on every profile. The hub reads the first posts of new accounts before it shows them.
+answer(string task, string avatar, string username, string born, string paid)
 {
-    answers += "{\"id\":\"" + task + "\",\"avatar\":\"" + avatar
-        + "\",\"username\":\"" + username + "\"}";
+    answers += "{\"id\":\"" + task + "\",\"avatar\":\"" + avatar + "\",\"username\":\"" + username
+        + "\",\"born\":\"" + born + "\",\"paid\":\"" + paid + "\"}";
 }
 
 work(list tasks)
@@ -63,7 +66,7 @@ work(list tasks)
         string task = llList2String(tasks, i);
         string who = llJsonGetValue(task, ["who"]);
         if (who != JSON_INVALID)
-            lookUps += [llRequestUserKey(who), llJsonGetValue(task, ["id"]), ""];
+            lookUps += [llRequestUserKey(who), llJsonGetValue(task, ["id"]), "", "", ""];
     }
     for (i = 0; i < count; ++i)
     {
@@ -123,15 +126,39 @@ default
         if (at == -1) return;
         string task = llList2String(lookUps, at + 1);
         string avatar = llList2String(lookUps, at + 2);
-        if (avatar == "" && data != "" && (key)data != NULL_KEY)
+        string username = llList2String(lookUps, at + 3);
+        string born = llList2String(lookUps, at + 4);
+        string paid;
+        key next;
+        if (avatar == "")
         {
             // An old name works too: the hub wants the one of today.
-            lookUps = llListReplaceList(lookUps, [llRequestUsername((key)data), task, data], at, at + 2);
+            if ((key)data)
+            {
+                avatar = data;
+                next = llRequestUsername((key)avatar);
+            }
+        }
+        else if (username == "")
+        {
+            username = data;
+            if (username == "") avatar = "";
+            else next = llRequestAgentData((key)avatar, DATA_BORN);
+        }
+        else if (born == "")
+        {
+            born = data;
+            next = llRequestAgentData((key)avatar, DATA_PAYINFO);
+        }
+        else paid = (string)(((integer)data & PAYMENT_INFO_ON_FILE) != 0);
+
+        if (next)
+        {
+            lookUps = llListReplaceList(lookUps, [next, task, avatar, username, born], at, at + 4);
             return;
         }
-        if (avatar == "") data = "";
-        answer(task, avatar, data);
-        lookUps = llDeleteSubList(lookUps, at, at + 2);
+        answer(task, avatar, username, born, paid);
+        lookUps = llDeleteSubList(lookUps, at, at + 4);
         if (lookUps == []) ask();
     }
 
@@ -164,6 +191,15 @@ default
 
     timer()
     {
+        // Second Life did not say how old an account is: its name is enough to sign in.
+        integer count = llGetListLength(lookUps);
+        integer i;
+        for (i = 0; i < count; i += 5)
+        {
+            string username = llList2String(lookUps, i + 3);
+            if (username != "")
+                answer(llList2String(lookUps, i + 1), llList2String(lookUps, i + 2), username, "", "");
+        }
         ask();
     }
 

@@ -85,6 +85,29 @@ export function readPosting(params: URLSearchParams): Posting {
 	};
 }
 
+/** The number of a post, typed alone or in its address. */
+export function readPostNumber(text: string): number | undefined {
+	const [, alone, inAddress] =
+		/^#?([1-9][0-9]{0,8})$|\/(?:problems|ideas)\/([1-9][0-9]{0,8})(?![0-9])/.exec(text.trim()) ??
+		[];
+	return Number(alone ?? inAddress) || undefined;
+}
+
+/**
+ * The moderation queue. Those that were skipped come last; two posts can be put side by side, whether
+ * they wait or not.
+ */
+export function moderationAddress({
+	skipped = [],
+	pair = []
+}: { skipped?: number[]; pair?: number[] } = {}): ResolvedPathname {
+	const params = new URLSearchParams();
+	if (pair.length > 0) params.set('pair', pair.join('.'));
+	if (skipped.length > 0) params.set('skipped', skipped.slice(-MOST_NOT).join('.'));
+	const text = params.toString();
+	return resolve(text ? `/moderation?${text}` : '/moderation');
+}
+
 /** A title is one line. */
 export function readTitle(text: string | null): string {
 	return readTyped((text ?? '').replace(/\s+/g, ' ')).slice(0, LONGEST_TITLE);

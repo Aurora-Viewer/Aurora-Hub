@@ -4,9 +4,15 @@ import type { Kind, Status } from './board.ts';
 
 /** What is new on a post, for the person who reads it. */
 export type News =
+	/** The team refused to publish their post. */
+	| { what: 'rejected' }
 	/** The team asks everyone something. */
 	| { what: 'question' }
 	| { what: 'status'; status: Status; releasedIn: string | null; why: string | null }
+	/** Another post, theirs or one they follow, is part of this one now. */
+	| { what: 'merged'; title: string }
+	/** Their post waited, and everyone can see it now. */
+	| { what: 'published' }
 	/** The team said that their answer helped. */
 	| { what: 'helped' }
 	/** The team says how it goes. */

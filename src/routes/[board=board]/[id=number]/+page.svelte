@@ -4,16 +4,17 @@
 	import { signInFor } from '#lib/address.ts';
 	import type { Answer } from '#lib/board.ts';
 	import MetaLine from '#lib/components/MetaLine.svelte';
-	import Pictures from '#lib/components/Pictures.svelte';
+	import PostText from '#lib/components/PostText.svelte';
 	import VoteBox from '#lib/components/VoteBox.svelte';
-	import WrittenText from '#lib/components/WrittenText.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { isOver } from '#lib/progress.ts';
 	import { tellRead } from '#lib/read.ts';
-	import { isTeam } from '#lib/roles.ts';
+	import { can, isTeam } from '#lib/roles.ts';
 	import type { PageProps } from './$types';
 	import Comments from './Comments.svelte';
 	import FollowButton from './FollowButton.svelte';
+	import Merged from './Merged.svelte';
+	import NotShown from './NotShown.svelte';
 	import Progress from './Progress.svelte';
 	import TeamHalf from './TeamHalf.svelte';
 
@@ -33,6 +34,9 @@
 	};
 
 	const over = $derived(isOver(post.status));
+	// Only its author and the moderators are here: nothing to vote for nor to follow.
+	const shown = $derived(!post.hidden);
+	let body = $state<HTMLElement>();
 
 	// Its news is read once the page is there: pointing at a link already asks for the page.
 	let told = '';
@@ -51,9 +55,9 @@
 </svelte:head>
 
 <article aria-labelledby="post-title">
-	<div class="card" class:team={isTeam(data.person?.role)}>
-		<div class="post">
-			<VoteBox {post} describedby="post-title" ondone={say} />
+	<div class="card" class:team={shown && isTeam(data.person?.role)}>
+		<div class="post" class:alone={!shown}>
+			{#if shown}<VoteBox {post} describedby="post-title" ondone={say} />{/if}
 			<h1 id="post-title">{post.title}</h1>
 			<div class="about">
 				<div class="line">
@@ -63,9 +67,11 @@
 							{i18n.t.ago(post.createdAt, data.now)}
 						</time>
 					</MetaLine>
-					<FollowButton {post} ondone={say} />
+					{#if shown}<FollowButton {post} ondone={say} />{/if}
 				</div>
-				{#if !data.person}
+				{#if !shown}
+					<!-- Why is said under it. -->
+				{:else if !data.person}
 					<a class="text-link" href={signInFor(post, 'vote')}>
 						{t.signInToVote[post.kind]}
 					</a>
@@ -73,16 +79,24 @@
 					<p class="hint">{(post.status === 'declined' ? t.stillVote : t.whyVote)[post.kind]}</p>
 				{/if}
 				<div role="status">
-					{#if done && done in t.done}
+					{#if shown && done && done in t.done}
 						<p class="done">
 							<IconCheck size={20} aria-hidden="true" />{t.done[done as keyof typeof t.done]}
 						</p>
 					{/if}
 				</div>
 			</div>
-			<div class="progress"><Progress {post} now={data.now} /></div>
+			{#if post.hidden}
+				<NotShown
+					why={post.hidden}
+					mine={post.mine}
+					moderates={can(data.person?.role, 'moderation')}
+				/>
+			{:else}
+				<div class="progress"><Progress {post} now={data.now} /></div>
+			{/if}
 		</div>
-		{#if data.person && isTeam(data.person.role)}
+		{#if shown && data.person && isTeam(data.person.role)}
 			{#key post.id}
 				<div class="team-half">
 					<TeamHalf
@@ -100,22 +114,19 @@
 
 	<div class="columns">
 		<section aria-labelledby="body-title">
-			<h2 id="body-title">{t.body[post.kind]}</h2>
-			<WrittenText text={post.written} />
-			<Pictures pictures={post.pictures} />
-			{#if post.steps.length > 0}
-				<h3>{t.steps}</h3>
-				<WrittenText text={post.steps} />
-			{/if}
-			{#if post.why.length > 0}
-				<h3>{t.why}</h3>
-				<WrittenText text={post.why} />
-			{/if}
-			{#if post.viewer}
-				<p class="viewer">{t.viewer} {post.viewer}</p>
+			<h2 id="body-title" bind:this={body} tabindex="-1">{t.body[post.kind]}</h2>
+			<PostText {post} />
+			{#if data.merged.length > 0}
+				<Merged
+					kind={post.kind}
+					merged={data.merged}
+					now={data.now}
+					ondone={say}
+					onempty={() => body?.focus()}
+				/>
 			{/if}
 		</section>
-		<Comments {post} {data} {form} {done} ondone={say} />
+		{#if shown}<Comments {post} {data} {form} {done} ondone={say} />{/if}
 	</div>
 </article>
 
@@ -154,6 +165,14 @@
 			border-top: 0;
 			border-left: 1px solid var(--divider);
 		}
+	}
+
+	.alone {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.alone > .about {
+		grid-column: 1;
 	}
 
 	.about {
@@ -205,15 +224,8 @@
 		gap: 16px;
 	}
 
-	h3 {
-		margin-top: 16px;
-	}
-
-	.viewer {
-		max-width: 720px;
-		color: var(--text-3);
-		font-size: 15px;
-		line-height: 22px;
+	h2:focus-visible {
+		outline: none;
 	}
 
 	@media (min-width: 1100px) {

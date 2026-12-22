@@ -229,6 +229,21 @@ describe('the object that calls', () => {
 		}
 	});
 
+	it('says how old the account is, when Second Life told it', () => {
+		const who = { id, avatar, username: 'nova' };
+		const read = (more: object) => call({ ...who, ...more })?.answers[0]?.avatar;
+		expect(read({ born: '2026-12-19', paid: '0' })).toEqual({
+			key: avatar,
+			username: 'nova',
+			born: '2026-12-19',
+			paymentInfo: false
+		});
+		expect(read({ born: '2009-05-14', paid: '1' })).toMatchObject({ paymentInfo: true });
+		// Anything else is unknown, and the sign-in goes on.
+		expect(read({ born: 'yesterday', paid: 'no' })).toEqual({ key: avatar, username: 'nova' });
+		expect(read({ born: '2026-19-99', paid: 0 })).toEqual({ key: avatar, username: 'nova' });
+	});
+
 	it.each([
 		null,
 		'text',

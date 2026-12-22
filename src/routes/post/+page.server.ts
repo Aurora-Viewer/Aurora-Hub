@@ -4,11 +4,14 @@ import { boardOf } from '#lib/board.ts';
 import { typed } from '#lib/form.ts';
 import { loadMessages } from '#lib/i18n/index.ts';
 import { database } from '#lib/server/db/index.ts';
+import { can } from '#lib/roles.ts';
 import { signedIn } from '#lib/server/guard.ts';
 import { HourlyLimit } from '#lib/server/limit.ts';
+import { readHold } from '#lib/server/moderation.ts';
 import { readPictures } from '#lib/server/pictures.ts';
 import { addPost, everything, joinPost, readDetails } from '#lib/server/posting.ts';
 import { findSimilar } from '#lib/server/similar.ts';
+import type { Person } from '#lib/server/sign-in/sessions.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // Report a problem or suggest an idea, in two steps on one address (docs/SPEC.md, 5.2): the title,
@@ -16,15 +19,22 @@ import type { Actions, PageServerLoad } from './$types';
 
 /** Posts one person writes. */
 const written = new HourlyLimit(10);
+/** Moderators and up have no limit. */
+const take = ({ id, role }: Person) => (can(role, 'moderation') ? undefined : written.take(id));
 
 export const load: PageServerLoad = async (event) => {
 	const person = signedIn(event, 'post');
 	const posting = readPosting(event.url.searchParams);
-	const similar = await findSimilar(await database(), posting, person.id);
+	const db = await database();
+	const [similar, hold] = await Promise.all([
+		findSimilar(db, posting, person.id),
+		readHold(db, person.id)
+	]);
 	// One that says the same thing is asked about before the second step. With their vote on it, there
 	// is only something to ask once they have written more.
 	const asked = posting.step === 2 ? similar.find((one) => one.very && !one.voted) : undefined;
 	return {
+		hold,
 		posting,
 		similar,
 		asked,
@@ -63,6 +73,8 @@ export const actions: Actions = {
 
 		// The title may say little, and the text the same as another post.
 		const db = await database();
+		const { held, full } = await readHold(db, person.id);
+		if (full) return refuse(429, { full });
 		const not = [...posting.not, ...different];
 		const similar = await findSimilar(
 			db,
@@ -77,9 +89,10 @@ export const actions: Actions = {
 			if (pictures.why === 'too-many') return refuse(429, { wait: pictures });
 			return refuse(400, { pictures });
 		}
-		const wait = written.take(person.id);
+		const wait = take(person);
 		if (wait) return refuse(429, { wait });
-		const id = await addPost(db, person.id, { ...posting, ...details }, pictures.added);
+		const written = { ...posting, ...details };
+		const id = await addPost(db, person.id, written, pictures.added, { held });
 		redirect(303, `/${boardOf(posting.kind)}/${String(id)}`);
 	},
 
@@ -94,7 +107,7 @@ export const actions: Actions = {
 			return refuse(400, { pictures });
 		}
 		const [id = 0] = readNumbers(typed(form, 'same'));
-		const wait = written.take(person.id);
+		const wait = take(person);
 		if (wait) return refuse(429, { wait });
 
 		const db = await database();

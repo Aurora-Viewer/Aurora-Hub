@@ -23,7 +23,13 @@ export const ja: Messages = {
 		signIn: 'サインイン',
 		signOut: 'サインアウト',
 		account: 'アカウント',
-		menu: 'メニュー'
+		menu: 'メニュー',
+		team: 'チーム',
+		waiting: '対応待ちがあります'
+	},
+
+	teamPages: {
+		moderation: 'モデレーション'
 	},
 
 	roles: {
@@ -137,8 +143,25 @@ export const ja: Messages = {
 			followed: '動きがあったらお知らせします。',
 			unfollowed: '今後はお知らせしません。',
 			created: 'ありがとうございます。投稿しました。動きがあったらお知らせします。',
-			joined: 'ありがとうございます。数に入りました。書いた内容はコメントにあります。'
-		}
+			joined: 'ありがとうございます。数に入りました。書いた内容はコメントにあります。',
+			unmerged: '統合を取り消しました。どちらの投稿も元のとおりです。'
+		},
+		held: {
+			title: '先にチームが確認します',
+			mine: '新しいアカウントなので、最初の投稿はチームが確認します。全員に公開されたらお知らせします。',
+			theirs: '確認待ちです。見えるのは投稿者とモデレーターだけです。',
+			open: 'モデレーションを開く'
+		},
+		rejected: {
+			title: '公開されませんでした',
+			mine: 'チームはこの投稿を公開しませんでした。見えるのはあなただけです。',
+			theirs: 'モデレーターが却下しました。投稿者だけがまだ見られます。'
+		},
+		merged: {
+			problem: (count) => `似た不具合 ${cases(count)}をここに統合しました`,
+			idea: (count) => `似たアイデア ${cases(count)}をここに統合しました`
+		},
+		mergedHint: '票、くわしい内容、フォローしていた人も一緒に移りました。'
 	},
 
 	progress: {
@@ -233,6 +256,14 @@ export const ja: Messages = {
 			},
 			send: '質問する'
 		},
+		merge: {
+			open: 'ほかの投稿と統合',
+			label: '同じ内容の投稿はどれですか？',
+			hint: '変更する前に、2 つを並べて確認できます。',
+			example: '例：1284、またはアドレス',
+			send: '比べる',
+			wrong: 'ほかの投稿の番号かアドレスを書いてください。'
+		},
 		empty: '読む人にわかるように、一文書いてください。',
 		did: {
 			moved: 'ステータスを変更しました。',
@@ -244,6 +275,41 @@ export const ja: Messages = {
 		changed: 'ほかの人が先にステータスを変更しました。これが新しいステータスです。',
 		late: '時間がたったため、元に戻せません。',
 		failed: 'うまくいきませんでした。少ししてからもう一度お試しください。'
+	},
+
+	moderation: {
+		waiting: (count) => `確認待ち ${cases(count)}`,
+		newAccount: '新しいアカウント',
+		held: (days) => {
+			if (days === null) return '新しいアカウントなので、確認待ちです。';
+			const age = days === 0 ? '1 日未満' : `${number.format(days)} 日`;
+			return `作成から${age}のアカウントで、支払い情報が登録されていないため、確認待ちです。`;
+		},
+		publish: '公開する',
+		publishHint: '公開すると、この人の次の投稿からは確認待ちになりません。',
+		reject: '却下する',
+		double: '重複の可能性',
+		compare: '同じ内容ですか？',
+		goes: '統合される投稿',
+		stays: '残る投稿',
+		merge: (id) => `#${String(id)} に統合する`,
+		mergeHint: '票、本文、フォローしている人も一緒に移ります。30 日間は取り消せます。',
+		separate: '別々に残す',
+		skip: 'あとで',
+		skipHint: '順番の最後に回す',
+		next: (title) => `次：${title}`,
+		clear: 'すべて完了です',
+		clearHint: '確認待ちの投稿はありません。',
+		did: {
+			publish: (title) => `「${title}」を公開しました。`,
+			reject: (title) => `「${title}」を却下しました。ほかの人には表示されません。`,
+			merge: (title, other) => `「${title}」を「${other}」に統合しました。投稿者に知らせます。`,
+			separate: (title, other) =>
+				`「${title}」と「${other}」は別々の投稿のままです。もう表示しません。`
+		},
+		undone: '元に戻しました。',
+		undo: '元に戻す',
+		changed: 'ほかの人が先に決めました。'
 	},
 
 	posting: {
@@ -311,8 +377,13 @@ export const ja: Messages = {
 		signedOut:
 			'サインアウトしています。別のタブでもう一度サインインしてから、ここに戻って投稿してください。',
 		leave: 'このページを離れますか？書いた内容はまだ投稿されていません。',
+		full: {
+			title: 'チームが最初の投稿を確認しています',
+			text: '新しいアカウントなので、投稿はまだ確認待ちです。どれか 1 つが公開されると、また投稿できます。'
+		},
 		after: {
 			title: 'このあとの流れ',
+			held: '新しいアカウントなので、先にチームが確認します。',
 			problem: [
 				'だれでも読めて、「私も」と伝えられます。',
 				'チームが確認します。',
@@ -436,8 +507,14 @@ export const ja: Messages = {
 		noneHint: 'フォローした投稿、一票を入れた投稿、自分の投稿の動きがここに届きます。',
 		news: (kind, news) => {
 			switch (news.what) {
+				case 'rejected':
+					return 'チームは公開しませんでした';
 				case 'question':
 					return 'チームからの質問があります';
+				case 'merged':
+					return `「${news.title}」がこの投稿に統合されました`;
+				case 'published':
+					return '全員に公開されました';
 				case 'helped':
 					return 'あなたの答えがチームの役に立ちました';
 				case 'update':

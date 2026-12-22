@@ -3,8 +3,10 @@
 	import '@fontsource-variable/inter/wght.css';
 	import '../app.css';
 	import logo from '#lib/assets/aurora-logo.svg';
+	import { page } from '$app/state';
 	import Footer from '#lib/components/Footer.svelte';
 	import Header from '#lib/components/Header.svelte';
+	import { isTeamPage } from '#lib/components/team-pages.ts';
 	import { setI18n } from '#lib/i18n/context.ts';
 	import type { LayoutProps } from './$types';
 
@@ -27,12 +29,12 @@
 </svelte:head>
 
 <div class="page">
-	<div class="light" aria-hidden="true"></div>
+	{#if !isTeamPage(page.route.id)}<div class="light" aria-hidden="true"></div>{/if}
 	<a class="skip" href="#content">{data.messages.header.skip}</a>
 	{#if data.testSite}
 		<aside class="test-site">{data.messages.testSite(version)}</aside>
 	{/if}
-	<Header locale={data.locale} person={data.person} bell={data.bell} />
+	<Header locale={data.locale} person={data.person} bell={data.bell} waiting={data.waiting} />
 	<main id="content" class="box" tabindex="-1">
 		{@render children()}
 	</main>

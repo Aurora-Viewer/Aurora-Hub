@@ -32,7 +32,14 @@ export const en = {
 		signIn: 'Sign in',
 		signOut: 'Sign out',
 		account: 'Your account',
-		menu: 'Menu'
+		menu: 'Menu',
+		team: 'Team',
+		waiting: 'Work is waiting'
+	},
+
+	/** The team's pages, as the header names them. */
+	teamPages: {
+		moderation: 'Moderation queue'
 	},
 
 	roles: {
@@ -146,8 +153,28 @@ export const en = {
 			followed: 'We’ll tell you when this changes.',
 			unfollowed: 'We won’t tell you about it any more.',
 			created: 'Thank you! It’s posted. We’ll tell you when something changes.',
-			joined: 'Thanks! Your vote is counted, and your details are in the comments.'
-		}
+			joined: 'Thanks! Your vote is counted, and your details are in the comments.',
+			unmerged: 'The merge is undone. Both posts are as they were.'
+		},
+		/** A post the lists do not have, for its author and for the moderators. */
+		held: {
+			title: 'The team reads it first',
+			mine: 'Your account is new, so your first post gets a quick check. We’ll tell you when everyone can see it.',
+			theirs: 'It waits for a check. Only its author and the moderators see it.',
+			open: 'Open the moderation queue'
+		},
+		rejected: {
+			title: 'Not published',
+			mine: 'The team didn’t publish this post. Only you can see it.',
+			theirs: 'A moderator rejected it. Only its author still sees it.'
+		},
+		merged: {
+			problem: (count: number) =>
+				`${plural(count, 'similar problem was', 'similar problems were')} merged here`,
+			idea: (count: number) =>
+				`${plural(count, 'similar idea was', 'similar ideas were')} merged here`
+		},
+		mergedHint: 'The votes, the details and whoever followed came along.'
 	},
 
 	/** How a post goes forward. */
@@ -248,6 +275,14 @@ export const en = {
 			},
 			send: 'Ask it'
 		},
+		merge: {
+			open: 'Merge with another post',
+			label: 'Which post says the same?',
+			hint: 'You’ll see the two side by side before anything changes.',
+			example: 'e.g. 1284, or its address',
+			send: 'Compare them',
+			wrong: 'Write the number or the address of another post.'
+		},
 		empty: 'Write a sentence, so people understand.',
 		did: {
 			moved: 'The status is changed.',
@@ -259,6 +294,43 @@ export const en = {
 		changed: 'Someone else just changed the status. This is the new one.',
 		late: 'It’s too late to undo that.',
 		failed: 'That didn’t work. Try again in a moment.'
+	},
+
+	/** The moderation queue. */
+	moderation: {
+		waiting: (count: number) => `${plural(count, 'post', 'posts')} to check`,
+		newAccount: 'New account',
+		held: (days: number | null) => {
+			if (days === null) return 'It waits because the account is new.';
+			const age = days === 0 ? 'less than a day old' : `${plural(days, 'day', 'days')} old`;
+			return `It waits because the account is ${age}, with no payment info.`;
+		},
+		publish: 'Publish',
+		publishHint: 'Once it’s published, this person’s next posts won’t wait.',
+		reject: 'Reject',
+		double: 'Possible duplicate',
+		compare: 'Do they say the same?',
+		goes: 'Would go',
+		stays: 'Would stay',
+		merge: (id: number) => `Merge into #${String(id)}`,
+		mergeHint: 'The votes, the text and whoever follows come along. You can undo it for 30 days.',
+		separate: 'Keep separate',
+		skip: 'Skip',
+		skipHint: 'Move it to the end of the line',
+		next: (title: string) => `Next: ${title}`,
+		clear: 'All clear!',
+		clearHint: 'Nothing waits for you.',
+		did: {
+			publish: (title: string) => `“${title}” is published.`,
+			reject: (title: string) => `“${title}” is rejected. Nobody else will see it.`,
+			merge: (title: string, other: string) =>
+				`“${title}” is now part of “${other}”. Its author is told.`,
+			separate: (title: string, other: string) =>
+				`“${title}” and “${other}” stay two posts. You won’t be asked again.`
+		},
+		undone: 'Undone.',
+		undo: 'Undo',
+		changed: 'Someone else was faster: this one is already decided.'
 	},
 
 	/** Report a problem or suggest an idea: src/routes/post. */
@@ -324,8 +396,14 @@ export const en = {
 			`That’s a lot of posts in a short time. Try again in ${plural(minutes, 'minute', 'minutes')}.`,
 		signedOut: 'You are signed out. Sign in again in another tab, then come back here and post.',
 		leave: 'Leave this page? What you wrote is not posted yet.',
+		/** For a new account, whose first posts wait. */
+		full: {
+			title: 'The team is reading your first posts',
+			text: 'Your account is new, and your posts still wait for a check. You can write more once one of them is published.'
+		},
 		after: {
 			title: 'What happens next',
+			held: 'The team reads it first, because your account is new.',
 			problem: [
 				'Everyone can read it, and say “Me too”.',
 				'The team looks into it.',
@@ -454,8 +532,14 @@ export const en = {
 		noneHint: 'News of the posts you follow, voted for or wrote comes here.',
 		news: (kind: Kind, news: News): string => {
 			switch (news.what) {
+				case 'rejected':
+					return 'The team didn’t publish it';
 				case 'question':
 					return 'The team has a question';
+				case 'merged':
+					return `“${news.title}” is now part of this one`;
+				case 'published':
+					return 'Everyone can see it now';
 				case 'helped':
 					return 'Your answer helped the team';
 				case 'update':
