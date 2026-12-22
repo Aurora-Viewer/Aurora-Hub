@@ -16,6 +16,7 @@
 	import { STATUSES, type Answer, type Done, type Kind, type Status } from '#lib/board.ts';
 	import Asking from '#lib/components/Asking.svelte';
 	import StatusLabel from '#lib/components/StatusLabel.svelte';
+	import TeamBox from '#lib/components/TeamBox.svelte';
 	import type { IssueLine } from '#lib/github.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { mayHide, type Reader } from '#lib/moderation.ts';
@@ -23,7 +24,6 @@
 	import { can } from '#lib/roles.ts';
 	import { readAnswer, stay } from '#lib/stay.ts';
 	import { askAddress, bring, focusOn as focusOnId, leave, readAsked } from './hiding.ts';
-	import TeamBox from './TeamBox.svelte';
 
 	// What the team can do with a post, beside what everyone reads. The server asks for the rights
 	// again: +page.server.ts.

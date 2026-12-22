@@ -22,6 +22,9 @@ type Wanted = (typeof WANTED)[number];
 const willBeOpen = ({ wanted, open }: Pick<Kept, 'wanted' | 'open'>) =>
 	wanted ? wanted === 'open' : open;
 
+/** The same, for a question to the database. */
+export const isOrWillBeOpen = sql<boolean>`case when ${issue.wanted} is null then ${issue.open} else ${issue.wanted} = 'open' end`;
+
 /** An issue for a post: a new one, or the one with that number. */
 export interface Given {
 	project: string;
@@ -43,7 +46,7 @@ export async function giveIssue(
 		// The one it had before is opened again.
 		await step
 			.update(issue)
-			.set({ ...who, wanted: 'open', refused: false, stage: null })
+			.set({ ...who, wanted: 'open', refused: false, stage: null, unexplained: false })
 			.where(eq(issue.postId, postId));
 		return true;
 	}
@@ -71,6 +74,11 @@ export async function issueFollows(
 ): Promise<void> {
 	const [had] = await step.select().from(issue).where(eq(issue.postId, postId)).for('update');
 	if (!had) return;
+	if (had.unexplained) {
+		// It was closed before the hub said anything: Undo leaves it so, and the queue asks again.
+		if (undone || is === 'declined' || is === 'merged') return;
+		await step.update(issue).set({ unexplained: false }).where(eq(issue.postId, postId));
+	}
 	const want = (wanted: Wanted) =>
 		willBeOpen(had) === (wanted === 'open')
 			? undefined
@@ -301,7 +309,8 @@ async function tell(round: Round, one: Kept): Promise<void> {
 	const reason = wanted === 'merged' ? 'duplicate' : 'not_planned';
 	await say('PATCH', path, { state: 'closed', state_reason: reason });
 	if (why) await say('POST', `${path}/comments`, { body: why });
-	await isTold(db, one, { open: false });
+	// The hub knows why.
+	await isTold(db, one, { open: false, stage: 'dropped' });
 }
 
 /** Tells GitHub everything it does not know yet. "again" is for what it said no to as well. */

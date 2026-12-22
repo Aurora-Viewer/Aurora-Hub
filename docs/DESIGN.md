@@ -106,7 +106,8 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   stack under 1000 px.
 - **Moderation queue**: one decision card, and the title of the next one under it. What was just
   decided is said above the card, with Undo. Two posts to compare share the content zone, side by
-  side.
+  side. Every answer is a full-width button, the main one first; the question that creates an issue
+  takes the place of the buttons.
 - **Team menu**: a shield, the word "Team", and a `warn` dot when work is waiting. Each row has its
   count, dark on `warn`. On a phone the same rows are in the menu, whose button has the dot.
 - **Board card**: title, one quiet meta line, the holder's avatar, and at most one signal (Urgent,

@@ -20,6 +20,7 @@
 			case 'update':
 			case 'publish':
 			case 'reject':
+			case 'not-yet':
 			case 'hide':
 			case 'hide-comment':
 			case 'show-comment':

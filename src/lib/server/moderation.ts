@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { boardOf, type Kind, type PostRow } from '../board.ts';
+import type { IssueLine } from '../github.ts';
 import { en } from '../i18n/en.ts';
 import {
 	daysSince,
@@ -14,11 +15,12 @@ import { can, type Holder } from '../roles.ts';
 import { isShown, readPost, readRows, type PostPage } from './board.ts';
 import type { Database } from './db/index.ts';
 import { comment, decision, follow, lookAlike, person, picture, post, vote } from './db/schema.ts';
-import { issueFollows } from './github/issues.ts';
+import { issueFollows, readIssue } from './github/issues.ts';
 import { aboutPost } from './hiding.ts';
 import { asComment, asTyped } from './posting.ts';
 import { readSettings } from './settings.ts';
 import type { Person } from './sign-in/sessions.ts';
+import { readReady, readUnexplained } from './to-decide.ts';
 
 // What moderators decide (docs/SPEC.md, section 7.1). Nothing is thrown away: a post that waits, was
 // refused or was merged stays in its table, and only "hidden" says why the lists do not have it. So
@@ -97,23 +99,32 @@ function openPairs(db: Database) {
 interface Waiting {
 	id: number;
 	title: string;
+	is: Item['is'];
 	pair?: { otherId: number; shared: string[] };
 }
 
 /** Everything that waits for this person: first the posts nobody sees yet, the oldest first. */
 async function readWaiting(db: Database, who: Holder): Promise<Waiting[]> {
-	const held: Waiting[] = await db
-		.select({ id: post.id, title: post.title })
-		.from(post)
-		.where(eq(post.hidden, 'held'))
-		.orderBy(asc(post.createdAt), asc(post.id));
-	if (!can(who, 'merge-duplicates')) return held;
-	// One question at a time about a post, however many it looks like.
-	const pairs = new Map<number, Waiting>();
-	for (const { id, title, ...pair } of await openPairs(db)) {
-		if (!pairs.has(id)) pairs.set(id, { id, title, pair });
-	}
-	return [...held, ...pairs.values()];
+	const [held, pairs, unexplained, ready] = await Promise.all([
+		db
+			.select({ id: post.id, title: post.title })
+			.from(post)
+			.where(eq(post.hidden, 'held'))
+			.orderBy(asc(post.createdAt), asc(post.id)),
+		can(who, 'merge-duplicates') ? openPairs(db) : [],
+		can(who, 'approve-posts') ? readUnexplained(db) : [],
+		can(who, 'approve-posts') ? readReady(db) : []
+	]);
+	const all: Waiting[] = [
+		...held.map((one) => ({ ...one, is: 'new-account' as const })),
+		...pairs.map(({ id, title, ...pair }) => ({ id, title, is: 'double' as const, pair })),
+		...unexplained.map((one) => ({ ...one, is: 'closed' as const })),
+		...ready.map((one) => ({ ...one, is: 'ready' as const }))
+	];
+	// One question at a time about a post, however many it raises.
+	const first = new Map<number, Waiting>();
+	for (const one of all) if (!first.has(one.id)) first.set(one.id, one);
+	return [...first.values()];
 }
 
 /** How much waits for this person, for the header. */
@@ -130,7 +141,12 @@ export interface Pair {
 }
 
 export type Item =
-	{ is: 'new-account'; post: PostPage; days: number | null } | { is: 'double'; pair: Pair };
+	| { is: 'new-account'; post: PostPage; days: number | null }
+	| { is: 'double'; pair: Pair }
+	/** Its issue was closed on GitHub: why not? */
+	| { is: 'closed'; post: PostPage; issue: IssueLine | undefined }
+	/** Many residents want it. */
+	| { is: 'ready'; post: PostPage };
 
 export interface Queue {
 	count: number;
@@ -152,7 +168,7 @@ export async function readQueue(
 	const waiting = await readWaiting(db, by);
 	const turn = (id: number) => skipped.lastIndexOf(id);
 	const [first, second] = waiting.toSorted((a, b) => turn(a.id) - turn(b.id));
-	const item = first && (await readItem(db, first, by.id, now));
+	const item = first && (await readItem(db, first, by, now));
 	return {
 		count: waiting.length,
 		now: first && item && { id: first.id, item },
@@ -162,12 +178,12 @@ export async function readQueue(
 
 async function readItem(
 	db: Database,
-	{ id, pair }: Waiting,
-	viewer: string,
+	{ id, is, pair }: Waiting,
+	by: By,
 	now: Date
 ): Promise<Item | undefined> {
 	if (pair) {
-		const found = await readPair(db, id, pair.otherId, viewer, pair.shared);
+		const found = await readPair(db, id, pair.otherId, by.id, pair.shared);
 		return found && { is: 'double', pair: found };
 	}
 	const [found] = await db
@@ -175,14 +191,11 @@ async function readItem(
 		.from(post)
 		.leftJoin(person, eq(person.id, post.authorId))
 		.where(eq(post.id, id));
-	const read = found && (await readPost(db, boardOf(found.kind), id, viewer, true));
-	return (
-		read && {
-			is: 'new-account',
-			post: read,
-			days: found.born ? daysSince(found.born, now) : null
-		}
-	);
+	const read = found && (await readPost(db, boardOf(found.kind), id, by.id, true));
+	if (!read) return undefined;
+	if (is === 'closed') return { is, post: read, issue: await readIssue(db, id, by, now) };
+	if (is === 'ready') return { is, post: read };
+	return { is: 'new-account', post: read, days: found.born ? daysSince(found.born, now) : null };
 }
 
 /**
@@ -276,6 +289,24 @@ export async function keepApart(
 	});
 }
 
+/** "Not yet": the queue asks again once as many more residents want it. */
+export async function putOff(
+	db: Database,
+	by: By,
+	id: number,
+	now = new Date()
+): Promise<Decided | undefined> {
+	return db.transaction(async (step) => {
+		const [found] = await step
+			.select({ id: post.id })
+			.from(post)
+			.where(and(eq(post.id, id), isShown, inArray(post.status, ['new', 'review'])))
+			.for('update');
+		if (!found) return undefined;
+		return decide(step, { postId: id, what: 'not-yet', personId: by.id, createdAt: now });
+	});
+}
+
 /**
  * Merges a post into another one: its votes, its comments and whoever follows it go there, and what
  * it says becomes a comment there, with its pictures. The post itself stays, hidden, for Undo.
@@ -365,13 +396,18 @@ const family = (id: number) => sql`(
 	) select id from family
 )`;
 
-async function unmerge(step: Database, id: number, from: number, commentId: number | null) {
+async function unmerge(
+	step: Database,
+	id: number,
+	from: number,
+	{ commentId, createdAt }: typeof decision.$inferSelect
+) {
 	const [back] = await step
 		.update(post)
 		.set({ hidden: null, mergedInto: null })
 		.where(eq(post.id, id))
 		.returning({ status: post.status });
-	if (back) await issueFollows(step, id, back.status);
+	if (back) await issueFollows(step, id, back.status, createdAt);
 	// Someone who had also voted for another post merged there keeps a vote there, through that one.
 	const others = sql`(select id from ${post} where merged_into = ${from})`;
 	const voters = await step
@@ -431,7 +467,7 @@ export async function undoDecision(
 			.where(and(eq(decision.id, id), isOpen, inArray(decision.what, IN_QUEUE)))
 			.for('update');
 		if (!found || !mayUndo(found, by, now)) return undefined;
-		const { postId, otherId, commentId, what } = found;
+		const { postId, otherId, what } = found;
 
 		if (what === 'merge') {
 			// The post it is in has to be in the lists itself, or the comments are somewhere else.
@@ -446,8 +482,8 @@ export async function undoDecision(
 				.where(eq(post.id, postId))
 				.for('update');
 			if (!there || gone?.into !== there.id) return undefined;
-			await unmerge(step, postId, there.id, commentId);
-		} else if (what !== 'separate') {
+			await unmerge(step, postId, there.id, found);
+		} else if (what !== 'separate' && what !== 'not-yet') {
 			// It was hidden or published from its page since: that is where it is changed now.
 			const since = and(eq(decision.postId, postId), aboutPost, isOpen, ne(decision.id, id));
 			if ((await step.$count(decision, since)) > 0) return undefined;

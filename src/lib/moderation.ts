@@ -3,8 +3,11 @@ import { can, leads, type Holder, type Role } from './roles.ts';
 
 // What moderators decide (docs/SPEC.md, section 7.1), shared by the pages and the server.
 
-/** Everyone may see it, nobody else will, it says the same as another post, or it does not. */
-export const IN_QUEUE = ['publish', 'reject', 'merge', 'separate'] as const;
+/**
+ * Everyone may see it, nobody else will, it says the same as another post, or it does not. And it is
+ * too early to say that the team will do it.
+ */
+export const IN_QUEUE = ['publish', 'reject', 'merge', 'separate', 'not-yet'] as const;
 /**
  * And what is decided on the page of a post: to hide it, or one of its comments. A comment is shown
  * again; a post is published.
@@ -42,6 +45,14 @@ export interface Decided {
 	post: { id: number; title: string };
 	/** The post it was merged into, or kept apart from. */
 	other: { id: number; title: string } | null;
+}
+
+/** The same, for what is kept with the steps of a post and not as a decision. */
+export interface Answered {
+	what: 'started' | 'opened-again' | 'declined';
+	post: { id: number; title: string; kind: Kind };
+	/** What Undo takes back. Nothing when only the issue changed. */
+	step?: number | undefined;
 }
 
 /** A post that was merged into another one. */

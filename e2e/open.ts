@@ -96,6 +96,18 @@ export async function another(
 	return other;
 }
 
+/** In the moderation queue, passes what the other tests left there, up to this post. */
+export async function bring(page: Page, title: string) {
+	const main = page.getByRole('main');
+	const mine = main.locator('section').getByRole('link', { name: title, exact: true });
+	for (let turn = 0; turn < 40 && !(await mine.isVisible()); turn += 1) {
+		const before = page.url();
+		await main.getByRole('link', { name: 'Skip', exact: true }).click();
+		await expect(page).not.toHaveURL(before);
+	}
+	await expect(mine).toBeVisible();
+}
+
 /** A picture of one colour, as someone would choose it on their computer. */
 export async function picture(page: Page, name: string, colour: string) {
 	const address = await page.evaluate((fill) => {

@@ -2,8 +2,8 @@ import { generateKeyPairSync } from 'node:crypto';
 import type { Answered, WayOut } from '../way-out.ts';
 
 // GitHub on a PC, where the hub never reaches the real one: it says yes to everything, and forgets
-// it all when the hub stops. Its issues begin at 101, and 7 is there already. This file is left out of
-// a built hub.
+// it all when the hub stops. Its issues begin at 101, and two are there already: 7, and 9, which someone
+// closes as not planned the first time that the hub looks at it. This file is left out of a built hub.
 
 const PROJECT = 'Aurora-Viewer/Made-Up';
 
@@ -14,15 +14,20 @@ interface Issue {
 	state: string;
 	state_reason?: string;
 	comments: string[];
+	/** Why it is closed the next time that the hub looks. */
+	soon?: string;
 	/** How many people hold it. */
 	assigned?: number;
 	/** The changes that close it, as GitHub gives them. */
 	pulls?: object[];
 }
 
-const there = { title: 'An issue that was there', body: '', state: 'open', comments: [] };
+const there = { title: 'An issue that was there', body: '', state: 'open' };
 /** Its issues, for the tests to look at. */
-export const pretendIssues = new Map<number, Issue>([[7, { number: 7, ...there }]]);
+export const pretendIssues = new Map<number, Issue>([
+	[7, { ...there, number: 7, comments: [] }],
+	[9, { ...there, number: 9, comments: [], soon: 'not_planned' }]
+]);
 
 /** Its releases, and the changes each one has. */
 export const pretendReleases: {
@@ -87,6 +92,7 @@ const ANSWERS: [asked: RegExp, answer: (found: string[], body: unknown) => Answe
 			const asked = (body as { query: string }).query.matchAll(/(i\d+): issue\(number: (\d+)\)/g);
 			const found = [...asked].map(([, name = '', number]) => {
 				const one = pretendIssues.get(Number(number));
+				if (one?.soon) Object.assign(one, { state: 'closed', state_reason: one.soon, soon: '' });
 				const read: object | undefined = one && {
 					state: one.state.toUpperCase(),
 					stateReason: one.state_reason?.toUpperCase() ?? null,

@@ -99,7 +99,7 @@ export async function startWork(
 	person: Pick<Person, 'id' | 'rights'>,
 	given: Given,
 	now = new Date()
-): Promise<{ started: true } | { refused: 'gone' | 'changed' | 'not-theirs' }> {
+): Promise<{ started: true; step?: number } | { refused: 'gone' | 'changed' | 'not-theirs' }> {
 	return db.transaction(async (step) => {
 		const found = await hold(step, board, id);
 		if (!found) return { refused: 'gone' };
@@ -111,10 +111,9 @@ export async function startWork(
 			return { refused: isOver(status) ? 'changed' : 'not-theirs' };
 		}
 		if (!(await giveIssue(step, id, person, given, now))) return { refused: 'changed' };
-		if (says) {
-			await addStep(step, id, { status: 'planned', personId: person.id, createdAt: now });
-		}
-		return { started: true };
+		if (!says) return { started: true };
+		const made = { status: 'planned', personId: person.id, createdAt: now } as const;
+		return { started: true, ...(await addStep(step, id, made)) };
 	});
 }
 

@@ -85,7 +85,7 @@ const newest = async (about = id) => {
 
 describe('"Start fixing"', () => {
 	it('plans the post, and makes its issue', async () => {
-		expect(await start()).toEqual({ started: true });
+		expect(await start()).toEqual({ started: true, step: await newest() });
 		expect(await status()).toBe('planned');
 		expect(await line()).toMatchObject({ number: null, is: 'waiting', open: true, made: true });
 		await tell();
@@ -104,7 +104,7 @@ describe('"Start fixing"', () => {
 
 	it('is for who may decide, once, and not for a post that is over', async () => {
 		expect(await start(people.moderator)).toEqual({ refused: 'not-theirs' });
-		expect(await start(people.developer)).toEqual({ started: true });
+		expect(await start(people.developer)).toMatchObject({ started: true });
 		expect(await start()).toEqual({ refused: 'changed' });
 		const over = await add();
 		await moveTo(db, 'problems', over, people.founder, { from: 'new', to: 'fixed' });
@@ -266,7 +266,7 @@ describe('an issue that was there already', () => {
 		expect(await whoHas(db, { project, number: 7 })).toBe(id);
 		expect(await leaveIssue(db, id, people.moderator)).toBe(false);
 		expect(await leaveIssue(db, id, people.developer)).toBe(true);
-		expect(await start(people.developer, 7)).toEqual({ started: true });
+		expect(await start(people.developer, 7)).toMatchObject({ started: true });
 		expect(await status()).toBe('planned');
 		await takeBack(db, 'problems', id, await newest(), people.developer.id, now);
 		expect(await line()).toBeUndefined();
