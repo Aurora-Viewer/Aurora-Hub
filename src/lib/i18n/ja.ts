@@ -31,7 +31,9 @@ export const ja: Messages = {
 	},
 
 	teamPages: {
-		moderation: 'モデレーション'
+		moderation: 'モデレーション',
+		members: 'メンバーと役割',
+		settings: '設定'
 	},
 
 	roles: {
@@ -317,6 +319,114 @@ export const ja: Messages = {
 		undone: '元に戻しました。',
 		undo: '元に戻す',
 		changed: 'ほかの人が先に決めました。'
+	},
+
+	members: {
+		list: 'メンバー',
+		roles: '役割',
+
+		search: 'メンバーを探す',
+		example: '例：nova.wren',
+		hint: '一度でもサインインした人の一覧です。チームが先に並びます。',
+		role: '役割',
+		everyone: '全員',
+		found: (count) => `メンバー ${number.format(count)}人`,
+		none: '見つかりませんでした。',
+		noneHint: '名前と役割を確認してください。初めてサインインすると、ここに表示されます。',
+		you: 'あなた',
+		posts: (count) => `投稿 ${cases(count)}`,
+		roleOf: (name) => `${name} の役割`,
+		locked: '創設者の役割は、ここでは変更できません。',
+		save: '保存',
+		given: (name, role) => `${name} の役割を「${role}」にしました。`,
+		undo: '元に戻す',
+		undone: '元に戻しました。',
+		askFounder: (name) =>
+			`${name} を創設者にしますか？すべての操作ができるようになり、ここでは元に戻せません。`,
+		yesFounder: 'はい、創設者にする',
+		gone: 'このアカウントはもうありません。',
+
+		intro: 'チームの役割ごとにできることです。創設者はいつでもすべてできます。',
+		see: '見る',
+		nobody: 'この役割の人はまだいません。',
+		groups: { moderating: 'モデレーション', posts: '投稿' },
+		rights: {
+			moderation: {
+				title: 'モデレーションの確認',
+				hint: '確認待ちの投稿を公開、または却下します。'
+			},
+			'merge-duplicates': {
+				title: '重複を統合',
+				hint: '同じ内容の投稿を 1 つにまとめる、または別々に残します。'
+			},
+			'change-posts': {
+				title: '投稿のステータスを変更',
+				hint: '「確認中」「修正中」「修正済み」など、今の状況を伝えます。'
+			},
+			'approve-posts': {
+				title: '投稿について決める',
+				hint: 'チームが対応するか、対応予定なしかを決めます。'
+			}
+		},
+		needs: (right) => `先に「${right}」をオンにしてください。`
+	},
+
+	settings: {
+		general: '全般',
+		activity: '活動の記録',
+		intro: 'ハブ全体の設定です。変更はすぐに反映され、活動の記録に残ります。',
+
+		posts: '投稿',
+		values: {
+			'hold-days': {
+				title: '新しいアカウントの確認待ち',
+				hint: '最初の投稿をモデレーターが確認します。支払い情報が登録されていないアカウントだけです。',
+				choice: (days) => (days === 0 ? 'なし' : `作成から ${number.format(days)} 日未満`)
+			},
+			'most-waiting': {
+				title: '同時に確認待ちにできる投稿',
+				hint: '新しいアカウントが、最初の 1 件が公開されるまでに投稿できる数です。',
+				choice: (count) => cases(count)
+			},
+			'posts-an-hour': {
+				title: '1 時間の投稿数',
+				hint: '1 人が投稿できる数です。モデレーターに制限はありません。',
+				choice: (count) => cases(count)
+			}
+		},
+		save: '保存',
+		saved: '保存しました。',
+		undo: '元に戻す',
+		undone: '元に戻しました。',
+
+		object: {
+			title: 'サインイン用オブジェクト',
+			hint: 'サインインのコードとお知らせをローカルチャットで伝えます。これがないと、だれもサインインできません。',
+			here: 'オンライン',
+			away: '応答なし',
+			last: (ago) => `最後の応答：${ago}`,
+			test: '自分にテストを送る',
+			sent: '送りました。Second Life のローカルチャットを見てください。',
+			silent:
+				'応答がありません。Second Life のオブジェクトを確認してください。再起動が必要かもしれません。',
+			message: 'Aurora Hub：正常に動いています。これはテストです。'
+		},
+
+		log: {
+			empty: 'まだ何もありません。',
+			emptyHint: 'チームが投稿について行ったことと、創設者の変更がここに表示されます。',
+			deleted: '削除されたアカウント',
+			undone: '取り消し済み',
+			status: (status) => `ステータス：${status}`,
+			update: '近況を投稿',
+			publish: '投稿を公開',
+			reject: '投稿を却下',
+			merge: (other) => `「${other}」に統合`,
+			separate: (other) => `「${other}」とは別々に残す`,
+			role: (name, before, after) => `${name} の役割：${before} → ${after}`,
+			right: (role, right, has) => `${role}：「${right}」を${has ? 'オン' : 'オフ'}`,
+			setting: (title, before, after) => `${title}：${before} → ${after}`
+		}
 	},
 
 	posting: {

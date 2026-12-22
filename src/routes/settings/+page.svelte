@@ -1,0 +1,192 @@
+<script lang="ts">
+	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
+	import IconDone from '@tabler/icons-svelte/icons/circle-check';
+	import { tick } from 'svelte';
+	import { enhance, type SubmitFunction } from '$app/forms';
+	import { refreshAll } from '$app/navigation';
+	import ChoiceMenu from '#lib/components/ChoiceMenu.svelte';
+	import SettingRow from '#lib/components/SettingRow.svelte';
+	import { getI18n } from '#lib/i18n/context.ts';
+	import { SETTING_NAMES, SETTINGS, type HubAnswer } from '#lib/settings.ts';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+	const i18n = getI18n();
+	const t = $derived(i18n.t.settings);
+
+	// What the last button did. Without JavaScript, it comes with the page.
+	let latest = $state<HubAnswer>();
+	const answer = $derived<HubAnswer | undefined>(latest ?? form ?? undefined);
+	const saved = $derived(answer && 'saved' in answer ? answer : undefined);
+	const test = $derived(answer && 'test' in answer ? answer.test : undefined);
+	let busy = $state(false);
+
+	const send: SubmitFunction =
+		({ submitter }) =>
+		async ({ result, update }) => {
+			if (result.type === 'redirect') return update();
+			latest = result.type === 'error' ? { why: 'failed' } : (result.data as HubAnswer);
+			await refreshAll();
+			if (submitter && 'saved' in latest) {
+				// "Undo" is gone.
+				await tick();
+				document.getElementById(latest.saved.name)?.focus();
+			}
+		};
+
+	const sendTest: SubmitFunction = (input) => {
+		if (busy) return input.cancel();
+		busy = true;
+		const done = send(input);
+		return async (answered) => {
+			await (
+				await done
+			)?.(answered);
+			busy = false;
+		};
+	};
+</script>
+
+<svelte:head>
+	<title>{i18n.t.teamPages.settings} · {i18n.t.siteName}</title>
+</svelte:head>
+
+<p class="intro">{t.intro}</p>
+{#if answer && 'why' in answer}
+	<p class="result wrong" role="alert">
+		<IconAlert size={20} aria-hidden="true" />{i18n.t.teamHalf.failed}
+	</p>
+{/if}
+
+<div class="columns">
+	<section aria-labelledby="posts-title">
+		<h2 id="posts-title">{t.posts}</h2>
+		{#each SETTING_NAMES as name (name)}
+			{@const { title, hint, choice } = t.values[name]}
+			{@const here = saved?.saved.name === name ? saved : undefined}
+			<SettingRow id={name} {title} {hint}>
+				{#snippet control()}
+					<div class="menu">
+						<ChoiceMenu
+							id={name}
+							name="value"
+							value={String(data.values[name])}
+							choices={SETTINGS[name].choices.map((one) => ({
+								value: String(one),
+								label: choice(one)
+							}))}
+							labelledby="{name}-title"
+							describedby="{name}-hint"
+							save={t.save}
+							action="?/set"
+							{send}
+						>
+							<input type="hidden" name="name" value={name} />
+						</ChoiceMenu>
+					</div>
+				{/snippet}
+				<div class="result" role="status">
+					{#if here}
+						<p>
+							<IconDone size={20} aria-hidden="true" />{here.undone ? t.undone : t.saved}
+						</p>
+						{#if !here.undone && here.saved.before !== here.saved.after}
+							<form method="POST" action="?/set" use:enhance={send}>
+								<input type="hidden" name="name" value={name} />
+								<input type="hidden" name="value" value={here.saved.before} />
+								<input type="hidden" name="undo" value="yes" />
+								<button class="text-link">{t.undo}</button>
+							</form>
+						{/if}
+					{/if}
+				</div>
+			</SettingRow>
+		{/each}
+	</section>
+
+	<section aria-labelledby="world-title">
+		<h2 id="world-title">Second Life</h2>
+		<SettingRow id="object" title={t.object.title} hint={t.object.hint}>
+			{#snippet control()}
+				<form method="POST" action="?/test" use:enhance={sendTest}>
+					<button class="button quiet" aria-disabled={busy} aria-describedby="object-title">
+						{t.object.test}
+					</button>
+				</form>
+			{/snippet}
+			<p class="state" class:here={data.object.here}>
+				<span class="dot" aria-hidden="true"></span>
+				{data.object.here ? t.object.here : t.object.away}
+				{#if !data.object.here && data.object.last}
+					<span class="last">{t.object.last(i18n.t.ago(data.object.last, data.now))}</span>
+				{/if}
+			</p>
+			<div class="result" role="status">
+				{#if test === 'sent'}
+					<p><IconDone size={20} aria-hidden="true" />{t.object.sent}</p>
+				{/if}
+			</div>
+			{#if test === 'silent'}
+				<p class="result wrong" role="alert">
+					<IconAlert size={20} aria-hidden="true" />{t.object.silent}
+				</p>
+			{/if}
+		</SettingRow>
+	</section>
+</div>
+
+<style>
+	.intro {
+		color: var(--text-2);
+	}
+
+	.columns {
+		display: grid;
+		gap: 48px 64px;
+		align-items: start;
+		margin-top: 32px;
+	}
+
+	.menu {
+		width: 220px;
+	}
+
+	.state {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 10px;
+		color: var(--text);
+		font-size: 16px;
+		line-height: 24px;
+		font-weight: 600;
+	}
+
+	.dot {
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		background: var(--danger);
+	}
+
+	.here .dot {
+		background: var(--success);
+	}
+
+	.last {
+		color: var(--text-3);
+		font-weight: 400;
+	}
+
+	@media (min-width: 1000px) {
+		.columns {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 700px) {
+		.menu {
+			width: 260px;
+		}
+	}
+</style>

@@ -12,6 +12,8 @@ import {
 	type BoardSearch,
 	type Kind
 } from './board.ts';
+import { writeMemberSearch, type MemberSearch } from './members.ts';
+import type { Role } from './roles.ts';
 
 /** The address of a list, with what is searched in it. */
 export function boardAddress(board: Board, search: Partial<BoardSearch>): ResolvedPathname {
@@ -141,6 +143,23 @@ export function profileAddress(
 	if (ask) params.set('ask', ask);
 	const text = params.toString();
 	return resolve(text ? `${PROFILE[page]}?${text}` : PROFILE[page]);
+}
+
+/** The founders' pages. */
+export function membersAddress(search: Partial<MemberSearch> = {}): ResolvedPathname {
+	const text = writeMemberSearch(search);
+	return resolve(text ? `/members?${text}` : '/members');
+}
+
+export function rolesAddress(role?: Role): ResolvedPathname {
+	return resolve(role ? `/members/roles?role=${role}` : '/members/roles');
+}
+
+export function settingsAddress(page: 'general' | 'activity', rows = 0): ResolvedPathname {
+	if (page === 'general') return resolve('/settings');
+	return resolve(
+		rows > ROWS_PER_PAGE ? `/settings/activity?rows=${String(rows)}` : '/settings/activity'
+	);
 }
 
 /** A title is one line. */

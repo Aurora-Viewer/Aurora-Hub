@@ -37,7 +37,8 @@ function someone(username = 'nova.wren') {
 			return Promise.resolve();
 		},
 		// A code never waits.
-		tellLater: () => Promise.reject(new ObjectAway())
+		tellLater: () => Promise.reject(new ObjectAway()),
+		presence: () => ({ here: true, last: undefined })
 	};
 	const send = async (now = START, code = '482913') =>
 		sendCode(db, inWorld, username, (shown) => `Code ${shown}`, { code, now });

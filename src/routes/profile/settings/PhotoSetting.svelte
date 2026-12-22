@@ -3,10 +3,10 @@
 	import IconDone from '@tabler/icons-svelte/icons/circle-check';
 	import IconUpload from '@tabler/icons-svelte/icons/photo-up';
 	import { enhance, type SubmitFunction } from '$app/forms';
+	import SettingRow from '#lib/components/SettingRow.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { SettingsAnswer } from '#lib/profile.ts';
 	import { PICTURE_TYPES, shrink } from '#lib/writing/shrink.ts';
-	import SettingRow from './SettingRow.svelte';
 
 	interface Props {
 		photo: string | null;

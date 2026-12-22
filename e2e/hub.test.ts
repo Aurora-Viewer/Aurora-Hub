@@ -191,6 +191,21 @@ for (const locale of ['en', 'fr', 'ja']) {
 			}
 		});
 
+		test('the founders’ pages', async ({ page }) => {
+			await signIn(page, `founder.${locale}${isOnPhone(page) ? 'p' : 'd'}`.padEnd(39, 'm'));
+			for (const address of [
+				'/members',
+				'/members?q=nobody.at.all',
+				'/members/roles',
+				'/members/roles?role=manager',
+				'/settings',
+				'/settings/activity'
+			]) {
+				await open(page, address);
+				await isReadable(page, address);
+			}
+		});
+
 		test('their profile', async ({ page }) => {
 			await signIn(page, longName(page, 'profile'));
 			await open(page, '/profile/following');

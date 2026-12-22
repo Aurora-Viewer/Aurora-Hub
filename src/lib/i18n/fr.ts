@@ -40,7 +40,9 @@ export const fr: Messages = {
 	},
 
 	teamPages: {
-		moderation: 'Modération'
+		moderation: 'Modération',
+		members: 'Membres et rôles',
+		settings: 'Réglages'
 	},
 
 	roles: {
@@ -345,6 +347,117 @@ export const fr: Messages = {
 		undone: 'C’est annulé.',
 		undo: 'Revenir en arrière',
 		changed: 'Quelqu’un a été plus rapide\u00a0: c’est déjà décidé.'
+	},
+
+	members: {
+		list: 'Membres',
+		roles: 'Rôles',
+
+		search: 'Chercher un membre',
+		example: 'ex. nova.wren',
+		hint: 'Tous ceux qui se sont connectés au moins une fois, l’équipe d’abord.',
+		role: 'Rôle',
+		everyone: 'Tout le monde',
+		found: (count) => plural(count, 'membre', 'membres'),
+		none: 'Personne ne correspond.',
+		noneHint: 'Vérifiez le nom et le rôle. On apparaît ici après sa première connexion.',
+		you: 'vous',
+		posts: (count) => plural(count, 'sujet', 'sujets'),
+		roleOf: (name) => `Rôle de ${name}`,
+		locked: 'Le rôle d’un fondateur ne se change pas ici.',
+		save: 'Enregistrer',
+		given: (name, role) => `${name} a maintenant le rôle «\u00a0${role}\u00a0».`,
+		undo: 'Revenir en arrière',
+		undone: 'C’est annulé.',
+		askFounder: (name) =>
+			`Faire de ${name} un fondateur\u202f? Ce compte pourra tout faire, et vous ne pourrez pas revenir en arrière ici.`,
+		yesFounder: 'Oui, nommer fondateur',
+		gone: 'Ce compte n’existe plus.',
+
+		intro: 'Ce que chaque rôle de l’équipe peut faire. Un fondateur peut toujours tout faire.',
+		see: 'Voir qui',
+		nobody: 'Personne n’a encore ce rôle.',
+		groups: { moderating: 'Modération', posts: 'Sujets' },
+		rights: {
+			moderation: {
+				title: 'File de modération',
+				hint: 'Publier ou refuser les sujets qui attendent.'
+			},
+			'merge-duplicates': {
+				title: 'Fusionner les doublons',
+				hint: 'Réunir deux sujets qui disent la même chose, ou garder les deux.'
+			},
+			'change-posts': {
+				title: 'Changer le statut d’un sujet',
+				hint: 'Dire où ça en est\u00a0: «\u00a0On regarde\u00a0», «\u00a0En correction\u00a0», «\u00a0Corrigé\u00a0».'
+			},
+			'approve-posts': {
+				title: 'Décider pour un sujet',
+				hint: 'Dire que l’équipe va le faire, ou que ce n’est pas prévu.'
+			}
+		},
+		needs: (right) => `Activez d’abord «\u00a0${right}\u00a0».`
+	},
+
+	settings: {
+		general: 'Général',
+		activity: 'Journal d’activité',
+		intro:
+			'Pour tout le hub. Un changement compte tout de suite, et reste dans le journal d’activité.',
+
+		posts: 'Sujets',
+		values: {
+			'hold-days': {
+				title: 'Les nouveaux comptes attendent',
+				hint: 'Un modérateur vérifie leurs premiers sujets. Seulement sans moyen de paiement enregistré.',
+				choice: (days) => (days === 0 ? 'Jamais' : `Moins de ${plural(days, 'jour', 'jours')}`)
+			},
+			'most-waiting': {
+				title: 'Sujets en attente ensemble',
+				hint: 'Combien un nouveau compte peut en avoir avant que le premier soit publié.',
+				choice: (count) => plural(count, 'sujet', 'sujets')
+			},
+			'posts-an-hour': {
+				title: 'Sujets par heure',
+				hint: 'Combien une personne peut en écrire. Les modérateurs n’ont pas de limite.',
+				choice: (count) => plural(count, 'sujet', 'sujets')
+			}
+		},
+		save: 'Enregistrer',
+		saved: 'Enregistré.',
+		undo: 'Revenir en arrière',
+		undone: 'C’est annulé.',
+
+		object: {
+			title: 'Objet de connexion',
+			hint: 'Il dit les codes et les nouvelles dans le chat local. Sans lui, personne ne peut se connecter.',
+			here: 'En ligne',
+			away: 'Ne répond pas',
+			last: (ago) => `Dernier signe\u00a0: ${ago}`,
+			test: 'M’envoyer un test',
+			sent: 'Envoyé. Regardez votre chat local dans Second Life.',
+			silent:
+				'Il n’a pas répondu. Regardez l’objet dans Second Life\u00a0: il faut peut-être le redémarrer.',
+			message: 'Aurora Hub\u00a0: ça marche\u202f! Ceci est seulement un test.'
+		},
+
+		log: {
+			empty: 'Rien pour le moment.',
+			emptyHint:
+				'Ce que l’équipe fait des sujets, et ce que les fondateurs changent, s’affiche ici.',
+			deleted: 'Compte supprimé',
+			undone: 'Annulé depuis',
+			status: (status) => `Statut\u00a0: ${status}`,
+			update: 'A publié une nouvelle',
+			publish: 'A publié un sujet',
+			reject: 'A refusé un sujet',
+			merge: (other) => `Fusionné dans «\u00a0${other}\u00a0»`,
+			separate: (other) => `Gardé à part de «\u00a0${other}\u00a0»`,
+			role: (name, before, after) => `Rôle de ${name}\u00a0: ${before} → ${after}`,
+			right: (role, right, has) =>
+				`${role}\u00a0: «\u00a0${right}\u00a0» ${has ? 'activé' : 'désactivé'}`,
+			setting: (title, before, after) => `${title}\u00a0: ${before} → ${after}`
+		}
 	},
 
 	posting: {

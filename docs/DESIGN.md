@@ -110,10 +110,19 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   never repeats the card.
 - **Tabs**: 17/24 600, a 3 px violet line on a `divider` baseline, arrow keys. Tabs with an address
   of their own, as in the profile, are links.
+- **Members**: one row each, with the photo, the name, one meta line, and the menu of their role on the
+  right (under the name on a phone). A role that is locked is a lock and a word, not a dead menu.
+  Someone who gets another role stays where they are in the list until it is opened again.
+- **Chips**: 44 px high, outlined; the chosen one is `violet-soft` with a violet border. For a short
+  choice under tabs.
+- **Activity log**: who, what with the link of the post under it, and when. No heading over the
+  columns: each says what it is.
 - **Photo**: a square with the radius of a button, 40 px in the header and beside a comment, 88 px on
   the profile (64 on a phone). Without one, the first letter of the name on violet.
 - **Settings**: rows with the label and a one-line hint on the left, the control on the right.
-  Switches are for settings only; an action on a page is a button with a pressed state. Two columns
+  Switches are for settings only; an action on a page is a button with a pressed state. A menu saves
+  what is chosen in it, and says so under it, with Undo. A switch that needs another one is dimmed,
+  and its hint says which. Two columns
   from 1000 px. What cannot be undone asks once, in the place of the button that was pressed.
 - **Posting**: a thin violet bar says how far one is, then one question at a time. Similar posts
   are plain rows, as in the lists. Only a question that needs an answer, "Is it this one?", is a

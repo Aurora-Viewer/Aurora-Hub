@@ -53,6 +53,8 @@ GitHub runs the same checks, on a real PostgreSQL, and plays the life of the ser
 | `src/lib/server/sign-in`      | Codes, sessions, and the talk with the object in Second Life             |
 | `src/lib/server/chat-news.ts` | The news said in local chat                                              |
 | `src/lib/roles.ts`            | Who may do what: the table of `docs/SPEC.md`, section 4                  |
+| `src/lib/settings.ts`         | What founders set for the whole hub, and what they can choose            |
+| `src/lib/activity.ts`         | What the activity log tells: a new team decision goes there              |
 | `src/lib/i18n`                | Every text, in English, French and Japanese                              |
 | `src/lib/board.ts`            | Kinds, statuses, and what the address of a list or a post means          |
 | `src/lib/progress.ts`         | The steps of a post, and who may move it from one to another             |

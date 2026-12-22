@@ -8,10 +8,12 @@
 		title: string;
 		hint: string;
 		on: boolean;
+		/** Something else has to be on first: the hint says what. */
+		locked?: boolean;
 		action: string;
 		send: SubmitFunction;
 	}
-	let { id, title, hint, on, action, send }: Props = $props();
+	let { id, title, hint, on, locked = false, action, send }: Props = $props();
 </script>
 
 <SettingRow {id} {title} {hint}>
@@ -21,6 +23,7 @@
 			<button
 				class="switch"
 				role="switch"
+				disabled={locked}
 				aria-checked={on}
 				aria-labelledby="{id}-title"
 				aria-describedby="{id}-hint"
@@ -64,7 +67,12 @@
 		transition: transform 0.12s;
 	}
 
-	.switch:hover span {
+	.switch:disabled {
+		opacity: 0.5;
+		cursor: default;
+	}
+
+	.switch:hover:enabled span {
 		background: var(--surface-2);
 	}
 

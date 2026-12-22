@@ -13,15 +13,15 @@ export const load: LayoutServerLoad = async ({ depends, locals: { locale, person
 	void url.pathname;
 	const at = new Date();
 	const db = await database();
-	const waiting: Waiting = can(person?.role, 'moderation')
-		? { moderation: await countWaiting(db, person?.role ?? 'resident') }
-		: {};
+	const waiting: Waiting =
+		person && can(person, 'moderation') ? { moderation: await countWaiting(db, person) } : {};
 	return {
 		locale,
 		testSite: SITE === 'test',
 		person: person && {
 			username: person.username,
 			role: person.role,
+			rights: person.rights,
 			photo: person.photo,
 			showAdult: person.showAdult
 		},

@@ -3,7 +3,7 @@
 	import IconLogin from '@tabler/icons-svelte/icons/login-2';
 	import IconPlus from '@tabler/icons-svelte/icons/plus';
 	import { boardAddress, postingAddress, signInToPost } from '#lib/address.ts';
-	import { kindOf, MOST_ROWS, otherBoard, ROWS_PER_PAGE } from '#lib/board.ts';
+	import { kindOf, MOST_ROWS, otherBoard, ROWS_PER_PAGE, SORTS, type Sort } from '#lib/board.ts';
 	import EmptyList from '#lib/components/EmptyList.svelte';
 	import PostList from '#lib/components/PostList.svelte';
 	import SearchBox from '#lib/components/SearchBox.svelte';
@@ -17,6 +17,8 @@
 	const toPost = $derived(
 		(data.person ? postingAddress : signInToPost)({ kind, title: data.search.text })
 	);
+	const address = (text: string, sort: string) =>
+		boardAddress(data.board, { text, sort: sort as Sort });
 	const more = $derived(data.total > data.posts.length && data.search.rows < MOST_ROWS);
 </script>
 
@@ -32,7 +34,18 @@
 
 <div class="columns">
 	<div class="list">
-		<SearchBox board={data.board} search={data.search} />
+		<SearchBox
+			search={{ text: data.search.text, choice: data.search.sort }}
+			label={i18n.t.board.title}
+			example={i18n.t.board.searchExample[kind]}
+			hint={i18n.t.board.searchHint[kind]}
+			menu={{
+				name: 'sort',
+				label: i18n.t.board.sort,
+				choices: SORTS.map((sort) => ({ value: sort, label: i18n.t.board.sorts[kind][sort] }))
+			}}
+			{address}
+		/>
 
 		<section aria-labelledby="list-title">
 			<h2 id="list-title" class="read-out">{i18n.t.header[data.board]}</h2>

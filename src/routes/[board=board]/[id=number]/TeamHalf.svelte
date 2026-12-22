@@ -13,7 +13,7 @@
 	import StatusLabel from '#lib/components/StatusLabel.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { canUndo, mayMove, type Step } from '#lib/progress.ts';
-	import { can, type Role } from '#lib/roles.ts';
+	import { can, type Holder } from '#lib/roles.ts';
 	import { readAnswer } from '#lib/stay.ts';
 	import TeamBox from './TeamBox.svelte';
 
@@ -27,20 +27,20 @@
 			progress: Step[];
 		};
 		now: Date;
-		role: Role;
+		who: Holder;
 		/** A question already waits for an answer. */
 		asking: boolean;
 		done: Done | undefined;
 		ondone: (answer: Answer | undefined) => void;
 	}
-	let { post, now, role, asking, done, ondone }: Props = $props();
+	let { post, now, who, asking, done, ondone }: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.teamHalf);
 
 	const moves = $derived(
-		STATUSES.filter((to) => to !== 'declined' && mayMove(role, post.status, to))
+		STATUSES.filter((to) => to !== 'declined' && mayMove(who, post.status, to))
 	);
-	const mayDecline = $derived(mayMove(role, post.status, 'declined'));
+	const mayDecline = $derived(mayMove(who, post.status, 'declined'));
 
 	type Open = 'status' | 'version' | 'notPlanned' | 'update' | 'question' | 'merge';
 	let open = $state<Open>();
@@ -236,7 +236,7 @@
 				{#if post.status !== 'declined'}
 					{@render opener('question', IconHelp, t.question.open)}
 				{/if}
-				{#if can(role, 'merge-duplicates')}
+				{#if can(who, 'merge-duplicates')}
 					{@render opener('merge', IconMerge, t.merge.open)}
 				{/if}
 				{#if mayDecline}{@render opener('notPlanned', IconMinus, t.notPlanned.open)}{/if}

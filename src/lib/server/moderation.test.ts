@@ -1,15 +1,16 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Kind, Status } from '../board.ts';
-import { HOLD_DAYS, MOST_WAITING, UNMERGE_LASTS } from '../moderation.ts';
+import { UNMERGE_LASTS } from '../moderation.ts';
 import { UNDO_LASTS } from '../progress.ts';
-import type { Role } from '../roles.ts';
+import { can, rightsOf, type Holder, type Role } from '../roles.ts';
+import { SETTING_NAMES, SETTINGS } from '../settings.ts';
 import { plainText } from '../writing/written.ts';
 import { readBell } from './bell.ts';
 import { readBoard, readPost, setFollow, setVote } from './board.ts';
 import { addComment, readComments } from './comments.ts';
 import type { Database } from './db/index.ts';
-import { comment, follow, lookAlike, person, post, vote } from './db/schema.ts';
+import { comment, follow, lookAlike, person, post, setting, vote } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
 import {
 	countWaiting,
@@ -25,6 +26,7 @@ import {
 } from './moderation.ts';
 import { readPicture } from './pictures.ts';
 import { addPost } from './posting.ts';
+import { setSetting } from './settings.ts';
 import { findSimilar } from './similar.ts';
 import { moveTo } from './steps.ts';
 
@@ -34,7 +36,8 @@ const DAY = 24 * 60 * 60 * 1000;
 const now = new Date('2026-06-15T12:00:00Z');
 const later = (more: number) => new Date(now.getTime() + more);
 
-type Someone = { id: string; role: Role };
+type Someone = Holder & { id: string };
+const holder = (role: Role): Holder => ({ rights: rightsOf(role) });
 let moderator: Someone;
 let author: Someone;
 
@@ -46,7 +49,7 @@ async function newPerson(
 		.insert(person)
 		.values({ username: `person${String(++turn)}.test`, role, ...account })
 		.returning({ id: person.id });
-	return { id: one?.id ?? '', role };
+	return { id: one?.id ?? '', ...holder(role) };
 }
 
 const file = new Uint8Array([1, 2, 3]);
@@ -82,7 +85,7 @@ beforeEach(async () => {
 });
 
 const read = (id: number, viewer?: Someone) =>
-	readPost(db, 'problems', id, viewer?.id, viewer?.role === 'moderator');
+	readPost(db, 'problems', id, viewer?.id, can(viewer, 'moderation'));
 
 describe('who waits', () => {
 	const born = (days: number) =>
@@ -94,7 +97,9 @@ describe('who waits', () => {
 
 	it('is a new account with no payment info on file', async () => {
 		expect(await hold('resident', { born: born(1), paymentInfo: false })).toBe(true);
-		expect(await hold('resident', { born: born(HOLD_DAYS), paymentInfo: false })).toBe(false);
+		expect(
+			await hold('resident', { born: born(SETTINGS['hold-days'].usual), paymentInfo: false })
+		).toBe(false);
 		expect(await hold('resident', { born: born(1), paymentInfo: true })).toBe(false);
 		expect(await hold('tester', { born: born(1), paymentInfo: false })).toBe(false);
 	});
@@ -108,7 +113,7 @@ describe('who waits', () => {
 	it('writes a few posts at most, until one is published', async () => {
 		const newcomer = await newPerson('resident', { born: born(1), paymentInfo: false });
 		const ids = [];
-		for (let i = 0; i < MOST_WAITING; i++) {
+		for (let i = 0; i < SETTINGS['most-waiting'].usual; i++) {
 			expect(await readHold(db, newcomer.id, now)).toEqual({ held: true, full: false });
 			ids.push(await write({ held: true, by: newcomer }));
 		}
@@ -117,6 +122,21 @@ describe('who waits', () => {
 		expect(await readHold(db, newcomer.id, now)).toEqual({ held: false, full: false });
 		await undoDecision(db, moderator, done?.id ?? 0, now);
 		expect(await readHold(db, newcomer.id, now)).toEqual({ held: true, full: true });
+	});
+
+	it('is as many people, and as many posts, as the founders say', async () => {
+		const founder = await newPerson('founder');
+		const newcomer = await newPerson('resident', { born: born(10), paymentInfo: false });
+		const wait = () => readHold(db, newcomer.id, now);
+		expect(await wait()).toEqual({ held: false, full: false });
+		await setSetting(db, founder, 'hold-days', 14);
+		await setSetting(db, founder, 'most-waiting', 1);
+		expect(await wait()).toEqual({ held: true, full: false });
+		await write({ held: true, by: newcomer });
+		expect(await wait()).toEqual({ held: true, full: true });
+		await setSetting(db, founder, 'hold-days', 0);
+		expect(await wait()).toEqual({ held: false, full: false });
+		await db.delete(setting).where(inArray(setting.name, SETTING_NAMES));
 	});
 });
 
@@ -160,7 +180,7 @@ describe('a post that waits', () => {
 		expect(await read(id)).toBeUndefined();
 		expect(await read(id, author)).toMatchObject({ hidden: 'rejected' });
 		expect(await readBell(db, author.id)).toMatchObject([{ id, news: [{ what: 'rejected' }] }]);
-		expect(await countWaiting(db, 'moderator')).toBe(0);
+		expect(await countWaiting(db, moderator)).toBe(0);
 	});
 
 	it('waits again after Undo, for an hour and for whoever decided', async () => {
@@ -210,13 +230,13 @@ describe('the queue', () => {
 		const first = await write({ title: 'Hair turns grey after a teleport' });
 		const second = await write({ title: 'Hair turns grey after a teleport' });
 		expect(await at()).toMatchObject({ count: 1, id: second, is: 'double' });
-		expect(await countWaiting(db, 'community')).toBe(0);
+		expect(await countWaiting(db, holder('community'))).toBe(0);
 
 		const done = await keepApart(db, moderator, second, first, now);
 		expect(done).toMatchObject({ what: 'separate', post: { id: second }, other: { id: first } });
-		expect(await countWaiting(db, 'moderator')).toBe(0);
+		expect(await countWaiting(db, moderator)).toBe(0);
 		await undoDecision(db, moderator, done?.id ?? 0, now);
-		expect(await countWaiting(db, 'moderator')).toBe(1);
+		expect(await countWaiting(db, moderator)).toBe(1);
 	});
 
 	it('asks about a post that waits only once it is published', async () => {
@@ -332,7 +352,7 @@ describe('a merge', () => {
 		const [into, id] = [await write(), await write()];
 		const done = await merge(id, into);
 		const undo = async (role: Role, at: number) =>
-			(await readMerged(db, into, role, later(at)))[0]?.undo;
+			(await readMerged(db, into, holder(role), later(at)))[0]?.undo;
 		expect(await undo('developer', UNMERGE_LASTS - 1)).toBe(done);
 		expect(await undo('community', 0)).toBeNull();
 		expect(await undo('developer', UNMERGE_LASTS)).toBeNull();
@@ -366,7 +386,7 @@ describe('a merge', () => {
 		expect(await votes(c)).toBe(3);
 		expect(await whereIsNow(db, a)).toEqual({ id: c, kind: 'problem' });
 		// The first one goes back once the second one did.
-		expect(await readMerged(db, c, 'founder', now)).toMatchObject([
+		expect(await readMerged(db, c, holder('founder'), now)).toMatchObject([
 			{ id: b, undo: second },
 			{ id: a, undo: null }
 		]);
@@ -401,13 +421,7 @@ describe('a merge', () => {
 		await setFollow(db, 'problems', id, author.id, true);
 		await setVote(db, 'problems', id, quiet.id, true);
 		await setFollow(db, 'problems', id, quiet.id, false);
-		await moveTo(
-			db,
-			'problems',
-			into,
-			{ id: moderator.id, role: 'moderator' },
-			{ from: 'new', to: 'review' }
-		);
+		await moveTo(db, 'problems', into, moderator, { from: 'new', to: 'review' });
 		const done = await merge(id, into, new Date(Date.now() + 1000));
 		for (const one of [author, voter]) {
 			// What happened there before they came is no news for them.
@@ -429,8 +443,8 @@ describe('a merge', () => {
 		expect(
 			await db.$count(lookAlike, and(eq(lookAlike.postId, second), eq(lookAlike.otherId, first)))
 		).toBe(1);
-		expect(await countWaiting(db, 'moderator')).toBe(1);
+		expect(await countWaiting(db, moderator)).toBe(1);
 		await merge(second, first);
-		expect(await countWaiting(db, 'moderator')).toBe(0);
+		expect(await countWaiting(db, moderator)).toBe(0);
 	});
 });

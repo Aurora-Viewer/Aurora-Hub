@@ -176,6 +176,39 @@ select {
 	padding-inline: var(--side);
 }
 
+/* What a button did, said where it is. */
+.result {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 16px;
+	font-size: 16px;
+	line-height: 24px;
+	font-weight: 600;
+}
+
+.result:empty {
+	display: none;
+}
+
+.result p {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 44px;
+}
+
+.result .tabler-icon {
+	color: var(--success);
+}
+
+.result.wrong,
+.result.wrong .tabler-icon {
+	flex-wrap: nowrap;
+	gap: 8px;
+	color: var(--danger);
+}
+
 /* For screen readers only. */
 .read-out {
 	position: absolute;

@@ -1,7 +1,8 @@
 import { and, desc, eq, gt, lte, ne } from 'drizzle-orm';
 import type { Locale } from '../../i18n/index.ts';
-import type { Role } from '../../roles.ts';
+import { rightsOf, type Right, type Role } from '../../roles.ts';
 import type { Database } from '../db/index.ts';
+import { readChoices } from '../members.ts';
 import type { DeviceName } from '../../profile.ts';
 import { person, session } from '../db/schema.ts';
 import { readDevice, type Device } from './device.ts';
@@ -13,6 +14,8 @@ export interface Person {
 	id: string;
 	username: string;
 	role: Role;
+	/** What their role opens today. */
+	rights: readonly Right[];
 	/** Their photo: /photos/[id]. */
 	photo: string | null;
 	/** Pictures with adult content are not blurred for them. */
@@ -78,20 +81,23 @@ export async function readSession(
 	userAgent?: string | null
 ): Promise<{ person: Person; locale: Locale | null; longer: boolean } | undefined> {
 	const mine = eq(session.tokenHash, fingerprint(token));
-	const [found] = await db
-		.select({
-			id: person.id,
-			username: person.username,
-			role: person.role,
-			photo: person.photoId,
-			showAdult: person.showAdult,
-			chatNews: person.chatNews,
-			locale: person.locale,
-			lastSeenAt: session.lastSeenAt
-		})
-		.from(session)
-		.innerJoin(person, eq(person.id, session.personId))
-		.where(and(mine, gt(session.lastSeenAt, new Date(now.getTime() - SESSION_LASTS))));
+	const [[found], choices] = await Promise.all([
+		db
+			.select({
+				id: person.id,
+				username: person.username,
+				role: person.role,
+				photo: person.photoId,
+				showAdult: person.showAdult,
+				chatNews: person.chatNews,
+				locale: person.locale,
+				lastSeenAt: session.lastSeenAt
+			})
+			.from(session)
+			.innerJoin(person, eq(person.id, session.personId))
+			.where(and(mine, gt(session.lastSeenAt, new Date(now.getTime() - SESSION_LASTS)))),
+		readChoices(db)
+	]);
 	if (!found) return undefined;
 	const { lastSeenAt, locale, ...who } = found;
 	// Once an hour is enough to know that someone still comes.
@@ -103,7 +109,7 @@ export async function readSession(
 			.set({ lastSeenAt: now, ...says })
 			.where(mine);
 	}
-	return { person: who, locale, longer };
+	return { person: { ...who, rights: rightsOf(who.role, choices) }, locale, longer };
 }
 
 /** The language someone reads the hub in: Second Life hears it too. */

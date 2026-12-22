@@ -1,0 +1,191 @@
+import { expect, test, type Page } from '@playwright/test';
+import { another, isPhone, isReadable, nameFor, open, signIn } from './open.ts';
+
+// The founders' pages. The two screens share one hub and its settings: each has its own people, and
+// changes its own setting and its own rights of the QA team, which no other test looks at.
+
+const main = (page: Page) => page.getByRole('main');
+const menuOf = (page: Page, name: string) =>
+	main(page).getByRole('combobox', { name: `Role of ${name}`, exact: true });
+
+test('a founder gives someone a role, and takes it back', async ({ page, browser }) => {
+	const someone = nameFor(page, 'iris');
+	const iris = await another(browser, page, 'iris');
+	expect((await iris.goto('/moderation'))?.status()).toBe(403);
+
+	await signIn(page, nameFor(page, 'founder'));
+	await open(page, '/members');
+	await main(page).getByRole('searchbox', { name: 'Find a member' }).fill(someone);
+	await expect(main(page).getByRole('listitem')).toHaveCount(1);
+	await menuOf(page, someone).selectOption('Moderator');
+	const row = main(page).getByRole('listitem');
+	await expect(row.getByRole('status')).toContainText(`${someone} now has the role “Moderator”.`);
+	await isReadable(page, 'a role given');
+	expect((await iris.goto('/moderation'))?.status()).toBe(200);
+
+	await row.getByRole('button', { name: 'Undo' }).click();
+	await expect(row.getByRole('status')).toContainText(`${someone} now has the role “Resident”.`);
+	await expect(menuOf(page, someone)).toHaveValue('resident');
+	await expect(menuOf(page, someone)).toBeFocused();
+	await expect(row.getByRole('button', { name: 'Undo' })).toHaveCount(0);
+	expect((await iris.goto('/moderation'))?.status()).toBe(403);
+
+	// Those who have a role, whatever their name.
+	await main(page).getByRole('searchbox').fill('');
+	await main(page).getByRole('search').getByRole('combobox').selectOption('Founder');
+	await expect(page).toHaveURL('/members?role=founder');
+	const me = main(page)
+		.getByRole('listitem')
+		.filter({ hasText: `${nameFor(page, 'founder')} (you)` });
+	await expect(me).toContainText('A founder’s role can’t be changed here.');
+	await expect(me.getByRole('combobox')).toHaveCount(0);
+
+	await open(page, '/settings/activity');
+	await expect(main(page)).toContainText(`Role of ${someone}: Resident → Moderator`);
+	await expect(main(page)).toContainText(`Role of ${someone}: Moderator → Resident`);
+});
+
+test('to make someone a founder is asked twice', async ({ page, browser }) => {
+	const someone = nameFor(page, 'milo');
+	const milo = await another(browser, page, 'milo');
+	await signIn(page, nameFor(page, 'founder'));
+	await open(page, `/members?q=${someone}`);
+	const row = main(page).getByRole('listitem');
+	await menuOf(page, someone).selectOption('Founder');
+	const question = row.getByRole('group', { name: `Make ${someone} a founder?` });
+	await expect(question).toBeFocused();
+	// Nothing changed yet, and the menu says so.
+	await expect(menuOf(page, someone)).toHaveValue('resident');
+	await page.keyboard.press('Escape');
+	await expect(question).toHaveCount(0);
+	await expect(menuOf(page, someone)).toBeFocused();
+
+	await menuOf(page, someone).selectOption('Founder');
+	await question.getByRole('button', { name: 'Yes, make a founder' }).click();
+	await expect(row.getByRole('status')).toContainText('now has the role “Founder”.');
+	await expect(row.getByRole('button')).toHaveCount(0);
+	await expect(row.getByRole('combobox')).toHaveCount(0);
+	expect((await milo.goto('/members'))?.status()).toBe(200);
+});
+
+test('arrows on a closed menu only save where they stop', async ({ page, browser }) => {
+	const someone = nameFor(page, 'vera');
+	await another(browser, page, 'vera');
+	await signIn(page, nameFor(page, 'founder'));
+	await open(page, `/members?q=${someone}`);
+	const menu = menuOf(page, someone);
+	await menu.focus();
+	await menu.press('ArrowDown');
+	await menu.press('ArrowDown');
+	await expect(main(page).getByRole('listitem').getByRole('status')).toContainText(
+		'now has the role “QA team”.'
+	);
+	await open(page, '/settings/activity');
+	await expect(main(page)).toContainText(`Role of ${someone}: Resident → QA team`);
+	await expect(main(page)).not.toContainText(`Role of ${someone}: Resident → Tester`);
+});
+
+test('a right of a role is switched on, and off', async ({ page, browser }) => {
+	const [first, second] = isPhone(page)
+		? ['Change the status of a post', 'Decide about a post']
+		: ['Moderation queue', 'Merge duplicates'];
+	const qa = await another(browser, page, 'qa');
+	const canDoIt = async () => {
+		if (!isPhone(page)) return (await qa.goto('/moderation'))?.status() === 200;
+		await open(qa, '/problems/14');
+		return qa.locator('[data-opens="status"]').isVisible();
+	};
+	expect(await canDoIt()).toBe(false);
+
+	await signIn(page, nameFor(page, 'founder'));
+	await open(page, '/members/roles?role=qa');
+	const one = main(page).getByRole('switch', { name: first, exact: true });
+	const other = main(page).getByRole('switch', { name: second, exact: true });
+	await expect(other).toBeDisabled();
+	await expect(main(page)).toContainText(`Switch on “${first}” first.`);
+	await one.click();
+	await expect(one).toHaveAttribute('aria-checked', 'true');
+	await expect(other).toBeEnabled();
+	await other.click();
+	await expect(other).toHaveAttribute('aria-checked', 'true');
+	expect(await canDoIt()).toBe(true);
+
+	// Without the first one, the second is nothing.
+	await one.click();
+	await expect(one).toHaveAttribute('aria-checked', 'false');
+	await expect(other).toHaveAttribute('aria-checked', 'false');
+	expect(await canDoIt()).toBe(false);
+	await open(page, '/settings/activity');
+	await expect(main(page)).toContainText(`QA team: “${first}” switched off`);
+});
+
+test('a setting is saved at once, and the login object answers', async ({ page }) => {
+	const [title, before, after] = isPhone(page)
+		? ['New accounts wait', 'Under 7 days old', 'Under 14 days old']
+		: ['Posts in an hour', '10 posts', '20 posts'];
+	await signIn(page, nameFor(page, 'founder'));
+	await open(page, '/settings');
+	const menu = main(page).getByRole('combobox', { name: title });
+	const chosen = menu.locator('option:checked');
+	await expect(chosen).toHaveText(before);
+	await menu.selectOption(after);
+	const said = main(page).getByRole('status').filter({ hasText: 'Saved.' });
+	await expect(said).toBeVisible();
+	await page.reload({ waitUntil: 'networkidle' });
+	await expect(chosen).toHaveText(after);
+	await menu.selectOption(before);
+	await said.getByRole('button', { name: 'Undo' }).click();
+	await expect(main(page).getByRole('status').filter({ hasText: 'Undone.' })).toBeVisible();
+	await expect(chosen).toHaveText(after);
+	await expect(menu).toBeFocused();
+	await menu.selectOption(before);
+	await expect(chosen).toHaveText(before);
+
+	await expect(main(page)).toContainText('Online');
+	await main(page).getByRole('button', { name: 'Send me a test' }).click();
+	await expect(main(page)).toContainText('Sent. Look at your local chat in Second Life.');
+	await main(page).getByRole('link', { name: 'Activity log' }).click();
+	await expect(main(page)).toContainText(`${title}: ${before} → ${after}`);
+});
+
+test('only founders open these pages', async ({ page }) => {
+	await open(page, '/members');
+	await expect(page).toHaveURL('/sign-in?to=%2Fmembers');
+	await signIn(page, nameFor(page, 'manager'));
+	for (const address of ['/members', '/members/roles', '/settings', '/settings/activity']) {
+		expect((await page.goto(address))?.status(), address).toBe(403);
+	}
+	// Not by sending what a founder's page sends either.
+	const origin = new URL(page.url()).origin;
+	for (const [address, form] of [
+		['/members?/role', { id: 'a0000000-0000-4000-8000-000000000001', to: 'founder', sure: 'yes' }],
+		['/members/roles?/right&role=manager&right=approve-posts', { wanted: 'no' }],
+		['/settings?/set', { name: 'hold-days', value: '0' }],
+		['/settings?/test', { any: '' }]
+	] as const) {
+		const answer = await page.request.post(address, { form, headers: { origin } });
+		expect(answer.status(), address).toBe(403);
+	}
+});
+
+test('it all works without JavaScript', async ({ page, browser }) => {
+	const someone = nameFor(page, 'nils');
+	await another(browser, page, 'nils');
+	const founder = await another(browser, page, 'founder', false);
+	await founder.goto(`/members?q=${someone}`);
+	const row = main(founder).getByRole('listitem');
+	await menuOf(founder, someone).selectOption('Founder');
+	await row.getByRole('button', { name: 'Save' }).click();
+	await row.getByRole('link', { name: 'Cancel' }).click();
+	await expect(founder).toHaveURL(`/members?q=${someone}`);
+	await menuOf(founder, someone).selectOption('Tester');
+	await row.getByRole('button', { name: 'Save' }).click();
+	await expect(row.getByRole('status')).toContainText(`${someone} now has the role “Tester”.`);
+	await expect(menuOf(founder, someone)).toHaveValue('tester');
+	await row.getByRole('button', { name: 'Undo' }).click();
+	await expect(menuOf(founder, someone)).toHaveValue('resident');
+
+	await founder.goto('/settings');
+	await main(founder).getByRole('button', { name: 'Send me a test' }).click();
+	await expect(main(founder)).toContainText('Sent. Look at your local chat in Second Life.');
+});

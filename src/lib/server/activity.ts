@@ -1,0 +1,112 @@
+import { desc, eq } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import type { ActivityRow, Deed } from '../activity.ts';
+import { ROLES, SWITCHES } from '../roles.ts';
+import { SETTING_NAMES } from '../settings.ts';
+import type { Database } from './db/index.ts';
+import { change, decision, person, post, postStep } from './db/schema.ts';
+
+// The activity log. What the team does with posts is read where it is already kept, so that nothing is
+// written twice; what the founders change has a table of its own.
+
+/** Keeps what a founder changed. */
+export async function keepChange(
+	db: Database,
+	by: { id: string },
+	made: Pick<typeof change.$inferInsert, 'what' | 'aboutId' | 'role' | 'name' | 'before' | 'after'>,
+	now: Date
+): Promise<void> {
+	await db.insert(change).values({ ...made, personId: by.id, createdAt: now });
+}
+
+const other = alias(post, 'other');
+const about = alias(person, 'about');
+const named = { id: post.id, kind: post.kind, title: post.title };
+
+async function readStepsDone(db: Database, rows: number): Promise<ActivityRow[]> {
+	const found = await db
+		.select({ step: postStep, post: named, who: person.username })
+		.from(postStep)
+		.innerJoin(post, eq(post.id, postStep.postId))
+		.leftJoin(person, eq(person.id, postStep.personId))
+		.orderBy(desc(postStep.createdAt), desc(postStep.id))
+		.limit(rows);
+	return found.map(({ step: { id, status, releasedIn, createdAt }, post, who }) => ({
+		key: `step ${String(id)}`,
+		who,
+		at: createdAt,
+		deed: status ? { is: 'status', status, releasedIn, post } : { is: 'update', post }
+	}));
+}
+
+async function readDecisions(db: Database, rows: number): Promise<ActivityRow[]> {
+	const found = await db
+		.select({
+			decision,
+			post: named,
+			other: { id: other.id, kind: other.kind, title: other.title },
+			who: person.username
+		})
+		.from(decision)
+		.innerJoin(post, eq(post.id, decision.postId))
+		.leftJoin(other, eq(other.id, decision.otherId))
+		.leftJoin(person, eq(person.id, decision.personId))
+		.orderBy(desc(decision.createdAt), desc(decision.id))
+		.limit(rows);
+	return found.flatMap(({ decision: { id, what, createdAt, undoneAt }, post, other, who }) => {
+		const row = { key: `decision ${String(id)}`, who, at: createdAt };
+		const about = { post, undone: undoneAt !== null };
+		if (what === 'publish' || what === 'reject') return { ...row, deed: { is: what, ...about } };
+		return other ? { ...row, deed: { is: what, ...about, other } } : [];
+	});
+}
+
+type Changed = typeof change.$inferSelect;
+
+/** Nothing for a role, a right or a setting that this version of the hub does not know. */
+function readChange(
+	{ what, role, name, before, after }: Changed,
+	username: string | null
+): Deed | undefined {
+	const known = <T extends string>(all: readonly T[], one: string | null) =>
+		all.find((each) => each === one);
+	if (what === 'role') {
+		const [was, is] = [known(ROLES, before), known(ROLES, after)];
+		return was && is && { is: 'role', username, before: was, after: is };
+	}
+	if (what === 'right') {
+		const right = known(Object.values(SWITCHES).flat(), name);
+		return right && role ? { is: 'right', role, right, has: after === 'yes' } : undefined;
+	}
+	const setting = known(SETTING_NAMES, name);
+	return setting && { is: 'setting', name: setting, before: Number(before), after: Number(after) };
+}
+
+async function readChanges(db: Database, rows: number): Promise<ActivityRow[]> {
+	const found = await db
+		.select({ change, username: about.username, who: person.username })
+		.from(change)
+		.leftJoin(about, eq(about.id, change.aboutId))
+		.leftJoin(person, eq(person.id, change.personId))
+		.orderBy(desc(change.createdAt), desc(change.id))
+		.limit(rows);
+	return found.flatMap(({ change: made, username, who }) => {
+		const deed = readChange(made, username);
+		return deed ? [{ key: `change ${String(made.id)}`, who, at: made.createdAt, deed }] : [];
+	});
+}
+
+/** What the team did, the newest first. */
+export async function readActivity(
+	db: Database,
+	rows: number
+): Promise<{ rows: ActivityRow[]; more: boolean }> {
+	// The newest of all are among the newest of each.
+	const found = await Promise.all([
+		readStepsDone(db, rows + 1),
+		readDecisions(db, rows + 1),
+		readChanges(db, rows + 1)
+	]);
+	const all = found.flat().sort((a, b) => b.at.getTime() - a.at.getTime());
+	return { rows: all.slice(0, rows), more: all.length > rows };
+}

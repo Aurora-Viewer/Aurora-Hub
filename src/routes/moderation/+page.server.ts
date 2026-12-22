@@ -24,7 +24,7 @@ export const load: PageServerLoad = async (event) => {
 	const read = (name: string) => readNumbers(event.url.searchParams.get(name) ?? '');
 	const skipped = read('skipped');
 	// Two posts someone wants to compare come before what waits.
-	const [one, two] = can(person.role, 'merge-duplicates') ? read('pair') : [];
+	const [one, two] = can(person, 'merge-duplicates') ? read('pair') : [];
 	const [pair, queue] = await Promise.all([
 		one && two ? readPair(db, one, two, person.id) : undefined,
 		readQueue(db, person, skipped, now)

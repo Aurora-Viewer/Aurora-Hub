@@ -1,5 +1,5 @@
 import { readTyped, type Status } from './board.ts';
-import { can, type Role } from './roles.ts';
+import { can, type Holder } from './roles.ts';
 
 // How a post goes forward (docs/SPEC.md, 5.4 to 5.7), shared by the pages and the server.
 
@@ -34,14 +34,14 @@ const isApproved = (status: Status) =>
 export const isOver = (status: Status) => status === 'fixed' || status === 'released';
 
 /** Who may take a post from one status to another. Deciding to do it, or not to, is a right of its own. */
-export function mayMove(role: Role | undefined, from: Status, to: Status): boolean {
-	const approver = can(role, 'approve-posts');
-	if (to === 'new') return false;
+export function mayMove(who: Holder | undefined, from: Status, to: Status): boolean {
+	const approver = can(who, 'approve-posts');
+	if (to === 'new' || !can(who, 'change-posts')) return false;
 	if (from === 'declined') return to === 'review' && approver;
 	if (to === 'declined') return approver && !isOver(from);
 	// The version can be put right.
-	if (from === to) return to === 'released' && can(role, 'change-posts');
-	return can(role, 'change-posts') && (approver || isApproved(from) === isApproved(to));
+	if (from === to) return to === 'released';
+	return approver || isApproved(from) === isApproved(to);
 }
 
 /** An update, or a reason, or why it cannot be one. */

@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Status } from '../board.ts';
 import { UNDO_LASTS } from '../progress.ts';
-import type { Role } from '../roles.ts';
+import { rightsOf, type Holder } from '../roles.ts';
 import { readBoard, readPost } from './board.ts';
 import type { Database } from './db/index.ts';
 import { person, post } from './db/schema.ts';
@@ -9,7 +9,7 @@ import { openForTests } from './db/testing.ts';
 import { moveTo, postUpdate, readSteps, takeBack, type Move } from './steps.ts';
 
 let db: Database;
-const people = {} as Record<'founder' | 'moderator' | 'resident', { id: string; role: Role }>;
+const people = {} as Record<'founder' | 'moderator' | 'resident', Holder & { id: string }>;
 /** A problem of its own for each test. */
 let id: number;
 
@@ -20,7 +20,7 @@ beforeAll(async () => {
 			.insert(person)
 			.values({ username: `${role}.test`, role })
 			.returning({ id: person.id });
-		people[role] = { id: one?.id ?? '', role };
+		people[role] = { id: one?.id ?? '', rights: rightsOf(role) };
 	}
 }, 60_000);
 

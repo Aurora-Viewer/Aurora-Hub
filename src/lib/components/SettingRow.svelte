@@ -46,7 +46,7 @@
 		line-height: 26px;
 	}
 
-	p {
+	.text p {
 		color: var(--text-3);
 		font-size: 15px;
 		line-height: 22px;
@@ -57,6 +57,13 @@
 		display: flex;
 		align-items: center;
 		gap: 4px 12px;
+	}
+
+	.control > :global(.button),
+	.control :global(form .button) {
+		min-height: 48px;
+		padding-inline: 16px;
+		font-size: 16px;
 	}
 
 	/* What comes under it takes the whole width. */

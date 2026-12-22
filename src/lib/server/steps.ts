@@ -53,7 +53,7 @@ export async function moveTo(
 	db: Database,
 	board: Board,
 	id: number,
-	person: Pick<Person, 'id' | 'role'>,
+	person: Pick<Person, 'id' | 'rights'>,
 	{ from, to, releasedIn, why }: Move,
 	now = new Date()
 ): Promise<{ step: number } | { refused: 'gone' | 'changed' | 'not-theirs' }> {
@@ -61,7 +61,7 @@ export async function moveTo(
 		const found = await hold(step, board, id);
 		if (!found) return { refused: 'gone' };
 		if (found.status !== from) return { refused: 'changed' };
-		if (!mayMove(person.role, from, to)) return { refused: 'not-theirs' };
+		if (!mayMove(person, from, to)) return { refused: 'not-theirs' };
 		const next = { status: to, releasedIn: to === 'released' ? (releasedIn ?? null) : null };
 		await step.update(post).set(next).where(eq(post.id, id));
 		const [added] = await step

@@ -147,8 +147,10 @@
 				attributes,
 				busy: () => busy,
 				onchange: (what) => {
+					// The cursor moved, or it was just put here: nothing was written.
+					const same = what.text === now.text;
 					now = what;
-					tell();
+					if (!same) tell();
 				},
 				onpictures: (chosen) => void add(chosen),
 				onlink: () => void openLink(),

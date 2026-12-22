@@ -7,10 +7,11 @@
 	import { tick } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { profileAddress, type Ask } from '#lib/address.ts';
+	import Asking from '#lib/components/Asking.svelte';
 	import MetaLine from '#lib/components/MetaLine.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { DEVICES_SHOWN, type DeviceName, type SettingsAnswer } from '#lib/profile.ts';
-	import Asking from './Asking.svelte';
+	import { leave } from './asking.ts';
 
 	// "Where you're signed in": this browser first, then the last used.
 	interface Props {
@@ -95,11 +96,11 @@
 		<div class="under">
 			{#if ask === 'others'}
 				<Asking
-					about="others"
 					question={t.askOthers(others)}
 					yes={i18n.t.header.signOut}
 					action="?/signOutOthers"
 					cancel={profileAddress('settings', { all })}
+					oncancel={() => void leave('others', all)}
 					send={send(after(0))}
 				/>
 			{:else}

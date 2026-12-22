@@ -6,7 +6,7 @@ import type { RequestHandler } from './$types';
 
 // A picture never changes: another one has another address.
 export const GET: RequestHandler = async ({ locals: { person }, params }) => {
-	const moderates = can(person?.role, 'moderation');
+	const moderates = can(person, 'moderation');
 	const file = await readPicture(await database(), params.id, params.size, person?.id, moderates);
 	if (!file) error(404, 'No such picture');
 	return new Response(file as Uint8Array<ArrayBuffer>, {

@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { News } from '../bell.ts';
 import type { Status } from '../board.ts';
+import { rightsOf } from '../roles.ts';
 import { markAllRead, markRead } from './bell.ts';
 import { setFollow, setVote } from './board.ts';
 import { harmless, LONGEST_MESSAGE, setChatNews, tellNews, writeNews } from './chat-news.ts';
@@ -54,7 +55,7 @@ beforeEach(async () => {
 const moment = () => new Promise((done) => setTimeout(done, 2));
 const move = async (from: Status, to: Status, about = id) => {
 	await moment();
-	const by = { id: team.id, role: 'founder' } as const;
+	const by = { id: team.id, rights: rightsOf('founder') };
 	const done = await moveTo(db, 'problems', about, by, { from, to });
 	return 'step' in done ? done.step : 0;
 };

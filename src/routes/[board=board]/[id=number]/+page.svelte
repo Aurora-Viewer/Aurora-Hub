@@ -87,11 +87,7 @@
 				</div>
 			</div>
 			{#if post.hidden}
-				<NotShown
-					why={post.hidden}
-					mine={post.mine}
-					moderates={can(data.person?.role, 'moderation')}
-				/>
+				<NotShown why={post.hidden} mine={post.mine} moderates={can(data.person, 'moderation')} />
 			{:else}
 				<div class="progress"><Progress {post} now={data.now} /></div>
 			{/if}
@@ -102,7 +98,7 @@
 					<TeamHalf
 						{post}
 						now={data.now}
-						role={data.person.role}
+						who={data.person}
 						asking={data.comments.pinned !== undefined}
 						{done}
 						ondone={say}

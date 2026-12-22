@@ -1,5 +1,6 @@
 import type { Kind, Status } from '../board.ts';
-import type { Role } from '../roles.ts';
+import type { Role, Switched } from '../roles.ts';
+import type { SettingName } from '../settings.ts';
 import type { News } from '../bell.ts';
 import type { DeviceName } from '../profile.ts';
 import { agoIn, countryIn, dayIn, monthIn, usedIn } from './ago.ts';
@@ -16,6 +17,13 @@ const noun = {
 	problem: (count: number) => plural(count, 'problem', 'problems'),
 	idea: (count: number) => plural(count, 'idea', 'ideas')
 };
+
+/** A setting, and each of its choices in words. */
+interface SettingTexts {
+	title: string;
+	hint: string;
+	choice: (value: number) => string;
+}
 
 export const en = {
 	siteName: 'Aurora Hub',
@@ -42,7 +50,9 @@ export const en = {
 
 	/** The team's pages, as the header names them. */
 	teamPages: {
-		moderation: 'Moderation queue'
+		moderation: 'Moderation queue',
+		members: 'Members & roles',
+		settings: 'Settings'
 	},
 
 	roles: {
@@ -340,6 +350,118 @@ export const en = {
 		undone: 'Undone.',
 		undo: 'Undo',
 		changed: 'Someone else was faster: this one is already decided.'
+	},
+
+	/** Members & roles: src/routes/members. */
+	members: {
+		list: 'Members',
+		roles: 'Roles',
+
+		search: 'Find a member',
+		example: 'e.g. nova.wren',
+		hint: 'Everyone who signed in at least once, the team first.',
+		role: 'Role',
+		everyone: 'Everyone',
+		found: (count: number) => plural(count, 'member', 'members'),
+		none: 'Nobody found.',
+		noneHint: 'Check the name and the role. People are here once they signed in.',
+		you: 'you',
+		posts: (count: number) => plural(count, 'post', 'posts'),
+		roleOf: (name: string) => `Role of ${name}`,
+		locked: 'A founder’s role can’t be changed here.',
+		save: 'Save',
+		given: (name: string, role: string) => `${name} now has the role “${role}”.`,
+		undo: 'Undo',
+		undone: 'Undone.',
+		askFounder: (name: string) =>
+			`Make ${name} a founder? They can then do everything, and you can’t take it back here.`,
+		yesFounder: 'Yes, make a founder',
+		gone: 'This account doesn’t exist any more.',
+
+		intro: 'What each role of the team can do. A founder can do everything, always.',
+		see: 'See them',
+		nobody: 'Nobody has this role yet.',
+		groups: { moderating: 'Moderating', posts: 'Posts' },
+		rights: {
+			moderation: {
+				title: 'Moderation queue',
+				hint: 'Publish or reject the posts that wait.'
+			},
+			'merge-duplicates': {
+				title: 'Merge duplicates',
+				hint: 'Put two posts that say the same together, or keep them separate.'
+			},
+			'change-posts': {
+				title: 'Change the status of a post',
+				hint: 'Say how far it is: “Looking into it”, “Being fixed”, “Fixed”.'
+			},
+			'approve-posts': {
+				title: 'Decide about a post',
+				hint: 'Say that the team will do it, or that it’s not planned.'
+			}
+		} satisfies Record<Switched, { title: string; hint: string }>,
+		needs: (right: string) => `Switch on “${right}” first.`
+	},
+
+	/** The founders' settings: src/routes/settings. */
+	settings: {
+		general: 'General',
+		activity: 'Activity log',
+		intro: 'For the whole hub. A change counts at once, and is kept in the activity log.',
+
+		posts: 'Posts',
+		values: {
+			'hold-days': {
+				title: 'New accounts wait',
+				hint: 'A moderator checks their first posts. Only accounts with no payment info.',
+				choice: (days: number) =>
+					days === 0 ? 'Never' : `Under ${plural(days, 'day', 'days')} old`
+			},
+			'most-waiting': {
+				title: 'Posts that wait together',
+				hint: 'How many a new account can have before the first one is published.',
+				choice: (count: number) => plural(count, 'post', 'posts')
+			},
+			'posts-an-hour': {
+				title: 'Posts in an hour',
+				hint: 'How many one person can write. Moderators have no limit.',
+				choice: (count: number) => plural(count, 'post', 'posts')
+			}
+		} satisfies Record<SettingName, SettingTexts>,
+		save: 'Save',
+		saved: 'Saved.',
+		undo: 'Undo',
+		undone: 'Undone.',
+
+		object: {
+			title: 'Login object',
+			hint: 'It says the sign-in codes and the news in local chat. Without it, nobody can sign in.',
+			here: 'Online',
+			away: 'Not answering',
+			last: (ago: string) => `Last heard: ${ago}`,
+			test: 'Send me a test',
+			sent: 'Sent. Look at your local chat in Second Life.',
+			silent: 'It didn’t answer. Look at the object in Second Life: it may need a restart.',
+			message: 'Aurora Hub: it works! This is only a test.'
+		},
+
+		log: {
+			empty: 'Nothing happened yet.',
+			emptyHint: 'What the team does with posts, and what founders change, shows up here.',
+			deleted: 'Deleted account',
+			undone: 'Undone since',
+			status: (status: string) => `Status: ${status}`,
+			update: 'Posted an update',
+			publish: 'Published a post',
+			reject: 'Rejected a post',
+			merge: (other: string) => `Merged into “${other}”`,
+			separate: (other: string) => `Kept separate from “${other}”`,
+			role: (name: string, before: string, after: string) =>
+				`Role of ${name}: ${before} → ${after}`,
+			right: (role: string, right: string, has: boolean) =>
+				`${role}: “${right}” switched ${has ? 'on' : 'off'}`,
+			setting: (title: string, before: string, after: string) => `${title}: ${before} → ${after}`
+		}
 	},
 
 	/** Report a problem or suggest an idea: src/routes/post. */

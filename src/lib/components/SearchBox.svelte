@@ -4,25 +4,27 @@
 	import IconDown from '@tabler/icons-svelte/icons/chevron-down';
 	import IconSearch from '@tabler/icons-svelte/icons/search';
 	import IconClear from '@tabler/icons-svelte/icons/x';
-	import { boardAddress } from '#lib/address.ts';
-	import {
-		kindOf,
-		LONGEST_SEARCH,
-		SORTS,
-		type Board,
-		type BoardSearch,
-		type Sort
-	} from '#lib/board.ts';
+	import type { ResolvedPathname } from '$app/types';
+	import { LONGEST_SEARCH } from '#lib/board.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 
-	let { board, search }: { board: Board; search: BoardSearch } = $props();
+	// What is looked for in a list, and a menu beside it. Both live in the address.
+	interface Props {
+		/** What they are, as the address has it. */
+		search: { text: string; choice: string };
+		label: string;
+		example: string;
+		hint: string;
+		menu: { name: string; label: string; choices: { value: string; label: string }[] };
+		address: (text: string, choice: string) => ResolvedPathname;
+	}
+	let { search, label, example, hint, menu, address }: Props = $props();
 	const i18n = getI18n();
-	const kind = $derived(kindOf(board));
 
 	// What the person sees in the two fields. The address follows it, not the other way round:
 	// a slow answer never takes back the letters typed meanwhile.
 	let text = $state(untrack(() => search.text));
-	let sort = $state<Sort>(untrack(() => search.sort));
+	let choice = $state(untrack(() => search.choice));
 	let field: HTMLInputElement;
 	let waiting: ReturnType<typeof setTimeout> | undefined;
 
@@ -30,18 +32,18 @@
 		if (type === 'goto') return;
 		if (type === 'enter') {
 			// It was typed before the page was ready.
-			if (text !== search.text || sort !== search.sort) show();
+			if (text !== search.text || choice !== search.choice) show();
 			return;
 		}
 		clearTimeout(waiting);
 		text = search.text;
-		sort = search.sort;
+		choice = search.choice;
 	});
 
 	function show() {
 		clearTimeout(waiting);
 		// A search in progress is one step back in the history, not one per letter.
-		void goto(boardAddress(board, { text: text.trim(), sort }), { replace: true, reset: false });
+		void goto(address(text.trim(), choice), { replace: true, reset: false });
 	}
 
 	function showSoon() {
@@ -67,8 +69,8 @@
 			name="q"
 			autocomplete="off"
 			maxlength={LONGEST_SEARCH}
-			placeholder={i18n.t.board.searchExample[kind]}
-			aria-label={i18n.t.board.title}
+			placeholder={example}
+			aria-label={label}
 			aria-describedby="search-hint"
 			oninput={showSoon}
 		/>
@@ -87,12 +89,12 @@
 		{/if}
 	</div>
 	<div class="under">
-		<p id="search-hint">{i18n.t.board.searchHint[kind]}</p>
+		<p id="search-hint">{hint}</p>
 		<label>
-			{i18n.t.board.sort}
-			<select name="sort" bind:value={sort} onchange={show}>
-				{#each SORTS as known (known)}
-					<option value={known}>{i18n.t.board.sorts[kind][known]}</option>
+			{menu.label}
+			<select name={menu.name} bind:value={choice} onchange={show}>
+				{#each menu.choices as { value, label } (value)}
+					<option {value}>{label}</option>
 				{/each}
 			</select>
 			<IconDown size={18} aria-hidden="true" />

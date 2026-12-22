@@ -23,6 +23,13 @@ export interface InWorld {
 	tell(avatarKey: string, text: string): Promise<void>;
 	/** The same, once nobody waits for a name or a code. */
 	tellLater(avatarKey: string, text: string): Promise<void>;
+	/** Is an object there, and when did one last call? Nothing when none did since the hub started. */
+	presence(): Presence;
+}
+
+export interface Presence {
+	here: boolean;
+	last: Date | undefined;
 }
 
 /** No object came to do it. */
@@ -69,6 +76,7 @@ export class Relay implements InWorld {
 	/** When each object left. */
 	#left = new Map<string, number>();
 	#lastCall = Date.now();
+	#called = false;
 	#closed = false;
 
 	who(name: string): Promise<Avatar | null> {
@@ -83,9 +91,19 @@ export class Relay implements InWorld {
 		await this.#ask({ id: randomUUID(), tell: avatarKey, text }, true);
 	}
 
+	presence(): Presence {
+		return {
+			here: this.#called && !this.#isSilent(),
+			last: this.#called ? new Date(this.#lastCall) : undefined
+		};
+	}
+
+	#isSilent(): boolean {
+		return this.#open.size === 0 && Date.now() - this.#lastCall > SILENCE;
+	}
+
 	#ask(task: Task, later = false): Promise<Avatar | null> {
-		const silent = this.#open.size === 0 && Date.now() - this.#lastCall > SILENCE;
-		if (silent || this.#closed || this.#queue.length >= LONGEST_QUEUE) {
+		if (this.#isSilent() || this.#closed || this.#queue.length >= LONGEST_QUEUE) {
 			return Promise.reject(new ObjectAway());
 		}
 		return new Promise((resolve, reject) => {
@@ -128,6 +146,7 @@ export class Relay implements InWorld {
 	/** An object asks for work: at once when there is some, else when it comes. */
 	async next(gone: AbortSignal, object = ''): Promise<Task[]> {
 		this.#lastCall = Date.now();
+		this.#called = true;
 		const soon = (this.#left.get(object) ?? 0) + PACE - Date.now();
 		if (soon > 0) await this.#keep(soon, gone, this.#early);
 		if (this.#queue.length + this.#later.length === 0) await this.#keep(HOLD, gone, this.#open);

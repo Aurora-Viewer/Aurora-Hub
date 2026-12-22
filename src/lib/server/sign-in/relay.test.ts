@@ -161,6 +161,17 @@ describe('without the object', () => {
 	});
 });
 
+it('the hub knows whether an object is there, and when one last called', async () => {
+	expect(relay.presence()).toEqual({ here: false, last: undefined });
+	const call = relay.next(here);
+	await vi.advanceTimersByTimeAsync(HOLD);
+	await call;
+	const at = new Date();
+	expect(relay.presence()).toEqual({ here: true, last: at });
+	await vi.advanceTimersByTimeAsync(SILENCE + 1);
+	expect(relay.presence()).toEqual({ here: false, last: at });
+});
+
 it('a hub that stops lets the object and the people go', async () => {
 	const given = expect(relay.who('nova.wren')).rejects.toBeInstanceOf(ObjectAway);
 	only(await relay.next(here));

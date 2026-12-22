@@ -1,6 +1,6 @@
 import { isHttpError, isRedirect, type RequestEvent } from '@sveltejs/kit';
 import { describe, expect, it, vi } from 'vitest';
-import type { Role } from '../roles.ts';
+import { rightsOf, type Role } from '../roles.ts';
 
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
 const { allowed, signedIn } = await import('./guard.ts');
@@ -8,7 +8,9 @@ const { allowed, signedIn } = await import('./guard.ts');
 function visit(role?: Role, method = 'GET', path = '/tasks?view=board'): RequestEvent {
 	const url = new URL(path, 'https://hub.example');
 	return {
-		locals: { person: role && { id: 'someone', username: 'nova.wren', role } },
+		locals: {
+			person: role && { id: 'someone', username: 'nova.wren', role, rights: rightsOf(role) }
+		},
 		request: new Request(url, { method }),
 		url
 	} as unknown as RequestEvent;
