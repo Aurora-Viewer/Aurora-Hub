@@ -13,7 +13,7 @@ import {
 	type BoardSearch,
 	type Kind
 } from './board.ts';
-import type { GitHubCame } from './github.ts';
+import type { GitHubCame, LinkingCame } from './github.ts';
 import { writeMemberSearch, type MemberSearch } from './members.ts';
 import { writeInboxSearch, type InboxSearch, type Topic } from './requests.ts';
 import type { Role } from './roles.ts';
@@ -203,6 +203,12 @@ export function settingsAddress(page: 'general' | 'activity', rows = 0): Resolve
 /** The settings, once back from GitHub, and how it went. */
 export const backFromGitHub = (came: GitHubCame): ResolvedPathname =>
 	resolve(`/settings?github=${came}#github-title`);
+
+/** Back in the settings of their profile, once GitHub said which account is theirs. */
+export const backFromLinking = (came?: LinkingCame): ResolvedPathname =>
+	resolve(
+		came ? `/profile/settings?github=${came}#github-title` : '/profile/settings#github-title'
+	);
 
 /** A title is one line. */
 export function readTitle(text: string | null): string {

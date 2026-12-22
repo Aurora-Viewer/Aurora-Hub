@@ -15,6 +15,7 @@
 	import IconUnlink from '@tabler/icons-svelte/icons/unlink';
 	import IconMerge from '@tabler/icons-svelte/icons/git-merge';
 	import IconMessage from '@tabler/icons-svelte/icons/message';
+	import { backFromLinking } from '#lib/address.ts';
 	import { STATUSES, type Answer, type Done, type Kind, type Status } from '#lib/board.ts';
 	import Asking from '#lib/components/Asking.svelte';
 	import HolderMenu from '#lib/components/HolderMenu.svelte';
@@ -216,6 +217,13 @@
 	{#if issue}<form id="unlink" method="POST" action="?/unlink" hidden use:enhance={act}></form>{/if}
 	{#if issue?.is === 'waiting' || issue?.is === 'refused'}
 		<p class="hint">{t.issue[issue.is]}</p>
+	{/if}
+	{#if issue?.unlinked && work.mine}
+		<p class="hint">
+			<a class="text-link" href={backFromLinking()}>{t.issue.linkYours}</a>
+		</p>
+	{:else if issue?.unlinked && can(who, 'assign')}
+		<p class="hint">{t.issue.nobody(issue.unlinked)}</p>
 	{/if}
 
 	{#if work.highlight}

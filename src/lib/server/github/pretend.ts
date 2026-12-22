@@ -1,5 +1,5 @@
 import { generateKeyPairSync } from 'node:crypto';
-import type { Answered, WayOut } from '../way-out.ts';
+import type { Answered, Asked, WayOut } from '../way-out.ts';
 
 // GitHub on a PC, where the hub never reaches the real one: it says yes to everything, and forgets
 // it all when the hub stops. Its issues begin at 101, and two are there already: 7, and 9, which someone
@@ -17,8 +17,9 @@ interface Issue {
 	labels?: string[];
 	/** Why it is closed the next time that the hub looks. */
 	soon?: string;
-	/** How many people hold it. */
+	/** How many people hold it that the hub does not know. */
 	assigned?: number;
+	assignees?: { id: number; login: string }[];
 	/** The changes that close it, as GitHub gives them. */
 	pulls?: object[];
 }
@@ -29,6 +30,20 @@ export const pretendIssues = new Map<number, Issue>([
 	[7, { ...there, number: 7, comments: [] }],
 	[9, { ...there, number: 9, comments: [], soon: 'not_planned' }]
 ]);
+
+/** The accounts that were linked, by number: each one is the name of someone on the hub. */
+export const pretendAccounts = new Map<number, string>();
+/** Those that cannot have an issue of the project. */
+export const pretendStrangers = new Set<number>();
+
+function accountOf(username: string) {
+	const login = username.replace('.', '-');
+	const known = [...pretendAccounts].find(([, name]) => name === login)?.[0];
+	const id = known ?? 1000 + pretendAccounts.size;
+	pretendAccounts.set(id, login);
+	return { id, login };
+}
+const PASS = 'made-up-';
 
 /** Its releases, and the changes each one has. */
 export const pretendReleases: {
@@ -46,7 +61,45 @@ const answer = (status: number, body?: unknown): Answered => ({
 });
 
 /** Each way it is asked, and what it answers. */
-const ANSWERS: [asked: RegExp, answer: (found: string[], body: unknown) => Answered][] = [
+const ANSWERS: [
+	asked: RegExp,
+	answer: (found: string[], body: unknown, headers: Asked['headers']) => Answered
+][] = [
+	[
+		/^POST \/login\/oauth\/access_token$/,
+		(_, body) => {
+			const { code } = body as { code: string };
+			// It says no with a good answer, like the real one.
+			return answer(200, code ? { access_token: PASS + code } : { error: 'bad_verification_code' });
+		}
+	],
+	[
+		/^GET \/user$/,
+		(_, __, headers) =>
+			answer(200, accountOf((headers?.['authorization'] ?? '').replace(`Bearer ${PASS}`, '')))
+	],
+	[/^DELETE \/applications\/made-up\/grant$/, () => answer(204)],
+	[
+		/^GET \/user\/(\d+)$/,
+		([, id]) => {
+			const login = pretendAccounts.get(Number(id));
+			return login ? answer(200, { id: Number(id), login }) : answer(404, { message: 'Not Found' });
+		}
+	],
+	[
+		/^(POST|DELETE) \/repos\/Aurora-Viewer\/Made-Up\/issues\/(\d+)\/assignees$/,
+		([, method, number], body) => {
+			const found = pretendIssues.get(Number(number));
+			if (!found) return answer(404, { message: 'Not Found' });
+			const { assignees: names } = body as { assignees: string[] };
+			const others = (found.assignees ?? []).filter(({ login }) => !names.includes(login));
+			const added = [...pretendAccounts]
+				.filter(([id, login]) => names.includes(login) && !pretendStrangers.has(id))
+				.map(([id, login]) => ({ id, login }));
+			found.assignees = method === 'POST' ? [...others, ...added] : others;
+			return answer(method === 'POST' ? 201 : 200, found);
+		}
+	],
 	[
 		/^POST \/app-manifests\/[^/]+\/conversions$/,
 		() =>
@@ -97,7 +150,10 @@ const ANSWERS: [asked: RegExp, answer: (found: string[], body: unknown) => Answe
 				const read: object | undefined = one && {
 					state: one.state.toUpperCase(),
 					stateReason: one.state_reason?.toUpperCase() ?? null,
-					assignees: { totalCount: one.assigned ?? 0 },
+					assignees: {
+						totalCount: (one.assigned ?? 0) + (one.assignees?.length ?? 0),
+						nodes: (one.assignees ?? []).map(({ id }) => ({ databaseId: id }))
+					},
 					labels: { nodes: (one.labels ?? []).map((name) => ({ name })) },
 					closedByPullRequestsReferences: { nodes: one.pulls ?? [] }
 				};
@@ -170,11 +226,11 @@ const ANSWERS: [asked: RegExp, answer: (found: string[], body: unknown) => Answe
 	]
 ];
 
-export const pretendGitHub: WayOut = (_, { method, path, body }) => {
+export const pretendGitHub: WayOut = (_, { method, path, body, headers }) => {
 	const asked = `${method} ${path}`;
 	for (const [known, say] of ANSWERS) {
 		const found = known.exec(asked);
-		if (found) return Promise.resolve(say(found, body ? JSON.parse(body) : undefined));
+		if (found) return Promise.resolve(say(found, body ? JSON.parse(body) : undefined, headers));
 	}
 	return Promise.resolve(answer(404, { message: 'Not Found' }));
 };

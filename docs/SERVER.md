@@ -34,6 +34,7 @@ later version.
 | Which version runs, and the one before      | `/var/lib/aurora-hub/test`                         |
 | What locks the secrets kept in the database | `/var/lib/aurora-hub/test/key`                     |
 | The way out to GitHub                       | `aurora-hub-out@api.github.com.socket`             |
+| The one that links someone's account there  | `aurora-hub-out@github.com.socket`                 |
 | The way out to the AI                       | `aurora-hub-out@api.anthropic.com.socket`          |
 
 The hub has no port. Caddy talks to it by a file, `/run/aurora-hub/test/hub.sock`, which is there

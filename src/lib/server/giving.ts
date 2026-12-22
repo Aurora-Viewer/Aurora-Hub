@@ -6,7 +6,7 @@ import { can } from '../roles.ts';
 import { canHold, HIGHLIGHTS, HOLDS, isToDo, mayTake, onceHeld } from '../work.ts';
 import { isShown } from './board.ts';
 import type { Database } from './db/index.ts';
-import { person, post, work } from './db/schema.ts';
+import { githubAccount, person, post, work } from './db/schema.ts';
 import type { Person } from './sign-in/sessions.ts';
 import { addStep, takeBack } from './steps.ts';
 import { highlighted, holding, readHighlight, readHolder, readTaking } from './work.ts';
@@ -77,8 +77,8 @@ export async function giveTo(
 		}
 		const [whom] = await step.select({ role: person.role }).from(person).where(eq(person.id, to));
 		if (!whom || !canHold(whom.role)) return 'changed';
-		// Someone is on it, and everyone sees it, as when its issue is assigned on GitHub. The hub will
-		// assign it there from here, once it knows the GitHub accounts of the team.
+		// Someone is on it, and everyone sees it, as when its issue is assigned on GitHub: the hub assigns
+		// it there too (github/issues.ts).
 		const status = onceHeld(found.status);
 		const came =
 			status === found.status
@@ -88,6 +88,40 @@ export async function giveTo(
 		await step.insert(work).values({ ...made, what, aboutId: to, stepId: came?.step });
 		return 'done';
 	});
+}
+
+/**
+ * GitHub says who has the issue now, and `before` is who had it the last time. What changed there
+ * comes to the post; what the team changed here meanwhile stays, and goes there. Gives the one the
+ * hub follows there: the others are for GitHub alone.
+ */
+export async function bringHolder(
+	step: Database,
+	postId: number,
+	before: number | null,
+	there: number[],
+	now: Date
+): Promise<number | null> {
+	if (before !== null && there.includes(before)) return before;
+	const found = await hold(step, postId);
+	if (!found || !isToDo(found.status)) return null;
+	const holder = (await readHolder(step, postId))?.id;
+	const ids = before === null ? there : [...there, before];
+	const known = await step
+		.select({ id: person.id, role: person.role, githubId: githubAccount.githubId })
+		.from(githubAccount)
+		.innerJoin(person, eq(person.id, githubAccount.personId))
+		.where(inArray(githubAccount.githubId, ids));
+	const had = known.find(({ githubId }) => githubId === before)?.id;
+	const next = known.find(({ githubId, role }) => githubId !== before && canHold(role));
+	if (holder !== had) return null;
+	const made = { postId, personId: null, createdAt: now };
+	if (next) {
+		await step.insert(work).values({ ...made, what: 'assigned', aboutId: next.id });
+		return next.githubId;
+	}
+	if (holder) await step.insert(work).values({ ...made, what: 'unassigned', aboutId: holder });
+	return null;
 }
 
 /** Says that a post matters most, and why if they like, or takes that away. */

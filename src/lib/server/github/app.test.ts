@@ -1,7 +1,18 @@
 import { generateKeyPairSync, verify } from 'node:crypto';
+import { isRedirect } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SiteAway, type Answered, type Asked } from '../way-out.ts';
-import { GitHubApp, GitHubRefused, manifestOf, signedBy, takeApp, type AppKeys } from './app.ts';
+import {
+	BY_ITSELF,
+	chooseProjectAt,
+	GitHubApp,
+	GitHubRefused,
+	leaveFor,
+	manifestOf,
+	signedBy,
+	takeApp,
+	type AppKeys
+} from './app.ts';
 import { isFromGitHub } from './webhook.ts';
 
 const { publicKey, privateKey } = generateKeyPairSync('rsa', {
@@ -72,13 +83,19 @@ describe('the app on GitHub', () => {
 		expect(exp - iat).toBeLessThanOrEqual(10 * 60);
 	});
 
-	it('writes issues, and only reads the rest', () => {
+	it('writes issues by itself, and reviews only for who wrote them', () => {
 		const { default_permissions: may, hook_attributes: calls } = manifestOf(
 			'https://hub.example',
 			false
 		);
 		const written = Object.entries(may).filter(([, how]) => how !== 'read');
-		expect(written).toEqual([['issues', 'write']]);
+		expect(written).toEqual([
+			['issues', 'write'],
+			['pull_requests', 'write']
+		]);
+		expect(Object.entries(BY_ITSELF).filter(([, how]) => how !== 'read')).toEqual([
+			['issues', 'write']
+		]);
 		expect(calls.url).toBe('https://hub.example/github');
 	});
 
@@ -150,6 +167,23 @@ describe('the app on GitHub', () => {
 		await expect(app.ask(7, 'GET', '/one')).rejects.toBeInstanceOf(SiteAway);
 		answers['GET /one'] = { status: 403 };
 		await expect(app.ask(7, 'GET', '/one')).rejects.toMatchObject({ status: 403 });
+	});
+});
+
+describe('leaving for GitHub', () => {
+	const leave = (address: string) => {
+		try {
+			return leaveFor(address);
+		} catch (thrown) {
+			return isRedirect(thrown) ? thrown.location : 'refused';
+		}
+	};
+
+	it('goes there, or stays here', () => {
+		for (const address of [chooseProjectAt('aurora-hub'), '/settings?github=failed']) {
+			expect(leave(address)).toBe(address);
+		}
+		expect(leave('https://github.com.example/apps')).toBe('refused');
 	});
 });
 

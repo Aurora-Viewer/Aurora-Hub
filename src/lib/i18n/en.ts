@@ -295,7 +295,10 @@ export const en = {
 			number: (number: number) => `GitHub #${String(number)}`,
 			closed: 'closed',
 			waiting: 'GitHub isn’t answering. The hub will tell it by itself.',
-			refused: 'GitHub said no. A founder can look at the connection in Settings.'
+			refused: 'GitHub said no. A founder can look at the connection in Settings.',
+			nobody: (name: string) =>
+				`${name} hasn’t linked a GitHub account, so nobody is assigned there.`,
+			linkYours: 'Link your GitHub account to have your name on it there'
 		},
 		change: 'Change the status',
 		send: 'Save',
@@ -1077,6 +1080,18 @@ export const en = {
 		chatNews: {
 			title: 'Messages in Second Life',
 			hint: 'In your local chat, when a post you follow changes or the team answers you. One an hour at most.'
+		},
+
+		github: {
+			section: 'GitHub',
+			title: 'Your account there',
+			hint: 'The posts you work on are assigned to it too.',
+			link: 'Link it',
+			unlink: 'Unlink',
+			linked: 'Your GitHub account is linked.',
+			unlinked: 'Your GitHub account is no longer linked.',
+			taken: 'That GitHub account is already linked to someone else here.',
+			failed: 'It didn’t work. Try again in a moment.'
 		},
 
 		devices: {

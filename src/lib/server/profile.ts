@@ -7,6 +7,7 @@ import {
 	comment,
 	decision,
 	follow,
+	githubAccount,
 	person,
 	picture,
 	post,
@@ -119,7 +120,7 @@ export async function deleteAccount(db: Database, me: string): Promise<boolean> 
 				and(eq(comment.authorId, me), or(isNotNull(comment.removedAt), isNotNull(comment.hiddenAt)))
 			);
 		// The tables say what goes with it: the sessions, the photo, the votes, the stars,
-		// the private requests.
+		// the private requests, the GitHub account.
 		await step.delete(person).where(eq(person.id, me));
 		return true;
 	});
@@ -149,7 +150,8 @@ export async function collectData(db: Database, me: string, site: string) {
 		given,
 		ofPosts,
 		ofComments,
-		requests
+		requests,
+		[onGitHub]
 	] = await Promise.all([
 		db.select().from(person).where(eq(person.id, me)),
 		db.select().from(change).where(eq(change.aboutId, me)).orderBy(asc(change.id)),
@@ -181,7 +183,8 @@ export async function collectData(db: Database, me: string, site: string) {
 			.orderBy(asc(work.id)),
 		readPictures(isTheirs(me)),
 		readPictures(eq(comment.authorId, me)),
-		collectRequests(db, me, site)
+		collectRequests(db, me, site),
+		db.select().from(githubAccount).where(eq(githubAccount.personId, me))
 	]);
 	if (!who) return undefined;
 
@@ -203,7 +206,8 @@ export async function collectData(db: Database, me: string, site: string) {
 				.map(({ createdAt }) => createdAt),
 			rolesGiven: changes
 				.filter(({ what }) => what === 'role')
-				.map(({ before, after, createdAt }) => ({ before, after, on: createdAt }))
+				.map(({ before, after, createdAt }) => ({ before, after, on: createdAt })),
+			gitHubAccount: onGitHub ? { name: onGitHub.login, linkedOn: onGitHub.createdAt } : null
 		},
 		settings: {
 			showAdultContent: who.showAdult,

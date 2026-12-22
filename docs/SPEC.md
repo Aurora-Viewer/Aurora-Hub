@@ -87,8 +87,8 @@ most.
   that wait for a moderator too. A star put out stays in the list until the page is left, so
   that it can be pressed again.
 - Settings: messages in Second Life on or off, let the team contact me about my
-  posts, show adult content, linked GitHub account, AI agents. A setting is on the page only once
-  what it changes exists.
+  posts, show adult content, linked GitHub account (8.2), AI agents. A setting is on the page only
+  once what it changes exists.
 - Download my data (one file, private requests included).
 - Delete my hub account: it asks once. Votes, follows, the photo and every session go, and so do the
   posts nobody else ever saw and the comments the team hid; the other posts and comments stay, signed
@@ -433,8 +433,7 @@ On problems and ideas today; on tasks, crash groups and epics once they are ther
   and Undo gives them back.
 - Residents read "nova.wren is working on it" under the progress of the post, or "is looking into
   it" before the team said yes. They never see who assigned it.
-- The assignee of the GitHub issue will follow once developers can link their GitHub account. Until
-  then, the hub leaves it alone.
+- The assignee of the GitHub issue follows, for who linked their GitHub account (8.2).
 
 ### 7.3 Labels, epics, highlight
 
@@ -568,8 +567,9 @@ On problems and ideas today; on tasks, crash groups and epics once they are ther
   the hub checks the signature and updates open pages at once. A check every 10 minutes
   catches a missed event.
 - The app **reads** pull requests, checks, runs, the merge queue, contents, releases and
-  metadata. It **writes issues only**. It never writes code, never merges and never
-  administers.
+  metadata. By itself, it **writes issues only**: each pass it asks GitHub for says so. It writes a
+  review only in the name of the person who wrote it on the hub (8.3). It never writes code, never
+  merges and never administers.
 - A founder makes the app from Settings (section 7.11), installed in one project only. The test site
   has an app of its own, for a project where nothing it does can be in the way.
 - The hub keeps the app's key locked, with a key that is on the server and never in the database.
@@ -580,15 +580,23 @@ On problems and ideas today; on tasks, crash groups and epics once they are ther
 
 ### 8.2 Both ways
 
-- From the hub to the issue: assignee (once accounts are linked, 7.2), labels, epic, closed or
-  reopened.
+- From the hub to the issue: assignee, labels, epic, closed or reopened.
 - **Labels** follow both ways. What changed on one side since the last look goes to the other, so two
   changes made at the same time are both kept. A label that the hub does not have stays on GitHub
   alone, and the hub never takes it off.
 - From GitHub to the hub, within seconds: assignee, labels, closed or reopened, the
   linked pull requests and their state.
-- Someone with no linked GitHub account can still hold work on the hub; the project
-  manager sees that the issue has no assignee.
+- **Linking an account**: "Link it", in the settings of the profile, opens GitHub, which asks and
+  sends the person back. The hub keeps the number and the name of the account, and nothing that lets
+  it act there: it gives that back at once. One account is for one person. It is for who works on
+  posts today, once GitHub is connected. "Unlink" needs no question: it can be linked again.
+- **The assignee** follows both ways, like the labels. Who holds the post gets the issue, and who
+  gets the issue on GitHub holds the post, when the hub knows their account and they work on posts.
+  When both changed, what the team said on the hub stays. Others who have the issue on GitHub keep
+  it, and the hub does not show them. Nothing changes there once the post is fixed or not planned:
+  GitHub keeps the name of who did it.
+- Someone with no linked GitHub account can still hold work on the hub. The page of the post says so
+  to who may assign, and invites who holds it to link their account.
 
 ### 8.3 Pull requests
 

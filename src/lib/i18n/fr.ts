@@ -287,7 +287,10 @@ export const fr: Messages = {
 			number: (number) => `GitHub #${String(number)}`,
 			closed: 'fermée',
 			waiting: 'GitHub ne répond pas. Le hub le lui dira tout seul.',
-			refused: 'GitHub a dit non. Un fondateur peut regarder la connexion dans les réglages.'
+			refused: 'GitHub a dit non. Un fondateur peut regarder la connexion dans les réglages.',
+			nobody: (name: string) =>
+				`${name} n’a pas lié de compte GitHub\u00a0: personne n’est assigné là-bas.`,
+			linkYours: 'Liez votre compte GitHub pour qu’elle soit à votre nom là-bas'
 		},
 		change: 'Changer le statut',
 		send: 'Enregistrer',
@@ -1054,6 +1057,18 @@ export const fr: Messages = {
 		chatNews: {
 			title: 'Messages dans Second Life',
 			hint: 'Dans votre chat local, quand un sujet suivi change ou que l’équipe vous répond. Un par heure au plus.'
+		},
+
+		github: {
+			section: 'GitHub',
+			title: 'Votre compte là-bas',
+			hint: 'Les sujets dont vous vous occupez lui sont assignés aussi.',
+			link: 'Lier',
+			unlink: 'Délier',
+			linked: 'Votre compte GitHub est lié.',
+			unlinked: 'Votre compte GitHub n’est plus lié.',
+			taken: 'Ce compte GitHub est déjà lié à quelqu’un d’autre ici.',
+			failed: 'Ça n’a pas marché. Réessayez dans un instant.'
 		},
 
 		devices: {

@@ -127,6 +127,13 @@
       "when": 1797979218963,
       "tag": "0017_ai_looks",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797980131975,
+      "tag": "0018_github_account",
+      "breakpoints": true
     }
   ]
 }

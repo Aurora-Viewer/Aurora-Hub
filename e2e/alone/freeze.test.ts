@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { bring, isReadable, open, signIn } from '../open.ts';
+import { bring, connectGitHub, isReadable, open, signIn } from '../open.ts';
 
 // The bugfix freeze is for the whole hub: it stops what the other tests start.
 
@@ -25,22 +25,10 @@ async function openPost(page: Page, title: string) {
 	await expect(team(page)).toBeVisible();
 }
 
-async function connect(page: Page, isWanted: boolean) {
-	await open(page, '/settings');
-	if (isWanted) {
-		await main(page).getByRole('button', { name: 'Connect GitHub' }).click();
-		await page.waitForURL(/github=connected/);
-		return page.waitForLoadState('networkidle');
-	}
-	await main(page).getByRole('button', { name: 'Disconnect GitHub' }).click();
-	await main(page).getByRole('button', { name: 'Yes, disconnect' }).click();
-	await expect(main(page)).toContainText('Disconnected.');
-}
-
 test('during a freeze, only some posts start', async ({ browser }) => {
 	const founder = await visit(browser, 'founder.freeze');
 	const developer = await visit(browser, 'developer.freeze');
-	await connect(founder, true);
+	await connectGitHub(founder, true);
 	const title = 'Emoji show as empty squares in profiles';
 
 	// Labels, one press each.
@@ -133,7 +121,7 @@ test('during a freeze, only some posts start', async ({ browser }) => {
 	await expect(strip(founder)).toContainText('The bugfix freeze is over.');
 	await open(founder, '/problems');
 	await expect(strip(founder)).toHaveCount(0);
-	await connect(founder, false);
+	await connectGitHub(founder, false);
 	await Promise.all([founder, developer].map((page) => page.context().close()));
 });
 

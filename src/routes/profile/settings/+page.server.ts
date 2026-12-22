@@ -4,13 +4,18 @@ import { HEAVIEST_PICTURE } from '#lib/board.ts';
 import { typed } from '#lib/form.ts';
 import type { SettingsAnswer } from '#lib/profile.ts';
 import { setChatNews } from '#lib/server/chat-news.ts';
+import { LINKING_CAME, type MyGitHub } from '#lib/github.ts';
 import { goodbyeCookie, sessionCookie } from '#lib/server/cookies.ts';
 import { database } from '#lib/server/db/index.ts';
+import { readLogin, unlinkAccount } from '#lib/server/github/account.ts';
+import { readConnection, readMeans } from '#lib/server/github/connection.ts';
 import { signedIn } from '#lib/server/guard.ts';
 import { makePhoto, putPhotoBack, setPhoto } from '#lib/server/photos.ts';
 import { received } from '#lib/server/pictures.ts';
 import { deleteAccount, setShowAdult } from '#lib/server/profile.ts';
 import { closeOthers, readSession, readSessions } from '#lib/server/sign-in/sessions.ts';
+import type { Person } from '#lib/server/sign-in/sessions.ts';
+import { canHold } from '#lib/work.ts';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -24,11 +29,25 @@ async function readAgain({ cookies, locals, request }: RequestEvent) {
 	locals.person = (await readSession(await database(), token, new Date(), userAgent))?.person;
 }
 
+/** For who works on posts, once a founder connected the hub to GitHub. */
+async function readGitHub(
+	{ id, role }: Person,
+	params: URLSearchParams
+): Promise<MyGitHub | undefined> {
+	const [db, means] = await Promise.all([database(), readMeans()]);
+	const login = await readLogin(db, id);
+	const mayLink = canHold(role) && means && (await readConnection(db, means));
+	const came = LINKING_CAME.find((one) => one === params.get('github'));
+	return login || mayLink ? { login, came } : undefined;
+}
+
 export const load: PageServerLoad = async (event) => {
-	const { id, chatNews } = signedIn(event);
+	const person = signedIn(event);
+	const { id, chatNews } = person;
 	const { cookies, url } = event;
 	return {
 		chatNews,
+		github: await readGitHub(person, url.searchParams),
 		devices: await readSessions(await database(), id, sessionCookie.read(cookies) ?? ''),
 		all: url.searchParams.get('devices') === 'all',
 		ask: ASKS.find((one) => one === url.searchParams.get('ask')),
@@ -101,6 +120,12 @@ export const actions: Actions = {
 		const { id } = signedIn(event);
 		await closeOthers(await database(), id, sessionCookie.read(event.cookies) ?? '');
 		return did({ did: 'others' });
+	},
+
+	unlink: async (event) => {
+		const { id } = signedIn(event);
+		await unlinkAccount(await database(), id);
+		return did({ did: 'unlinked' });
 	},
 
 	delete: async (event) => {

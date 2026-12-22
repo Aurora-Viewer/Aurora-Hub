@@ -264,7 +264,10 @@ export const ja: Messages = {
 			number: (number) => `GitHub #${String(number)}`,
 			closed: 'クローズ済み',
 			waiting: 'GitHub が応答していません。あとでハブが自動で伝えます。',
-			refused: 'GitHub に拒否されました。創設者が設定で接続を確認できます。'
+			refused: 'GitHub に拒否されました。創設者が設定で接続を確認できます。',
+			nobody: (name: string) =>
+				`${name} さんは GitHub アカウントを連携していないため、GitHub では担当者が未設定です。`,
+			linkYours: 'GitHub アカウントを連携すると、GitHub でも担当者になります'
 		},
 		change: 'ステータスを変更',
 		send: '保存',
@@ -1015,6 +1018,18 @@ export const ja: Messages = {
 		chatNews: {
 			title: 'Second Life でのメッセージ',
 			hint: 'フォロー中の投稿に動きがあるときや、チームが返信したときに、ローカルチャットに届きます。1時間に1通までです。'
+		},
+
+		github: {
+			section: 'GitHub',
+			title: 'GitHub のアカウント',
+			hint: '担当する投稿の Issue が、このアカウントにも割り当てられます。',
+			link: '連携する',
+			unlink: '連携を解除',
+			linked: 'GitHub アカウントを連携しました。',
+			unlinked: 'GitHub アカウントの連携を解除しました。',
+			taken: 'この GitHub アカウントは、すでに別の人と連携されています。',
+			failed: '連携できませんでした。しばらくしてからもう一度お試しください。'
 		},
 
 		devices: {

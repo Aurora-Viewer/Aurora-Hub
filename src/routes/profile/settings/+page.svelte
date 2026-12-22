@@ -13,6 +13,7 @@
 	import type { PageProps } from './$types';
 	import { leave } from './asking.ts';
 	import Devices from './Devices.svelte';
+	import GitHubAccount from './GitHubAccount.svelte';
 	import PhotoSetting from './PhotoSetting.svelte';
 
 	let { data, form }: PageProps = $props();
@@ -56,7 +57,7 @@
 		<IconAlert size={20} aria-hidden="true" />{i18n.t.teamHalf.failed}
 	</p>
 {/if}
-<div class="columns">
+<div class="columns" class:more={data.github}>
 	<section aria-labelledby="pictures-title">
 		<h2 id="pictures-title">{t.pictures}</h2>
 		<PhotoSetting photo={data.person?.photo ?? null} {answer} {send} />
@@ -73,6 +74,13 @@
 			send={send()}
 		/>
 	</section>
+
+	{#if data.github}
+		<section aria-labelledby="there-title">
+			<h2 id="there-title">{t.github.section}</h2>
+			<GitHubAccount github={data.github} {answer} {send} />
+		</section>
+	{/if}
 
 	<div class="side">
 		<Devices devices={data.devices} all={data.all} ask={data.ask} now={data.now} {answer} {send} />
@@ -148,6 +156,14 @@
 
 		.side {
 			grid-area: 1 / 2 / 4;
+		}
+
+		.more {
+			grid-template-rows: auto auto auto 1fr;
+		}
+
+		.more .side {
+			grid-row-end: 5;
 		}
 	}
 </style>

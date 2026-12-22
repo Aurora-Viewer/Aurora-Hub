@@ -36,6 +36,7 @@ export default defineConfig({
 		{
 			name: 'alone',
 			testMatch: ALONE,
+			workers: 1,
 			dependencies: ['desktop', 'phone'],
 			use: { viewport: { width: 1440, height: 900 } }
 		}

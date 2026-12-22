@@ -113,6 +113,7 @@ knocks() {
 			.on('error', (reason) => { console.log(String(reason)); process.exit(1); })"
 }
 knocks api.github.com || fail "It cannot reach GitHub"
+knocks github.com || fail "It cannot ask GitHub who someone is"
 knocks api.anthropic.com || fail "It cannot reach the AI"
 if knocks example.com; then fail "It reached something else"; fi
 hub_key=$(sudo podman exec "$name" cat /run/hub-key)

@@ -2,7 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import { backFromGitHub } from '#lib/address.ts';
 import { database } from '#lib/server/db/index.ts';
 import { keepApp, listened, readMeans } from '#lib/server/github/connection.ts';
-import { chooseProjectAt } from '#lib/server/github/app.ts';
+import { chooseProjectAt, leaveFor } from '#lib/server/github/app.ts';
 import { wordOf } from '#lib/server/github/state.ts';
 import { allowed } from '#lib/server/guard.ts';
 import type { RequestHandler } from './$types';
@@ -22,5 +22,5 @@ export const GET: RequestHandler = async (event) => {
 		console.error('Making the app on GitHub:', problem);
 		next = backFromGitHub('failed');
 	}
-	redirect(303, next);
+	return leaveFor(next);
 };
