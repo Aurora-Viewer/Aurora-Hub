@@ -17,6 +17,16 @@ export const variables = defineEnvVars({
 			'The address of the hub, for the links it says in Second Life. Without it, "npm run dev" uses its own, and a built hub says no news there.',
 		schema: (value) => value ?? (dev ? 'http://localhost:5173' : '')
 	},
+	WAY_OUT: {
+		description:
+			'The folder of the ways out to other sites, one file for each: server/units/aurora-hub-out@.socket. Without it, the hub reaches none of them.',
+		schema: (value) => value ?? ''
+	},
+	KEY_FILE: {
+		description:
+			'The file that locks the secrets kept in the database: server/install.sh makes it. Without it, the hub keeps none.',
+		schema: (value) => value ?? ''
+	},
 	SITE: {
 		description:
 			'"test" for the test site: it says so on every page, starts with made-up posts and asks search engines to stay away. "real", or nothing, for the real one.',

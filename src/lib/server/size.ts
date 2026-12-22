@@ -9,18 +9,27 @@ export function isSmall({ body, headers }: Request): boolean {
 	return !body || Number(headers.get('content-length') ?? NaN) <= SMALL;
 }
 
-/** Reads the JSON of a small request. Nothing when it is larger, whatever it said, or not JSON. */
-export async function readSmallJson(request: Request): Promise<unknown> {
+/** Reads a request up to a size. Nothing when it is larger, whatever it said. */
+export async function readUpTo(most: number, request: Request): Promise<Buffer | undefined> {
 	if (!request.body) return undefined;
 	const chunks: Uint8Array[] = [];
 	let size = 0;
 	try {
 		for await (const chunk of request.body as unknown as AsyncIterable<Uint8Array>) {
 			size += chunk.byteLength;
-			if (size > SMALL) return undefined;
+			if (size > most) return undefined;
 			chunks.push(chunk);
 		}
-		return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+		return Buffer.concat(chunks);
+	} catch {
+		return undefined;
+	}
+}
+
+/** Reads the JSON of a small request. Nothing when it is larger, or not JSON. */
+export async function readSmallJson(request: Request): Promise<unknown> {
+	try {
+		return JSON.parse((await readUpTo(SMALL, request))?.toString('utf8') ?? '');
 	} catch {
 		return undefined;
 	}

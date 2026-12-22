@@ -9,14 +9,14 @@ import { change, decision, person, post, postStep } from './db/schema.ts';
 // The activity log. What the team does with posts is read where it is already kept, so that nothing is
 // written twice; what the founders change has a table of its own.
 
-/** Keeps what a founder changed. */
+/** Keeps what a founder changed. By nobody when GitHub says that something changed there. */
 export async function keepChange(
 	db: Database,
-	by: { id: string },
+	by: { id: string } | undefined,
 	made: Pick<typeof change.$inferInsert, 'what' | 'aboutId' | 'role' | 'name' | 'before' | 'after'>,
 	now: Date
 ): Promise<void> {
-	await db.insert(change).values({ ...made, personId: by.id, createdAt: now });
+	await db.insert(change).values({ ...made, personId: by?.id, createdAt: now });
 }
 
 const other = alias(post, 'other');
@@ -77,6 +77,9 @@ function readChange(
 	if (what === 'right') {
 		const right = known(Object.values(SWITCHES).flat(), name);
 		return right && role ? { is: 'right', role, right, has: after === 'yes' } : undefined;
+	}
+	if (what === 'github') {
+		return { is: 'github', project: after || before, connected: after !== '' };
 	}
 	const setting = known(SETTING_NAMES, name);
 	return setting && { is: 'setting', name: setting, before: Number(before), after: Number(after) };

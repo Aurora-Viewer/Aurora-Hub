@@ -433,6 +433,25 @@ export const en = {
 		undo: 'Undo',
 		undone: 'Undone.',
 
+		around: 'Connections',
+
+		github: {
+			title: 'GitHub',
+			hint: 'Where the team works on Aurora. The hub follows its project there.',
+			connect: 'Connect GitHub',
+			choose: 'Choose the project',
+			noProject: 'Almost done: choose the project',
+			unreachable: 'This server can’t reach GitHub yet',
+			connected: (project: string) => `Connected to ${project}`,
+			silent: 'Not answering',
+			disconnect: 'Disconnect',
+			ask: 'Disconnect GitHub? The hub stops following the project. Nothing changes on GitHub.',
+			yes: 'Yes, disconnect',
+			gone: 'Disconnected. The app stays on GitHub until you delete it there.',
+			failed: 'It didn’t work. Try again.',
+			several: 'Choose only one project, then come back.'
+		},
+
 		object: {
 			title: 'Login object',
 			hint: 'It says the sign-in codes and the news in local chat. Without it, nobody can sign in.',
@@ -460,7 +479,9 @@ export const en = {
 				`Role of ${name}: ${before} → ${after}`,
 			right: (role: string, right: string, has: boolean) =>
 				`${role}: “${right}” switched ${has ? 'on' : 'off'}`,
-			setting: (title: string, before: string, after: string) => `${title}: ${before} → ${after}`
+			setting: (title: string, before: string, after: string) => `${title}: ${before} → ${after}`,
+			github: (project: string, connected: boolean) =>
+				`${connected ? 'Connected' : 'Disconnected'} GitHub: ${project}`
 		}
 	},
 

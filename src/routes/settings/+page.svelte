@@ -5,10 +5,12 @@
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
 	import ChoiceMenu from '#lib/components/ChoiceMenu.svelte';
+	import Online from '#lib/components/Online.svelte';
 	import SettingRow from '#lib/components/SettingRow.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { SETTING_NAMES, SETTINGS, type HubAnswer } from '#lib/settings.ts';
 	import type { PageProps } from './$types';
+	import GitHubSetting from './GitHubSetting.svelte';
 
 	let { data, form }: PageProps = $props();
 	const i18n = getI18n();
@@ -19,6 +21,8 @@
 	const answer = $derived<HubAnswer | undefined>(latest ?? form ?? undefined);
 	const saved = $derived(answer && 'saved' in answer ? answer : undefined);
 	const test = $derived(answer && 'test' in answer ? answer.test : undefined);
+	const asking = $derived(!!answer && 'ask' in answer);
+	const came = $derived(answer ? ('github' in answer ? answer.github : undefined) : data.came);
 	let busy = $state(false);
 
 	const send: SubmitFunction =
@@ -33,6 +37,13 @@
 				document.getElementById(latest.saved.name)?.focus();
 			}
 		};
+
+	/** "Cancel": the button that asked is back. */
+	async function keep() {
+		latest = undefined;
+		await tick();
+		document.getElementById('ask-disconnect')?.focus();
+	}
 
 	const sendTest: SubmitFunction = (input) => {
 		if (busy) return input.cancel();
@@ -104,8 +115,8 @@
 		{/each}
 	</section>
 
-	<section aria-labelledby="world-title">
-		<h2 id="world-title">Second Life</h2>
+	<section aria-labelledby="around-title">
+		<h2 id="around-title">{t.around}</h2>
 		<SettingRow id="object" title={t.object.title} hint={t.object.hint}>
 			{#snippet control()}
 				<form method="POST" action="?/test" use:enhance={sendTest}>
@@ -114,13 +125,13 @@
 					</button>
 				</form>
 			{/snippet}
-			<p class="state" class:here={data.object.here}>
-				<span class="dot" aria-hidden="true"></span>
-				{data.object.here ? t.object.here : t.object.away}
-				{#if !data.object.here && data.object.last}
-					<span class="last">{t.object.last(i18n.t.ago(data.object.last, data.now))}</span>
-				{/if}
-			</p>
+			<Online
+				here={data.object.here}
+				text={data.object.here ? t.object.here : t.object.away}
+				last={!data.object.here && data.object.last
+					? t.object.last(i18n.t.ago(data.object.last, data.now))
+					: undefined}
+			/>
 			<div class="result" role="status">
 				{#if test === 'sent'}
 					<p><IconDone size={20} aria-hidden="true" />{t.object.sent}</p>
@@ -132,6 +143,14 @@
 				</p>
 			{/if}
 		</SettingRow>
+		<GitHubSetting
+			github={data.github}
+			now={data.now}
+			{came}
+			{asking}
+			{send}
+			oncancel={() => void keep()}
+		/>
 	</section>
 </div>
 
@@ -149,33 +168,6 @@
 
 	.menu {
 		width: 220px;
-	}
-
-	.state {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0 10px;
-		color: var(--text);
-		font-size: 16px;
-		line-height: 24px;
-		font-weight: 600;
-	}
-
-	.dot {
-		width: 10px;
-		height: 10px;
-		border-radius: 50%;
-		background: var(--danger);
-	}
-
-	.here .dot {
-		background: var(--success);
-	}
-
-	.last {
-		color: var(--text-3);
-		font-weight: 400;
 	}
 
 	@media (min-width: 1000px) {

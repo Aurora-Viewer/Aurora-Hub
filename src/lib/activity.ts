@@ -5,7 +5,7 @@ import type { SettingName } from './settings.ts';
 // The activity log: who did what in the team (docs/SPEC.md, section 7.11).
 
 /** What only the founders change. */
-export const CHANGES = ['role', 'right', 'setting'] as const;
+export const CHANGES = ['role', 'right', 'setting', 'github'] as const;
 
 interface PostNamed {
 	id: number;
@@ -23,7 +23,9 @@ export type Deed =
 	/** Nobody's name once their account is deleted. */
 	| { is: 'role'; username: string | null; before: Role; after: Role }
 	| { is: 'right'; role: Role; right: Switched; has: boolean }
-	| { is: 'setting'; name: SettingName; before: number; after: number };
+	| { is: 'setting'; name: SettingName; before: number; after: number }
+	/** The project the hub is connected to, or was. */
+	| { is: 'github'; project: string; connected: boolean };
 
 export interface ActivityRow {
 	/** It tells the rows apart. */

@@ -38,7 +38,8 @@ for tool in verify update backup restore login-key founder; do
 	install --mode=755 "$from/$tool.sh" "/usr/local/lib/aurora-hub/$tool"
 done
 install --mode=644 "$from/hub.caddy" "$from/back-in-a-moment.html" /usr/local/lib/aurora-hub/
-install --mode=644 "$from"/units/*.service "$from"/units/*.timer /etc/systemd/system/
+install --mode=644 "$from"/units/*.service "$from"/units/*.socket "$from"/units/*.timer \
+	/etc/systemd/system/
 install --mode=700 --directory "/var/lib/aurora-hub/$site" "/var/backups/aurora-hub/$site"
 
 # The hub's own account, which cannot sign in. PostgreSQL knows it by its name: there is no password
@@ -53,11 +54,20 @@ asked() { as_postgres psql --tuples-only --no-align --command="$1"; }
 [[ -n $(asked "select 1 from pg_database where datname = '$name'") ]] ||
 	as_postgres createdb --owner="$name" "$name"
 
+# What locks the secrets the hub keeps in its database. Only the hub reads it, and it stays on this
+# server: whoever finds a backup opens none of them.
+key=/var/lib/aurora-hub/$site/key
+[[ -s $key ]] || (umask 077 && od --address-radix=n --format=x1 --read-bytes=32 /dev/urandom |
+	tr --delete ' \n' >"$key")
+chown "$name:" "$key"
+chmod 400 "$key"
+
 echo "Service…"
 sed --expression="s/@SITE@/$site/g" --expression="s/@ADDRESS@/$address/g" \
 	--expression="s/@UID@/$(id --user "$name")/g" --expression="s/@GID@/$(id --group "$name")/g" \
 	"$from/units/aurora-hub.container" >"/etc/containers/systemd/$name.container"
 systemctl daemon-reload
+systemctl enable --quiet --now aurora-hub-out@api.github.com.socket
 # A hub that already runs takes what changed in its service.
 if systemctl is-active --quiet "$name.service"; then systemctl restart "$name.service"; fi
 systemctl enable --quiet --now "aurora-hub-update@$site.timer" "aurora-hub-backup@$site.timer"

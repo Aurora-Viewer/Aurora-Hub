@@ -103,6 +103,21 @@ if sudo podman exec "$name" touch /app/x 2>/dev/null; then fail "It can write it
 	fail "It can reach the network"
 took
 
+step "It reaches GitHub by the way out, and nothing else"
+knocks() {
+	sudo podman exec "$name" node --eval "
+		require('node:https')
+			.get({ socketPath: '/run/out/$1', host: '$1', servername: '$1', path: '/zen',
+				headers: { 'user-agent': 'aurora-hub' } }, () => process.exit(0))
+			.on('error', (reason) => { console.log(String(reason)); process.exit(1); })"
+}
+knocks api.github.com || fail "It cannot reach GitHub"
+if knocks example.com; then fail "It reached something else"; fi
+hub_key=$(sudo podman exec "$name" cat /run/hub-key)
+[[ $hub_key =~ ^[0-9a-f]{64}$ ]] || fail "It has no key to lock its secrets"
+if sudo -u nobody cat "/var/lib/aurora-hub/test/key" 2>/dev/null; then fail "Anyone can read its key"; fi
+took
+
 step "Nothing new: nothing moves"
 started=$(sudo podman inspect --format '{{.State.StartedAt}}' "$name")
 update
@@ -241,6 +256,8 @@ took
 step "Installing again keeps everything"
 sudo "$here/install.sh" test hub-test.example
 [[ $(runs) == four && $(posts) == "$before" ]] || fail "Something was lost"
+[[ $(sudo cat /var/lib/aurora-hub/test/key) == "$hub_key" ]] ||
+	fail "The key changed: its secrets are lost"
 sudo systemctl is-enabled aurora-hub-update@test.timer aurora-hub-backup@test.timer
 took
 

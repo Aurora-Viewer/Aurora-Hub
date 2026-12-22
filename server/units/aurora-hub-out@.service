@@ -1,0 +1,19 @@
+# Started by the first knock, gone after five quiet minutes. It carries what it cannot read: the hub
+# and the site at the other end speak https to each other.
+
+[Unit]
+Description=Aurora Hub's way out to %i
+Requires=aurora-hub-out@%i.socket
+After=network-online.target aurora-hub-out@%i.socket
+
+[Service]
+Type=notify
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=5min %i:443
+DynamicUser=true
+CapabilityBoundingSet=
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

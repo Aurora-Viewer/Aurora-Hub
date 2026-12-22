@@ -2,8 +2,8 @@
 
 [Unit]
 Description=Aurora Hub (@SITE@)
-Wants=postgresql.service
-After=postgresql.service
+Wants=postgresql.service aurora-hub-out@api.github.com.socket
+After=postgresql.service aurora-hub-out@api.github.com.socket
 # It never gives up: what it waits for may come back.
 StartLimitIntervalSec=0
 
@@ -27,8 +27,15 @@ Environment=SHUTDOWN_TIMEOUT=5
 # account, which has to be allowed to use that file: hence the umask.
 Volume=/run/aurora-hub/@SITE@:/run/hub
 PodmanArgs=--umask=0000
-# Nothing comes in or goes out by the network. To change the day the hub talks to GitHub.
+# Nothing comes in or goes out by the network. To reach GitHub, the hub knocks on a file of this
+# folder, which leads there and nowhere else (aurora-hub-out@.socket).
 Network=none
+Volume=/run/aurora-hub-out:/run/out:ro
+Environment=WAY_OUT=/run/out
+
+# What locks the secrets it keeps in its database, so that a backup alone opens none of them.
+Volume=/var/lib/aurora-hub/@SITE@/key:/run/hub-key:ro
+Environment=KEY_FILE=/run/hub-key
 
 # The account PostgreSQL recognises, and the folder where it listens.
 User=@UID@
@@ -56,6 +63,7 @@ StopTimeout=10
 
 [Service]
 ExecStartPre=/usr/bin/install --directory --owner=@UID@ --group=@GID@ /run/aurora-hub/@SITE@
+ExecStartPre=/usr/bin/install --directory /run/aurora-hub-out
 Restart=always
 RestartSec=5
 TimeoutStartSec=60

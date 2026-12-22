@@ -428,6 +428,25 @@ export const fr: Messages = {
 		undo: 'Revenir en arrière',
 		undone: 'C’est annulé.',
 
+		around: 'Connexions',
+
+		github: {
+			title: 'GitHub',
+			hint: 'Là où l’équipe travaille sur Aurora. Le hub y suit son projet.',
+			connect: 'Connecter GitHub',
+			choose: 'Choisir le projet',
+			noProject: 'Presque fini\u00a0: choisissez le projet',
+			unreachable: 'Ce serveur ne peut pas encore joindre GitHub',
+			connected: (project: string) => `Connecté à ${project}`,
+			silent: 'Ne répond pas',
+			disconnect: 'Déconnecter',
+			ask: 'Déconnecter GitHub\u202f? Le hub ne suit plus le projet. Rien ne change sur GitHub.',
+			yes: 'Oui, déconnecter',
+			gone: 'Déconnecté. L’application reste sur GitHub tant que vous ne l’y supprimez pas.',
+			failed: 'Ça n’a pas marché. Réessayez.',
+			several: 'Choisissez un seul projet, puis revenez.'
+		},
+
 		object: {
 			title: 'Objet de connexion',
 			hint: 'Il dit les codes et les nouvelles dans le chat local. Sans lui, personne ne peut se connecter.',
@@ -456,7 +475,9 @@ export const fr: Messages = {
 			role: (name, before, after) => `Rôle de ${name}\u00a0: ${before} → ${after}`,
 			right: (role, right, has) =>
 				`${role}\u00a0: «\u00a0${right}\u00a0» ${has ? 'activé' : 'désactivé'}`,
-			setting: (title, before, after) => `${title}\u00a0: ${before} → ${after}`
+			setting: (title, before, after) => `${title}\u00a0: ${before} → ${after}`,
+			github: (project: string, connected: boolean) =>
+				`GitHub ${connected ? 'connecté' : 'déconnecté'}\u00a0: ${project}`
 		}
 	},
 

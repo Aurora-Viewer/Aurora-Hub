@@ -12,6 +12,7 @@ import {
 	type BoardSearch,
 	type Kind
 } from './board.ts';
+import type { GitHubCame } from './github.ts';
 import { writeMemberSearch, type MemberSearch } from './members.ts';
 import type { Role } from './roles.ts';
 
@@ -161,6 +162,10 @@ export function settingsAddress(page: 'general' | 'activity', rows = 0): Resolve
 		rows > ROWS_PER_PAGE ? `/settings/activity?rows=${String(rows)}` : '/settings/activity'
 	);
 }
+
+/** The settings, once back from GitHub, and how it went. */
+export const backFromGitHub = (came: GitHubCame): ResolvedPathname =>
+	resolve(`/settings?github=${came}#github-title`);
 
 /** A title is one line. */
 export function readTitle(text: string | null): string {

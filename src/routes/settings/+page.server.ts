@@ -1,7 +1,10 @@
 import { fail } from '@sveltejs/kit';
 import { typed } from '#lib/form.ts';
+import { GITHUB_CAME } from '#lib/github.ts';
 import { loadMessages } from '#lib/i18n/index.ts';
 import { database } from '#lib/server/db/index.ts';
+import { disconnect, readMeans, readState } from '#lib/server/github/connection.ts';
+import { wordOf } from '#lib/server/github/state.ts';
 import { allowed } from '#lib/server/guard.ts';
 import { readAvatarKey } from '#lib/server/members.ts';
 import { readSettings, setSetting } from '#lib/server/settings.ts';
@@ -17,8 +20,13 @@ const refuse = (status: number, answer: HubAnswer) => fail(status, answer);
 
 export const load: PageServerLoad = async (event) => {
 	allowed(event, 'settings');
-	const [values, world] = await Promise.all([database().then(readSettings), secondLife()]);
-	return { values, object: world.presence(), now: new Date() };
+	const [db, world, means] = await Promise.all([database(), secondLife(), readMeans()]);
+	const [values, github] = await Promise.all([
+		readSettings(db),
+		readState(db, means, wordOf(event))
+	]);
+	const came = GITHUB_CAME.find((one) => one === event.url.searchParams.get('github'));
+	return { values, object: world.presence(), github, came, now: new Date() };
 };
 
 export const actions: Actions = {
@@ -47,5 +55,14 @@ export const actions: Actions = {
 			throw reason;
 		}
 		return say({ test: 'sent' });
+	},
+
+	/** Asked once: the team has to go to GitHub again to connect it. */
+	disconnect: async (event) => {
+		const founder = allowed(event, 'settings');
+		const form = await event.request.formData();
+		if (typed(form, 'sure') !== 'yes') return say({ ask: 'disconnect' });
+		await disconnect(await database(), founder);
+		return say({ github: 'disconnected' });
 	}
 };

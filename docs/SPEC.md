@@ -429,6 +429,9 @@ for the person who skips only.
   Undo puts the last one back.
 - **The login object**: whether it answers, when it last did, and a button that sends the founder a
   message in Second Life.
+- **GitHub**: which project the hub follows and whether GitHub answers, with one button. "Connect
+  GitHub" opens GitHub, where the founder accepts what the app may do and chooses the project, then
+  comes back: no key is copied by hand. "Disconnect" asks once.
 - **Members & roles** (founders), in two tabs:
   - **Members**: everyone who signed in once, the team first, found by name or by role. The menu on
     the right of someone gives them another role at once, with Undo. To make someone a founder is
@@ -449,6 +452,11 @@ for the person who skips only.
 - The app **reads** pull requests, checks, runs, the merge queue, contents, releases and
   metadata. It **writes issues only**. It never writes code, never merges and never
   administers.
+- A founder makes the app from Settings (section 7.11), installed in one project only. The test site
+  has an app of its own, for a project where nothing it does can be in the way.
+- The hub keeps the app's key locked, with a key that is on the server and never in the database.
+- What a webhook says is never taken as it is: the hub asks GitHub how things are now. A call that
+  comes late or twice then changes nothing.
 - Security advisories and private reports never go through the hub.
 - When GitHub does not answer, the hub keeps working and says how old the status is.
 
@@ -552,6 +560,8 @@ Nothing changes on GitHub or Fider before step 4.
 - Text from users is always escaped. Markdown never becomes HTML: the hub reads the few signs it
   knows and shows them with its own components. A link goes to a web address only.
 - Someone who is not signed in cannot send anything large to the hub.
+- The hub has no network. It reaches the few sites it needs by a door for each, which leads nowhere
+  else.
 - The activity log keeps who did what for every team decision. It never has an avatar's key, an
   address or a session. Once an account is deleted, what it did stays without its name.
 

@@ -1,0 +1,12 @@
+# A door the hub can knock on: a file that leads to one address on the internet, the one in the name
+# of the unit, and nowhere else. The hub itself has no network (aurora-hub.container).
+
+[Unit]
+Description=Aurora Hub's way out to %i
+
+[Socket]
+ListenStream=/run/aurora-hub-out/%i
+SocketMode=0666
+
+[Install]
+WantedBy=sockets.target
