@@ -2,10 +2,11 @@ import { LONGEST_BODY, LONGEST_MORE, readTyped, type Board, type Kind } from '..
 import { typed } from '../form.ts';
 import type { Messages } from '../i18n/en.ts';
 import { readViewer } from '../viewer.ts';
+import { keepSame, type Same } from './ai/same.ts';
 import { setVote } from './board.ts';
 import { addComment, isEmpty } from './comments.ts';
 import type { Database } from './db/index.ts';
-import { lookAlike, post, vote } from './db/schema.ts';
+import { aiLook, lookAlike, post, vote } from './db/schema.ts';
 import { savePictures, type ReadyPicture } from './pictures.ts';
 import { findSimilar } from './similar.ts';
 import { wordsToKeep } from './words.ts';
@@ -52,7 +53,7 @@ export async function addPost(
 	authorId: string,
 	{ kind, title, body, steps, viewer, why }: Details & { kind: Kind; title: string },
 	pictures: ReadyPicture[],
-	{ held = false } = {}
+	{ held = false, same }: { held?: boolean; same?: Same[] | undefined } = {}
 ): Promise<number> {
 	return db.transaction(async (step) => {
 		const text = everything({ body, steps, viewer, why });
@@ -81,6 +82,11 @@ export async function addPost(
 				.values(
 					alike.map(({ id, shared }, place) => ({ postId: added.id, otherId: id, place, shared }))
 				);
+		}
+		if (same) {
+			// The AI said it while they wrote: ai/look.ts does not ask again.
+			await keepSame(step, added.id, same);
+			await step.insert(aiLook).values({ postId: added.id, comparedAt: new Date() });
 		}
 		return added.id;
 	});

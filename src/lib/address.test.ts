@@ -16,6 +16,7 @@ const {
 	readPosting,
 	readReason,
 	readReturn,
+	readsEnglish,
 	readTitle,
 	repliesAddress,
 	requestsAddress,
@@ -70,6 +71,9 @@ describe('a post’s page', () => {
 		const post = { id: 14, kind: 'problem' } as const;
 		expect(postAddress(post, COMMENTS_SHOWN, 'post')).toBe('problems/14?hide=post');
 		expect(postAddress(post, 60, 7)).toBe('problems/14?comments=60&hide=7');
+		expect(postAddress(post, 60, undefined, true)).toBe('problems/14?english=yes&comments=60');
+		expect(readsEnglish(new URLSearchParams('english=yes'))).toBe(true);
+		expect(readsEnglish(new URLSearchParams())).toBe(false);
 		const read = (hide: string) => readHiding(new URLSearchParams({ hide }));
 		expect([read('post'), read('7')]).toEqual(['post', 7]);
 		expect([read(''), read('all'), read('-7'), read('7e3')]).toEqual(Array(4).fill(undefined));
@@ -149,6 +153,9 @@ describe('the moderation queue', () => {
 	it('has an address with what was skipped, and with two posts to compare', () => {
 		expect(moderationAddress()).toBe('/moderation');
 		expect(moderationAddress({ skipped: [5, 9] })).toBe('/moderation?skipped=5.9');
+		expect(moderationAddress({ english: [5], pair: [5, 9] })).toBe(
+			'/moderation?pair=5.9&english=5'
+		);
 		expect(moderationAddress({ skipped: [5], pair: [3, 4] })).toBe(
 			'/moderation?pair=3.4&skipped=5'
 		);

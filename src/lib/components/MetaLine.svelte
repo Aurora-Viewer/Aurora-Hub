@@ -12,7 +12,8 @@
 
 <style>
 	div {
-		overflow: hidden;
+		/* Sideways only: a link in it can be pressed a little above and below. */
+		overflow-x: clip;
 	}
 
 	p {

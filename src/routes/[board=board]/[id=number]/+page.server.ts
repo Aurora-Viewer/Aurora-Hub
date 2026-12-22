@@ -3,6 +3,7 @@ import { readPostNumber } from '#lib/address.ts';
 import { boardOf, readCommentsShown, STATUSES, type Answer, type Done } from '#lib/board.ts';
 import { readIssueNumber, type IssueLine } from '#lib/github.ts';
 import { can, isTeam } from '#lib/roles.ts';
+import { readInEnglish } from '#lib/server/ai/english.ts';
 import { readPost, setFollow, setVote } from '#lib/server/board.ts';
 import {
 	addComment,
@@ -64,17 +65,20 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		if (there) redirect(302, `/${boardOf(there.kind)}/${String(there.id)}`);
 		error(404, 'No such post');
 	}
-	const [progress, comments, merged, github, labels, holder, work, justHid] = await Promise.all([
-		readSteps(db, post.id, viewer),
-		readComments(db, post.id, readCommentsShown(url.searchParams), viewer, moderates),
-		readMerged(db, post.id, person, now),
-		readGitHub(db, post.id, person, now),
-		person && isTeam(person.role) ? readItsLabels(db, post.id, now) : undefined,
-		readHolder(db, post.id),
-		// What matters most, and who may give it, stay in the team.
-		person && isTeam(person.role) ? readPostWork(db, post.id, person, now) : undefined,
-		moderates && post.hidden === 'rejected' && justHidPost(db, viewer, post.id)
-	]);
+	const [progress, comments, merged, github, labels, holder, work, justHid, translated] =
+		await Promise.all([
+			readSteps(db, post.id, viewer),
+			readComments(db, post.id, readCommentsShown(url.searchParams), viewer, moderates),
+			readMerged(db, post.id, person, now),
+			readGitHub(db, post.id, person, now),
+			person && isTeam(person.role) ? readItsLabels(db, post.id, now) : undefined,
+			readHolder(db, post.id),
+			// What matters most, and who may give it, stay in the team.
+			person && isTeam(person.role) ? readPostWork(db, post.id, person, now) : undefined,
+			moderates && post.hidden === 'rejected' && justHidPost(db, viewer, post.id),
+			// For the team only.
+			isTeam(person?.role) ? readInEnglish(db, [post.id]) : undefined
+		]);
 	return {
 		post: { ...post, progress, justHid, holder: holder?.username },
 		comments,
@@ -82,6 +86,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		github,
 		labels,
 		work,
+		english: translated?.get(post.id),
 		now
 	};
 };

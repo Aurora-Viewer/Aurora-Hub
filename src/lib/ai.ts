@@ -1,3 +1,5 @@
+import type { Block } from './writing/written.ts';
+
 // The AI of the hub (docs/SPEC.md, section 6), shared by the pages and the server.
 
 /** What the last press in Settings did, or why it did not. */
@@ -17,6 +19,16 @@ export type AiState =
 			/** Why it does nothing now. The hub goes on with the words. */
 			trouble?: 'key' | 'credit' | 'silent' | 'spent';
 	  };
+
+/** A post that is in another language, in English. Only the team gets it. */
+export interface InEnglish {
+	title: string;
+	/** The beginning of its text, where only that is shown. */
+	excerpt: string;
+	written: Block[];
+	steps: Block[];
+	why: Block[];
+}
 
 /** Whether a title says enough to look for the same thing in other words. */
 export function saysEnough(title: string): boolean {

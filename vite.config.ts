@@ -4,6 +4,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
 	cacheDir: process.env.VITE_CACHE ?? 'node_modules/.vite',
+	// Every page is read when "npm run dev" starts. A library found later would reload the open pages.
+	optimizeDeps: { entries: ['src/**/*.svelte'] },
 	plugins: [
 		sveltekit({
 			adapter: adapter(),

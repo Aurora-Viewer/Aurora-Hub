@@ -128,8 +128,12 @@ export async function readRows(
 		.where(where)
 		.orderBy(...first, desc(post.id))
 		.limit(rows);
-	return found.map((row) => ({ ...row, excerpt: plainText(row.excerpt).slice(0, EXCERPT) }));
+	return found.map((row) => ({ ...row, excerpt: excerptOf(row.excerpt) }));
 }
+
+/** The beginning of a text, without the signs of its formatting. */
+export const excerptOf = (body: string): string =>
+	plainText(body.slice(0, 3 * EXCERPT)).slice(0, EXCERPT);
 
 /** One list, as its page shows it. */
 export async function readBoard(

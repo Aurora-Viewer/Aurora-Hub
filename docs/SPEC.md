@@ -196,8 +196,8 @@ Two steps:
   smaller before it is sent. A picture that moves becomes a still one. One person sends 200
   an hour at most.
 - The person who posts a picture can mark it as adult content. Readers see it blurred,
-  with a warning and a "Show" button. The AI may suggest the mark, and moderators can
-  set it. A profile setting, off by default, shows such pictures at once.
+  with a warning and a "Show" button. The AI may suggest the mark, and moderators then
+  set it (7.1). A profile setting, off by default, shows such pictures at once.
 
 ### 5.4 Statuses
 
@@ -257,6 +257,8 @@ ones greyed.
   address. A post has one issue, an issue one post: two posts with the same issue are merged.
 - The issue has what the author wrote, never their name. A name after "@" or a number after "#"
   in it calls nobody and points nowhere. Pictures stay on the hub.
+- When the hub has the post in English (section 6), the issue has the English title and text first,
+  with "The text above is a translation by AI.", and what the author wrote under it.
 - The button is there once GitHub is connected. What the team decides counts at once: when GitHub
   does not answer, the hub tells it later by itself, and says so beside the title.
 - "Fixed" leaves the issue open: the developers close it. A post merged into another one has its
@@ -318,7 +320,7 @@ The AI only suggests; a person decides. It never closes, deletes, edits or merge
 post, and it never answers a private request.
 
 - It looks for similar posts: while someone writes a title, on the full text before
-  posting, and between existing posts every night. It works across languages.
+  posting, and between a new post and the others (below). It works across languages.
 - The posts found by their words show at once. The AI looks once the person stops typing, and adds
   what the words missed a few seconds later. Nobody waits for it: before a post goes, the hub gives
   it 12 seconds, then does without. It looks 30 times an hour at most for one person.
@@ -328,35 +330,61 @@ post, and it never answers a private request.
   Settings. A question that one model declines goes to another one of the same price.
 - Settings shows what it cost this month, and a founder sets the most it may cost: 20 dollars at
   first. Past that, or when it does not answer, the hub works without it.
-- It flags possible spam and possible adult pictures for the moderation queue, and can
-  translate a post into English for the team.
 - It names crash groups and suggests merges between them.
-- Every suggestion carries a "Suggested by AI" mark, a "Why" in one plain line, and a
-  confidence in words: "Very similar" or "Maybe related". The human choice sits next
+- Every suggestion carries a "Suggested by AI" mark, a "Why" in one plain line, and, for similar
+  posts, a confidence in words: "Very similar" or "Maybe related". The human choice sits next
   to it.
+
+**The look at each new post.** Once a post is there for everyone, the hub looks at it once, by itself,
+within a minute or so. Nothing waits for it.
+
+- It asks three things: whether the post may be spam, with a reason in one line; which pictures look
+  like adult content; and what the post says in English, when it is in another language.
+- It gets the kind, the title and the texts of the post, and the small version of its pictures. Never
+  who wrote it, the Aurora version and the computer, the comments, or a picture that its author marked
+  as adult.
+- It then asks which posts say the same: the same question as while someone writes, with the titles and
+  first words of the 500 newest posts. When the AI answered it then, the hub keeps that answer and
+  does not ask again.
+- Never a post that waits for a moderator or is hidden: it has its turn once it is published. Never
+  one of more than 7 days, so that connecting the AI does not pay for years of posts.
+- An answer that does not come, or that makes no sense, is asked again an hour later, then a day later,
+  then no more. What it cost counts all the same. Without the AI, or past the most of the month, the
+  posts wait for their turn.
+- **Spam, adult pictures and posts that are "Very similar"** go to the moderation queue (7.1), where a
+  person decides. Posts "Maybe related" stay out of it. Nobody else gets the suspicion or its reason.
+- **The English** is for the team only: "Read it in English" in the line under the title, on the page
+  of the post and in the moderation queue, turns the title and the texts over in place, marked
+  "Translated by AI". "Read the original" turns them back. Comments are not translated.
 
 ## 7. The team's pages
 
 ### 7.1 Moderation queue
 
 One post at a time: decide, and the next one comes. It holds held posts, possible
-duplicates (side by side), possible spam, posts ready for development, and posts closed
-on GitHub without a reason. They come in this order, the oldest first, and the most wanted first
-for those that are ready. A post raises one question at a time. "Skip" puts a post at the end of the
-line, for the person who skips only.
+duplicates (side by side), possible spam, pictures that may be for adults, posts closed on GitHub
+without a reason, and posts ready for development. They come in this order, the oldest first, and the
+most wanted first for those that are ready. A post raises one question at a time. "Skip" puts a post
+at the end of the line, for the person who skips only.
 
 - **A held post**: "Publish" or "Reject". A rejected post stays visible to its author and the
   moderators, nobody else.
 - **A possible duplicate** is a post that someone published although the hub found one "Very
-  similar". "Merge", or "Keep separate": the pair is then not shown again. Only who may
-  merge duplicates sees them.
+  similar", or that the AI found so since (section 6), with its reason. "Merge", or "Keep separate":
+  the pair is then not shown again. Only who may merge duplicates sees them.
+- **May be spam**: the AI says why. "Hide this post", the same as from its page (below), or "It's
+  fine". A post that a moderator published is not asked about, nor, for someone who may not hide it,
+  one of the team.
+- **A picture may be for adults**: the picture, whole. "Mark it 18+": readers then see it blurred
+  (5.3). Or "It's fine". One question for each picture.
+- "It's fine" counts for everyone, for good.
 - **Closed on GitHub**: someone closed its issue there as not planned, or as a duplicate, and the
   residents were not told. "Say not planned" with the reason that everyone reads (5.7), or "Do it
   after all", which opens the issue again. An issue that the hub closed itself asks nothing.
 - **Many residents ask for it**: the post has the votes set in Settings and nobody said yes or no.
   "Start fixing" or "Accept idea", with the same single question as on the post (5.6), or "Not yet":
   it is asked again once as many more residents want it. It is there once GitHub is connected.
-- These two are for who may approve posts. The other buttons are on the post, one press away.
+- The last two are for who may approve posts. The other buttons are on the post, one press away.
 - **A merge** brings the votes, the details and the followers along. What the post said becomes
   a comment by its author, with its pictures. The one that stays is the one the team already
   works on, then the one with the most votes, then the oldest. The address of the other one

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { postAddress } from '#lib/address.ts';
 	import type { PostRow } from '#lib/board.ts';
 	import MetaLine from '#lib/components/MetaLine.svelte';
@@ -6,7 +7,13 @@
 	import { getI18n } from '#lib/i18n/context.ts';
 
 	// One of two posts put side by side, with what would become of it.
-	let { post, label }: { post: PostRow; label: string } = $props();
+	interface Props {
+		post: PostRow;
+		label: string;
+		/** More facts about it. */
+		children: Snippet;
+	}
+	let { post, label, children }: Props = $props();
 	const i18n = getI18n();
 </script>
 
@@ -18,6 +25,7 @@
 		<span>{i18n.t.post.vote[post.kind](post.votes)}</span>
 		<span>{i18n.t.post.comments(post.comments)}</span>
 		<StatusLabel {post} />
+		{@render children()}
 	</MetaLine>
 	<p class="excerpt">{post.excerpt}</p>
 </article>

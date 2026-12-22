@@ -74,10 +74,16 @@ export interface Question {
 	/** What Claude has to do. */
 	task: string;
 	/** What is the same from one question to the next: it is kept for a few minutes, and costs less. */
-	known: string;
+	known?: string;
+	/** WebP, each one after its number: "Picture 1". */
+	pictures?: Uint8Array[];
 	asked: string;
 	/** The fields of the answer, as a JSON schema. */
 	fields: Record<string, unknown>;
+	/** How much it thinks first. */
+	effort?: 'low' | 'medium';
+	/** The most it says, in tokens, what it thinks included. */
+	longest?: number;
 	/** How long someone waits for it, in milliseconds. */
 	patience: number;
 }
@@ -90,22 +96,50 @@ function readJson(text: string): unknown {
 	}
 }
 
+const asBlocks = (small: Uint8Array, turn: number) => [
+	{ type: 'text' as const, text: `Picture ${String(turn + 1)}:` },
+	{
+		type: 'image' as const,
+		source: {
+			type: 'base64' as const,
+			media_type: 'image/webp' as const,
+			data: Buffer.from(small).toString('base64')
+		}
+	}
+];
+
 /** Asks once. No answer when it was cut or declined, but it cost something all the same. */
 export async function askClaude(
 	out: WayOut,
 	key: string,
-	{ task, known, asked, fields, patience }: Question
+	{
+		task,
+		known,
+		pictures = [],
+		asked,
+		fields,
+		effort = 'medium',
+		longest = 4000,
+		patience
+	}: Question
 ): Promise<{ answer: unknown; cost: number }> {
 	try {
 		const { content, stop_reason, usage } = await open(out, key, patience).beta.messages.create({
 			model: MODEL,
-			max_tokens: 4000,
+			max_tokens: longest,
 			system: [
 				{ type: 'text', text: task },
-				{ type: 'text', text: known, cache_control: { type: 'ephemeral' } }
+				...(known
+					? [{ type: 'text' as const, text: known, cache_control: { type: 'ephemeral' as const } }]
+					: [])
 			],
-			messages: [{ role: 'user', content: asked }],
-			output_config: { effort: 'medium', format: { type: 'json_schema', schema: fields } },
+			messages: [
+				{
+					role: 'user',
+					content: [...pictures.flatMap(asBlocks), { type: 'text', text: asked }]
+				}
+			],
+			output_config: { effort, format: { type: 'json_schema', schema: fields } },
 			// Another model of the same price answers what this one declines.
 			betas: ['server-side-fallback-2026-07-01'],
 			fallbacks: 'default'

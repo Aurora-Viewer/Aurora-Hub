@@ -118,7 +118,8 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 - **Moderation queue**: one decision card, and the title of the next one under it. What was just
   decided is said above the card, with Undo. Two posts to compare share the content zone, side by
   side. Every answer is a full-width button, the main one first; the question that creates an issue
-  takes the place of the buttons.
+  takes the place of the buttons. A picture to decide about is shown whole, across the content zone,
+  in place of the text.
 - **Team menu**: a shield, the word "Team", and a `warn` dot when work is waiting. Each row has its
   count, dark on `warn`. On a phone the same rows are in the menu, whose button has the dot.
 - **My work**: rows, not cards: the icon of the kind, the title, the status, the issue, and who holds
@@ -160,8 +161,11 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 - **Notifications panel**: 400 px, anchored under the bell; a full-width sheet on a phone. One row
   per post: the icon and colour of what happened, the title on one line, the age, then what changed.
   Unread titles are bold. The count on the bell stops at "9+".
-- **AI**: a small "Suggested by AI" label with the sparkles icon in `violet-text`. Never a robot,
-  never its own colour scheme.
+- **AI**: a small "Suggested by AI" label with the sparkles icon in `violet-text`, right under the
+  reason it gives. Never a robot, never its own colour scheme.
+- **A post in another language**, for the team: "Read it in English" is the last fact of the meta line.
+  Pressed, the title and the texts turn over in place, and the line says "Translated by AI", then "Read
+  the original".
 
 ## 5. Statuses
 

@@ -1,4 +1,5 @@
 import type { Kind, Status } from './board.ts';
+import type { DECISIONS } from './moderation.ts';
 import type { Role, Switched } from './roles.ts';
 import type { SettingName } from './settings.ts';
 import type { Work } from './work.ts';
@@ -33,7 +34,7 @@ export type Deed =
 	| { is: 'status'; status: Status; releasedIn: string | null; post: PostNamed }
 	| { is: 'update'; post: PostNamed }
 	| {
-			is: 'publish' | 'reject' | 'not-yet' | 'hide' | 'hide-comment' | 'show-comment';
+			is: Exclude<(typeof DECISIONS)[number], 'merge' | 'separate'>;
 			post: PostNamed;
 			undone: boolean;
 	  }

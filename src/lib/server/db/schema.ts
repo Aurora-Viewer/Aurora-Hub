@@ -467,6 +467,8 @@ export const picture = pgTable(
 		large: bytes('large').notNull(),
 		small: bytes('small').notNull(),
 		blurred: bytes('blurred').notNull(),
+		/** The AI says that it is for adults, and its author did not: ai/look.ts. A moderator decides. */
+		looksAdult: boolean('looks_adult').notNull().default(false),
 		createdAt
 	},
 	(table) => [
@@ -494,6 +496,8 @@ export const lookAlike = pgTable(
 		place: integer('place').notNull(),
 		/** The words both have, as the first one says them. */
 		shared: words('shared'),
+		/** What both say, when the AI found it. */
+		why: text('why'),
 		createdAt
 	},
 	(table) => [
@@ -501,6 +505,30 @@ export const lookAlike = pgTable(
 		index('look_alike_other_idx').on(table.otherId)
 	]
 );
+
+/**
+ * The one look of the AI at a post: src/lib/server/ai/look.ts. Only the team ever gets what it says.
+ * A post that nobody looked at has none.
+ */
+export const aiLook = pgTable('ai_look', {
+	postId: integer('post_id')
+		.primaryKey()
+		.references(() => post.id, { onDelete: 'cascade' }),
+	/** How many times the hub asked, and when it last did. */
+	tries: integer('tries').notNull().default(0),
+	triedAt: timestamp('tried_at', { withTimezone: true }),
+	/** It said what it sees. */
+	lookedAt: timestamp('looked_at', { withTimezone: true }),
+	/** It said which posts are the same: look_alike has them. */
+	comparedAt: timestamp('compared_at', { withTimezone: true }),
+	/** Why it may be spam. */
+	spam: text('spam'),
+	/** The post in English, when it is in another language. */
+	title: text('title'),
+	body: text('body'),
+	steps: text('steps'),
+	why: text('why')
+});
 
 /** What a moderator decided about a post or a comment. One that was taken back stays, for the activity log. */
 export const decision = pgTable(
@@ -515,6 +543,8 @@ export const decision = pgTable(
 		otherId: integer('other_id').references(() => post.id, { onDelete: 'cascade' }),
 		/** The comment a merge made of the text of the post, or the one that is hidden or shown again. */
 		commentId: integer('comment_id').references(() => comment.id, { onDelete: 'set null' }),
+		/** The picture that is for adults, or is not. */
+		pictureId: uuid('picture_id').references(() => picture.id, { onDelete: 'set null' }),
 		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
 		createdAt,
 		undoneAt: timestamp('undone_at', { withTimezone: true })
@@ -523,6 +553,7 @@ export const decision = pgTable(
 		index('decision_post_idx').on(table.postId),
 		index('decision_other_idx').on(table.otherId),
 		index('decision_comment_idx').on(table.commentId),
+		index('decision_picture_idx').on(table.pictureId),
 		index('decision_person_idx').on(table.personId),
 		check(
 			'decision_about_two_posts',

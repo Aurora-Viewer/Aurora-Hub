@@ -3,6 +3,7 @@ import type { Status } from '../../board.ts';
 import type { IssueLine } from '../../github.ts';
 import { canUndo } from '../../progress.ts';
 import { can } from '../../roles.ts';
+import { readTranslated } from '../ai/english.ts';
 import type { Database } from '../db/index.ts';
 import { issue, label, picture, post, postLabel, postStep, vote, WANTED } from '../db/schema.ts';
 import { readLabelNames } from '../labels.ts';
@@ -197,11 +198,12 @@ async function readToTell(db: Database, id: number): Promise<ToTell | undefined>
 		.from(post)
 		.where(eq(post.id, id));
 	if (!found) return undefined;
-	const [votes, pictures] = await Promise.all([
+	const [votes, pictures, translated] = await Promise.all([
 		db.$count(vote, eq(vote.postId, id)),
-		db.$count(picture, eq(picture.postId, id))
+		db.$count(picture, eq(picture.postId, id)),
+		readTranslated(db, [id])
 	]);
-	return { ...found, votes, pictures };
+	return { ...found, votes, pictures, english: translated.get(id) };
 }
 
 /** Why the issue is closed, in a comment. Nothing when it was only taken back. */

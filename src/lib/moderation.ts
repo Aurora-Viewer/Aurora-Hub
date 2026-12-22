@@ -4,15 +4,25 @@ import { can, leads, type Holder, type Role } from './roles.ts';
 // What moderators decide (docs/SPEC.md, section 7.1), shared by the pages and the server.
 
 /**
- * Everyone may see it, nobody else will, it says the same as another post, or it does not. And it is
- * too early to say that the team will do it.
+ * Everyone may see it, nobody else will, it says the same as another post, or it does not. It is too
+ * early to say that the team will do it. It is spam or not, and a picture is for adults or not.
  */
-export const IN_QUEUE = ['publish', 'reject', 'merge', 'separate', 'not-yet'] as const;
+export const IN_QUEUE = [
+	'publish',
+	'reject',
+	'merge',
+	'separate',
+	'not-yet',
+	'hide',
+	'not-spam',
+	'adult',
+	'not-adult'
+] as const;
 /**
- * And what is decided on the page of a post: to hide it, or one of its comments. A comment is shown
- * again; a post is published.
+ * And what is only decided on the page of a post: to hide one of its comments, or to show it again. A
+ * post is hidden from both, and published.
  */
-export const DECISIONS = [...IN_QUEUE, 'hide', 'hide-comment', 'show-comment'] as const;
+export const DECISIONS = [...IN_QUEUE, 'hide-comment', 'show-comment'] as const;
 
 const DAY = 24 * 60 * 60 * 1000;
 /** How long a merge can be undone. */
