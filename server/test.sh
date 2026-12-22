@@ -23,12 +23,11 @@ fail() {
 	exit 1
 }
 report() {
-	local result=$?
-	((result == 0)) && return
-	echo "=== What the server saw"
+	echo "::group::What the server saw"
 	sudo systemctl status --no-pager --lines=0 "$name.service" || true
-	sudo journalctl --no-pager --output=cat --lines=80 \
+	sudo journalctl --no-pager --output=short-precise \
 		--unit="$name.service" --unit="aurora-hub-update@test.service" || true
+	echo "::endgroup::"
 }
 trap report EXIT
 
@@ -115,7 +114,7 @@ podman run --detach --quiet --name caddy --network=host --volume "$tools:$tools:
 curl --silent --retry 20 --retry-delay 1 --retry-all-errors --fail --output /dev/null http://localhost:8080/problems
 publish two
 (while sleep 0.3; do
-	curl --silent --max-time 25 --output /dev/null --write-out '%{http_code}\n' http://localhost:8080/problems
+	curl --silent --max-time 25 --output /dev/null --write-out '%{http_code} %{time_total}\n' http://localhost:8080/problems
 done) >/tmp/visits &
 visitor=$!
 update
@@ -123,8 +122,8 @@ sleep 1
 kill "$visitor"
 [[ $(runs) == two ]] || fail "The new version was not taken"
 sudo sh -c 'ls /var/backups/aurora-hub/test/*.dump' || fail "No backup before the update"
-sort /tmp/visits | uniq --count
-if grep --quiet --invert-match '^200$' /tmp/visits; then fail "A visitor saw an error"; fi
+awk '{ if ($2 > longest) longest = $2 } END { print NR " visits, the longest took " longest " s" }' /tmp/visits
+if grep --invert-match '^200 ' /tmp/visits; then fail "A visitor saw an error"; fi
 took
 
 step "A version that stops at once: back to the one before"

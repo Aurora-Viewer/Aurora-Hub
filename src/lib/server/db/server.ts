@@ -13,6 +13,8 @@ export async function openServer(url: string): Promise<Database> {
 		// Notices are not errors ("this table exists already"): they would only fill the log.
 		onnotice: () => {}
 	});
+	// Left open, these connections would keep a hub that was asked to stop from ending.
+	process.once('sveltekit:shutdown', () => void client.end({ timeout: 2 }));
 	const db = drizzle(client, { schema });
 	await migrate(db, { migrationsFolder: schema.MIGRATIONS });
 	return db;
