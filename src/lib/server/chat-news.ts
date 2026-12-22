@@ -1,10 +1,24 @@
-import { and, eq, isNotNull, isNull, lte, or, sql, type Column } from 'drizzle-orm';
-import type { BellRow, News } from '../bell.ts';
+import { and, eq, isNotNull, isNull, lte, or, sql, type Column, type SQL } from 'drizzle-orm';
+import type { BellRow, News, RequestNews } from '../bell.ts';
 import { boardOf } from '../board.ts';
 import { loadMessages, type Locale } from '../i18n/index.ts';
+import { rightsOf } from '../roles.ts';
 import { readFresh } from './bell.ts';
 import type { Database } from './db/index.ts';
-import { comment, decision, follow, person, post, postStep, vote, work } from './db/schema.ts';
+import {
+	comment,
+	decision,
+	follow,
+	message,
+	person,
+	post,
+	postStep,
+	request,
+	vote,
+	work
+} from './db/schema.ts';
+import { readChoices } from './members.ts';
+import { readRequestNews } from './requests.ts';
 import { ObjectAway, type InWorld } from './sign-in/relay.ts';
 
 // The news of the bell, said in local chat in Second Life (docs/SPEC.md, section 10). Nothing waits
@@ -67,29 +81,39 @@ function harmlessNews(news: News): News {
 	}
 }
 
-/** The message, in their language. */
+/**
+ * The message, in their language. Of a private request it says that something is new, and where: not a
+ * word of it, not even its subject.
+ */
 export async function writeNews(
 	rows: Pick<BellRow, 'id' | 'kind' | 'title' | 'news'>[],
 	locale: Locale,
-	site: string
+	site: string,
+	requests: Pick<RequestNews, 'id' | 'what'>[] = []
 ): Promise<string> {
 	const t = await loadMessages(locale);
+	const letters = requests.map(({ id, what }) => {
+		const place = what === 'answered' ? 'requests' : 'inbox';
+		return `${t.requests.chat[what]}\n${site}/${place}/${String(id)}`;
+	});
 	const posts = rows.map(({ id, kind, title, news }) => {
 		const named = t.chat.post(cut(harmless(title), LONGEST_TITLE));
 		const what = news.map((one) => t.bell.news(kind, harmlessNews(one))).join(' · ');
 		return `${named} ${cut(what, LONGEST_NEWS)}\n${site}/${boardOf(kind)}/${String(id)}`;
 	});
+	// What is for them alone comes first.
+	const lines = [...letters, ...posts];
 	// Not every font of a viewer has the narrow spaces of French.
 	const all = (count: number) =>
 		[
 			t.chat.news,
-			...posts.slice(0, count),
-			...(posts.length > count ? [t.chat.more(posts.length - count)] : []),
+			...lines.slice(0, count),
+			...(lines.length > count ? [t.chat.more(lines.length - count)] : []),
 			`${t.chat.stop} ${site}/profile/settings`
 		]
 			.join('\n')
 			.replace(/[\u00a0\u202f]/g, ' ');
-	let count = Math.min(posts.length, MOST_POSTS);
+	let count = Math.min(lines.length, MOST_POSTS);
 	while (count > 1 && bytes(all(count)) > LONGEST_MESSAGE) count -= 1;
 	return all(count);
 }
@@ -97,7 +121,7 @@ export async function writeNews(
 /** Who may have something to hear: something happened on a post of theirs since they were told. */
 async function findConcerned(db: Database, now: number): Promise<string[]> {
 	const at = (time: number) => sql`${new Date(time).toISOString()}::timestamptz`;
-	const lately = (when: Column) =>
+	const lately = (when: Column | SQL) =>
 		sql`${when} > ${at(now - LASTS)} and ${when} <= ${at(now - SETTLES)}`;
 	const touched = sql`(select post_id from happened)`;
 	const found = await db
@@ -132,6 +156,11 @@ async function findConcerned(db: Database, now: number): Promise<string[]> {
 					select post_id, about_id from ${work} where post_id in ${touched}
 				)
 				select at, person_id from happened join concerned using (post_id)
+				union all
+				select said.created_at,
+					case when said.from_team then asked.author_id else asked.holder_id end
+				from ${message} as said join ${request} as asked on asked.id = said.request_id
+				where not said.note and ${lately(sql`said.created_at`)}
 			) as lately`
 		)
 		.innerJoin(person, eq(person.id, sql`lately.person_id`))
@@ -172,22 +201,31 @@ export async function tellNews(
 			// They may have turned it off, read it or left since the list was made.
 			const me = and(eq(person.id, id), person.chatNews, isNotNull(person.avatarKey));
 			const [who] = await db
-				.select({ key: person.avatarKey, locale: person.locale, toldUntil: person.toldUntil })
+				.select({
+					key: person.avatarKey,
+					locale: person.locale,
+					toldUntil: person.toldUntil,
+					role: person.role
+				})
 				.from(person)
 				.where(me);
 			if (!who?.key) continue;
 			const until = new Date(now() - SETTLES);
 			const after = new Date(Math.max(who.toldUntil.getTime(), now() - LASTS));
+			const rights = rightsOf(who.role, await readChoices(db));
 			const rows = await readFresh(db, id, after, until);
-			if (rows.length > 0) {
-				await world.tellLater(who.key, await writeNews(rows, who.locale ?? 'en', site));
+			const requests = await readRequestNews(db, { id, rights }, { after, until });
+			const some = rows.length + requests.length > 0;
+			if (some) {
+				const news = await writeNews(rows, who.locale ?? 'en', site, requests);
+				await world.tellLater(who.key, news);
 			}
 			// Written once the object has it: when it is away, the next round tries again.
 			await db
 				.update(person)
-				.set({ toldUntil: until, ...(rows.length > 0 && { toldAt: new Date(now()) }) })
+				.set({ toldUntil: until, ...(some && { toldAt: new Date(now()) }) })
 				.where(me);
-			if (rows.length > 0) {
+			if (some) {
 				told += 1;
 				await pause();
 			}

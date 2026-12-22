@@ -7,18 +7,20 @@
 	import IconMerged from '@tabler/icons-svelte/icons/git-merge';
 	import IconHelp from '@tabler/icons-svelte/icons/help-circle';
 	import IconHighlight from '@tabler/icons-svelte/icons/highlight';
+	import IconRequest from '@tabler/icons-svelte/icons/mail';
 	import IconUser from '@tabler/icons-svelte/icons/user';
 	import IconMessage from '@tabler/icons-svelte/icons/message';
 	import IconThumb from '@tabler/icons-svelte/icons/thumb-up';
-	import { postAddress, profileAddress } from '#lib/address.ts';
-	import { BELL, type BellRow, type News } from '#lib/bell.ts';
+	import { inboxAddress, postAddress, profileAddress, requestsAddress } from '#lib/address.ts';
+	import { BELL, type BellLine, type News } from '#lib/bell.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { tellRead } from '#lib/read.ts';
 	import { LOOKS, type Look } from './looks.ts';
 	import Popup from './Popup.svelte';
 
-	// What happened to the posts someone follows: one line for each post (docs/SPEC.md, section 10).
-	let { rows, at }: { rows: BellRow[]; at: Date } = $props();
+	// What happened to the posts someone follows and to their private requests: one line for each
+	// (docs/SPEC.md, section 10).
+	let { rows, at }: { rows: BellLine[]; at: Date } = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.bell);
 
@@ -53,8 +55,19 @@
 		update: { icon: IconMessage, color: 'var(--text-2)' },
 		answer: { icon: IconMessage, color: 'var(--text-2)' }
 	};
+	const REQUEST: Look = { icon: IconRequest, color: 'var(--violet-text)' };
 	const lookOf = (news: News | undefined) =>
 		news?.what === 'status' ? LOOKS[news.status] : LOOKS_LIKE[news?.what ?? 'update'];
+
+	/** Where a line leads, what it looks like and what it says. */
+	function read(row: BellLine) {
+		if (row.kind === 'request') {
+			const address = row.what === 'answered' ? requestsAddress(row.id) : inboxAddress({}, row.id);
+			return { address, look: REQUEST, words: i18n.t.requests.news[row.what](row.by) };
+		}
+		const words = row.news.map((one) => t.news(row.kind, one)).join(' · ');
+		return { address: postAddress(row), look: lookOf(row.news[0]), words };
+	}
 
 	// Something may have happened while they were elsewhere.
 	const EVERY = 60_000;
@@ -93,19 +106,17 @@
 	{#each groups as group (group.title)}
 		<h3>{group.title}</h3>
 		<ul>
-			{#each group.rows as row (row.id)}
-				{@const look = lookOf(row.news[0])}
+			{#each group.rows as row (`${row.kind} ${String(row.id)}`)}
+				{@const { address, look, words } = read(row)}
 				{@const Icon = look.icon}
 				<li>
-					<a href={postAddress(row)} class:unread={row.unread}>
+					<a href={address} class:unread={row.unread}>
 						<span class="icon" style:color={look.color}>
 							<Icon size={20} aria-hidden="true" />
 						</span>
 						<span class="text">
 							<span class="title">{row.title}</span>
-							<span class="news">
-								{row.news.map((one) => t.news(row.kind, one)).join(' · ')}
-							</span>
+							<span class="news">{words}</span>
 							<time datetime={row.at.toISOString()}>{i18n.t.ago(row.at, at)}</time>
 						</span>
 					</a>

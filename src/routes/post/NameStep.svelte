@@ -4,7 +4,7 @@
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
 	import IconNext from '@tabler/icons-svelte/icons/arrow-right';
 	import IconSparkles from '@tabler/icons-svelte/icons/sparkles';
-	import { postAddress, postingAddress } from '#lib/address.ts';
+	import { contactAddress, postAddress, postingAddress } from '#lib/address.ts';
 	import { KINDS, LONGEST_TITLE, type Kind } from '#lib/board.ts';
 	import { KIND_ICONS } from '#lib/components/looks.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
@@ -53,6 +53,8 @@
 	onMount(() => {
 		// It was typed before the page was ready.
 		if (title !== data.posting.title) look();
+		// Whoever leaves for another page is not brought back here.
+		return () => clearTimeout(waiting);
 	});
 
 	/** The AI takes a few seconds: it looks once the person stopped typing, and adds what it found. */
@@ -101,23 +103,28 @@
 		void next();
 	}}
 >
-	<fieldset>
-		<legend class="read-out">{t.kind}</legend>
-		{#each KINDS as one (one)}
-			{@const Icon = KIND_ICONS[one]}
-			<label class="kind">
-				<input
-					class="read-out"
-					type="radio"
-					name="kind"
-					value={one}
-					bind:group={kind}
-					onchange={look}
-				/>
-				<Icon size={20} aria-hidden="true" />{t.kinds[one]}
-			</label>
-		{/each}
-	</fieldset>
+	<div class="top">
+		<fieldset>
+			<legend class="read-out">{t.kind}</legend>
+			{#each KINDS as one (one)}
+				{@const Icon = KIND_ICONS[one]}
+				<label class="kind">
+					<input
+						class="read-out"
+						type="radio"
+						name="kind"
+						value={one}
+						bind:group={kind}
+						onchange={look}
+					/>
+					<Icon size={20} aria-hidden="true" />{t.kinds[one]}
+				</label>
+			{/each}
+		</fieldset>
+		<a class="text-link" href={contactAddress({ subject: title.trim() })}>
+			{i18n.t.contact.elsewhere}
+		</a>
+	</div>
 
 	<h1><label for="title">{t.name}</label></h1>
 	<p id="title-hint" class="hint">{t.nameHint}</p>
@@ -199,12 +206,24 @@
 		flex-direction: column;
 	}
 
+	.top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 24px;
+		margin-bottom: 32px;
+	}
+
+	/* Quieter than the two that are chosen here. */
+	.top .text-link {
+		color: var(--text-2);
+	}
+
 	fieldset {
-		align-self: flex-start;
 		display: flex;
 		flex-wrap: wrap;
 		gap: 4px;
-		margin: 0 0 32px;
+		margin: 0;
 		padding: 4px;
 		border: 1px solid var(--field-border);
 		border-radius: var(--radius);
@@ -339,7 +358,7 @@
 
 	@media (max-width: 700px) {
 		fieldset {
-			align-self: stretch;
+			flex: 1 1 100%;
 		}
 
 		.kind {

@@ -10,6 +10,7 @@ import type { Database } from './db/index.ts';
 import { person, post } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
 import { giveTo, highlight } from './giving.ts';
+import { markRequestRead, openRequest, say, takeRequest } from './requests.ts';
 import { ObjectAway } from './sign-in/relay.ts';
 import { moveTo, takeBack } from './steps.ts';
 
@@ -70,6 +71,9 @@ async function wait(minutes: number) {
 		follow: ['created_at'],
 		last_read: ['at'],
 		work: ['created_at'],
+		request: ['created_at', 'taken_at'],
+		message: ['created_at'],
+		request_read: ['at'],
 		person: ['all_read_at', 'told_until', 'told_at']
 	};
 	for (const [table, columns] of Object.entries(times)) {
@@ -193,6 +197,41 @@ describe('the news in local chat', () => {
 		expect(await tell(24 * 60)).toBe(0);
 	});
 
+	it('says that a private request has an answer, and nothing of what is in it', async () => {
+		const asked = { topic: 'question' as const, subject: 'My secret', body: 'Hush' };
+		const request = (await openRequest(db, nova.id, asked, [])) ?? 0;
+		const reply = async (who: { id: string }, fromTeam: boolean, isNote = false) => {
+			await moment();
+			await say(db, { id: who.id, team: fromTeam }, request, { body: 'Whisper', note: isNote }, []);
+		};
+		await takeRequest(db, team.id, request);
+		await reply(team, true, true);
+		expect(await tell(11)).toBe(0);
+		await reply(team, true);
+		expect(await tell(11)).toBe(1);
+		expect(texts()).toEqual([
+			[
+				'News from the hub',
+				'The team answered your private request.',
+				`${SITE}/requests/${String(request)}`,
+				`To stop these messages: ${SITE}/profile/settings`
+			].join('\n')
+		]);
+		// Whoever has it hears that they replied.
+		await reply(nova, false);
+		expect(await tell(11)).toBe(1);
+		expect(texts(team)[0]).toContain(
+			`You have a reply to a private request.\n${SITE}/inbox/${String(request)}\n`
+		);
+		expect(texts(team)[0]).not.toMatch(/secret|Whisper|nova/i);
+
+		await wait(60);
+		await reply(team, true);
+		await moment();
+		await markRequestRead(db, nova.id, request, new Date());
+		expect(await tell(11)).toBe(0);
+	});
+
 	it('says nothing to someone made up, who is nobody in Second Life', async () => {
 		await db.update(person).set({ avatarKey: null }).where(eq(person.id, nova.id));
 		await move('new', 'planned');
@@ -231,7 +270,14 @@ describe('one message', () => {
 		const text = await writeNews(rows, 'en', SITE);
 		expect(text).toContain('“Post 3”');
 		expect(text).not.toContain('“Post 4”');
-		expect(text).toContain('And 2 more posts, in the bell of the hub.');
+		expect(text).toContain('And 2 more, in the bell of the hub.');
+	});
+
+	it('begins with the private requests, and counts them too', async () => {
+		const rows = [1, 2, 3].map((number) => row(`Post ${String(number)}`, [update('Ok')]));
+		const text = await writeNews(rows, 'en', SITE, [{ id: 7, what: 'answered' }]);
+		expect(text).toMatch(/^News from the hub\nThe team answered .*\n.*\/requests\/7\n“Post 1”/);
+		expect(text).toContain('And 1 more, in the bell of the hub.');
 	});
 
 	it('has no link but ours, whatever people wrote', async () => {

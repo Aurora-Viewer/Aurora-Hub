@@ -3,6 +3,8 @@ import { COMMENTS_SHOWN, LONGEST_TITLE } from './board.ts';
 
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
 const {
+	contactAddress,
+	inboxAddress,
 	moderationAddress,
 	postAddress,
 	postingAction,
@@ -15,6 +17,8 @@ const {
 	readReason,
 	readReturn,
 	readTitle,
+	repliesAddress,
+	requestsAddress,
 	signInAddress,
 	signInFor,
 	signInToPost
@@ -121,6 +125,23 @@ describe('posting', () => {
 	it('remembers the last posts that were different, and not too many', () => {
 		const many = Array.from({ length: 50 }, (_, index) => index + 1);
 		expect(readNumbers(many.join('.'))).toEqual(many.slice(-20));
+	});
+});
+
+describe('writing to the team', () => {
+	it('has an address with what is known already', () => {
+		expect(contactAddress()).toBe('/contact');
+		expect(contactAddress({ topic: 'account', subject: 'Two PCs?' })).toBe(
+			'/contact?topic=account&subject=Two+PCs%3F'
+		);
+	});
+
+	it('has an address for each request, and keeps what was searched', () => {
+		expect(requestsAddress()).toBe('/requests');
+		expect(requestsAddress(7)).toBe('requests/7');
+		expect(inboxAddress()).toBe('inbox');
+		expect(inboxAddress({ show: 'mine', text: 'two pcs' }, 7)).toBe('inbox/7?q=two+pcs&show=mine');
+		expect(repliesAddress('new')).toBe('/inbox/replies?edit=new');
 	});
 });
 

@@ -42,7 +42,9 @@
 	let told = '';
 	$effect(() => {
 		const { now } = data;
-		const news = data.bell?.rows.some((row) => row.id === post.id && row.unread);
+		const news = data.bell?.rows.some(
+			(row) => row.kind === post.kind && row.id === post.id && row.unread
+		);
 		const once = `${String(post.id)} ${now.toISOString()}`;
 		if (!news || told === once) return;
 		told = once;

@@ -10,7 +10,9 @@ import IconTool from '@tabler/icons-svelte/icons/tool';
 import IconRejected from '@tabler/icons-svelte/icons/eye-off';
 import IconMerged from '@tabler/icons-svelte/icons/git-merge';
 import IconHeld from '@tabler/icons-svelte/icons/hourglass';
+import IconAnswered from '@tabler/icons-svelte/icons/message-circle';
 import type { Hidden, Kind, Status } from '#lib/board.ts';
+import type { RequestState } from '#lib/requests.ts';
 
 export interface Look {
 	icon: typeof IconDot;
@@ -35,4 +37,11 @@ export const HIDDEN_LOOKS: Record<Hidden, Look> = {
 	held: { icon: IconHeld, color: 'var(--amber)' },
 	rejected: { icon: IconRejected, color: 'var(--text-3)' },
 	merged: { icon: IconMerged, color: 'var(--violet-text)' }
+};
+
+/** Where a private request is. */
+export const REQUEST_LOOKS: Record<RequestState, Look> = {
+	waiting: { icon: IconHeld, color: 'var(--amber)' },
+	answered: { icon: IconAnswered, color: 'var(--success)' },
+	closed: { icon: IconCheck, color: 'var(--text-3)' }
 };

@@ -41,6 +41,22 @@ export interface BellRow {
 	news: News[];
 }
 
+/** One line about a private request. */
+export interface RequestNews {
+	kind: 'request';
+	id: number;
+	/** Its subject. */
+	title: string;
+	at: Date;
+	unread: boolean;
+	/** The team did, for whoever wrote it. Or they did, for who has it in the team. */
+	what: 'answered' | 'replied';
+	/** Whoever wrote it. */
+	by: string;
+}
+
+export type BellLine = BellRow | RequestNews;
+
 export const MOST_ROWS_IN_BELL = 30;
 
 /** The name of what the bell shows, to read it again: src/routes/+layout.server.ts. */

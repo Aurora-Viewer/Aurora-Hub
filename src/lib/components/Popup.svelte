@@ -63,6 +63,11 @@
 		open = hover && isMouse(event) ? true : !open;
 	}
 
+	/** What was pressed in it is done. */
+	export function close() {
+		open = false;
+	}
+
 	function closeOutside(event: Event) {
 		if (event.target instanceof Node && !whole?.contains(event.target)) open = false;
 	}

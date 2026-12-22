@@ -55,7 +55,7 @@ export const NEEDS: Partial<Record<Right, Right>> = {
 
 /** What founders can switch, role by role. A right is here once what it opens exists. */
 export const SWITCHES = {
-	moderating: ['moderation', 'merge-duplicates'],
+	moderating: ['moderation', 'merge-duplicates', 'requests'],
 	posts: ['change-posts', 'approve-posts', 'link-github', 'assign', 'labels-and-epics']
 } as const satisfies Record<string, readonly Right[]>;
 export type Switched = (typeof SWITCHES)[keyof typeof SWITCHES][number];

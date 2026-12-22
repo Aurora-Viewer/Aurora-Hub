@@ -50,7 +50,9 @@
 <p class="step">{t.step(1)}</p>
 <h1 id="sign-in-title">{t.title}</h1>
 <p class="intro">
-	{#if why}
+	{#if why === 'contact'}
+		<span>{t.toContact}</span>
+	{:else if why}
 		<span>
 			{{ vote: t.toVote, follow: t.toFollow, comment: t.toComment, post: t.toPost }[why][
 				/^\/ideas\/|[?&]kind=idea\b/.test(to) ? 'idea' : 'problem'
