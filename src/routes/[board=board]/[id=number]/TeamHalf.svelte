@@ -5,14 +5,18 @@
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
 	import IconChevron from '@tabler/icons-svelte/icons/chevron-down';
 	import IconCheck from '@tabler/icons-svelte/icons/circle-check';
+	import IconGitHub from '@tabler/icons-svelte/icons/brand-github';
 	import IconMinus from '@tabler/icons-svelte/icons/circle-minus';
 	import IconHelp from '@tabler/icons-svelte/icons/help-circle';
+	import IconLink from '@tabler/icons-svelte/icons/link';
+	import IconUnlink from '@tabler/icons-svelte/icons/unlink';
 	import IconMerge from '@tabler/icons-svelte/icons/git-merge';
 	import IconMessage from '@tabler/icons-svelte/icons/message';
 	import { STATUSES, type Answer, type Done, type Kind, type Status } from '#lib/board.ts';
 	import StatusLabel from '#lib/components/StatusLabel.svelte';
+	import type { IssueLine } from '#lib/github.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
-	import { canUndo, mayMove, type Step } from '#lib/progress.ts';
+	import { canUndo, isOver, mayMove, type Step } from '#lib/progress.ts';
 	import { can, type Holder } from '#lib/roles.ts';
 	import { readAnswer } from '#lib/stay.ts';
 	import TeamBox from './TeamBox.svelte';
@@ -28,12 +32,14 @@
 		};
 		now: Date;
 		who: Holder;
+		/** For who works with GitHub. */
+		github: { connected: boolean; issue: IssueLine | undefined } | undefined;
 		/** A question already waits for an answer. */
 		asking: boolean;
 		done: Done | undefined;
 		ondone: (answer: Answer | undefined) => void;
 	}
-	let { post, now, who, asking, done, ondone }: Props = $props();
+	let { post, now, who, github, asking, done, ondone }: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.teamHalf);
 
@@ -42,7 +48,14 @@
 	);
 	const mayDecline = $derived(mayMove(who, post.status, 'declined'));
 
-	type Open = 'status' | 'version' | 'notPlanned' | 'update' | 'question' | 'merge';
+	// The team says yes, and the post gets its issue on GitHub.
+	const issue = $derived(github?.issue);
+	const mayGive = $derived(!!github?.connected && !issue?.open && post.status !== 'declined');
+	const mayStart = $derived(mayGive && !isOver(post.status) && can(who, 'approve-posts'));
+	const mayLink = $derived(mayGive && can(who, 'link-github'));
+
+	type Open =
+		'start' | 'link' | 'status' | 'version' | 'notPlanned' | 'update' | 'question' | 'merge';
 	let open = $state<Open>();
 	let text = $state('');
 	let wrong = $state<string>();
@@ -52,7 +65,9 @@
 	const newest = $derived(post.progress.at(-1));
 	const undoable = $derived(newest?.mine && canUndo(newest.at, now) ? newest : undefined);
 	const said = $derived.by(() => {
-		if (done === 'undone' || done === 'asked') return t.did[done];
+		if (done === 'undone' || done === 'asked' || done === 'unlinked') return t.did[done];
+		// When GitHub does not answer, it is said beside the title.
+		if (done === 'started' && issue?.number) return t.did.started;
 		if (!undoable) return undefined;
 		if (undoable.status === null) return t.did.updated;
 		return undoable.status === 'declined' ? t.did.declined : t.did.moved;
@@ -69,12 +84,27 @@
 		text = start;
 		wrong = undefined;
 	}
+	async function begin() {
+		show('start');
+		await focusOn('.start .button');
+	}
 	function close() {
 		const was = open;
 		open = undefined;
 		wrong = undefined;
-		void focusOn(`[data-opens="${was === 'version' ? 'status' : (was ?? '')}"]`);
+		const from = was === 'version' ? 'status' : (was ?? '');
+		void focusOn(`[data-opens="${from}"]`, '[data-opens]');
 	}
+
+	const reasons = $derived<Record<string, string>>({
+		version: t.version.wrong,
+		number: t.merge.wrong,
+		issue: t.link.wrong,
+		away: t.link.away,
+		empty: t.empty,
+		changed: t.changed,
+		late: t.late
+	});
 
 	const act: SubmitFunction =
 		() =>
@@ -82,12 +112,8 @@
 			if (result.type === 'redirect') return update();
 			if (result.type !== 'success') {
 				const why = result.type === 'failure' ? (result.data?.['team'] as string) : 'failed';
-				wrong =
-					why === 'version' || why === 'number'
-						? t[why === 'version' ? 'version' : 'merge'].wrong
-						: why === 'empty' || why === 'changed' || why === 'late'
-							? t[why]
-							: t.failed;
+				const taken = result.type === 'failure' ? Number(result.data?.['post']) : 0;
+				wrong = why === 'taken' ? t.link.taken(taken) : (reasons[why] ?? t.failed);
 				// What the page showed is old.
 				if (why === 'changed' || why === 'late') {
 					open = undefined;
@@ -114,9 +140,58 @@
 {/snippet}
 
 <section bind:this={whole} aria-labelledby="team-title">
-	<h2 id="team-title">{t.title}</h2>
+	<div class="head">
+		<h2 id="team-title">{t.title}</h2>
+		{#if issue?.number && issue.address}
+			<p class="issue">
+				<a href={issue.address} target="_blank" rel="external noopener">
+					<IconGitHub size={18} aria-hidden="true" />{t.issue.number(issue.number)}
+				</a>
+				{#if issue.is === 'closed'}<span>{t.issue.closed}</span>{/if}
+				{#if !issue.made && can(who, 'link-github')}
+					<button class="unlink" form="unlink" aria-label={t.link.unlink} title={t.link.unlink}>
+						<IconUnlink size={18} aria-hidden="true" />
+					</button>
+				{/if}
+			</p>
+		{/if}
+	</div>
+	{#if issue}<form id="unlink" method="POST" action="?/unlink" hidden use:enhance={act}></form>{/if}
+	{#if issue?.is === 'waiting' || issue?.is === 'refused'}
+		<p class="hint">{t.issue[issue.is]}</p>
+	{/if}
 
-	{#if open === 'version'}
+	{#if open === 'start'}
+		<form method="POST" action="?/start" class="start" use:enhance={act}>
+			<p class="ask" id="start-ask">{t.start.ask}</p>
+			<p class="hint">{t.start.hint}</p>
+			{#if wrong}
+				<p class="wrong" role="alert"><IconAlert size={20} aria-hidden="true" />{wrong}</p>
+			{/if}
+			<div class="buttons">
+				<button class="button" aria-describedby="start-ask">{t.start.yes}</button>
+				<button type="button" class="text-link" onclick={close}>{t.cancel}</button>
+			</div>
+			{#if mayLink}
+				<button type="button" class="text-link there" onclick={() => show('link')}>
+					{t.start.there}
+				</button>
+			{/if}
+		</form>
+	{:else if open === 'link'}
+		<TeamBox
+			action="?/link"
+			label={t.link.label}
+			hint={t.link.hint}
+			example={t.link.example}
+			send={t.link.send}
+			short
+			bind:text
+			{wrong}
+			onsend={act}
+			oncancel={close}
+		/>
+	{:else if open === 'version'}
 		<TeamBox
 			action="?/move"
 			label={t.version.label}
@@ -195,6 +270,11 @@
 				<p id="reopen-hint" class="hint">{t.reopenHint}</p>
 			{/if}
 		{:else if moves.length > 0}
+			{#if mayStart}
+				<button type="button" class="button" data-opens="start" onclick={() => void begin()}>
+					{t.start.open[post.kind]}
+				</button>
+			{/if}
 			<div class="status">
 				<button
 					type="button"
@@ -239,6 +319,7 @@
 				{#if can(who, 'merge-duplicates')}
 					{@render opener('merge', IconMerge, t.merge.open)}
 				{/if}
+				{#if mayLink && !mayStart}{@render opener('link', IconLink, t.link.open)}{/if}
 				{#if mayDecline}{@render opener('notPlanned', IconMinus, t.notPlanned.open)}{/if}
 			</div>
 		{/if}
@@ -248,7 +329,10 @@
 		<p role="status">
 			{#if said && !open}<IconCheck size={20} aria-hidden="true" />{said}{/if}
 		</p>
-		{#if undoable && !open && done !== 'undone' && done !== 'asked'}
+		{#if issue?.undoable && !open && issue.at.getTime() > (undoable?.at.getTime() ?? 0)}
+			<!-- The status did not change: only the issue is taken back. -->
+			<button class="text-link undo" form="unlink">{t.undo}</button>
+		{:else if undoable && !open && done !== 'undone' && done !== 'asked'}
 			<form method="POST" action="?/takeBack" use:enhance={act}>
 				<input type="hidden" name="step" value={undoable.id} />
 				<button class="text-link undo">{t.undo}</button>
@@ -263,6 +347,79 @@
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
+	}
+
+	.head,
+	.issue,
+	.issue a {
+		display: flex;
+		align-items: center;
+	}
+
+	.head {
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0 16px;
+	}
+
+	.issue {
+		gap: 0 8px;
+		color: var(--text-2);
+		font-size: 15px;
+		line-height: 22px;
+	}
+
+	.issue a {
+		gap: 6px;
+		font-weight: 600;
+	}
+
+	.unlink {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+		margin-block: -5px;
+		border: 0;
+		border-radius: var(--radius);
+		background: transparent;
+		color: var(--text-2);
+		cursor: pointer;
+	}
+
+	.unlink:hover {
+		background: var(--surface-2);
+		color: var(--text);
+	}
+
+	.start {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 8px;
+	}
+
+	.ask {
+		font-weight: 600;
+	}
+
+	/* Under the words above it. */
+	.there {
+		margin-left: -4px;
+	}
+
+	.buttons {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 16px;
+		margin-top: 4px;
+	}
+
+	.buttons .button {
+		width: auto;
+		padding-inline: 20px;
 	}
 
 	h2 {

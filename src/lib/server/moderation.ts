@@ -8,6 +8,7 @@ import { can, type Holder } from '../roles.ts';
 import { isShown, readPost, readRows, type PostPage } from './board.ts';
 import type { Database } from './db/index.ts';
 import { comment, decision, follow, lookAlike, person, picture, post, vote } from './db/schema.ts';
+import { issueFollows } from './github/issues.ts';
 import { asComment, asTyped } from './posting.ts';
 import { readSettings } from './settings.ts';
 import type { Person } from './sign-in/sessions.ts';
@@ -328,6 +329,7 @@ export async function mergePosts(
 			.set({ postId: null, commentId: said.id })
 			.where(eq(picture.postId, id));
 
+		await issueFollows(step, id, 'merged');
 		return decide(step, {
 			postId: id,
 			otherId: into,
@@ -349,7 +351,12 @@ const family = (id: number) => sql`(
 )`;
 
 async function unmerge(step: Database, id: number, from: number, commentId: number | null) {
-	await step.update(post).set({ hidden: null, mergedInto: null }).where(eq(post.id, id));
+	const [back] = await step
+		.update(post)
+		.set({ hidden: null, mergedInto: null })
+		.where(eq(post.id, id))
+		.returning({ status: post.status });
+	if (back) await issueFollows(step, id, back.status);
 	// Someone who had also voted for another post merged there keeps a vote there, through that one.
 	const others = sql`(select id from ${post} where merged_into = ${from})`;
 	const voters = await step

@@ -20,6 +20,8 @@ export type Deed =
 	| { is: 'publish' | 'reject'; post: PostNamed; undone: boolean }
 	/** Into the other one, or kept apart from it. */
 	| { is: 'merge' | 'separate'; post: PostNamed; other: PostNamed; undone: boolean }
+	/** On GitHub: a new one, or one that was there. No number until GitHub made it. */
+	| { is: 'issue'; post: PostNamed; number: number | null; made: boolean }
 	/** Nobody's name once their account is deleted. */
 	| { is: 'role'; username: string | null; before: Role; after: Role }
 	| { is: 'right'; role: Role; right: Switched; has: boolean }

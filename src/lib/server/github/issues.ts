@@ -1,0 +1,353 @@
+import { and, asc, desc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import type { Status } from '../../board.ts';
+import type { IssueLine } from '../../github.ts';
+import { canUndo } from '../../progress.ts';
+import { can } from '../../roles.ts';
+import type { Database } from '../db/index.ts';
+import { issue, picture, post, postStep, vote, WANTED } from '../db/schema.ts';
+import { asTyped } from '../posting.ts';
+import type { Person } from '../sign-in/sessions.ts';
+import { SiteAway } from '../way-out.ts';
+import { GitHubRefused, type Place } from './app.ts';
+import { listened, readConnection, type Connection, type Means } from './connection.ts';
+import { addressOf, forGitHub, issueOf, type ToTell } from './issue-text.ts';
+
+// The issues of the posts on GitHub (docs/SPEC.md, 5.6 and 5.7). What the team decides is kept first,
+// then told to GitHub: when GitHub does not answer, the hub tells it later, and nobody waits.
+
+type Kept = typeof issue.$inferSelect;
+type Wanted = (typeof WANTED)[number];
+
+/** How it is, or will be once GitHub knows. */
+const willBeOpen = ({ wanted, open }: Pick<Kept, 'wanted' | 'open'>) =>
+	wanted ? wanted === 'open' : open;
+
+/** An issue for a post: a new one, or the one with that number. */
+export interface Given {
+	project: string;
+	number?: number;
+}
+
+/** Gives a post its issue. False when it already has one that is open. */
+export async function giveIssue(
+	step: Database,
+	postId: number,
+	by: { id: string },
+	{ project, number }: Given,
+	now: Date
+): Promise<boolean> {
+	const [had] = await step.select().from(issue).where(eq(issue.postId, postId));
+	if (had && had.project === project && willBeOpen(had)) return false;
+	const who = { personId: by.id, createdAt: now };
+	if (had?.project === project && !number) {
+		// The one it had before is opened again.
+		await step
+			.update(issue)
+			.set({ ...who, wanted: 'open', refused: false })
+			.where(eq(issue.postId, postId));
+		return true;
+	}
+	await step.delete(issue).where(eq(issue.postId, postId));
+	await step.insert(issue).values({
+		...who,
+		postId,
+		project,
+		number: number ?? null,
+		made: !number,
+		wanted: number ? null : 'open'
+	});
+	return true;
+}
+
+/**
+ * The issue goes along with its post. Open while the team works on it, closed when it will not. "Fixed"
+ * leaves it as it is: the developers close it. "undone" is when what is taken back was done.
+ */
+export async function issueFollows(
+	step: Database,
+	postId: number,
+	is: Status | 'merged',
+	undone?: Date
+): Promise<void> {
+	const [had] = await step.select().from(issue).where(eq(issue.postId, postId)).for('update');
+	if (!had) return;
+	const want = (wanted: Wanted) =>
+		willBeOpen(had) === (wanted === 'open')
+			? undefined
+			: step.update(issue).set({ wanted, refused: false }).where(eq(issue.postId, postId));
+	if (is === 'declined' || is === 'merged') await want(is);
+	else if (is === 'planned' || is === 'working') await want('open');
+	else if (is === 'new' || is === 'review') {
+		if (had.made) await want('dropped');
+		// Linked at the same time as what is taken back.
+		else if (undone?.getTime() === had.createdAt.getTime()) {
+			await step.delete(issue).where(eq(issue.postId, postId));
+		}
+		// It was there before the team decided anything: it only closes with "Not planned" or a merge.
+		else await want('open');
+	}
+}
+
+/**
+ * The post has no issue any more. One the hub made is closed, for an hour and by who asked for it; one
+ * that was linked stays as it is on GitHub.
+ */
+export async function leaveIssue(
+	db: Database,
+	postId: number,
+	by: Pick<Person, 'id' | 'rights'>,
+	now = new Date()
+): Promise<boolean> {
+	return db.transaction(async (step) => {
+		const [had] = await step.select().from(issue).where(eq(issue.postId, postId)).for('update');
+		if (!had) return false;
+		if (!had.made) {
+			if (!can(by, 'link-github')) return false;
+			await step.delete(issue).where(eq(issue.postId, postId));
+			return true;
+		}
+		if (had.personId !== by.id || !canUndo(had.createdAt, now) || !willBeOpen(had)) return false;
+		await step
+			.update(issue)
+			.set({ wanted: 'dropped', refused: false })
+			.where(eq(issue.postId, postId));
+		return true;
+	});
+}
+
+/** What the page of a post says of its issue, to who works with GitHub. */
+export async function readIssue(
+	db: Database,
+	postId: number,
+	by: { id: string },
+	now = new Date()
+): Promise<IssueLine | undefined> {
+	const [had] = await db.select().from(issue).where(eq(issue.postId, postId));
+	if (!had) return undefined;
+	const { number, project, made, wanted, refused, personId, createdAt } = had;
+	// Taken back before GitHub ever heard of it.
+	if (number === null && !willBeOpen(had)) return undefined;
+	return {
+		number,
+		address: number === null ? null : `https://github.com/${project}/issues/${String(number)}`,
+		is: refused ? 'refused' : wanted ? 'waiting' : had.open ? 'open' : 'closed',
+		open: willBeOpen(had),
+		made,
+		undoable: made && willBeOpen(had) && personId === by.id && canUndo(createdAt, now),
+		at: createdAt
+	};
+}
+
+/** The post that already has this issue. */
+export async function whoHas(
+	db: Database,
+	{ project, number }: Required<Given>
+): Promise<number | undefined> {
+	const [found] = await db
+		.select({ id: issue.postId })
+		.from(issue)
+		.where(and(eq(issue.project, project), eq(issue.number, number)));
+	return found?.id;
+}
+
+/** Is there an open issue with that number? A pull request has a number too. */
+export async function isOpenIssue(
+	{ app, place }: Connection & { place: Place },
+	number: number
+): Promise<boolean> {
+	const path = `/repos/${place.project}/issues/${String(number)}`;
+	try {
+		const found = (await listened(app.ask(place.installation, 'GET', path))) as {
+			state: string;
+			pull_request?: object;
+		};
+		return found.state === 'open' && !found.pull_request;
+	} catch (reason) {
+		if (reason instanceof GitHubRefused) return false;
+		throw reason;
+	}
+}
+
+async function readToTell(db: Database, id: number): Promise<ToTell | undefined> {
+	const [found] = await db
+		.select({
+			id: post.id,
+			kind: post.kind,
+			title: post.title,
+			body: post.body,
+			steps: post.steps,
+			viewer: post.viewer,
+			why: post.why
+		})
+		.from(post)
+		.where(eq(post.id, id));
+	if (!found) return undefined;
+	const [votes, pictures] = await Promise.all([
+		db.$count(vote, eq(vote.postId, id)),
+		db.$count(picture, eq(picture.postId, id))
+	]);
+	return { ...found, votes, pictures };
+}
+
+/** Why the issue is closed, in a comment. Nothing when it was only taken back. */
+async function whyClosed(
+	db: Database,
+	site: string,
+	{ postId, wanted, project }: Kept
+): Promise<string | undefined> {
+	if (wanted === 'declined') {
+		const [said] = await db
+			.select({ kind: post.kind, text: postStep.text })
+			.from(postStep)
+			.innerJoin(post, eq(post.id, postStep.postId))
+			.where(and(eq(postStep.postId, postId), eq(postStep.status, 'declined')))
+			.orderBy(desc(postStep.id))
+			.limit(1);
+		if (!said) return undefined;
+		const why = forGitHub(asTyped(said.text ?? ''));
+		return `Not planned: ${why}\n\n${addressOf(site, { id: postId, kind: said.kind })}`;
+	}
+	if (wanted === 'merged') {
+		const [went] = await db
+			.select({ into: post.mergedInto, kind: post.kind })
+			.from(post)
+			.where(eq(post.id, postId));
+		if (!went?.into) return undefined;
+		const [there] = await db
+			.select({ kind: post.kind, number: issue.number })
+			.from(post)
+			.leftJoin(issue, and(eq(issue.postId, post.id), eq(issue.project, project)))
+			.where(eq(post.id, went.into));
+		const same = there?.number ? `#${String(there.number)}, ` : '';
+		const kind = there?.kind ?? went.kind;
+		return `It says the same as ${same}${addressOf(site, { id: went.into, kind })}`;
+	}
+	return undefined;
+}
+
+/** What one round needs. */
+interface Round {
+	db: Database;
+	site: string;
+	connection: Connection & { place: Place };
+}
+
+/** GitHub made it, and its answer was lost on the way. */
+async function findMade({ site, connection }: Round, to: ToTell): Promise<number | undefined> {
+	const { app, place, keys } = connection;
+	const by = encodeURIComponent(`${keys.slug}[bot]`);
+	const path = `/repos/${place.project}/issues?state=all&per_page=100&creator=${by}`;
+	const recent = (await app.ask(place.installation, 'GET', path)) as {
+		number: number;
+		body: string | null;
+	}[];
+	const from = `${addressOf(site, to)}\n`;
+	return recent.find(({ body }) => body?.includes(from))?.number;
+}
+
+async function make({ site, connection }: Round, to: ToTell): Promise<number> {
+	const { app, place } = connection;
+	const path = `/repos/${place.project}/issues`;
+	const wanted = issueOf(site, to);
+	const type = to.kind === 'problem' ? 'Bug' : 'Feature';
+	const ask = async (body: object) =>
+		(await app.ask(place.installation, 'POST', path, body)) as { number: number };
+	try {
+		return (await ask({ ...wanted, type })).number;
+	} catch (reason) {
+		// An organization can have other types, or none.
+		if (!(reason instanceof GitHubRefused) || reason.status !== 422) throw reason;
+		return (await ask(wanted)).number;
+	}
+}
+
+/** What was told to GitHub is over. Someone can have changed their mind meanwhile. */
+async function isTold(db: Database, { postId, wanted }: Kept, now: Partial<Kept>): Promise<void> {
+	await db
+		.update(issue)
+		.set({ ...now, refused: false, wanted: sql`nullif(${issue.wanted}, ${wanted})` })
+		.where(eq(issue.postId, postId));
+}
+
+/** Tells GitHub what the hub wants of one issue. */
+async function tell(round: Round, one: Kept): Promise<void> {
+	const { db, site, connection } = round;
+	const { app, place } = connection;
+	const { postId, wanted, triedAt } = one;
+	let { number } = one;
+	if (number === null) {
+		const to = await readToTell(db, postId);
+		if (!to) return;
+		await db.update(issue).set({ triedAt: new Date() }).where(eq(issue.postId, postId));
+		const found = triedAt ? await findMade(round, to) : undefined;
+		if (found === undefined && wanted !== 'open') {
+			await db
+				.delete(issue)
+				.where(and(eq(issue.postId, postId), isNull(issue.number), ne(issue.wanted, 'open')));
+			return;
+		}
+		number = found ?? (await make(round, to));
+		if (wanted === 'open') return isTold(db, one, { number, open: true });
+		await db.update(issue).set({ number }).where(eq(issue.postId, postId));
+	}
+	const path = `/repos/${place.project}/issues/${String(number)}`;
+	const say = (method: 'PATCH' | 'POST', to: string, body: object) =>
+		app.ask(place.installation, method, to, body);
+	if (wanted === 'open') {
+		await say('PATCH', path, { state: 'open', state_reason: 'reopened' });
+		return isTold(db, one, { open: true });
+	}
+	const why = await whyClosed(db, site, one);
+	const reason = wanted === 'merged' ? 'duplicate' : 'not_planned';
+	await say('PATCH', path, { state: 'closed', state_reason: reason });
+	if (why) await say('POST', `${path}/comments`, { body: why });
+	await isTold(db, one, { open: false });
+}
+
+/** Tells GitHub everything it does not know yet. "again" is for what it said no to as well. */
+async function tellAll(db: Database, means: Means | undefined, again: boolean): Promise<void> {
+	const waiting = await db
+		.select()
+		.from(issue)
+		.where(and(isNotNull(issue.wanted), again ? undefined : eq(issue.refused, false)))
+		.orderBy(asc(issue.createdAt));
+	if (waiting.length === 0 || !means) return;
+	const connection = await readConnection(db, means);
+	if (!connection?.place) return;
+	const { place } = connection;
+	const round = { db, site: means.site, connection: { ...connection, place } };
+	for (const one of waiting) {
+		// The hub was connected to another project since.
+		if (one.project !== place.project) continue;
+		try {
+			await listened(tell(round, one));
+		} catch (reason) {
+			if (!(reason instanceof GitHubRefused)) throw reason;
+			console.error('GitHub said no:', reason.message);
+			await db.update(issue).set({ refused: true }).where(eq(issue.postId, one.postId));
+		}
+	}
+}
+
+// One at a time: two rounds together would make two issues.
+let line: Promise<unknown> = Promise.resolve();
+
+export function tellGitHub(db: Database, means: Means | undefined, again = false): Promise<void> {
+	const turn = line.then(() => tellAll(db, means, again));
+	line = turn.catch(() => undefined);
+	return turn;
+}
+
+/** Someone waits for their page: a few seconds, not more. GitHub hears the rest later. */
+const PATIENCE = 4000;
+
+/** After what the team did: most of the time, GitHub knows before the page is back. */
+export async function tellGitHubNow(db: Database, means: Means | undefined): Promise<void> {
+	let timer: NodeJS.Timeout | undefined;
+	const enough = new Promise<void>((resolve) => (timer = setTimeout(resolve, PATIENCE)));
+	const told = tellGitHub(db, means).catch((reason: unknown) => {
+		if (!(reason instanceof SiteAway)) console.error('GitHub:', reason);
+	});
+	await Promise.race([told, enough]);
+	clearTimeout(timer);
+}

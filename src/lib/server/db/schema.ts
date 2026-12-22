@@ -11,6 +11,7 @@ import {
 	primaryKey,
 	text,
 	timestamp,
+	uniqueIndex,
 	uuid,
 	type AnyPgColumn
 } from 'drizzle-orm/pg-core';
@@ -251,6 +252,42 @@ export const postStep = pgTable(
 			'post_step_released_in_only_when_released',
 			sql`${table.releasedIn} is null or ${table.status} = 'released'`
 		)
+	]
+);
+
+/** What the hub still has to tell GitHub about an issue: src/lib/server/github/issues.ts. */
+export const WANTED = ['open', 'dropped', 'declined', 'merged'] as const;
+
+/** The issue of a post on GitHub: one at most. */
+export const issue = pgTable(
+	'issue',
+	{
+		postId: integer('post_id')
+			.primaryKey()
+			.references(() => post.id, { onDelete: 'cascade' }),
+		/** "Aurora-Viewer/Aurora-Viewer". */
+		project: text('project').notNull(),
+		/** Empty until GitHub made it. */
+		number: integer('number'),
+		/** The hub asked for it. If not, it was there before, and someone linked it. */
+		made: boolean('made').notNull(),
+		/** How it was when GitHub last said it. */
+		open: boolean('open').notNull().default(true),
+		/** Empty when GitHub knows it all. */
+		wanted: text('wanted', { enum: WANTED }),
+		triedAt: timestamp('tried_at', { withTimezone: true }),
+		/** GitHub said no, the last time. */
+		refused: boolean('refused').notNull().default(false),
+		// Who asked for it, or linked it.
+		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
+		createdAt
+	},
+	(table) => [
+		uniqueIndex('issue_number_idx').on(table.project, table.number),
+		index('issue_wanted_idx')
+			.on(table.createdAt)
+			.where(sql`${table.wanted} is not null`),
+		index('issue_person_idx').on(table.personId)
 	]
 );
 

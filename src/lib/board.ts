@@ -123,6 +123,9 @@ export type Done =
 	| 'moved'
 	| 'updated'
 	| 'undone'
+	/** The post has an issue on GitHub, or no more. */
+	| 'started'
+	| 'unlinked'
 	/** The team asked, someone answered, the team said that it helps, or no more. */
 	| 'asked'
 	| 'answered'

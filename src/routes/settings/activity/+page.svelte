@@ -32,6 +32,8 @@
 				const { title, choice } = settings.values[deed.name];
 				return t.setting(title, choice(deed.before), choice(deed.after));
 			}
+			case 'issue':
+				return t.issue(deed.number, deed.made);
 			case 'github':
 				return t.github(deed.project, deed.connected);
 		}

@@ -247,6 +247,30 @@ export const fr: Messages = {
 
 	teamHalf: {
 		title: 'Pour l’équipe',
+		start: {
+			open: { problem: 'Commencer à corriger', idea: 'Accepter l’idée' },
+			ask: 'Créer l’issue GitHub maintenant\u202f?',
+			hint: 'Ceux qui suivent ce sujet apprennent que l’équipe va le faire.',
+			yes: 'Créer l’issue',
+			there: 'Elle est déjà sur GitHub'
+		},
+		link: {
+			open: 'Relier à GitHub',
+			label: 'Quelle issue sur GitHub\u202f?',
+			hint: 'Le sujet avance ensuite avec elle.',
+			example: 'ex. 6412, ou son adresse',
+			send: 'Relier',
+			wrong: 'Écrivez le numéro ou l’adresse d’une issue ouverte.',
+			taken: (post) => `Le sujet ${String(post)} a déjà cette issue. Fusionnez les deux.`,
+			away: 'GitHub ne répond pas. Réessayez dans un instant.',
+			unlink: 'Ne plus relier à GitHub'
+		},
+		issue: {
+			number: (number) => `GitHub #${String(number)}`,
+			closed: 'fermée',
+			waiting: 'GitHub ne répond pas. Le hub le lui dira tout seul.',
+			refused: 'GitHub a dit non. Un fondateur peut regarder la connexion dans les réglages.'
+		},
 		change: 'Changer le statut',
 		send: 'Enregistrer',
 		cancel: 'Annuler',
@@ -305,7 +329,9 @@ export const fr: Messages = {
 			declined: 'C’est noté\u00a0: pas prévu. Ceux qui suivent savent pourquoi.',
 			updated: 'Vos nouvelles sont publiées.',
 			undone: 'C’est annulé.',
-			asked: 'Votre question est posée.'
+			asked: 'Votre question est posée.',
+			started: 'L’équipe va le faire, et l’issue est sur GitHub.',
+			unlinked: 'Le sujet n’a plus d’issue sur GitHub.'
 		},
 		changed: 'Quelqu’un d’autre vient de changer le statut. Voici le nouveau.',
 		late: 'C’est trop tard pour annuler.',
@@ -394,6 +420,10 @@ export const fr: Messages = {
 			'approve-posts': {
 				title: 'Décider pour un sujet',
 				hint: 'Dire que l’équipe va le faire, ou que ce n’est pas prévu.'
+			},
+			'link-github': {
+				title: 'Relier les sujets à GitHub',
+				hint: 'Rattacher un sujet à une issue qui existe déjà.'
 			}
 		},
 		needs: (right) => `Activez d’abord «\u00a0${right}\u00a0».`
@@ -476,7 +506,9 @@ export const fr: Messages = {
 			right: (role, right, has) =>
 				`${role}\u00a0: «\u00a0${right}\u00a0» ${has ? 'activé' : 'désactivé'}`,
 			setting: (title, before, after) => `${title}\u00a0: ${before} → ${after}`,
-			github: (project: string, connected: boolean) =>
+			issue: (number, made) =>
+				`Issue GitHub${number ? ` #${String(number)}` : ''} ${made ? 'créée' : 'reliée'}`,
+			github: (project, connected) =>
 				`GitHub ${connected ? 'connecté' : 'déconnecté'}\u00a0: ${project}`
 		}
 	},

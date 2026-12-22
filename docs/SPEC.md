@@ -241,7 +241,16 @@ ones greyed.
 
 - "Start fixing" (problem) and "Accept idea" (idea) ask in place "Create the GitHub
   issue now?" with "Create issue" and "Cancel". The hub then creates the issue, with
-  the post, its votes and a link back. An Undo follows.
+  the post, its votes and a link back. The post is "Planned" from then on, unless the team
+  already works on it. An Undo follows: it closes the issue too.
+- "It's already on GitHub" links the post to an issue that is open there, by its number or its
+  address. A post has one issue, an issue one post: two posts with the same issue are merged.
+- The issue has what the author wrote, never their name. A name after "@" or a number after "#"
+  in it calls nobody and points nowhere. Pictures stay on the hub.
+- The button is there once GitHub is connected. What the team decides counts at once: when GitHub
+  does not answer, the hub tells it later by itself, and says so beside the title.
+- "Fixed" leaves the issue open: the developers close it. A post merged into another one has its
+  issue closed as a duplicate, and opened again when the merge is taken back.
 - The same single question applies everywhere the hub creates an issue: a post, the
   moderation queue, a crash group, a task.
 - When a post reaches the number of votes set in Settings, the hub suggests it to the

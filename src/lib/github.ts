@@ -25,3 +25,28 @@ export type GitHubState =
 			/** When GitHub last answered. */
 			last: Date | null;
 	  };
+
+/** The issue of a post, for who works with GitHub. */
+export interface IssueLine {
+	/** Empty until GitHub made it. */
+	number: number | null;
+	address: string | null;
+	/** Something GitHub was not told yet, or said no to. */
+	is: 'open' | 'closed' | 'waiting' | 'refused';
+	/** Open, or it will be once GitHub knows. */
+	open: boolean;
+	/** The hub asked for it. If not, someone linked it. */
+	made: boolean;
+	/** Whoever asked for it can take it back. */
+	undoable: boolean;
+	at: Date;
+}
+
+/** The number of an issue, typed alone or in its address. */
+export function readIssueNumber(text: string): number | undefined {
+	const [, alone, inAddress] =
+		/^#?([1-9]\d{0,8})$|^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/([1-9]\d{0,8})(?!\d)/.exec(
+			text.trim()
+		) ?? [];
+	return Number(alone ?? inAddress) || undefined;
+}
