@@ -7,9 +7,9 @@ import type { Database } from './db/index.ts';
 import { change, decision, issue, person, post, postStep } from './db/schema.ts';
 
 // The activity log. What the team does with posts is read where it is already kept, so that nothing is
-// written twice; what the founders change has a table of its own.
+// written twice; what the founders change has a table of its own, and so have the photos removed.
 
-/** Keeps what a founder changed. By nobody when GitHub says that something changed there. */
+/** Keeps what someone changed that is not about a post. Nobody did when GitHub says it changed there. */
 export async function keepChange(
 	db: Database,
 	by: { id: string } | undefined,
@@ -57,7 +57,7 @@ async function readDecisions(db: Database, rows: number): Promise<ActivityRow[]>
 	return found.flatMap(({ decision: { id, what, createdAt, undoneAt }, post, other, who }) => {
 		const row = { key: `decision ${String(id)}`, who, at: createdAt };
 		const about = { post, undone: undoneAt !== null };
-		if (what === 'publish' || what === 'reject') return { ...row, deed: { is: what, ...about } };
+		if (what !== 'merge' && what !== 'separate') return { ...row, deed: { is: what, ...about } };
 		return other ? { ...row, deed: { is: what, ...about, other } } : [];
 	});
 }
@@ -91,6 +91,7 @@ function readChange(
 		const [was, is] = [known(ROLES, before), known(ROLES, after)];
 		return was && is && { is: 'role', username, before: was, after: is };
 	}
+	if (what === 'photo') return { is: 'photo', username };
 	if (what === 'right') {
 		const right = known(Object.values(SWITCHES).flat(), name);
 		return right && role ? { is: 'right', role, right, has: after === 'yes' } : undefined;

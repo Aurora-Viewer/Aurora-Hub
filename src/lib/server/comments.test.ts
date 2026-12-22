@@ -46,7 +46,7 @@ beforeEach(async () => {
 });
 
 const say = (authorId: string, body: string) => addComment(db, 'problems', postId, authorId, body);
-const read = (viewer?: string, now?: Date) => readComments(db, postId, 100, viewer, now);
+const read = (viewer?: string, now?: Date) => readComments(db, postId, 100, viewer, false, now);
 const seenBy = async (viewer?: string, now?: Date) => (await read(viewer, now)).rows;
 const only = async (viewer?: string) => (await seenBy(viewer))[0]?.id ?? 0;
 

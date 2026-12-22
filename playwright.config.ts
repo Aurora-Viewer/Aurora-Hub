@@ -2,8 +2,8 @@ import { defineConfig } from '@playwright/test';
 
 // The real steps in a real browser, on a hub of its own with the made-up posts, forgotten at the
 // end. It uses the browser of the machine, so there is nothing to download: Edge on Windows, Chrome
-// elsewhere, or the one E2E_BROWSER names.
-const PORT = 5198;
+// elsewhere, or the one E2E_BROWSER names. E2E_PORT is for two of them at once on one PC.
+const PORT = Number(process.env.E2E_PORT ?? 5198);
 
 export default defineConfig({
 	testDir: 'e2e',

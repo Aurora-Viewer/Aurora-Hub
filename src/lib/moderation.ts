@@ -1,10 +1,15 @@
 import type { Kind } from './board.ts';
+import { can, leads, type Holder, type Role } from './roles.ts';
 
 // What moderators decide (docs/SPEC.md, section 7.1), shared by the pages and the server.
 
 /** Everyone may see it, nobody else will, it says the same as another post, or it does not. */
-export const DECISIONS = ['publish', 'reject', 'merge', 'separate'] as const;
-export type Decision = (typeof DECISIONS)[number];
+export const IN_QUEUE = ['publish', 'reject', 'merge', 'separate'] as const;
+/**
+ * And what is decided on the page of a post: to hide it, or one of its comments. A comment is shown
+ * again; a post is published.
+ */
+export const DECISIONS = [...IN_QUEUE, 'hide', 'hide-comment', 'show-comment'] as const;
 
 const DAY = 24 * 60 * 60 * 1000;
 /** How long a merge can be undone. */
@@ -15,11 +20,25 @@ export function daysSince(born: string, now: Date): number {
 	return Math.max(0, Math.floor((now.getTime() - Date.parse(born)) / DAY));
 }
 
+/** Whoever reads a page, as far as their rights go. */
+export type Reader = Holder & { role: Role };
+
+/**
+ * Who may hide what someone wrote, and show it again. Never what is theirs. What someone of the team
+ * wrote is for whoever answers for the team.
+ */
+export function mayHide(
+	who: Reader | undefined,
+	{ mine, fromTeam }: { mine: boolean; fromTeam: boolean }
+): boolean {
+	return who !== undefined && can(who, 'moderation') && !mine && (!fromTeam || leads(who.role));
+}
+
 /** What was just decided, for the page to say it and to offer Undo. */
 export interface Decided {
 	/** The decision itself. */
 	id: number;
-	what: Decision;
+	what: (typeof IN_QUEUE)[number];
 	post: { id: number; title: string };
 	/** The post it was merged into, or kept apart from. */
 	other: { id: number; title: string } | null;

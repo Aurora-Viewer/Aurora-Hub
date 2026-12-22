@@ -154,11 +154,12 @@ export const ja: Messages = {
 			unfollowed: '今後はお知らせしません。',
 			created: 'ありがとうございます。投稿しました。動きがあったらお知らせします。',
 			joined: 'ありがとうございます。数に入りました。書いた内容はコメントにあります。',
-			unmerged: '統合を取り消しました。どちらの投稿も元のとおりです。'
+			unmerged: '統合を取り消しました。どちらの投稿も元のとおりです。',
+			published: '全員に公開されました。'
 		},
 		hidden: {
 			held: '確認待ち',
-			rejected: '公開されていません',
+			rejected: 'チームが非表示にしました',
 			merged: '似た投稿に統合済み'
 		},
 		held: {
@@ -168,9 +169,9 @@ export const ja: Messages = {
 			open: 'モデレーションを開く'
 		},
 		rejected: {
-			title: '公開されませんでした',
-			mine: 'チームはこの投稿を公開しませんでした。見えるのはあなただけです。',
-			theirs: 'モデレーターが却下しました。投稿者だけがまだ見られます。'
+			title: 'チームが非表示にしました',
+			mine: 'この投稿が見えるのは、あなたとチームだけです。',
+			theirs: '見えるのは投稿者とモデレーターだけです。'
 		},
 		merged: {
 			problem: (count) => `似た不具合 ${cases(count)}をここに統合しました`,
@@ -392,7 +393,7 @@ export const ja: Messages = {
 		rights: {
 			moderation: {
 				title: 'モデレーションの確認',
-				hint: '確認待ちの投稿を公開、または却下します。'
+				hint: '確認待ちの投稿を公開、または却下します。ここにふさわしくないものを非表示にします。'
 			},
 			'merge-duplicates': {
 				title: '重複を統合',
@@ -517,9 +518,13 @@ export const ja: Messages = {
 			update: '近況を投稿',
 			publish: '投稿を公開',
 			reject: '投稿を却下',
+			hide: '投稿を非表示',
+			'hide-comment': 'コメントを非表示',
+			'show-comment': 'コメントをもう一度表示',
 			merge: (other) => `「${other}」に統合`,
 			separate: (other) => `「${other}」とは別々に残す`,
 			role: (name, before, after) => `${name} の役割：${before} → ${after}`,
+			photo: (name) => `${name} の写真を外す`,
 			right: (role, right, has) => `${role}：「${right}」を${has ? 'オン' : 'オフ'}`,
 			setting: (title, before, after) => `${title}：${before} → ${after}`,
 			issue: (number, made) =>
@@ -714,6 +719,26 @@ export const ja: Messages = {
 		answers: (count) => `答え ${cases(count)}`
 	},
 
+	hiding: {
+		post: 'この投稿を非表示にする',
+		askPost:
+			'この投稿を非表示にしますか？見えるのは投稿者とモデレーターだけになります。あとでもう一度公開できます。',
+		publish: '公開する',
+		comment: 'このコメントを非表示にする',
+		askComment: 'このコメントを非表示にしますか？見えるのは書いた人とチームだけになります。',
+		yes: '非表示にする',
+		photo: '写真を外す',
+		photoHint: '元に戻せません。本人は別の写真を送れます。',
+		hidden: 'チームが非表示にしました',
+		mine: 'このコメントが見えるのは、あなたとチームだけです。',
+		showAgain: 'もう一度表示する',
+		did: {
+			hidden: 'コメントを非表示にしました。',
+			shown: 'コメントをもう一度全員に表示しました。',
+			'photo-removed': '写真を外しました。'
+		}
+	},
+
 	bell: {
 		title: 'お知らせ',
 		button: (unread) => (unread === 0 ? 'お知らせ' : `お知らせ：未読 ${cases(unread)}`),
@@ -729,6 +754,8 @@ export const ja: Messages = {
 			switch (news.what) {
 				case 'rejected':
 					return 'チームは公開しませんでした';
+				case 'hidden':
+					return 'チームが非表示にしました';
 				case 'question':
 					return 'チームからの質問があります';
 				case 'beta':

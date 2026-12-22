@@ -10,7 +10,7 @@
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { isOver } from '#lib/progress.ts';
 	import { tellRead } from '#lib/read.ts';
-	import { can, isTeam } from '#lib/roles.ts';
+	import { isTeam } from '#lib/roles.ts';
 	import type { PageProps } from './$types';
 	import Comments from './Comments.svelte';
 	import Merged from './Merged.svelte';
@@ -87,7 +87,7 @@
 				</div>
 			</div>
 			{#if post.hidden}
-				<NotShown why={post.hidden} mine={post.mine} moderates={can(data.person, 'moderation')} />
+				<NotShown {post} why={post.hidden} who={data.person} ondone={say} />
 			{:else}
 				<div class="progress"><Progress {post} now={data.now} /></div>
 			{/if}
@@ -113,7 +113,7 @@
 		<section aria-labelledby="body-title">
 			<h2 id="body-title" bind:this={body} tabindex="-1">{t.body[post.kind]}</h2>
 			<PostText {post} />
-			{#if data.merged.length > 0}
+			{#if shown && data.merged.length > 0}
 				<Merged
 					kind={post.kind}
 					merged={data.merged}
@@ -138,6 +138,7 @@
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr);
 		align-items: start;
+		align-content: start;
 		gap: 8px 24px;
 		padding: 28px 32px;
 	}

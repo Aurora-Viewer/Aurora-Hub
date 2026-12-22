@@ -176,11 +176,12 @@ export const fr: Messages = {
 			unfollowed: 'On ne vous en parlera plus.',
 			created: 'Merci\u202f! C’est publié. On vous prévient quand ça avance.',
 			joined: 'Merci\u202f! Votre vote est compté, et vos détails sont dans les commentaires.',
-			unmerged: 'La fusion est annulée. Les deux sujets sont comme avant.'
+			unmerged: 'La fusion est annulée. Les deux sujets sont comme avant.',
+			published: 'Tout le monde peut le voir.'
 		},
 		hidden: {
 			held: 'En attente de vérification',
-			rejected: 'Pas publié',
+			rejected: 'Masqué par l’équipe',
 			merged: 'Fusionné avec un sujet semblable'
 		},
 		held: {
@@ -190,9 +191,9 @@ export const fr: Messages = {
 			open: 'Ouvrir la modération'
 		},
 		rejected: {
-			title: 'Pas publié',
-			mine: 'L’équipe n’a pas publié ce sujet. Vous seul pouvez le voir.',
-			theirs: 'Un modérateur l’a refusé. Seul son auteur le voit encore.'
+			title: 'Masqué par l’équipe',
+			mine: 'Seuls vous et l’équipe pouvez voir ce sujet.',
+			theirs: 'Seuls son auteur et les modérateurs peuvent le voir.'
 		},
 		merged: {
 			problem: (count) =>
@@ -419,7 +420,7 @@ export const fr: Messages = {
 		rights: {
 			moderation: {
 				title: 'File de modération',
-				hint: 'Publier ou refuser les sujets qui attendent.'
+				hint: 'Publier ou refuser les sujets qui attendent, et masquer ce qui n’a pas sa place ici.'
 			},
 			'merge-duplicates': {
 				title: 'Fusionner les doublons',
@@ -545,9 +546,13 @@ export const fr: Messages = {
 			update: 'A publié une nouvelle',
 			publish: 'A publié un sujet',
 			reject: 'A refusé un sujet',
+			hide: 'A masqué un sujet',
+			'hide-comment': 'A masqué un commentaire',
+			'show-comment': 'A affiché à nouveau un commentaire',
 			merge: (other) => `Fusionné dans «\u00a0${other}\u00a0»`,
 			separate: (other) => `Gardé à part de «\u00a0${other}\u00a0»`,
 			role: (name, before, after) => `Rôle de ${name}\u00a0: ${before} → ${after}`,
+			photo: (name) => `A retiré la photo de ${name}`,
 			right: (role, right, has) =>
 				`${role}\u00a0: «\u00a0${right}\u00a0» ${has ? 'activé' : 'désactivé'}`,
 			setting: (title, before, after) => `${title}\u00a0: ${before} → ${after}`,
@@ -747,6 +752,26 @@ export const fr: Messages = {
 		answers: (count) => plural(count, 'réponse', 'réponses')
 	},
 
+	hiding: {
+		post: 'Masquer ce sujet',
+		askPost:
+			'Masquer ce sujet\u202f? Seuls son auteur et les modérateurs le verront encore. Vous pourrez le publier à nouveau plus tard.',
+		publish: 'Le publier',
+		comment: 'Masquer ce commentaire',
+		askComment: 'Masquer ce commentaire\u202f? Seuls son auteur et l’équipe le verront encore.',
+		yes: 'Masquer',
+		photo: 'Retirer sa photo',
+		photoHint: 'Vous ne pourrez pas annuler. Cette personne pourra en envoyer une autre.',
+		hidden: 'Masqué par l’équipe',
+		mine: 'Seuls vous et l’équipe voyez ce commentaire.',
+		showAgain: 'L’afficher à nouveau',
+		did: {
+			hidden: 'Le commentaire est masqué.',
+			shown: 'Tout le monde voit à nouveau le commentaire.',
+			'photo-removed': 'Sa photo est retirée.'
+		}
+	},
+
 	bell: {
 		title: 'Notifications',
 		button: (unread) =>
@@ -763,6 +788,8 @@ export const fr: Messages = {
 			switch (news.what) {
 				case 'rejected':
 					return 'L’équipe ne l’a pas publié';
+				case 'hidden':
+					return 'L’équipe l’a masqué';
 				case 'question':
 					return 'L’équipe a une question';
 				case 'beta':

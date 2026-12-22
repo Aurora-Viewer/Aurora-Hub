@@ -1,29 +1,37 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { enhance } from '$app/forms';
+	import { enhance, type SubmitFunction } from '$app/forms';
+	import IconChevron from '@tabler/icons-svelte/icons/chevron-down';
+	import IconHide from '@tabler/icons-svelte/icons/eye-off';
 	import IconHelp from '@tabler/icons-svelte/icons/help-circle';
 	import IconPencil from '@tabler/icons-svelte/icons/pencil';
 	import IconThumb from '@tabler/icons-svelte/icons/thumb-up';
 	import IconTrash from '@tabler/icons-svelte/icons/trash';
 	import logo from '#lib/assets/aurora-logo.svg';
-	import type { Answer, CommentRow } from '#lib/board.ts';
+	import type { Answer, CommentRow, Kind } from '#lib/board.ts';
+	import Asking from '#lib/components/Asking.svelte';
 	import Pictures from '#lib/components/Pictures.svelte';
 	import Photo from '#lib/components/Photo.svelte';
 	import WrittenText from '#lib/components/WrittenText.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
+	import { mayHide, type Reader } from '#lib/moderation.ts';
 	import { stay } from '#lib/stay.ts';
 	import CommentBox from './CommentBox.svelte';
+	import { askAddress, bring, leave, readAsked } from './hiding.ts';
 
 	interface Props {
+		post: { id: number; kind: Kind };
 		comment: CommentRow;
 		/** It is the team's question. */
 		asked?: boolean;
 		/** Whoever reads this can say that this answer helps. */
 		judge?: boolean;
+		/** Nobody for a visitor. */
+		who: Reader | undefined;
 		now: Date;
 		ondone: (answer: Answer | undefined) => void;
 	}
-	let { comment, asked = false, judge = false, now, ondone }: Props = $props();
+	let { post, comment, asked = false, judge = false, who, now, ondone }: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.comments);
 
@@ -48,91 +56,164 @@
 		editing = false;
 		await focusOn('.edit');
 	}
+
+	const mayHideIt = $derived(!asked && mayHide(who, comment));
+	const hiding = $derived(mayHideIt && !comment.hidden && readAsked() === comment.id);
+	/** The question of who hides it can also remove the photo. Then it is still there. */
+	const hide: SubmitFunction = (input) =>
+		input.action.search === '?/removePhoto'
+			? then('.asking')(input)
+			: stay(
+					(answer) => {
+						ondone(answer);
+						void focusOn('.undo');
+					},
+					() => bring(post)
+				)(input);
 </script>
 
-<div bind:this={whole} class="whole">
+<div bind:this={whole} class="whole" class:folded={comment.hidden && !comment.mine}>
 	{#if comment.removed}
 		<p id="removed-{comment.id}" class="removed">{t.removed}</p>
 		<form method="POST" action="?/undo" use:enhance={then('.edit')}>
 			<input type="hidden" name="id" value={comment.id} />
 			<button class="text-link undo" aria-describedby="removed-{comment.id}">{t.undo}</button>
 		</form>
+	{:else if comment.hidden && !comment.mine}
+		<details>
+			<summary>
+				<IconHide size={20} aria-hidden="true" />{i18n.t.hiding.hidden}
+				<IconChevron size={20} aria-hidden="true" />
+			</summary>
+			<div class="inside">{@render line()}</div>
+		</details>
+		{#if comment.justHid}
+			<form method="POST" action="?/showComment" use:enhance={then('.hide')}>
+				<input type="hidden" name="id" value={comment.id} />
+				<button class="text-link undo">{i18n.t.moderation.undo}</button>
+			</form>
+		{/if}
 	{:else}
-		<Photo username={comment.author} photo={comment.photo} mine={comment.mine} />
-		<div class="text">
-			<div class="head">
-				<p>
-					<strong>{comment.author ?? t.deleted}</strong>
-					{#if asked}
-						<span class="chip asked">
-							<IconHelp size={16} aria-hidden="true" />{i18n.t.questions.title}
-						</span>
-					{:else if comment.fromTeam}
-						<span class="chip"><img src={logo} alt="" width="16" height="16" />{t.team}</span>
-					{/if}
-					{#if comment.helped}
-						<span class="chip helped">
-							<IconThumb size={16} aria-hidden="true" />{i18n.t.questions.helped}
-						</span>
-					{/if}
-					<span class="when">
-						<time datetime={comment.createdAt.toISOString()}>
-							{i18n.t.ago(comment.createdAt, now)}
-						</time>
-						{#if comment.edited}· {t.edited}{/if}
-					</span>
-				</p>
-				{#if comment.mine && !editing}
-					<div class="own">
-						<button type="button" class="edit" title={t.edit} aria-label={t.edit} onclick={edit}>
-							<IconPencil size={20} aria-hidden="true" />
-						</button>
-						<form method="POST" action="?/remove" use:enhance={then('.undo')}>
-							<input type="hidden" name="id" value={comment.id} />
-							<button title={t.remove} aria-label={t.remove}>
-								<IconTrash size={20} aria-hidden="true" />
-							</button>
-						</form>
-					</div>
-				{/if}
-			</div>
-			{#if editing}
-				<CommentBox
-					id="edit-{comment.id}"
-					action="?/edit"
-					comment={comment.id}
-					label={t.edit}
-					text={comment.typed}
-					pictures={comment.pictures}
-					focus
-					send={t.save}
-					sending={t.saving}
-					oncancel={stop}
-					ondone={(answer: Answer | undefined) => {
-						ondone(answer);
-						return stop();
-					}}
-				/>
-			{:else}
-				<WrittenText text={comment.written} />
-				<Pictures pictures={comment.pictures} small />
-				{#if judge && !comment.mine}
-					<form method="POST" action="?/helps" use:enhance={stay(ondone)}>
-						<input type="hidden" name="id" value={comment.id} />
-						<input type="hidden" name="wanted" value={comment.helped ? 'no' : 'yes'} />
-						<button class="text-link">
-							{#if comment.helped}
-								{i18n.t.questions.notAfterAll}
-							{:else}
-								<IconThumb size={20} aria-hidden="true" />{i18n.t.questions.helps}
-							{/if}
-						</button>
-					</form>
-				{/if}
-			{/if}
-		</div>
+		{@render line()}
 	{/if}
 </div>
+
+{#snippet line()}
+	<Photo username={comment.author} photo={comment.photo} mine={comment.mine} />
+	<div class="text">
+		<div class="head">
+			<p>
+				<strong>{comment.author ?? t.deleted}</strong>
+				{#if asked}
+					<span class="chip asked">
+						<IconHelp size={16} aria-hidden="true" />{i18n.t.questions.title}
+					</span>
+				{:else if comment.fromTeam}
+					<span class="chip"><img src={logo} alt="" width="16" height="16" />{t.team}</span>
+				{/if}
+				{#if comment.helped}
+					<span class="chip helped">
+						<IconThumb size={16} aria-hidden="true" />{i18n.t.questions.helped}
+					</span>
+				{/if}
+				<span class="when">
+					<time datetime={comment.createdAt.toISOString()}>
+						{i18n.t.ago(comment.createdAt, now)}
+					</time>
+					{#if comment.edited}· {t.edited}{/if}
+				</span>
+			</p>
+			{#if comment.mine && !editing}
+				<div class="own">
+					<button type="button" class="edit" title={t.edit} aria-label={t.edit} onclick={edit}>
+						<IconPencil size={20} aria-hidden="true" />
+					</button>
+					<form method="POST" action="?/remove" use:enhance={then('.undo')}>
+						<input type="hidden" name="id" value={comment.id} />
+						<button title={t.remove} aria-label={t.remove}>
+							<IconTrash size={20} aria-hidden="true" />
+						</button>
+					</form>
+				</div>
+			{:else if mayHideIt && !comment.hidden && !hiding}
+				<div class="own">
+					<a
+						class="hide"
+						id="hide-{comment.id}"
+						title={i18n.t.hiding.comment}
+						aria-label={i18n.t.hiding.comment}
+						href={askAddress(post, comment.id)}
+						data-sveltekit-reset="false"
+						data-sveltekit-replacestate
+					>
+						<IconHide size={20} aria-hidden="true" />
+					</a>
+				</div>
+			{/if}
+		</div>
+		{#if editing}
+			<CommentBox
+				id="edit-{comment.id}"
+				action="?/edit"
+				comment={comment.id}
+				label={t.edit}
+				text={comment.typed}
+				pictures={comment.pictures}
+				focus
+				send={t.save}
+				sending={t.saving}
+				oncancel={stop}
+				ondone={(answer: Answer | undefined) => {
+					ondone(answer);
+					return stop();
+				}}
+			/>
+		{:else}
+			<WrittenText text={comment.written} />
+			<Pictures pictures={comment.pictures} small />
+			{#if comment.hidden && comment.mine}
+				<p class="only"><IconHide size={20} aria-hidden="true" />{i18n.t.hiding.mine}</p>
+			{:else if comment.hidden && mayHideIt && !comment.justHid}
+				<form method="POST" action="?/showComment" use:enhance={then('.hide')}>
+					<input type="hidden" name="id" value={comment.id} />
+					<button class="text-link">{i18n.t.hiding.showAgain}</button>
+				</form>
+			{:else if hiding}
+				<Asking
+					question={i18n.t.hiding.askComment}
+					yes={i18n.t.hiding.yes}
+					action="?/hideComment"
+					send={hide}
+					cancel={askAddress(post)}
+					oncancel={() => void leave(post, comment.id)}
+					besides={comment.photo ? photo : undefined}
+				>
+					<input type="hidden" name="id" value={comment.id} />
+				</Asking>
+			{:else if judge && !comment.mine && !comment.hidden}
+				<form method="POST" action="?/helps" use:enhance={stay(ondone)}>
+					<input type="hidden" name="id" value={comment.id} />
+					<input type="hidden" name="wanted" value={comment.helped ? 'no' : 'yes'} />
+					<button class="text-link">
+						{#if comment.helped}
+							{i18n.t.questions.notAfterAll}
+						{:else}
+							<IconThumb size={20} aria-hidden="true" />{i18n.t.questions.helps}
+						{/if}
+					</button>
+				</form>
+			{/if}
+		{/if}
+	</div>
+{/snippet}
+
+{#snippet photo()}
+	<input type="hidden" name="photo" value={comment.photo} />
+	<button class="text-link" formaction="?/removePhoto" aria-describedby="photo-hint">
+		{i18n.t.hiding.photo}
+	</button>
+	<p id="photo-hint" class="only">{i18n.t.hiding.photoHint}</p>
+{/snippet}
 
 <style>
 	.whole {
@@ -147,6 +228,12 @@
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
+	}
+
+	/* Its words start where those of the comment do. */
+	.text .text-link,
+	.folded .undo {
+		margin-left: -4px;
 	}
 
 	.head {
@@ -206,7 +293,7 @@
 		margin-right: -8px;
 	}
 
-	.own button {
+	.own :is(button, a) {
 		width: 44px;
 		height: 44px;
 		display: grid;
@@ -219,9 +306,68 @@
 		cursor: pointer;
 	}
 
-	.own button:hover {
+	.own :is(button, a):hover {
 		background: var(--surface-2);
 		color: var(--text);
+	}
+
+	/* Undo goes under it where there is no room for its words beside it. */
+	.folded {
+		flex-wrap: wrap;
+		gap: 0 16px;
+	}
+
+	details {
+		flex: 1 1 210px;
+		min-width: 0;
+	}
+
+	summary {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 44px;
+		color: var(--text-2);
+		font-size: 15px;
+		line-height: 22px;
+		list-style: none;
+		cursor: pointer;
+	}
+
+	summary::-webkit-details-marker {
+		display: none;
+	}
+
+	summary > :global(svg:last-child) {
+		margin-left: auto;
+		transition: transform 0.12s;
+	}
+
+	details[open] > summary > :global(svg:last-child) {
+		transform: rotate(180deg);
+	}
+
+	summary:hover {
+		color: var(--text);
+	}
+
+	.inside {
+		display: flex;
+		gap: 16px;
+		margin-top: 12px;
+	}
+
+	.only {
+		display: flex;
+		gap: 8px;
+		color: var(--text-2);
+		font-size: 15px;
+		line-height: 22px;
+	}
+
+	.only > :global(svg) {
+		flex: none;
+		margin-top: 1px;
 	}
 
 	.removed {

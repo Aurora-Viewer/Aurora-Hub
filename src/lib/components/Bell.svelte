@@ -40,6 +40,7 @@
 
 	const LOOKS_LIKE: Record<Exclude<News['what'], 'status'>, Look> = {
 		rejected: { icon: IconRejected, color: 'var(--text-3)' },
+		hidden: { icon: IconRejected, color: 'var(--text-3)' },
 		question: { icon: IconHelp, color: 'var(--violet-text)' },
 		beta: LOOKS.fixed,
 		merged: { icon: IconMerged, color: 'var(--violet-text)' },

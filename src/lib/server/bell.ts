@@ -48,25 +48,33 @@ const newsFor = (me: string) => sql`(
 		and not exists (
 			select 1 from ${comment} as answer
 			where answer.answer_to = asked.id and answer.helped_at is not null
-				and answer.removed_at is null
+				and answer.removed_at is null and answer.hidden_at is null
 		)
 	union all
 	select post_id, helped_at, 'helped', null, null, null, null
 	from ${comment}
-	where author_id = ${me} and helped_at is not null and answer_to is not null and removed_at is null
+	where author_id = ${me} and helped_at is not null and answer_to is not null
+		and removed_at is null and hidden_at is null
 	union all
 	select answer.post_id, answer.created_at, 'answer', null, null, null, someone.username
 	from ${comment} as asked
 	join ${comment} as answer on answer.answer_to = asked.id
 	left join ${person} as someone on someone.id = answer.author_id
 	where asked.author_id = ${me} and asked.question and asked.removed_at is null
-		and answer.author_id is distinct from ${me} and answer.removed_at is null
+		and answer.author_id is distinct from ${me}
+		and answer.removed_at is null and answer.hidden_at is null
 	union all
 	select made.post_id, made.created_at,
-		case when made.what = 'publish' then 'published' else 'rejected' end, null, null, null, null
+		case made.what when 'publish' then 'published' when 'reject' then 'rejected' else 'hidden' end,
+		null, null, null, null
 	from ${decision} as made join ${post} as theirs on theirs.id = made.post_id
-	where made.what in ('publish', 'reject') and made.undone_at is null
+	where made.what in ('publish', 'reject', 'hide') and made.undone_at is null
 		and theirs.author_id = ${me} and made.person_id is distinct from ${me}
+		and not exists (
+			select 1 from ${decision} as later
+			where later.post_id = made.post_id and later.what in ('publish', 'reject', 'hide')
+				and later.undone_at is null and later.id > made.id
+		)
 	union all
 	select made.other_id, made.created_at, 'merged', null, null, gone.title, null
 	from ${decision} as made join ${post} as gone on gone.id = made.post_id
@@ -104,8 +112,21 @@ async function findNews(db: Database, me: string, only?: SQL) {
 		.innerJoin(post, eq(post.id, sql`news.post_id`))
 		.innerJoin(person, eq(person.id, me))
 		.leftJoin(lastRead, and(eq(lastRead.postId, post.id), eq(lastRead.personId, me)))
-		// One that was merged is told about where it is now.
-		.where(and(or(isShown, and(eq(post.hidden, 'rejected'), eq(post.authorId, me))), only))
+		// One that was merged is told about where it is now. Of one that nobody else sees, its author
+		// hears that, and nothing else.
+		.where(
+			and(
+				or(
+					isShown,
+					and(
+						eq(post.hidden, 'rejected'),
+						eq(post.authorId, me),
+						sql`news.what in ('rejected', 'hidden')`
+					)
+				),
+				only
+			)
+		)
 		.orderBy(sql`news.at desc`)
 		.limit(MOST_NEWS);
 
@@ -149,21 +170,12 @@ interface Happened {
 /** Several things on one line: the most important first, and two are enough. */
 function tell(happened: Happened[]): News[] {
 	const last = (what: News['what']) => happened.find((one) => one.what === what);
-	const [rejected, asked, moved, beta, merged, published, helped, updated, answered] = (
-		[
-			'rejected',
-			'question',
-			'status',
-			'beta',
-			'merged',
-			'published',
-			'helped',
-			'update',
-			'answer'
-		] as const
+	const [asked, moved, beta, merged, published, helped, updated, answered] = (
+		['question', 'status', 'beta', 'merged', 'published', 'helped', 'update', 'answer'] as const
 	).map(last);
 	const news: (News | false | undefined)[] = [
-		rejected && { what: 'rejected' },
+		last('rejected') && { what: 'rejected' },
+		last('hidden') && { what: 'hidden' },
 		asked && { what: 'question' },
 		moved && {
 			what: 'status',

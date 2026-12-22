@@ -7,7 +7,8 @@
 	import { signInFor } from '#lib/address.ts';
 	import type { Answer, CommentRow, Kind } from '#lib/board.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
-	import { isTeam, type Role } from '#lib/roles.ts';
+	import type { Reader } from '#lib/moderation.ts';
+	import { isTeam } from '#lib/roles.ts';
 	import CommentBox from './CommentBox.svelte';
 	import CommentLine from './CommentLine.svelte';
 
@@ -19,11 +20,11 @@
 		/** It waits for an answer. */
 		waiting?: boolean;
 		/** Nobody for a visitor. */
-		role: Role | undefined;
+		who: Reader | undefined;
 		now: Date;
 		ondone: (answer: Answer | undefined) => void;
 	}
-	let { post, question, waiting = false, role, now, ondone }: Props = $props();
+	let { post, question, waiting = false, who, now, ondone }: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.questions);
 	// Always the same one: Comments.svelte.
@@ -51,14 +52,21 @@
 </script>
 
 {#snippet asked()}
-	<CommentLine comment={question} asked {now} {ondone} />
+	<CommentLine {post} comment={question} asked {who} {now} {ondone} />
 {/snippet}
 {#snippet given()}
 	{#if answers.length > 0}
 		<ol aria-label={t.answers(answers.length)}>
 			{#each answers as answer (answer.id)}
 				<li>
-					<CommentLine comment={answer} judge={isTeam(role)} {now} ondone={judged} />
+					<CommentLine
+						{post}
+						comment={answer}
+						judge={isTeam(who?.role)}
+						{who}
+						{now}
+						ondone={judged}
+					/>
 				</li>
 			{/each}
 		</ol>
@@ -85,7 +93,7 @@
 			/>
 		{:else}
 			{#if !answered}<p class="hint">{t.hint[post.kind]}</p>{/if}
-			{#if role}
+			{#if who}
 				<button bind:this={button} class="button quiet" onclick={() => (answering = true)}>
 					<IconComment size={20} aria-hidden="true" />{t.answer}
 				</button>

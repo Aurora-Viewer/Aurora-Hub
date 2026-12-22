@@ -9,6 +9,7 @@ import {
 	type PostRow,
 	type Sort
 } from '../board.ts';
+import { isTeam } from '../roles.ts';
 import { plainText, readWritten, type Block } from '../writing/written.ts';
 import type { Database } from './db/index.ts';
 import { comment, follow, person, picture, post, postStep, vote } from './db/schema.ts';
@@ -26,6 +27,8 @@ export interface BoardPage {
 
 /** Everyone sees it. What waits, was refused or was merged is in no list: moderation.ts. */
 export const isShown = isNull(post.hidden);
+/** Everyone sees it: its author did not remove it, and no moderator hid it. */
+export const isSaid = and(isNull(comment.removedAt), isNull(comment.hiddenAt));
 
 /** The words a search looks for: every one has to be in the title or in the text. */
 export function searchWords(text: string): string[] {
@@ -94,7 +97,7 @@ export async function readRows(
 	const comments = db
 		.select({ postId: comment.postId, total: count().as('comments') })
 		.from(comment)
-		.where(isNull(comment.removedAt))
+		.where(isSaid)
 		.groupBy(comment.postId)
 		.as('comments');
 	const voteTotal = sql<number>`coalesce(${votes.total}, 0)`.mapWith(Number);
@@ -190,9 +193,11 @@ export interface PostPage extends Omit<PostRow, 'excerpt' | 'whyNot' | 'hidden' 
 	pictures: PictureRow[];
 	/** Their name in Second Life, or nothing once their account is deleted. */
 	author: string | null;
+	/** Its author is of the team. */
+	fromTeam: boolean;
 	createdAt: Date;
 	followed: boolean;
-	/** It waits for a moderator, or was refused: only its author and the moderators get it. */
+	/** It waits for a moderator, or one hid it: only its author and the moderators get it. */
 	hidden: Exclude<Hidden, 'merged'> | null;
 	/** Written by the person who reads this. */
 	mine: boolean;
@@ -218,6 +223,7 @@ export async function readPost(
 			status: post.status,
 			releasedIn: post.releasedIn,
 			author: person.username,
+			role: person.role,
 			createdAt: post.createdAt,
 			hidden: post.hidden,
 			mine: viewer ? sql<boolean>`${eq(post.authorId, viewer)} is true` : sql<boolean>`false`,
@@ -228,15 +234,16 @@ export async function readPost(
 		.leftJoin(person, eq(person.id, post.authorId))
 		.where(and(eq(post.id, id), eq(post.kind, kindOf(board))));
 	if (!found) return undefined;
-	const { hidden, body, ...rest } = found;
+	const { hidden, body, role, ...rest } = found;
 	if (hidden === 'merged' || (hidden && !found.mine && !moderates)) return undefined;
 	const [votes, comments, pictures] = await Promise.all([
 		db.$count(vote, eq(vote.postId, id)),
-		db.$count(comment, and(eq(comment.postId, id), isNull(comment.removedAt))),
+		db.$count(comment, and(eq(comment.postId, id), isSaid)),
 		readPictureRows(db, eq(picture.postId, id))
 	]);
 	return {
 		...rest,
+		fromTeam: isTeam(role ?? undefined),
 		hidden,
 		written: readWritten(body),
 		steps: readWritten(found.steps ?? ''),

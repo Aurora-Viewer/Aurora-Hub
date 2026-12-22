@@ -200,8 +200,8 @@ export async function readPictureRows(
 }
 
 /**
- * One picture. Those of a removed comment are gone with it, and those of a post that waits or was
- * refused are for its author and the moderators.
+ * One picture. Those of a removed comment are gone with it, and those of a post or a comment that
+ * everyone does not see are for its author and the moderators.
  */
 export async function readPicture(
 	db: Database,
@@ -210,7 +210,8 @@ export async function readPicture(
 	viewer?: string,
 	moderates = false
 ): Promise<Uint8Array | undefined> {
-	const theirs = viewer ? eq(post.authorId, viewer) : undefined;
+	const by = (author: typeof post.authorId | typeof comment.authorId) =>
+		viewer ? eq(author, viewer) : undefined;
 	const [found] = await db
 		.select({ file: picture[size] })
 		.from(picture)
@@ -220,7 +221,12 @@ export async function readPicture(
 			and(
 				eq(picture.id, id),
 				isNull(comment.removedAt),
-				moderates ? undefined : or(isNull(post.hidden), theirs)
+				...(moderates
+					? []
+					: [
+							or(isNull(post.hidden), by(post.authorId)),
+							or(isNull(comment.hiddenAt), by(comment.authorId))
+						])
 			)
 		);
 	return found?.file;

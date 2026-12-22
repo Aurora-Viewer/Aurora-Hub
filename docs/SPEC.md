@@ -91,8 +91,8 @@ most.
   what it changes exists.
 - Download my data (one file, private requests included).
 - Delete my hub account: it asks once. Votes, follows, the photo and every session go, and so do the
-  posts nobody else ever saw; the other posts and the comments stay, signed "deleted account".
-  The only founder cannot: someone else becomes one first.
+  posts nobody else ever saw and the comments the team hid; the other posts and comments stay, signed
+  "deleted account". The only founder cannot: someone else becomes one first.
 
 ## 4. Roles and rights
 
@@ -138,6 +138,9 @@ The Team feed (7.10) comes with every team role and is not a switch.
 - A right is a switch on the site once what it opens exists.
 - Two rights are nothing alone: merging needs the moderation queue, and approving needs the right
   to change a status. Their switch stays off, and says why, as long as the other one is.
+- The moderation queue comes with the right to hide what is published (7.1). What someone of the
+  team wrote is hidden, and shown again, by a project manager or a founder only. Nobody hides or
+  shows again what is their own.
 
 The team menu shows only the pages a person's role opens. A page someone cannot
 open says so in plain words. The server checks every right again: hiding a button is
@@ -299,6 +302,10 @@ ones greyed.
 - People change and remove their own comments only. A changed one says "edited". A removed one
   disappears for everyone at once; its author sees "You removed this comment" with Undo for an
   hour, then it is erased for good.
+- A comment that a moderator hides (7.1) is gone for everyone else, with its pictures and its news,
+  and counts no more. A hidden answer no longer helps: the question waits again. Its author still
+  sees it, with "Only you and the team see this comment." Moderators see one folded line, "Hidden by
+  the team", which opens it and shows it again.
 - A comment has 5,000 characters at most, and one person writes 30 an hour at most.
 - The star, Follow, means "tell me when this changes". It shines by itself for who wrote the post
   or said "Me too", and one press puts it out. Saying "Me too" lights it again; taking the vote
@@ -349,6 +356,21 @@ for the person who skips only.
   of the one that stays lists what was merged into it.
 - **Undo**: a merge for 30 days, by anyone who may merge. The other decisions for an hour, by the
   person who took them.
+
+What is already published is hidden from the page of the post, by who has this right (section 4):
+
+- **A post**: "Hide this post", asked once. It is then like a rejected one: out of the lists, the
+  search and the bell, for its author and the moderators only. Its author is told that the team hid
+  it. Its votes, its followers, its comments and its open question wait with it, and come back with
+  it. What was merged into it is hidden too: undo the merge first to keep that.
+- **A comment**, answers included: the crossed-out eye beside it, asked once. A question from the
+  team is not hidden, the team removes it.
+- **A photo**: the question about a comment can also remove the photo of who wrote it, whether the
+  comment is hidden or not. It is erased for good, with those they could still put back, and the
+  question says so. They can send another one.
+- **Undo** for an hour, by who hid it, as if it never was. After that, or for another moderator, the
+  page says "Publish it" on a post, a rejected one too, and "Show it again" on a comment.
+- Someone new whose only published post is hidden waits for a moderator again (5.2).
 
 ### 7.2 Giving and taking work
 
@@ -464,9 +486,9 @@ for the person who skips only.
   - **Roles**: one role at a time, its rights as switches. A switch needs no Undo: it is pressed
     again.
 - **Activity log** (founders): who, what, on which post, and when, the newest first. It has what the
-  team does with posts, and what founders change. A decision that was undone stays, with a mark. A
-  status or an update taken back within the hour leaves no line: it never counted. What moved by
-  itself is there under the name of GitHub.
+  team does with posts, what it hides, the photos it removes, and what founders change. A decision
+  that was undone stays, with a mark. A status or an update taken back within the hour leaves no
+  line: it never counted. What moved by itself is there under the name of GitHub.
 
 ## 8. GitHub connection
 
@@ -526,9 +548,9 @@ partnership or press, something else.
   since the last look, the most important first.
 - What notifies, for posts someone follows, voted for or wrote: a status change, a team
   question, an answer marked helpful, a reply to their comment, a merge, a release. Whoever
-  wrote a held post also hears that it is published, or not. Also
-  answers to their requests and reviews. For the team: work assigned or highlighted, tests
-  asked of them, failed tests.
+  wrote a held post also hears that it is published, or not, and whoever wrote a post that the team
+  hid hears that, and nothing else about it. Also answers to their requests and reviews. For the
+  team: work assigned or highlighted, tests asked of them, failed tests.
 - Never: votes, every single comment, AI suggestions, what the person did themselves, and
   what came before they followed.
 - A row is read once its post is open, or with "Mark all as read", which can be undone.

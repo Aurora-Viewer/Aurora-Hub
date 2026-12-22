@@ -1,8 +1,18 @@
-import { and, asc, eq, inArray, isNotNull, isNull, or, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, notInArray, or, type SQL } from 'drizzle-orm';
 import { boardOf, type Kind, type PostRow } from '../board.ts';
 import { isFollowed, isShown, readRows } from './board.ts';
 import type { Database } from './db/index.ts';
-import { change, comment, follow, person, picture, post, session, vote } from './db/schema.ts';
+import {
+	change,
+	comment,
+	decision,
+	follow,
+	person,
+	picture,
+	post,
+	session,
+	vote
+} from './db/schema.ts';
 
 // What someone finds on their profile (docs/SPEC.md, section 3).
 
@@ -91,8 +101,21 @@ export async function deleteAccount(db: Database, me: string): Promise<boolean> 
 			.orderBy(asc(person.id))
 			.for('update');
 		if (founders.length === 1 && founders[0]?.id === me) return false;
-		await step.delete(post).where(and(isTheirs(me), inArray(post.hidden, ['held', 'rejected'])));
-		await step.delete(comment).where(and(eq(comment.authorId, me), isNotNull(comment.removedAt)));
+		// One that the team hid later is not only theirs: others voted for it and wrote under it.
+		const hidLater = step
+			.select({ id: decision.postId })
+			.from(decision)
+			.where(eq(decision.what, 'hide'));
+		await step
+			.delete(post)
+			.where(
+				and(isTheirs(me), inArray(post.hidden, ['held', 'rejected']), notInArray(post.id, hidLater))
+			);
+		await step
+			.delete(comment)
+			.where(
+				and(eq(comment.authorId, me), or(isNotNull(comment.removedAt), isNotNull(comment.hiddenAt)))
+			);
 		// The tables say what goes with it: the sessions, the photo, the votes, the stars.
 		await step.delete(person).where(eq(person.id, me));
 		return true;
@@ -112,7 +135,7 @@ export async function collectData(db: Database, me: string, site: string) {
 			.orderBy(asc(picture.place));
 	const about = { id: post.id, kind: post.kind, title: post.title };
 
-	const [[who], roles, sessions, posts, comments, votes, follows, ofPosts, ofComments] =
+	const [[who], changes, sessions, posts, comments, votes, follows, ofPosts, ofComments] =
 		await Promise.all([
 			db.select().from(person).where(eq(person.id, me)),
 			db.select().from(change).where(eq(change.aboutId, me)).orderBy(asc(change.id)),
@@ -154,7 +177,12 @@ export async function collectData(db: Database, me: string, site: string) {
 			secondLifeAccountMadeOn: who.born,
 			paymentInfoOnFile: who.paymentInfo,
 			photo: who.photoId && `${site}/photos/${who.photoId}`,
-			rolesGiven: roles.map(({ before, after, createdAt }) => ({ before, after, on: createdAt }))
+			photosRemovedByTheTeamOn: changes
+				.filter(({ what }) => what === 'photo')
+				.map(({ createdAt }) => createdAt),
+			rolesGiven: changes
+				.filter(({ what }) => what === 'role')
+				.map(({ before, after, createdAt }) => ({ before, after, on: createdAt }))
 		},
 		settings: {
 			showAdultContent: who.showAdult,
@@ -183,10 +211,11 @@ export async function collectData(db: Database, me: string, site: string) {
 				pictures: files(ofPosts.filter((one) => one.postId === id))
 			})
 		),
-		comments: comments.map(({ about, comment: { id, body, createdAt, editedAt } }) => ({
+		comments: comments.map(({ about, comment: { id, body, createdAt, editedAt, hiddenAt } }) => ({
 			on: named(about),
 			writtenOn: createdAt,
 			changedOn: editedAt,
+			hiddenByTheTeamOn: hiddenAt,
 			body,
 			pictures: files(ofComments.filter((one) => one.commentId === id))
 		})),

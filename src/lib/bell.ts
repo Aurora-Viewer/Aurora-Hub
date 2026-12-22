@@ -6,6 +6,8 @@ import type { Kind, Status } from './board.ts';
 export type News =
 	/** The team refused to publish their post. */
 	| { what: 'rejected' }
+	/** The team hid their post: nobody else sees it any more. */
+	| { what: 'hidden' }
 	/** The team asks everyone something. */
 	| { what: 'question' }
 	| { what: 'status'; status: Status; releasedIn: string | null; why: string | null }

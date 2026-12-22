@@ -34,6 +34,12 @@
 	const older = $derived(data.comments.older && shown < MOST_COMMENTS);
 	const gone = $derived(form?.why === 'gone');
 	const refused = $derived(form?.text === undefined ? undefined : form);
+	const said = $derived.by(() => {
+		const { did } = i18n.t.hiding;
+		if (done === 'saved') return t.saved;
+		if (done === 'helped') return i18n.t.questions.helped;
+		return done && done in did ? did[done as keyof typeof did] : '';
+	});
 </script>
 
 <section aria-labelledby="comments-title">
@@ -47,7 +53,7 @@
 	{/if}
 	{#if pinned}
 		{#key pinned.id}
-			<Question {post} question={pinned} waiting role={data.person?.role} now={data.now} {ondone} />
+			<Question {post} question={pinned} waiting who={data.person} now={data.now} {ondone} />
 		{/key}
 	{/if}
 	{#if older}
@@ -65,9 +71,9 @@
 			{#each rows as comment (comment.id)}
 				<li id="comment-{comment.id}">
 					{#if comment.answers}
-						<Question {post} question={comment} role={data.person?.role} now={data.now} {ondone} />
+						<Question {post} question={comment} who={data.person} now={data.now} {ondone} />
 					{:else}
-						<CommentLine {comment} now={data.now} {ondone} />
+						<CommentLine {post} {comment} who={data.person} now={data.now} {ondone} />
 					{/if}
 				</li>
 			{/each}
@@ -76,9 +82,7 @@
 		<p class="none">{t.none}</p>
 	{/if}
 	<!-- Who sees the line sees that it changed. -->
-	<p class="read-out" role="status">
-		{done === 'saved' ? t.saved : done === 'helped' ? i18n.t.questions.helped : ''}
-	</p>
+	<p class="read-out" role="status">{said}</p>
 
 	{#if data.person}
 		<div class="add">
