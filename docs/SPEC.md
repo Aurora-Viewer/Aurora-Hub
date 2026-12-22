@@ -1,0 +1,460 @@
+# Aurora Hub: what it does
+
+This is the current state of every decision about the hub's features. When a
+decision changes, change this file in the same pull request. How the hub looks is
+in [DESIGN.md](DESIGN.md).
+
+Every page is drawn in the [mockup](https://claude.ai/artifact/LDoCv7qU23m3QbEYfCHbPS).
+Its names, numbers, versions and dates are made up and may differ between pages:
+only the functions, the rights, the steps and the look count.
+
+## 1. Purpose
+
+One place where Second Life residents report problems, suggest ideas and follow
+what becomes of them, and where the Aurora team decides and organises its work.
+
+It replaces:
+
+| Today | On the hub |
+|---|---|
+| The Fider feedback board | Problems and Ideas |
+| The GitHub bug form, for users | Problems |
+| The Discord tickets ("Contact us") | Contact the team |
+| It's a Plan, for the team's tasks | Tasks |
+| Crash reports sent as GitHub issues | Crash reports |
+| The website's current editor | Blog & News |
+
+GitHub stays the developers' workshop: code, pull requests, and the issues the
+team decides to work on. The hub opens those issues; residents never need GitHub.
+
+The first problem to solve is duplicates. Search comes before posting, similar
+posts are suggested while people write, and one post gives one GitHub issue at
+most.
+
+## 2. Words
+
+- Residents read plain words: "problem", not "bug report"; "Me too" (problems) and
+  "I want this" (ideas), not "upvote"; "Post", not "submit". No "CI", "checks" or
+  "merge" on resident pages. Team pages may use precise terms, still short.
+- The hub's object in Second Life speaks in the resident's **local chat**. Resident
+  pages never say "IM": they say "a message in Second Life" or "check your local
+  chat". Team pages may say "in-world message".
+- Taking work for yourself is always "I'll take it". "Claim" and "Assign to me" are
+  not used.
+- The interface is in English, French and Japanese.
+
+## 3. Accounts and sign-in
+
+- Every account starts with Second Life. The resident types their username, and the
+  in-world object "Aurora Hub Login" says a 6-digit code in their local chat. The
+  code is valid for 10 minutes, works once, and only the newest one works. Requests
+  for codes are limited. The hub never asks for a password or an e-mail address.
+- GitHub is never a way to sign in, because such an account could not be tied to an
+  avatar. It is linked later, from the profile, to ask for reviews of pull requests.
+- The object also gives the avatar's key (UUID). The hub keeps it and never shows it.
+- **Visitors** read problems, ideas and posts without an account. "Me too", "I want
+  this", Follow and the comment box lead to Sign in; nothing is counted before.
+  After the code, someone who came from a post goes back to that post.
+
+### Sessions
+
+- One server-side session per sign-in. The cookie holds a random value only
+  (HttpOnly, Secure, SameSite=Lax) and the server keeps its hash.
+- A session ends by itself after 30 days without a visit. A ban ends every session
+  of the account. A role change applies to open sessions at once.
+- Profile › Settings has **"Where you're signed in"**: one line per session with the
+  kind of device, the browser and system, the country, and the last use. This device
+  comes first. Each other line has "Sign out", which works at once; "Sign out
+  everywhere else" asks once. It never shows the IP address, the cookie or an
+  identifier.
+
+### Profile
+
+- Profile photo: the Second Life profile picture by default, an upload, or none.
+- Tabs for my posts, what I follow, and settings; "My requests" (section 9).
+- Settings: messages in Second Life on or off, let the team contact me about my
+  posts, show adult content, linked GitHub account, AI agents.
+- Download my data (one file, private requests included).
+- Delete my hub account: votes and follows go; posts stay, signed "deleted account".
+
+## 4. Roles and rights
+
+Roles, in order: Visitor, Resident, Tester, QA team, Moderator, Community manager,
+Developer, Project manager, Founder.
+
+- **The team** means QA team, Moderator, Community manager, Developer, Project
+  manager and Founder. A Tester is a community volunteer who gets the betas.
+- **Project manager**: everything, except the founders' two pages (Settings, Members &
+  roles). The project manager cannot change roles.
+- **Founder**: everything. The role is locked.
+
+Everyone signed in can post, vote, comment, ask for reviews of their own pull
+requests (with a linked GitHub account), and read through the API. The default
+rights beyond that, which founders can change per role:
+
+| Right | Tester | QA team | Moderator | Community manager | Developer | Project manager |
+|---|---|---|---|---|---|---|
+| Test bench | tests asked of them | all | – | – | tests of their pull requests | all |
+| Team calendar | – | yes | yes | yes | yes | yes |
+| Releases and GitHub activity | – | yes | yes | – | yes | yes |
+| Crash reports | – | – | – | – | yes | yes |
+| Moderation queue | – | – | yes | yes | yes | yes |
+| Private requests | – | – | yes | yes | – | yes |
+| Merge duplicates | – | – | yes | – | yes | yes |
+| Change a post's status and labels | – | – | yes | – | yes | yes |
+| Link a post to GitHub | – | – | – | – | yes | yes |
+| Approve problems, approve ideas | – | – | – | – | yes | yes |
+| Take work yourself | – | – | – | – | only when the switch is on (7.2) | yes |
+| Assign work to others, highlight | – | – | – | – | – | yes |
+| Manage tasks, see the archive | – | – | – | – | yes | yes |
+| Set task priority | – | – | – | – | – | yes |
+| Manage labels, manage epics | – | – | – | – | – | yes |
+| Create tests and choose testers | – | – | – | – | – | yes |
+| Answer pull request reviews | – | – | – | – | – | yes, except the locked ones (8.3) |
+| Blog & News: draft, publish, delete | – | – | – | yes | – | yes |
+| Write through the API | – | – | – | – | yes | yes |
+| Settings; Members & roles | – | – | – | – | – | founders only |
+
+The Team feed (7.10) comes with every team role and is not a switch.
+
+The team menu shows only the pages a person's role opens. A page someone cannot
+open says so in plain words. The server checks every right again: hiding a button is
+never the protection.
+
+## 5. Problems and ideas
+
+### 5.1 Lists
+
+- The home page opens on Problems, with Ideas beside it, a search box, and one small
+  sort menu. Search covers both.
+- Each row: the vote box on the left with its count, then the title, one short line
+  (number, comments, status), and a one-line excerpt.
+
+### 5.2 Posting
+
+Two steps:
+
+1. **Report a problem** or **Suggest an idea**, then the title. The title works as a
+   search: similar posts show right under it, each with a "Why", "Yes, add my vote
+   there" and "No, mine is different".
+2. **Details**. A problem: what happened (required), how to see it too (optional),
+   the Aurora version (optional, pasted from Help › About). An idea: the description
+   (required), why it would help (optional). Pictures can be added to both.
+
+- A second check runs on the full text before posting. If the person says it is the
+  same, their vote and details go to the existing post as a comment.
+- A wrong suggestion never blocks: anyone can still post.
+- "Something else? Contact the team" leads to a private request (section 9).
+- The first posts of new accounts with no payment info on file wait in the moderation
+  queue, and posts are limited per hour. The values are in Settings.
+
+### 5.3 Text and pictures
+
+- One editor everywhere: bold, italics, lists, links, quotes, code, and pasted
+  pictures. Markdown works too.
+- The person who posts a picture can mark it as adult content. Readers see it blurred,
+  with a warning and a "Show" button. The AI may suggest the mark, and moderators can
+  set it. A profile setting, off by default, shows such pictures at once.
+
+### 5.4 Statuses
+
+| Key | Problems | Ideas |
+|---|---|---|
+| `new` | New | New |
+| `review` | Looking into it | Looking into it |
+| `planned` | Planned | Planned |
+| `working` | Being fixed | Being built |
+| `fixed` | Fixed · next release | Built · next release |
+| `released` | Fixed in 0.9.x | Available in 0.9.x |
+| `declined` | Not planned | Not planned |
+
+There is no "waiting for the reporter" status: a post often has many affected people,
+and nothing closes by itself.
+
+### 5.5 Progress, in plain words
+
+A post shows its steps with their dates, the current one highlighted and the next
+ones greyed.
+
+| What happens on GitHub | What the hub says |
+|---|---|
+| The issue is created | "The team will fix this" / "The team will build this" |
+| The issue is assigned | "orin.vale is working on it" |
+| A linked pull request opens | "A fix is being prepared" / "It's being built" |
+| It is checked and approved | "The fix is checked and approved" |
+| It is merged and the issue closes | "Fixed! It comes with the next update" |
+| A beta has it | "Testers can try it now in the beta" |
+| A release has it | "Available in Aurora 0.9.x", with how to update |
+
+- Progress moves by itself, live.
+- "Post an update" lets anyone in the team who sees the team half of a post add one or
+  two plain sentences to its progress. Followers are told.
+- GitHub numbers appear once, in a small line for developers, never in the main text.
+
+### 5.6 Starting work
+
+- "Start fixing" (problem) and "Accept idea" (idea) ask in place "Create the GitHub
+  issue now?" with "Create issue" and "Cancel". The hub then creates the issue, with
+  the post, its votes and a link back. An Undo follows.
+- The same single question applies everywhere the hub creates an issue: a post, the
+  moderation queue, a crash group, a task.
+- When a post reaches the number of votes set in Settings, the hub suggests it to the
+  people who may approve it. Nobody has to wait for that number.
+
+### 5.7 Not planned
+
+- Whoever may approve that kind of post can say "Not planned". The question opens in
+  place: "Why not? Everyone reads this." **The reason is required.** An Undo follows.
+  It is possible at every status before Fixed.
+- Residents see the status, the date and the reason, signed "The Aurora team", never
+  the name of the person. "Me too", comments and Follow stay open: "Me too still
+  counts: the team can change its mind."
+- The same people can reopen it in one press, back to "Looking into it".
+- The post leaves the lists. Search still finds it, it stays in "My posts" and
+  "Following", and it is suggested, with its reason, to anyone writing the same thing.
+- Followers are told, with the reason.
+- An open GitHub issue is closed "as not planned" with the reason as a comment, and its
+  holder is freed. An issue closed as not planned on GitHub puts the post in the
+  moderation queue with "Closed on GitHub. Why not?"; residents see nothing until a
+  reason is written.
+- It is allowed during a bugfix freeze.
+
+### 5.8 Questions from the team
+
+- A team member can post a "Question from the team": a marked comment, pinned at the
+  top of the comments while it has no helpful answer. One open question per post.
+- Everyone who follows the post or said "Me too" is told. Anyone signed in can answer.
+- "This helps" on an answer marks it, and unpins the question. The post's status never
+  changes because of a question.
+
+## 6. The AI
+
+The AI only suggests; a person decides. It never closes, deletes, edits or merges a
+post, and it never answers a private request.
+
+- It looks for similar posts: while someone writes a title, on the full text before
+  posting, and between existing posts every night. It works across languages.
+- It flags possible spam and possible adult pictures for the moderation queue, and can
+  translate a post into English for the team.
+- It names crash groups and suggests merges between them.
+- Every suggestion carries a "Suggested by AI" mark, a "Why" in one plain line, and a
+  confidence in words: "Very similar" or "Maybe related". The human choice sits next
+  to it.
+
+## 7. The team's pages
+
+### 7.1 Moderation queue
+
+One post at a time: decide, and the next one comes. It holds held posts, possible
+duplicates (side by side), possible spam, posts ready for development, and posts closed
+on GitHub without a reason. "Later" takes a post out of the list for now. A merge brings
+the votes, the details and the followers along, and can be undone for 30 days.
+
+### 7.2 Giving and taking work
+
+- **"Assign to…"** (project manager, founders): on tasks, problems, ideas, crash groups
+  and epics. The menu lists the developers and founders with how many open items each
+  one holds. The GitHub issue's assignee follows. An Undo follows each change.
+- **"I'll take it"** (developers, for themselves) exists only while **"Developers can
+  take work themselves"** is on. The project manager and the founders flip that switch
+  on the Tasks page. It is **off by default**. "Let go" is always there.
+- Residents see who works on their post, never who assigned it.
+
+### 7.3 Labels, epics, highlight
+
+- **Labels**: one set for tasks, problems and ideas: the repository's areas (`render`,
+  `avatar`, `world`…) and kinds (`fix`, `perf`, `feature`, `docs`). Residents never see
+  them.
+- **Epics**: a big piece of work that groups tasks, problems and ideas, one epic at most
+  per item. It has a goal, an owner, a target release, labels and a progress count. It
+  is a GitHub issue of type Epic, and its items' issues are its sub-issues. Closing an
+  epic with open items asks first; the items stay open and leave it. Residents never see
+  epics.
+- **Highlight**: marks what matters most for its developers, with an optional "Why it
+  matters". Highlighted items come first in their lists, in a yellow frame. It ends when
+  the item is done. Residents never see it, and it stays on the hub.
+
+### 7.4 Tasks
+
+- Tabs: Tasks, Epics, Archive. Columns: Backlog, To do, In progress, Grid check, Done,
+  Cancelled. A board or a list.
+- **"My work"** gathers everything a person holds: tasks, problems, ideas and crash
+  groups. On by default for developers.
+- A task has no GitHub issue until the project manager or a founder creates it. Some
+  never need one.
+- The old It's a Plan list is imported once into the Archive, read only. The new list
+  starts empty.
+
+### 7.5 Bugfix freeze
+
+- A founder turns it on, until a date or until they turn it off. It can also start by
+  itself every release-candidate week (off by default).
+- While it is on, only items with an allowed label (`fix`, `perf` by default) can get a
+  GitHub issue: posts, tasks, epics and crash groups. A crash group carries `fix`.
+- Only a founder can add an allowed label during the freeze, or start something without
+  one. Each such start is written to the activity log.
+- The team sees a thin strip under the header. Residents see nothing.
+
+### 7.6 Test bench
+
+- The project manager and the founders create tests, from a merged pull request (its
+  test steps fill in) or by hand: steps with what to expect, the build, a date, and who
+  tries it (people or groups).
+- Each person answers once: **Passed**, **Failed** or **Couldn't test**, with an optional
+  comment and pictures. "Failed" offers to report the problem, already filled in.
+- When everyone passed, the hub suggests moving the linked task to Done. The project
+  manager decides.
+- Residents never see the Test bench.
+
+### 7.7 Crash reports
+
+- The viewer's crash window sends its reports to the hub. Personal paths and names are
+  removed on arrival, before anyone reads them, the AI included.
+- Reports are grouped by signature first, never by title. The AI then names the groups
+  and suggests merges.
+- Charts by viewer version, graphics card vendor and operating system, for all crashes
+  and per group; what the group's settings have in common; first and last seen.
+- On a group: start fixing, link to a problem, mark as a driver bug, assign.
+- Single reports are deleted after the time set in Settings. Their counts stay.
+
+### 7.8 Releases and calendar
+
+- **Releases**: a countdown to the next release with the two-week cycle: a week of open
+  pull requests, a week of release candidate (fixes only), then the release on Thursday
+  at 21:00, Paris time. Below, one list of changes: merged, in review, planned.
+- **Calendar**: releases, release-candidate starts, team meetings, grid test sessions and
+  days away. Events can repeat every week, every two weeks, every month, or a custom
+  rhythm, with an end. Changing a repeated event asks "Only this one", "This and the
+  following" or "All of them". An iCal link is available.
+- **Next event**: team members always see the next event in the top bar, in their own
+  time zone. It is a reminder, never a banner. Nothing shows when nothing is planned in
+  the next 14 days.
+
+### 7.9 Blog & News
+
+- One editor for both, the kind being chosen per post. Two steps: write (English, French,
+  Japanese), then publish (cover, place on the site, now or scheduled). It saves as you
+  write.
+- It is made for someone who does not code.
+
+### 7.10 Team feed
+
+- A private wall: "What are you working on?", with text, pictures and an optional linked
+  item. Comments, one "Like", nothing else. The project manager and the founders can pin
+  one post and delete any.
+- Internal for good: no resident, tester or visitor opens it, it is not in the search,
+  it never goes to GitHub, and the API never reads or writes it.
+
+### 7.11 Settings, members, activity log
+
+- **Settings** (founders): sections, triage and spam, request topics, Second Life login
+  object, GitHub, bugfix freeze, API limits, crash reports, activity log. Changes save at
+  once and are logged.
+- **Members & roles** (founders): one role at a time, its rights as switches, with Undo.
+
+## 8. GitHub connection
+
+### 8.1 How
+
+- A GitHub App on the organization, never a personal token. GitHub sends signed webhooks;
+  the hub checks the signature and updates open pages at once. A check every 10 minutes
+  catches a missed event.
+- The app **reads** pull requests, checks, runs, the merge queue, contents, releases and
+  metadata. It **writes issues only**. It never writes code, never merges and never
+  administers.
+- Security advisories and private reports never go through the hub.
+- When GitHub does not answer, the hub keeps working and says how old the status is.
+
+### 8.2 Both ways
+
+- From the hub to the issue: assignee, labels, epic, closed or reopened.
+- From GitHub to the hub, within seconds: assignee, labels, closed or reopened, the
+  linked pull requests and their state.
+- Someone with no linked GitHub account can still hold work on the hub; the project
+  manager sees that the issue has no assignee.
+
+### 8.3 Pull requests
+
+- A resident with a linked GitHub account sees their own pull requests, with the next
+  step to take, and can ask for a review.
+- The project manager or a founder answers: approve, request changes or comment. The
+  answer goes on GitHub under their own account, and an approval needs "I read the
+  changes on GitHub".
+- A pull request that touches a file listed in the repository's `CODEOWNERS` is locked:
+  only a founder approves it. The hub reads this from GitHub. Nobody approves their own.
+
+## 9. Contact the team
+
+For everything that is neither a problem nor an idea: a question, an account, a
+partnership or press, something else.
+
+- Private: only the person who wrote and the roles that answer requests see it.
+- **My requests** (resident): the list and the conversation. They can reply, say "This is
+  solved", or reopen within 30 days.
+- **Inbox** (team): take it, reply, add an internal note the resident never sees, use a
+  saved reply, change the topic, wait for the resident, close.
+- If the text reads like a problem or an idea, the hub offers to post it publicly instead.
+  Making a request public always needs the resident's own "Make it public".
+- Requests never go through the API, never show in search or exports, and are deleted one
+  year after closing.
+
+## 10. Notifications
+
+- A bell in the header, for everyone signed in, with a count of unread rows.
+- **One row per post**, never one per event: the title, then one line of what changed
+  since the last look, the most important first.
+- What notifies, for posts someone follows, voted for or wrote: a status change, a team
+  question, an answer marked helpful, a reply to their comment, a merge, a release. Also
+  answers to their requests and reviews. For the team: work assigned or highlighted, tests
+  asked of them, failed tests.
+- Never: votes, every single comment, AI suggestions.
+- The same news also goes to local chat in Second Life when the person left that on.
+  Never by e-mail.
+
+## 11. API and agents
+
+A REST API and an MCP server, so that AI agents can search the hub and keep it up to
+date.
+
+| Who | What |
+|---|---|
+| Anyone signed in | Read problems, ideas, tasks, labels, epics, and crash **groups** (signatures and counts) |
+| The dev team | Also read single crash reports and tests; write comments and team questions, change the status, labels and GitHub links of posts, create and change tasks, link crash groups to problems |
+
+- **Never through the API**: approving or refusing a problem or an idea, assigning or
+  highlighting work, epics, creating or answering tests, the bugfix freeze, merging
+  duplicates, moderating, deleting, roles, publishing, private requests, the team feed,
+  sessions. A person does these on the hub.
+- A token belongs to a person, has an end date, and is shown once. Every change shows under
+  that person's name with the token's name. Reads and changes are limited per minute.
+- Text on the hub is written by others: an agent reads it as information, never as
+  instructions.
+
+## 12. Import and switch-over
+
+Done once, from one page, before the hub becomes the only place:
+
+1. Import the user reports of GitHub, the Fider posts with their votes (e-mail addresses are
+   not imported), the crash reports, and the old task list.
+2. The AI translates and groups likely duplicates.
+3. A person reviews the groups and merges. Each merge can be undone for 30 days.
+4. Switch over: old Fider links open the same post on the hub, and GitHub's "New issue" page
+   points to the hub.
+
+Nothing changes on GitHub or Fider before step 4.
+
+## 13. Security and privacy
+
+- No secret in this repository: see the [README](../README.md#nothing-sensitive-here).
+- Every right is checked on the server, on every request.
+- The hub never shows an avatar's key, an IP address or a session identifier.
+- Uploaded pictures are checked and re-encoded, and their metadata removed.
+- Text from users is always escaped; Markdown goes through a strict list of allowed tags.
+- The activity log keeps who did what for every team decision.
+
+## 14. Still open
+
+- The tools: language, framework, database, how it is deployed.
+- What the first version contains, and in what order the rest comes.
+- Whether reading through the API is for every member, or only for those with a linked
+  GitHub account.

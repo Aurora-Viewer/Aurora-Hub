@@ -1,0 +1,120 @@
+# Aurora Hub: how it looks
+
+The hub is for Second Life residents who are not always at ease with computers.
+Ergonomics first, then looks: beautiful, clean, never busy. What each page does is in
+[SPEC.md](SPEC.md); every page is drawn in the
+[mockup](https://claude.ai/artifact/LDoCv7qU23m3QbEYfCHbPS).
+
+## 1. Principles
+
+1. **One main action per screen**, violet. The rest is outlined, a text link, or behind
+   "More".
+2. **Say it once.** Never the same count, status, title or action twice on a page. Before
+   finishing a page, look for anything shown twice and remove the second copy.
+3. **Few boxes, few lines.** A section is a heading and its content on the page background.
+   Cards are for list items and for one key panel at most. Never a box inside a box.
+4. **Few controls in view.** Sort and filters fold into one small menu. At most three tabs
+   or filters visible.
+5. **Icons where they are well known** (bell, dots, link, flag, pencil, trash, copy); words
+   for what is not obvious to a resident.
+6. **Always say what happened** after an action, in place, with Undo when it makes sense.
+   Prefer Undo to a confirmation. A question in place is for what others see at once, such
+   as creating a GitHub issue.
+7. **Use the width.** A desktop page is never one narrow centred column. Only running text is
+   limited, to 720 px.
+8. **Colours have a job.** Violet: the main action and the selected state. Teal: links and
+   "live". Status colours: statuses only. Yellow: a highlighted item only. Amber strip: the
+   bugfix freeze.
+
+## 2. Tokens
+
+| Token | Value | Use |
+|---|---|---|
+| `bg` | `#070B1F` | page |
+| `surface` | `#0E1330` | cards, panels, hovered rows |
+| `surface-2` | `#151B3D` | hover, secondary buttons, chips |
+| `divider` | `#1A2044` | 1 px lines between rows |
+| `border` | `#232A4D` | outlines where one is needed; hover `#3A4475` |
+| `field` | `#0A0F26` | inputs, with a `#2C3560` border |
+| `text` | `#EEF1FB` | main text |
+| `text-2` | `#B8C2DE` | secondary text |
+| `text-3` | `#9AA6C6` | short meta lines only, 14 px or more |
+| `primary` | `#7C3AED` | main buttons, white text; hover `#6D28D9` |
+| `violet` | `#8B5CF6` | accents, selected borders |
+| `violet-text` | `#C4B5FD` | violet text on dark |
+| `violet-soft` | `rgba(139,92,246,.16)` | selected backgrounds |
+| `teal` | `#5EEAD4` | links, "live" |
+| `success` | `#4ADE80` on `rgba(74,222,128,.12)` | done |
+| `amber` | `#FCD34D` on `rgba(252,211,77,.12)` | looking into it, freeze |
+| `indigo` | `#A5B4FC` on `rgba(129,140,248,.16)` | planned |
+| `danger` | `#F87171` on `rgba(248,113,113,.12)` | errors, destructive |
+| `warn` | `#FB923C` | team counts |
+| `highlight` | `#FACC15`, fill `rgba(250,204,21,.06)` | highlighted items |
+
+- **Radius**: 8 px for cards and panels, 6 px for buttons, inputs and chips. Nothing else.
+- **Type**: Inter. H1 `clamp(30px, 3.2vw, 40px)` 700, letter-spacing -0.02em; H2 22/30 600;
+  H3 19/28 600; body 17/26; small 15/22; meta 14/20. Nothing under 14 px. Tabular figures for
+  numbers.
+- **Spacing**: 8 px grid. Page top 48, between sections 56, between list items 12, card padding
+  24.
+- **No** gradients, glows, shadows or emoji, with two exceptions: the glass blur of the header
+  and its menus, and one soft aurora light behind the heading of resident pages. Team pages have
+  none: they are calm work screens.
+
+## 3. Layout
+
+- Content box: 1280 px at most, side padding 48 (24 on a phone). From 1100 px, a wide main column
+  and a light side column; they stack on a phone.
+- **Header**: full window width, side padding `clamp(16px, 4vw, 48px)`. Logo and sections on the
+  left; on the right, in this order: language, Post, bell, profile. Team members get the "Team"
+  menu, opened on hover, click or Enter, and the next calendar event. There is no left side menu.
+- Where the header has no room, the next event moves to one thin line under it. With a freeze on,
+  the freeze line comes first.
+- **Footer**: one slim line with the disclaimer, Help, Contact the team, Privacy, Legal notice.
+
+## 4. Components
+
+- **Buttons**: 52 px high, 48 px in the header and in tables. Primary: violet, white text.
+  Secondary: `surface-2` with a border. Text button: teal, at least 44 px high. Destructive:
+  `danger` text, and a filled red only on the confirming step.
+- **Post row**: vote box on the left (56 × 64, arrow over the number, violet when voted), then the
+  title, one meta line ending with the status, and a one-line excerpt. Nothing on the right.
+- **Decision card**: two zones. Left two thirds, the content: title, one meta line, body. Right
+  third, the decision: the status in coloured words, one line of context, then the main action and
+  the quieter ones. The status and the main action are at the same place on every card. The zones
+  stack under 700 px.
+- **Board card**: title, one quiet meta line, the holder's avatar, and at most one signal (Urgent,
+  High, a failed check, or the highlight, which wins). Everything else is in the side panel, which
+  never repeats the card.
+- **Tabs**: 17/24 600, a 3 px violet line on a `divider` baseline, arrow keys.
+- **Settings**: rows with the label and a one-line hint on the left, the control on the right.
+  Switches are for settings only; an action on a page is a button with a pressed state.
+- **Inputs**: 52 px high, label above, hint below, a real example as placeholder.
+- **Notifications panel**: 400 px, anchored under the bell; a full-width sheet on a phone.
+- **AI**: a small "Suggested by AI" label with the sparkles icon in `violet-text`. Never a robot,
+  never its own colour scheme.
+
+## 5. Statuses
+
+The same words, colours and icons everywhere. Icons are from [Tabler](https://tabler.io/icons).
+
+| Key | Colour | Icon |
+|---|---|---|
+| `new` | `text-2` on `surface-2` | `circle-dot` |
+| `review` | `amber` | `eye` |
+| `planned` | `indigo` | `calendar` |
+| `working` | `violet-text` on `violet-soft` | `tool` |
+| `fixed` | `success` | `circle-check` |
+| `released` | `success` | `rocket` |
+| `declined` | `text-3` on `surface-2`, never red | `circle-minus` |
+
+## 6. Accessibility
+
+- Everything works with the keyboard. Focus is always visible: a 3 px `#A78BFA` outline, 2 px
+  away. A closed menu gives the focus back to its button.
+- Real buttons, links, labels and tables. `aria-pressed` on toggles, `role="switch"` on switches,
+  `aria-label` on icon-only buttons, and a polite live region for what an action did.
+- Colour never carries the meaning alone: always an icon or a word with it.
+- Targets are at least 44 px. Nothing important appears on hover only.
+- `prefers-reduced-motion` removes the movements. Nothing blinks.
+- Every page works at 390 px wide without sideways scrolling.
