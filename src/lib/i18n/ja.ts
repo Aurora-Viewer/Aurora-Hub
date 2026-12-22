@@ -4,6 +4,12 @@ import type { Messages } from './en.ts';
 // The hub's texts in Japanese. No plural: the count takes 件.
 
 const number = new Intl.NumberFormat('ja');
+const dollars = new Intl.NumberFormat('ja', {
+	style: 'currency',
+	currency: 'USD',
+	currencyDisplay: 'narrowSymbol',
+	trailingZeroDisplay: 'stripIfInteger'
+});
 const month = monthIn('ja');
 const cases = (count: number) => `${number.format(count)}件`;
 
@@ -429,6 +435,11 @@ export const ja: Messages = {
 				title: '1 時間の投稿数',
 				hint: '1 人が投稿できる数です。モデレーターに制限はありません。',
 				choice: (count) => cases(count)
+			},
+			'ai-dollars': {
+				title: 'AI に使う月の上限',
+				hint: '上限に達すると、翌月まで AI なしで動きます。',
+				choice: (most) => dollars.format(most)
 			}
 		},
 		save: '保存',
@@ -453,6 +464,35 @@ export const ja: Messages = {
 			gone: '接続を解除しました。アプリは GitHub で削除するまで残ります。',
 			failed: 'うまくいきませんでした。もう一度お試しください。',
 			several: 'プロジェクトを1つだけ選んでから、戻ってきてください。'
+		},
+
+		ai: {
+			title: 'AI',
+			hint: '別の言い方や別の言語で書かれた同じ内容の投稿を見つけます。提案するだけで、決めるのは人です。',
+			key: 'チームの Anthropic アカウントのキー',
+			keyHint: 'このサーバーに暗号化して保管します。ここで再び見ることはできません。',
+			connect: '接続',
+			unreachable: 'このサーバーはまだ AI に接続できません',
+			connected: (end) => `接続中（末尾が ${end} のキー）`,
+			spent: (spent, most) =>
+				`今月の利用額：${dollars.format(spent)}（上限 ${dollars.format(most)}）`,
+			trouble: {
+				key: 'Anthropic がキーを受け付けません：接続を解除し、新しいキーで接続してください',
+				credit: 'Anthropic アカウントの残高がありません：クレジットを追加してください',
+				silent: '応答なし',
+				spent: '上限に達したため、来月まで休止中です'
+			},
+			came: {
+				connected: 'AI に接続しました。',
+				key: 'Anthropic がこのキーを受け付けません。全体をコピーしたか確認してください。',
+				credit:
+					'この Anthropic アカウントには残高がありません。クレジットを追加してから、もう一度お試しください。',
+				silent: 'Anthropic から応答がありません。もう一度お試しください。',
+				disconnected: 'AI の接続を解除しました。'
+			},
+			disconnect: '接続を解除',
+			ask: 'AI の接続を解除しますか？似た投稿は言葉だけで探すようになります。',
+			yes: 'はい、解除します'
 		},
 
 		object: {
@@ -484,7 +524,8 @@ export const ja: Messages = {
 			setting: (title, before, after) => `${title}：${before} → ${after}`,
 			issue: (number, made) =>
 				`GitHub の issue${number ? ` #${String(number)}` : ''} を${made ? '作成' : 'リンク'}`,
-			github: (project, connected) => `GitHub を${connected ? '接続' : '接続解除'}：${project}`
+			github: (project, connected) => `GitHub を${connected ? '接続' : '接続解除'}：${project}`,
+			ai: (connected) => `AI を${connected ? '接続' : '接続解除'}`
 		}
 	},
 
@@ -508,6 +549,8 @@ export const ja: Messages = {
 		similarFound: (count) => `似た投稿がタイトルの下に${cases(count)}あります。`,
 		very: 'とても似ています',
 		maybe: '関連するかもしれません',
+		looking: '別の言い方の同じ内容を探しています…',
+		byAi: 'AI の提案',
 		shared: (words) => `どちらにも${words.map((word) => `「${word}」`).join('')}があります`,
 		counted: 'ありがとうございます。数に入りました。もう一度投稿する必要はありません。',
 		next: '次へ',

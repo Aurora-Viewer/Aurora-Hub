@@ -311,6 +311,15 @@ post, and it never answers a private request.
 
 - It looks for similar posts: while someone writes a title, on the full text before
   posting, and between existing posts every night. It works across languages.
+- The posts found by their words show at once. The AI looks once the person stops typing, and adds
+  what the words missed a few seconds later. Nobody waits for it: before a post goes, the hub gives
+  it 12 seconds, then does without. It looks 30 times an hour at most for one person.
+- It gets the kind, the title and the text of the new post, and the titles and first words of the 500
+  newest posts that everyone sees. Never a name, a private request, or a post that waits or is hidden.
+- It is Claude, by Anthropic, with the team's own account. A founder connects it with a key, in
+  Settings. A question that one model declines goes to another one of the same price.
+- Settings shows what it cost this month, and a founder sets the most it may cost: 20 dollars at
+  first. Past that, or when it does not answer, the hub works without it.
 - It flags possible spam and possible adult pictures for the moderation queue, and can
   translate a post into English for the team.
 - It names crash groups and suggests merges between them.

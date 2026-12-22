@@ -1,3 +1,4 @@
+import type { AiCame } from './ai.ts';
 import type { GitHubCame } from './github.ts';
 
 // What founders set for the whole hub (docs/SPEC.md, section 7.11), shared by the pages and the
@@ -10,12 +11,16 @@ export const SETTINGS = {
 	/** The most posts one person has waiting. */
 	'most-waiting': { usual: 3, choices: [1, 2, 3, 5, 10] },
 	/** The most posts one person writes in an hour. */
-	'posts-an-hour': { usual: 10, choices: [3, 5, 10, 20, 50] }
+	'posts-an-hour': { usual: 10, choices: [3, 5, 10, 20, 50] },
+	/** The most the AI costs in a month, in dollars. */
+	'ai-dollars': { usual: 20, choices: [5, 10, 20, 50, 100] }
 } as const;
 
 export type SettingName = keyof typeof SETTINGS;
 export const SETTING_NAMES = Object.keys(SETTINGS) as SettingName[];
 export type Settings = Record<SettingName, number>;
+/** Those about posts. The other one is beside the AI. */
+export const POST_SETTINGS = ['hold-days', 'most-waiting', 'posts-an-hour'] as const;
 
 /** What the last button of the settings did, or why it did not. */
 export type HubAnswer =
@@ -24,7 +29,9 @@ export type HubAnswer =
 	| { test: 'sent' | 'silent' }
 	/** GitHub, or the question "Disconnect" asks first. */
 	| { github: GitHubCame }
-	| { ask: 'disconnect' }
+	/** The AI, and its question. */
+	| { ai: AiCame }
+	| { ask: 'github' | 'ai' }
 	| { why: 'failed' };
 
 /** One of the choices of a setting, as a form or the database has it. */

@@ -40,7 +40,14 @@
 			<a class="button quiet" href={github.choose} rel="external">{t.choose}</a>
 		{:else if github.is === 'connected' && !asking}
 			<form method="POST" action="?/disconnect" use:enhance={send}>
-				<button class="button quiet" id="ask-disconnect">{t.disconnect}</button>
+				<!-- "Disconnect GitHub", read out: there is another one on the page. -->
+				<button
+					class="button quiet"
+					id="ask-disconnect"
+					aria-labelledby="ask-disconnect github-title"
+				>
+					{t.disconnect}
+				</button>
 			</form>
 		{/if}
 	{/snippet}

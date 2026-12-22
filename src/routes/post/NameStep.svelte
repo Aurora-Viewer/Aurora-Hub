@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { goto, refreshAll } from '$app/navigation';
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
 	import IconNext from '@tabler/icons-svelte/icons/arrow-right';
+	import IconSparkles from '@tabler/icons-svelte/icons/sparkles';
 	import { postAddress, postingAddress } from '#lib/address.ts';
 	import { KINDS, LONGEST_TITLE, type Kind } from '#lib/board.ts';
 	import { KIND_ICONS } from '#lib/components/looks.ts';
@@ -12,7 +13,8 @@
 	import SimilarLine from './SimilarLine.svelte';
 
 	// The first step: the title, and the posts that look like it.
-	let { data }: { data: Pick<PageData, 'posting' | 'similar' | 'asked' | 'untitled'> } = $props();
+	let { data }: { data: Pick<PageData, 'posting' | 'similar' | 'asked' | 'untitled' | 'look'> } =
+		$props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.posting);
 
@@ -51,6 +53,32 @@
 	onMount(() => {
 		// It was typed before the page was ready.
 		if (title !== data.posting.title) look();
+	});
+
+	/** The AI takes a few seconds: it looks once the person stopped typing, and adds what it found. */
+	let looking = $state(false);
+	$effect(() => {
+		if (!data.look) return;
+		const body = new FormData();
+		body.set('kind', data.posting.kind);
+		body.set('title', data.posting.title);
+		const stop = new AbortController();
+		const look = async () => {
+			looking = true;
+			try {
+				const answer = await fetch('/post/same', { method: 'POST', body, signal: stop.signal });
+				if (answer.ok && ((await answer.json()) as { more: boolean }).more) await refreshAll();
+			} catch {
+				// The words found what they could.
+			}
+			if (!stop.signal.aborted) looking = false;
+		};
+		const wait = setTimeout(() => void look(), 900);
+		return () => {
+			clearTimeout(wait);
+			stop.abort();
+			looking = false;
+		};
 	});
 
 	/** Takes what the address says, after Back or Forward. */
@@ -153,6 +181,9 @@
 				{/each}
 			</ul>
 		</section>
+	{/if}
+	{#if looking}
+		<p class="looking"><IconSparkles size={20} aria-hidden="true" />{t.looking}</p>
 	{/if}
 	<button class="button next" form="name-step" name="step" value="2">
 		{nextWords}<IconNext size={20} aria-hidden="true" />
@@ -289,6 +320,21 @@
 
 	.next {
 		margin-top: 32px;
+	}
+
+	.looking {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-top: 24px;
+		color: var(--text-2);
+		font-size: 15px;
+		line-height: 22px;
+	}
+
+	.looking > :global(svg) {
+		flex: none;
+		color: var(--violet-text);
 	}
 
 	@media (max-width: 700px) {

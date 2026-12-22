@@ -159,7 +159,7 @@ test('a founder connects the hub to GitHub, and disconnects it', async ({ page }
 	await page.waitForURL(/github=connected/);
 	await page.waitForLoadState('networkidle');
 	await expect(main(page)).toContainText('Connected to Aurora-Viewer/Made-Up');
-	const button = main(page).getByRole('button', { name: 'Disconnect', exact: true });
+	const button = main(page).getByRole('button', { name: 'Disconnect GitHub' });
 	await button.click();
 	const asking = main(page).getByRole('group', { name: /^Disconnect GitHub\?/ });
 	await expect(asking).toBeFocused();
@@ -219,6 +219,52 @@ test('a founder connects the hub to GitHub, and disconnects it', async ({ page }
 	await expect(team.getByRole('button', { name: 'Start fixing' })).toHaveCount(0);
 });
 
+test('a founder connects the AI, and it finds what the words do not', async ({ page }) => {
+	test.skip(isPhone(page), 'there is one connection for the whole hub');
+	await signIn(page, nameFor(page, 'founder'));
+	await open(page, '/settings');
+	const key = main(page).getByLabel('Key of the team’s Anthropic account');
+	const connect = main(page).getByRole('button', { name: 'Connect', exact: true });
+	await key.fill('sk-ant-wrong-key-here');
+	await connect.click();
+	await expect(main(page).getByRole('alert')).toContainText('Anthropic refuses this key.');
+	await key.fill('sk-ant-made-up-key');
+	await connect.click();
+	await expect(main(page)).toContainText('Connected, with the key that ends in -key');
+	await expect(main(page).getByLabel('Most to spend on AI in a month')).toHaveValue('20');
+	await isReadable(page, 'the settings with the AI');
+
+	// No word in common.
+	await open(page, '/post');
+	await main(page)
+		.getByRole('textbox', { name: 'Describe it in a few words' })
+		.fill('My laptop gets really loud');
+	await expect(main(page)).toContainText('Looking for the same thing in other words');
+	const found = main(page).getByRole('listitem').filter({ hasText: 'Fans spin up' });
+	await expect(found).toContainText('Suggested by AI');
+	await expect(found).toContainText('the computer works hard while the window is hidden');
+	await isReadable(page, 'a post that the AI found');
+	// It is asked once, as for one that the words find.
+	await main(page).getByRole('button', { name: 'None of these: go on' }).click();
+	await expect(main(page)).toContainText('Before you go on: is it this one?');
+	await expect(main(page)).toContainText('Suggested by AI');
+
+	await open(page, '/settings');
+	const button = main(page).getByRole('button', { name: 'Disconnect AI' });
+	await button.click();
+	const asking = main(page).getByRole('group', { name: /^Disconnect the AI\?/ });
+	await expect(asking).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(button).toBeFocused();
+	await button.click();
+	await asking.getByRole('button', { name: 'Yes, disconnect' }).click();
+	await expect(main(page)).toContainText('The AI is disconnected.');
+	await expect(key).toBeVisible();
+	await main(page).getByRole('link', { name: 'Activity log' }).click();
+	await expect(main(page)).toContainText('Connected the AI');
+	await expect(main(page)).toContainText('Disconnected the AI');
+});
+
 test('a call that GitHub did not sign is refused', async ({ request }) => {
 	const headers = { 'x-github-event': 'issues' };
 	expect((await request.post('/github', { data: {}, headers })).status()).toBe(401);
@@ -244,7 +290,9 @@ test('only founders open these pages', async ({ page }) => {
 		['/members/roles?/right&role=manager&right=approve-posts', { wanted: 'no' }],
 		['/settings?/set', { name: 'hold-days', value: '0' }],
 		['/settings?/test', { any: '' }],
-		['/settings?/disconnect', { sure: 'yes' }]
+		['/settings?/disconnect', { sure: 'yes' }],
+		['/settings?/connectAi', { key: 'sk-ant-made-up-key' }],
+		['/settings?/disconnectAi', { sure: 'yes' }]
 	] as const) {
 		const answer = await page.request.post(address, { form, headers: { origin } });
 		expect(answer.status(), address).toBe(403);

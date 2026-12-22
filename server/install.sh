@@ -67,7 +67,7 @@ sed --expression="s/@SITE@/$site/g" --expression="s/@ADDRESS@/$address/g" \
 	--expression="s/@UID@/$(id --user "$name")/g" --expression="s/@GID@/$(id --group "$name")/g" \
 	"$from/units/aurora-hub.container" >"/etc/containers/systemd/$name.container"
 systemctl daemon-reload
-systemctl enable --quiet --now aurora-hub-out@api.github.com.socket
+systemctl enable --quiet --now aurora-hub-out@{api.github.com,api.anthropic.com}.socket
 # A hub that already runs takes what changed in its service.
 if systemctl is-active --quiet "$name.service"; then systemctl restart "$name.service"; fi
 systemctl enable --quiet --now "aurora-hub-update@$site.timer" "aurora-hub-backup@$site.timer"

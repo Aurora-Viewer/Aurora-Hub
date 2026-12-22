@@ -9,6 +9,12 @@ import { agoIn, countryIn, dayIn, monthIn, usedIn } from './ago.ts';
 // The hub's texts in English, the language the others follow. Words: docs/SPEC.md, section 2.
 
 const number = new Intl.NumberFormat('en');
+const dollars = new Intl.NumberFormat('en', {
+	style: 'currency',
+	currency: 'USD',
+	currencyDisplay: 'narrowSymbol',
+	trailingZeroDisplay: 'stripIfInteger'
+});
 const list = new Intl.ListFormat('en');
 const month = monthIn('en');
 const plural = (count: number, one: string, other: string) =>
@@ -464,6 +470,11 @@ export const en = {
 				title: 'Posts in an hour',
 				hint: 'How many one person can write. Moderators have no limit.',
 				choice: (count: number) => plural(count, 'post', 'posts')
+			},
+			'ai-dollars': {
+				title: 'Most to spend on AI in a month',
+				hint: 'Past that, the hub does without it until the next month.',
+				choice: (most: number) => dollars.format(most)
 			}
 		} satisfies Record<SettingName, SettingTexts>,
 		save: 'Save',
@@ -488,6 +499,34 @@ export const en = {
 			gone: 'Disconnected. The app stays on GitHub until you delete it there.',
 			failed: 'It didn’t work. Try again.',
 			several: 'Choose only one project, then come back.'
+		},
+
+		ai: {
+			title: 'AI',
+			hint: 'It finds posts that say the same thing in other words or in another language. It only suggests: people decide.',
+			key: 'Key of the team’s Anthropic account',
+			keyHint: 'It is kept locked on this server. Nobody can read it here again.',
+			connect: 'Connect',
+			unreachable: 'This server can’t reach the AI yet',
+			connected: (end: string) => `Connected, with the key that ends in ${end}`,
+			spent: (spent: number, most: number) =>
+				`${dollars.format(spent)} of ${dollars.format(most)} spent this month`,
+			trouble: {
+				key: 'Anthropic refuses the key: disconnect, then connect with a new one',
+				credit: 'Nothing is left on the Anthropic account: add credits there',
+				silent: 'Not answering',
+				spent: 'Paused until next month: the limit is reached'
+			},
+			came: {
+				connected: 'The AI is connected.',
+				key: 'Anthropic refuses this key. Check that you copied all of it.',
+				credit: 'Nothing is left on this Anthropic account. Add credits there, then try again.',
+				silent: 'Anthropic didn’t answer. Try again.',
+				disconnected: 'The AI is disconnected.'
+			},
+			disconnect: 'Disconnect',
+			ask: 'Disconnect the AI? Similar posts are then found by their words only.',
+			yes: 'Yes, disconnect'
 		},
 
 		object: {
@@ -521,7 +560,8 @@ export const en = {
 			issue: (number: number | null, made: boolean) =>
 				`${made ? 'Created' : 'Linked'} the GitHub issue${number ? ` #${String(number)}` : ''}`,
 			github: (project: string, connected: boolean) =>
-				`${connected ? 'Connected' : 'Disconnected'} GitHub: ${project}`
+				`${connected ? 'Connected' : 'Disconnected'} GitHub: ${project}`,
+			ai: (connected: boolean) => `${connected ? 'Connected' : 'Disconnected'} the AI`
 		}
 	},
 
@@ -546,6 +586,8 @@ export const en = {
 			`${plural(count, 'post looks', 'posts look')} like yours, under the title.`,
 		very: 'Very similar',
 		maybe: 'Maybe related',
+		looking: 'Looking for the same thing in other words…',
+		byAi: 'Suggested by AI',
 		shared: (words: string[]) => `Both say ${list.format(words.map((word) => `“${word}”`))}`,
 		counted: 'Thanks! Your vote is counted. No need to post it again.',
 		next: 'Next',

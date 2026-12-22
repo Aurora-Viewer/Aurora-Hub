@@ -103,7 +103,7 @@ if sudo podman exec "$name" touch /app/x 2>/dev/null; then fail "It can write it
 	fail "It can reach the network"
 took
 
-step "It reaches GitHub by the way out, and nothing else"
+step "It reaches GitHub and the AI by the way out, and nothing else"
 knocks() {
 	sudo podman exec "$name" node --eval "
 		require('node:https')
@@ -112,6 +112,7 @@ knocks() {
 			.on('error', (reason) => { console.log(String(reason)); process.exit(1); })"
 }
 knocks api.github.com || fail "It cannot reach GitHub"
+knocks api.anthropic.com || fail "It cannot reach the AI"
 if knocks example.com; then fail "It reached something else"; fi
 hub_key=$(sudo podman exec "$name" cat /run/hub-key)
 [[ $hub_key =~ ^[0-9a-f]{64}$ ]] || fail "It has no key to lock its secrets"

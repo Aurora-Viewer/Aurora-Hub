@@ -34,6 +34,7 @@ later version.
 | Which version runs, and the one before      | `/var/lib/aurora-hub/test`                         |
 | What locks the secrets kept in the database | `/var/lib/aurora-hub/test/key`                     |
 | The way out to GitHub                       | `aurora-hub-out@api.github.com.socket`             |
+| The way out to the AI                       | `aurora-hub-out@api.anthropic.com.socket`          |
 
 The hub has no port. Caddy talks to it by a file, `/run/aurora-hub/test/hub.sock`, which is there
 only while the hub listens. With a port, a visitor who arrived in the instant before the hub was
@@ -47,8 +48,12 @@ There is no password to keep. The hub runs under an account of its own, `aurora-
 cannot sign in, and PostgreSQL recognises that account.
 
 What GitHub gives the hub, the key of its app for example, is in the database, locked by the file
-`key` that the installation makes. Whoever finds a backup opens none of it. On another server, that
-key is new: a founder connects GitHub again, in Settings.
+`key` that the installation makes. So is the key of the AI. Whoever finds a backup opens none of it.
+On another server, that file is new: a founder connects GitHub and the AI again, in Settings.
+
+The key of the AI is made in the Claude Console, by whoever has the team's Anthropic account, and
+pasted in Settings › AI. Give it a workspace of its own there, with a monthly limit: the hub stops at
+the limit of its Settings, and that one holds even if the hub is wrong.
 
 These programs do not update themselves. When the `server` folder changes, a person looks at what
 changed, then installs again.

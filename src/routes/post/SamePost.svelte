@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { postAddress } from '#lib/address.ts';
 	import type { SimilarPost } from '#lib/board.ts';
+	import ByAi from '#lib/components/ByAi.svelte';
 	import MetaLine from '#lib/components/MetaLine.svelte';
 	import StatusLabel from '#lib/components/StatusLabel.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
@@ -21,9 +22,10 @@
 		<MetaLine>
 			<span>{i18n.t.post.vote[post.kind](post.votes)}</span>
 			<StatusLabel {post} />
+			{#if post.why}<ByAi />{/if}
 		</MetaLine>
 		<p class="excerpt">{post.excerpt}</p>
-		<p class="why">{post.whyNot ?? t.shared(post.shared)}</p>
+		<p class="why">{post.whyNot ?? post.why ?? t.shared(post.shared)}</p>
 	</div>
 	<div class="answers">{@render children()}</div>
 </article>

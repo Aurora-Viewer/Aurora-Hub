@@ -5,6 +5,12 @@ import type { Messages } from './en.ts';
 // that never breaks (U+00A0, or U+202F before « ? » and « ! »).
 
 const number = new Intl.NumberFormat('fr');
+const dollars = new Intl.NumberFormat('fr', {
+	style: 'currency',
+	currency: 'USD',
+	currencyDisplay: 'narrowSymbol',
+	trailingZeroDisplay: 'stripIfInteger'
+});
 const list = new Intl.ListFormat('fr');
 const month = monthIn('fr');
 // French counts zero as one: « 0 commentaire ».
@@ -457,6 +463,11 @@ export const fr: Messages = {
 				title: 'Sujets par heure',
 				hint: 'Combien une personne peut en écrire. Les modérateurs n’ont pas de limite.',
 				choice: (count) => plural(count, 'sujet', 'sujets')
+			},
+			'ai-dollars': {
+				title: 'Dépense maximum pour l’IA par mois',
+				hint: 'Au-delà, le hub s’en passe jusqu’au mois suivant.',
+				choice: (most) => dollars.format(most)
 			}
 		},
 		save: 'Enregistrer',
@@ -481,6 +492,34 @@ export const fr: Messages = {
 			gone: 'Déconnecté. L’application reste sur GitHub tant que vous ne l’y supprimez pas.',
 			failed: 'Ça n’a pas marché. Réessayez.',
 			several: 'Choisissez un seul projet, puis revenez.'
+		},
+
+		ai: {
+			title: 'IA',
+			hint: 'Elle trouve les sujets qui disent la même chose avec d’autres mots ou dans une autre langue. Elle ne fait que proposer\u00a0: les personnes décident.',
+			key: 'Clé du compte Anthropic de l’équipe',
+			keyHint: 'Elle est gardée sous clé sur ce serveur. Personne ne peut la relire ici.',
+			connect: 'Connecter',
+			unreachable: 'Ce serveur ne peut pas encore joindre l’IA',
+			connected: (end) => `Connectée, avec la clé qui finit par ${end}`,
+			spent: (spent, most) =>
+				`${dollars.format(spent)} dépensés ce mois-ci, sur ${dollars.format(most)}`,
+			trouble: {
+				key: 'Anthropic refuse la clé\u00a0: déconnectez, puis connectez-en une nouvelle',
+				credit: 'Il ne reste rien sur le compte Anthropic\u00a0: ajoutez-y des crédits',
+				silent: 'Ne répond pas',
+				spent: 'En pause jusqu’au mois prochain\u00a0: la limite est atteinte'
+			},
+			came: {
+				connected: 'L’IA est connectée.',
+				key: 'Anthropic refuse cette clé. Vérifiez que vous l’avez copiée en entier.',
+				credit: 'Il ne reste rien sur ce compte Anthropic. Ajoutez-y des crédits, puis réessayez.',
+				silent: 'Anthropic n’a pas répondu. Réessayez.',
+				disconnected: 'L’IA est déconnectée.'
+			},
+			disconnect: 'Déconnecter',
+			ask: 'Déconnecter l’IA\u202f? Les sujets proches ne seront plus trouvés que par leurs mots.',
+			yes: 'Oui, déconnecter'
 		},
 
 		object: {
@@ -515,7 +554,8 @@ export const fr: Messages = {
 			issue: (number, made) =>
 				`Issue GitHub${number ? ` #${String(number)}` : ''} ${made ? 'créée' : 'reliée'}`,
 			github: (project, connected) =>
-				`GitHub ${connected ? 'connecté' : 'déconnecté'}\u00a0: ${project}`
+				`GitHub ${connected ? 'connecté' : 'déconnecté'}\u00a0: ${project}`,
+			ai: (connected) => `IA ${connected ? 'connectée' : 'déconnectée'}`
 		}
 	},
 
@@ -540,6 +580,8 @@ export const fr: Messages = {
 			`${plural(count, 'sujet ressemble', 'sujets ressemblent')} au vôtre, sous le titre.`,
 		very: 'Très proche',
 		maybe: 'Peut-être lié',
+		looking: 'On cherche la même chose dite autrement…',
+		byAi: 'Proposé par l’IA',
 		shared: (words) =>
 			`Les deux disent ${list.format(words.map((word) => `«\u00a0${word}\u00a0»`))}`,
 		counted: 'Merci\u202f! Votre vote est compté. Pas besoin de l’écrire encore.',
