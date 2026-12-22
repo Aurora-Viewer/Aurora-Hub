@@ -8,7 +8,7 @@
 	import IconHelp from '@tabler/icons-svelte/icons/help-circle';
 	import IconMessage from '@tabler/icons-svelte/icons/message';
 	import IconThumb from '@tabler/icons-svelte/icons/thumb-up';
-	import { postAddress } from '#lib/address.ts';
+	import { postAddress, profileAddress } from '#lib/address.ts';
 	import { BELL, type BellRow, type News } from '#lib/bell.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { tellRead } from '#lib/read.ts';
@@ -109,6 +109,9 @@
 	{:else}
 		<p class="none"><strong>{t.none}</strong> {t.noneHint}</p>
 	{/each}
+	{#if rows.length > 0}
+		<a class="text-link all" href={profileAddress('following')}>{t.all}</a>
+	{/if}
 </Popup>
 
 <style>
@@ -127,6 +130,11 @@
 		font-weight: 700;
 		text-align: center;
 		font-variant-numeric: tabular-nums;
+	}
+
+	.all {
+		margin-left: 12px;
+		font-size: 16px;
 	}
 
 	.top {

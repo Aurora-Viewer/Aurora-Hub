@@ -3,10 +3,9 @@
 	import { goto } from '$app/navigation';
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
 	import IconNext from '@tabler/icons-svelte/icons/arrow-right';
-	import IconBug from '@tabler/icons-svelte/icons/bug';
-	import IconBulb from '@tabler/icons-svelte/icons/bulb';
 	import { postAddress, postingAddress } from '#lib/address.ts';
 	import { KINDS, LONGEST_TITLE, type Kind } from '#lib/board.ts';
+	import { KIND_ICONS } from '#lib/components/looks.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { PageData } from './$types';
 	import SamePost from './SamePost.svelte';
@@ -16,7 +15,6 @@
 	let { data }: { data: Pick<PageData, 'posting' | 'similar' | 'asked' | 'untitled'> } = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.posting);
-	const ICONS = { problem: IconBug, idea: IconBulb };
 
 	// What the person sees. The address follows it, not the other way round: a slow answer never
 	// takes back the letters typed meanwhile.
@@ -78,7 +76,7 @@
 	<fieldset>
 		<legend class="read-out">{t.kind}</legend>
 		{#each KINDS as one (one)}
-			{@const Icon = ICONS[one]}
+			{@const Icon = KIND_ICONS[one]}
 			<label class="kind">
 				<input
 					class="read-out"

@@ -190,5 +190,26 @@ for (const locale of ['en', 'fr', 'ja']) {
 				await isReadable(page, address);
 			}
 		});
+
+		test('their profile', async ({ page }) => {
+			await signIn(page, longName(page, 'profile'));
+			await open(page, '/profile/following');
+			await isReadable(page, 'nothing followed');
+			await open(page, '/problems/14');
+			await page.locator('form[action$="?/follow"] button').click();
+			await expect(page.locator('form[action$="?/follow"] button')).toHaveAttribute(
+				'aria-pressed',
+				'true'
+			);
+			for (const address of [
+				'/profile',
+				'/profile/following',
+				'/profile/settings',
+				'/profile/settings?ask=delete'
+			]) {
+				await open(page, address);
+				await isReadable(page, address);
+			}
+		});
 	});
 }

@@ -3,22 +3,27 @@
 	import type { Role } from '#lib/roles.ts';
 	import Photo from './Photo.svelte';
 	import Popup from './Popup.svelte';
-	import SignOut from './SignOut.svelte';
+	import AccountLinks from './AccountLinks.svelte';
 
-	let { username, role }: { username: string; role: Role } = $props();
+	interface Props {
+		username: string;
+		role: Role;
+		photo: string | null;
+	}
+	let { username, role, photo }: Props = $props();
 	const i18n = getI18n();
 </script>
 
 <Popup id="account-menu" width={256}>
 	{#snippet face()}
 		<span class="read-out">{i18n.t.header.account}</span>
-		<Photo {username} mine />
+		<Photo {username} {photo} mine />
 		<span class="who">
 			<span class="name">{username}</span>
 			<span class="role">{i18n.t.roles[role]}</span>
 		</span>
 	{/snippet}
-	<SignOut />
+	<AccountLinks />
 </Popup>
 
 <style>

@@ -4,7 +4,8 @@
 	import IconPlus from '@tabler/icons-svelte/icons/plus';
 	import { boardAddress, postingAddress, signInToPost } from '#lib/address.ts';
 	import { kindOf, MOST_ROWS, otherBoard, ROWS_PER_PAGE } from '#lib/board.ts';
-	import PostLine from '#lib/components/PostLine.svelte';
+	import EmptyList from '#lib/components/EmptyList.svelte';
+	import PostList from '#lib/components/PostList.svelte';
 	import SearchBox from '#lib/components/SearchBox.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { PageProps } from './$types';
@@ -44,55 +45,39 @@
 			</p>
 
 			{#if data.total === 0}
-				<div class="empty">
-					<span class="empty-icon"><IconEmpty size={26} aria-hidden="true" /></span>
-					<div class="empty-text">
-						<p class="empty-title" aria-hidden="true">
-							{data.search.text ? i18n.t.board.emptySearch : i18n.t.board.empty}
-						</p>
-						<p>{i18n.t.board.emptyText[kind]}</p>
-						<div class="empty-actions">
-							<a class="button" href={toPost}>
-								{#if data.person}
-									<IconPlus size={20} aria-hidden="true" />{i18n.t.board.post}
-								{:else}
-									<IconLogin size={20} aria-hidden="true" />{i18n.t.board.signInToPost}
-								{/if}
-							</a>
-							{#if data.notFixedYet > 0}
-								<a class="text-link" href={boardAddress(data.board, { text: data.search.text })}>
-									{i18n.t.board.seeNotFixedYet[kind](data.notFixedYet)}
-								</a>
-							{:else if data.inOtherBoard > 0}
-								<a
-									class="text-link"
-									href={boardAddress(otherBoard(data.board), { text: data.search.text })}
-								>
-									{i18n.t.board.seeInOther[kind](data.inOtherBoard)}
-								</a>
-							{/if}
-						</div>
-					</div>
-				</div>
-			{:else}
-				<ul>
-					{#each data.posts as post (post.id)}
-						<li><PostLine {post} /></li>
-					{/each}
-				</ul>
-				{#if more}
-					<a
-						class="button quiet more"
-						href={boardAddress(data.board, {
-							...data.search,
-							rows: data.search.rows + ROWS_PER_PAGE
-						})}
-						data-sveltekit-reset="false"
-						data-sveltekit-replacestate
-					>
-						{i18n.t.board.showMore}
+				<EmptyList
+					icon={IconEmpty}
+					title={data.search.text ? i18n.t.board.emptySearch : i18n.t.board.empty}
+					text={i18n.t.board.emptyText[kind]}
+					said
+				>
+					<a class="button" href={toPost}>
+						{#if data.person}
+							<IconPlus size={20} aria-hidden="true" />{i18n.t.board.post}
+						{:else}
+							<IconLogin size={20} aria-hidden="true" />{i18n.t.board.signInToPost}
+						{/if}
 					</a>
-				{/if}
+					{#if data.notFixedYet > 0}
+						<a class="text-link" href={boardAddress(data.board, { text: data.search.text })}>
+							{i18n.t.board.seeNotFixedYet[kind](data.notFixedYet)}
+						</a>
+					{:else if data.inOtherBoard > 0}
+						<a
+							class="text-link"
+							href={boardAddress(otherBoard(data.board), { text: data.search.text })}
+						>
+							{i18n.t.board.seeInOther[kind](data.inOtherBoard)}
+						</a>
+					{/if}
+				</EmptyList>
+			{:else}
+				<PostList
+					posts={data.posts}
+					more={more
+						? boardAddress(data.board, { ...data.search, rows: data.search.rows + ROWS_PER_PAGE })
+						: undefined}
+				/>
 				{#if data.search.text}
 					<p class="not-found">
 						{i18n.t.board.notFound[kind]}
@@ -147,27 +132,6 @@
 		line-height: 22px;
 	}
 
-	/* The rows' text lines up with the rest of the page: their padding goes outside. */
-	ul {
-		margin-inline: -16px;
-	}
-
-	li {
-		position: relative;
-	}
-
-	li + li::before {
-		content: '';
-		position: absolute;
-		inset: 0 16px auto;
-		height: 1px;
-		background: var(--divider);
-	}
-
-	.more {
-		margin-top: 24px;
-	}
-
 	.not-found {
 		display: flex;
 		flex-wrap: wrap;
@@ -175,49 +139,6 @@
 		gap: 4px 10px;
 		margin-top: 24px;
 		color: var(--text-2);
-	}
-
-	.empty {
-		display: flex;
-		align-items: flex-start;
-		gap: 20px;
-		padding: 28px;
-		border-radius: var(--radius-card);
-		background: var(--surface);
-	}
-
-	.empty-icon {
-		flex: none;
-		width: 52px;
-		height: 52px;
-		display: grid;
-		place-items: center;
-		border-radius: var(--radius-card);
-		background: var(--surface-2);
-		color: var(--text-2);
-	}
-
-	.empty-text {
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		color: var(--text-2);
-	}
-
-	.empty-title {
-		color: var(--text);
-		font-size: 22px;
-		line-height: 30px;
-		font-weight: 600;
-	}
-
-	.empty-actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 12px 20px;
-		margin-top: 8px;
 	}
 
 	aside {
@@ -242,10 +163,6 @@
 		gap: 14px;
 	}
 
-	ol li::before {
-		content: none;
-	}
-
 	ol span {
 		flex: none;
 		width: 20px;
@@ -263,13 +180,6 @@
 
 		aside {
 			padding-top: 8px;
-		}
-	}
-
-	@media (max-width: 700px) {
-		.empty {
-			flex-direction: column;
-			padding: 24px;
 		}
 	}
 </style>

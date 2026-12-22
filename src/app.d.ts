@@ -8,6 +8,10 @@ declare global {
 			/** What was just done on the page before, for the next one to say it. */
 			done?: Done;
 		}
+		/** What every page has: src/routes/+layout.server.ts. */
+		interface PageData {
+			person?: Omit<Person, 'id'> | undefined;
+		}
 		interface Locals {
 			locale: Locale;
 			/** Nobody for a visitor. */

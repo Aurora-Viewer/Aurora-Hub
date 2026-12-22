@@ -31,7 +31,7 @@ sharp.cache(false);
 sharp.concurrency(1);
 
 /** A small file can be a picture so large that it fills the memory. */
-const MOST_PIXELS = 50_000_000;
+export const MOST_PIXELS = 50_000_000;
 const SMALL_SIDE = 800;
 const BLURRED_SIDE = 32;
 
@@ -53,16 +53,21 @@ export type Refusal =
 
 /** Pictures one person sends, the refused ones too: everyone waits while one is made. */
 export const PICTURES_AN_HOUR = 200;
-const received = new HourlyLimit(PICTURES_AN_HOUR);
+export const received = new HourlyLimit(PICTURES_AN_HOUR);
 
 // One at a time, whoever sends it: a dozen at once would take all the memory of the hub.
 let line: Promise<unknown> = Promise.resolve();
 
-/** Makes a picture again. Nothing when it is not one. */
-export function makeAgain(file: Uint8Array, adult = false): Promise<ReadyPicture | undefined> {
-	const made = line.then(() => make(file, adult)).catch(() => undefined);
+/** Reads a picture when its turn comes. Nothing when it is not one. */
+export function inLine<Made>(make: () => Promise<Made>): Promise<Made | undefined> {
+	const made = line.then(make).catch(() => undefined);
 	line = made;
 	return made;
+}
+
+/** Makes a picture again. Nothing when it is not one. */
+export function makeAgain(file: Uint8Array, adult = false): Promise<ReadyPicture | undefined> {
+	return inLine(() => make(file, adult));
 }
 
 async function make(file: Uint8Array, adult: boolean): Promise<ReadyPicture> {

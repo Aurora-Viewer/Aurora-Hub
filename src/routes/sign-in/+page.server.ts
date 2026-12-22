@@ -6,6 +6,7 @@ import { setFollow, setVote } from '#lib/server/board.ts';
 import { sessionCookie } from '#lib/server/cookies.ts';
 import { database } from '#lib/server/db/index.ts';
 import { checkCode, readSentCode, sendCode } from '#lib/server/sign-in/codes.ts';
+import { countryOf } from '#lib/server/sign-in/device.ts';
 import { secondLife } from '#lib/server/sign-in/in-world.ts';
 import { HourlyLimit } from '#lib/server/limit.ts';
 import { openSession, readSession } from '#lib/server/sign-in/sessions.ts';
@@ -76,7 +77,8 @@ export const actions: Actions = {
 	},
 
 	check: async ({ cookies, request, url }) => {
-		const code = readCode(typed(await request.formData(), 'code'));
+		const form = await request.formData();
+		const code = readCode(typed(form, 'code'));
 		if (!code) return fail(400, { why: 'short' as const });
 		const db = await database();
 		const checked = await checkCode(db, cookies.get(TICKET.name) ?? '', code);
@@ -84,7 +86,11 @@ export const actions: Actions = {
 		const role = import.meta.env.DEV
 			? (await import('#lib/server/sign-in/pretend.ts')).roleOnPc(checked.avatar.username)
 			: undefined;
-		const token = await openSession(db, checked.avatar, { role });
+		const token = await openSession(db, checked.avatar, {
+			role,
+			userAgent: request.headers.get('user-agent'),
+			country: countryOf(typed(form, 'zone'))
+		});
 		sessionCookie.keep(cookies, token);
 		cookies.delete(TICKET.name, { path: TICKET.path });
 

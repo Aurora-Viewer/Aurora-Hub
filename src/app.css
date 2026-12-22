@@ -24,6 +24,9 @@
 	--amber: #fcd34d;
 	--indigo: #a5b4fc;
 	--danger: #f87171;
+	/* The button that does what cannot be undone, once it is asked a second time. */
+	--danger-face: #dc2626;
+	--danger-face-hover: #b91c1c;
 	/* How much waits for the team. */
 	--warn: #fb923c;
 	--focus: #a78bfa;
@@ -217,6 +220,14 @@ select {
 	background: var(--surface-2-hover);
 }
 
+.button.destroy {
+	background: var(--danger-face);
+}
+
+.button.destroy:hover {
+	background: var(--danger-face-hover);
+}
+
 .text-link {
 	display: inline-flex;
 	align-items: center;
@@ -237,6 +248,34 @@ button.text-link {
 button.text-link:hover {
 	text-decoration: underline;
 	text-underline-offset: 3px;
+}
+
+/* One line of a menu: a page, or something to do. */
+.menu-row {
+	width: 100%;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 48px;
+	padding-inline: 12px;
+	border: 0;
+	border-radius: var(--radius);
+	background: transparent;
+	color: var(--text-2);
+	font-size: 16px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.menu-row:hover {
+	background: var(--surface-2);
+	color: var(--text);
+	text-decoration: none;
+}
+
+.menu-row[aria-current] {
+	background: var(--violet-soft);
+	color: var(--violet-text);
 }
 
 /* A loading circle. */

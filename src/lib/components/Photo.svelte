@@ -1,17 +1,24 @@
 <script lang="ts">
 	import IconUser from '@tabler/icons-svelte/icons/user';
+	import { resolve } from '$app/paths';
 
 	// Whose name is beside it: a screen reader has nothing to say here.
 	interface Props {
 		/** Nothing once the account is deleted. */
 		username: string | null;
+		/** The one they sent. Without it, the first letter of their name. */
+		photo: string | null;
 		mine?: boolean;
+		/** At the top of their profile. */
+		large?: boolean;
 	}
-	let { username, mine = false }: Props = $props();
+	let { username, photo, mine = false, large = false }: Props = $props();
 </script>
 
-<span class:mine aria-hidden="true">
-	{#if username}
+<span class:mine class:large aria-hidden="true">
+	{#if photo}
+		<img src={resolve('/photos/[id=uuid]', { id: photo })} alt="" />
+	{:else if username}
 		{username.charAt(0).toUpperCase()}
 	{:else}
 		<IconUser size={20} />
@@ -25,6 +32,7 @@
 		height: 40px;
 		display: grid;
 		place-items: center;
+		overflow: hidden;
 		border-radius: var(--radius);
 		background: var(--surface-2);
 		color: var(--violet-text);
@@ -35,5 +43,27 @@
 	.mine {
 		background: var(--primary);
 		color: var(--on-primary);
+	}
+
+	.large {
+		width: 88px;
+		height: 88px;
+		border-radius: var(--radius-card);
+		font-size: 36px;
+	}
+
+	img {
+		width: 100%;
+		height: 100%;
+		display: block;
+		object-fit: cover;
+	}
+
+	@media (max-width: 700px) {
+		.large {
+			width: 64px;
+			height: 64px;
+			font-size: 28px;
+		}
 	}
 </style>

@@ -14,17 +14,17 @@
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { Locale } from '#lib/i18n/index.ts';
 	import type { Role } from '#lib/roles.ts';
+	import AccountLinks from './AccountLinks.svelte';
 	import AccountMenu from './AccountMenu.svelte';
 	import Bell from './Bell.svelte';
 	import LanguageMenu from './LanguageMenu.svelte';
-	import SignOut from './SignOut.svelte';
 	import { isTeamPage, teamPagesFor, type Waiting } from './team-pages.ts';
 	import TeamLinks from './TeamLinks.svelte';
 	import TeamMenu from './TeamMenu.svelte';
 
 	interface Props {
 		locale: Locale;
-		person: { username: string; role: Role } | undefined;
+		person: { username: string; role: Role; photo: string | null } | undefined;
 		bell: { rows: BellRow[]; at: Date } | undefined;
 		/** What waits on the team's pages. */
 		waiting: Waiting;
@@ -123,7 +123,7 @@
 			{#if person}
 				<section class="sheet-account" aria-label={i18n.t.header.account}>
 					<p><strong>{person.username}</strong> · {i18n.t.roles[person.role]}</p>
-					<SignOut />
+					<AccountLinks />
 				</section>
 			{/if}
 			<LanguageMenu {locale} />

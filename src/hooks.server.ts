@@ -21,7 +21,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.locale = locale;
 
 	const token = sessionCookie.read(event.cookies);
-	const session = token ? await readSession(await database(), token) : undefined;
+	const userAgent = event.request.headers.get('user-agent');
+	const session = token
+		? await readSession(await database(), token, new Date(), userAgent)
+		: undefined;
 	event.locals.person = session?.person;
 	if (token && !session) sessionCookie.forget(event.cookies);
 	else if (token && session?.longer) sessionCookie.keep(event.cookies, token);

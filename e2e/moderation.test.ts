@@ -1,24 +1,8 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
-import { askCode, CODE, isPhone, isReadable, nameFor, open, signIn, write } from './open.ts';
+import { expect, test, type Page } from '@playwright/test';
+import { another, isPhone, isReadable, nameFor, open, signIn, write } from './open.ts';
 
 // First posts that wait, and posts merged into one. Each screen has its own posts: the two run at
 // the same time on one hub, with one queue.
-
-/** Someone else, on a screen of the same size. */
-async function another(browser: Browser, page: Page, name: string, javaScriptEnabled = true) {
-	const other = await (
-		await browser.newContext({ viewport: page.viewportSize(), javaScriptEnabled })
-	).newPage();
-	if (javaScriptEnabled) await signIn(other, nameFor(page, name));
-	else {
-		await other.goto('/sign-in');
-		await askCode(other, nameFor(page, name));
-		await other.getByLabel('Your 6-digit code').fill(CODE);
-		await other.getByRole('button', { name: 'Sign in', exact: true }).click();
-		await other.waitForURL('/problems');
-	}
-	return other;
-}
 
 /** Second Life names have one dot at most. */
 const secondOne = (page: Page, role: string) => `${role}.two${isPhone(page) ? 'phone' : 'desktop'}`;

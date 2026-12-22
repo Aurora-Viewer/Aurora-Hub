@@ -6,7 +6,8 @@ import {
 	type BoardSearch,
 	type Hidden,
 	type PictureRow,
-	type PostRow
+	type PostRow,
+	type Sort
 } from '../board.ts';
 import { plainText, readWritten, type Block } from '../writing/written.ts';
 import type { Database } from './db/index.ts';
@@ -69,6 +70,12 @@ function whyNot(): SQL<string | null> {
 	) end`;
 }
 
+/** When the team last changed the post of the row, or when it was written. */
+function changedAt(): SQL<Date> {
+	const last = sql`select max(${postStep.createdAt}) from ${postStep} where ${eq(postStep.postId, post.id)}`;
+	return sql`greatest(${post.createdAt}, (${last}))`.mapWith(post.createdAt);
+}
+
 /** The longest beginning of a text a list shows. */
 const EXCERPT = 240;
 
@@ -77,7 +84,7 @@ export async function readRows(
 	db: Database,
 	viewer: string | undefined,
 	where: SQL | undefined,
-	{ sort, rows }: Pick<BoardSearch, 'sort' | 'rows'> = { sort: 'popular', rows: 100 }
+	{ sort, rows }: { sort: Sort | 'changed'; rows: number } = { sort: 'popular', rows: 100 }
 ): Promise<PostRow[]> {
 	const votes = db
 		.select({ postId: vote.postId, total: count().as('votes') })
@@ -92,6 +99,10 @@ export async function readRows(
 		.as('comments');
 	const voteTotal = sql<number>`coalesce(${votes.total}, 0)`.mapWith(Number);
 	const commentTotal = sql<number>`coalesce(${comments.total}, 0)`.mapWith(Number);
+	const mostVotes = [desc(voteTotal)];
+	const first = { popular: mostVotes, fixed: mostVotes, new: [], changed: [desc(changedAt())] }[
+		sort
+	];
 	const found = await db
 		.select({
 			id: post.id,
@@ -104,13 +115,15 @@ export async function readRows(
 			whyNot: whyNot(),
 			votes: voteTotal,
 			voted: votedBy(viewer),
-			comments: commentTotal
+			comments: commentTotal,
+			hidden: post.hidden,
+			changedAt: changedAt()
 		})
 		.from(post)
 		.leftJoin(votes, eq(votes.postId, post.id))
 		.leftJoin(comments, eq(comments.postId, post.id))
 		.where(where)
-		.orderBy(...(sort === 'new' ? [] : [desc(voteTotal)]), desc(post.id))
+		.orderBy(...first, desc(post.id))
 		.limit(rows);
 	return found.map((row) => ({ ...row, excerpt: plainText(row.excerpt).slice(0, EXCERPT) }));
 }
@@ -151,7 +164,22 @@ function followedBy(viewer: string | undefined): SQL<boolean> {
 	return sql<boolean>`coalesce(${chosen}, ${post.authorId} = ${viewer} or ${votedBy(viewer)}, false)`;
 }
 
-export interface PostPage extends Omit<PostRow, 'excerpt' | 'whyNot'> {
+/** The posts someone is told about: those of the star of their pages. */
+export function isFollowed(me: string): SQL | undefined {
+	return and(
+		isShown,
+		sql`${post.id} in (
+			(
+				select id from ${post} where author_id = ${me}
+				union select post_id from ${vote} where person_id = ${me}
+				union select post_id from ${follow} where person_id = ${me} and wanted
+			)
+			except select post_id from ${follow} where person_id = ${me} and not wanted
+		)`
+	);
+}
+
+export interface PostPage extends Omit<PostRow, 'excerpt' | 'whyNot' | 'hidden' | 'changedAt'> {
 	written: Block[];
 	/** How to see a problem too. */
 	steps: Block[];

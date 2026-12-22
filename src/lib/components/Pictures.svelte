@@ -4,6 +4,7 @@
 	import IconNext from '@tabler/icons-svelte/icons/chevron-right';
 	import IconClose from '@tabler/icons-svelte/icons/x';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import type { PictureRow } from '#lib/board.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 
@@ -17,8 +18,13 @@
 	const i18n = getI18n();
 	const t = $derived(i18n.t.pictures);
 
-	let asked = $state<string[]>([]);
-	const veiled = (one: PictureRow) => one.adult && !asked.includes(one.id);
+	/** Those they pressed "Show" on, or "Hide" when their profile says to show them all. */
+	let pressed = $state<string[]>([]);
+	const shownFirst = $derived(page.data.person?.showAdult ?? false);
+	const veiled = (one: PictureRow) => one.adult && pressed.includes(one.id) === shownFirst;
+	const press = (id: string) => {
+		pressed = pressed.includes(id) ? pressed.filter((one) => one !== id) : [...pressed, id];
+	};
 	const file = (id: string, size: 'large' | 'small' | 'blurred') =>
 		resolve('/pictures/[id=uuid]/[size=size]', { id, size });
 
@@ -58,7 +64,7 @@
 								data-sveltekit-reload
 								onclick={(event) => {
 									event.preventDefault();
-									asked.push(one.id);
+									press(one.id);
 								}}
 							>
 								{t.show}
@@ -86,7 +92,12 @@
 					{#if one.adult}
 						<p class="mark">
 							<IconAdult size={16} aria-hidden="true" />{t.adult}
-							<button type="button" onclick={() => (asked = asked.filter((id) => id !== one.id))}>
+							<button
+								type="button"
+								onclick={() => {
+									press(one.id);
+								}}
+							>
 								{t.hide}
 							</button>
 						</p>

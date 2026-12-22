@@ -72,19 +72,27 @@ most.
 - A session ends by itself after 30 days without a visit. A ban ends every session
   of the account. A role change applies to open sessions at once.
 - Profile › Settings has **"Where you're signed in"**: one line per session with the
-  kind of device, the browser and system, the country, and the last use. This device
+  kind of device, the browser and system, the country, and the last use. The country is that of
+  the time zone the browser gave at sign-in: no address is looked up nor kept. This device
   comes first. Each other line has "Sign out", which works at once; "Sign out
   everywhere else" asks once. It never shows the IP address, the cookie or an
   identifier.
 
 ### Profile
 
-- Profile photo: the Second Life profile picture by default, an upload, or none.
-- Tabs for my posts, what I follow, and settings; "My requests" (section 9).
+- Profile photo: the Second Life profile picture by default, an upload, or none. An upload is made
+  a square of 256 px, and the one before can be put back for an hour. The Second Life picture
+  comes later: the hub cannot fetch anything from outside today.
+- Tabs for my posts, what I follow, and settings; "My requests" (section 9). My posts show those
+  that wait for a moderator too. A star put out stays in the list until the page is left, so
+  that it can be pressed again.
 - Settings: messages in Second Life on or off, let the team contact me about my
-  posts, show adult content, linked GitHub account, AI agents.
+  posts, show adult content, linked GitHub account, AI agents. A setting is on the page only once
+  what it changes exists.
 - Download my data (one file, private requests included).
-- Delete my hub account: votes and follows go; posts stay, signed "deleted account".
+- Delete my hub account: it asks once. Votes, follows, the photo and every session go, and so do the
+  posts nobody else ever saw; the other posts and the comments stay, signed "deleted account".
+  The only founder cannot: someone else becomes one first.
 
 ## 4. Roles and rights
 
