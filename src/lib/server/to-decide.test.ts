@@ -70,7 +70,7 @@ const votes = (from: number, to: number, postId = id, createdAt = new Date()) =>
 		.insert(vote)
 		.values(voters.slice(from, to).map((personId) => ({ postId, personId, createdAt })));
 const asks = async (role: Role = 'founder') => {
-	const { now, count } = await readQueue(db, { ...founder, rights: rightsOf(role) });
+	const { now, count } = await readQueue(db, { ...founder, role, rights: rightsOf(role) });
 	return now && { id: now.id, is: now.item.is, count };
 };
 const there = async () => pretendIssues.get((await readIssue(db, id, founder))?.number ?? 0)!;

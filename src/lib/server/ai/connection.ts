@@ -17,8 +17,9 @@ import { AiRefused, askClaude, HOST, tryKey, type Question } from './claude.ts';
 
 const KEY = 'ai-key';
 const MILLION = 1_000_000;
+const MINUTE = 60 * 1000;
 /** After Claude refused, the hub does not ask again before this. */
-const REST = 10 * 60 * 1000;
+const REST = 10 * MINUTE;
 
 export interface AiMeans {
 	out: WayOut;
@@ -32,10 +33,10 @@ export async function readAiMeans(): Promise<AiMeans | undefined> {
 	if (!key) return undefined;
 	if (import.meta.env.DEV) {
 		const { pretendClaude } = await import('./pretend.ts');
-		// Long enough to see that the page looks for something.
-		const out: WayOut = async (...asked) => {
-			await wait(700);
-			return pretendClaude(...asked);
+		const out: WayOut = async (host, asked) => {
+			// Long enough to see that the page looks for something. Nobody waits for the rest.
+			if ((asked.patience ?? 0) < MINUTE) await wait(700);
+			return pretendClaude(host, asked);
 		};
 		return { out, key };
 	}
@@ -131,28 +132,46 @@ export async function readAiState(
 	return { is: 'connected', end: typed.slice(-4), spent, ...(why && { trouble: why }) };
 }
 
-/** Asks the AI. Nothing without it, over the limit of the month, or when it does not answer. */
+/** The key, when the hub may ask: not just after Claude refused, nor over the limit of the month. */
+async function readyKey(
+	db: Database,
+	means: AiMeans | undefined,
+	now: Date
+): Promise<string | undefined> {
+	const typed = means && (await readSecret(db, means.key, KEY));
+	const refused = trouble && trouble.is !== 'silent' ? trouble.since : -Infinity;
+	if (!typed || now.getTime() - refused < REST) return undefined;
+	const [spent, settings] = await Promise.all([readSpent(db, now), readSettings(db)]);
+	return spent < settings['ai-dollars'] ? typed : undefined;
+}
+
+export const mayAsk = async (db: Database, means: AiMeans | undefined, now: Date) =>
+	(await readyKey(db, means, now)) !== undefined;
+
+/**
+ * What comes back: "off" when the hub may not ask, and "nothing" when it asked and has no answer it can
+ * read. Only that one may have cost something.
+ */
+export type Heard = { answer: unknown } | 'nothing' | 'off';
+
+/** Asks the AI, and counts what it cost. */
 export async function askAi(
 	db: Database,
 	means: AiMeans | undefined,
 	question: Question,
 	now = new Date()
-): Promise<unknown> {
-	const typed = means && (await readSecret(db, means.key, KEY));
-	if (!typed) return undefined;
-	const refused = trouble && trouble.is !== 'silent' ? trouble.since : -Infinity;
-	if (now.getTime() - refused < REST) return undefined;
-	const [spent, settings] = await Promise.all([readSpent(db, now), readSettings(db)]);
-	if (spent >= settings['ai-dollars']) return undefined;
+): Promise<Heard> {
+	const typed = await readyKey(db, means, now);
+	if (!means || !typed) return 'off';
 	try {
 		const { answer, cost } = await askClaude(means.out, typed, question);
 		trouble = undefined;
 		await spend(db, cost, now);
-		return answer;
+		return answer === undefined ? 'nothing' : { answer };
 	} catch (reason) {
 		const is = reason instanceof AiRefused ? reason.why : 'silent';
 		if (trouble?.is !== is) console.error('AI:', reason instanceof Error ? reason.message : reason);
 		trouble = { is, since: now.getTime() };
-		return undefined;
+		return is === 'silent' ? 'nothing' : 'off';
 	}
 }

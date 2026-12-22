@@ -1,6 +1,6 @@
-import { and, asc, count, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { boardOf, type Kind, type PostRow } from '../board.ts';
+import { boardOf, type Kind, type PictureRow, type PostRow } from '../board.ts';
 import type { IssueLine } from '../github.ts';
 import type { Label } from '../labels.ts';
 import { en } from '../i18n/en.ts';
@@ -19,12 +19,13 @@ import { comment, decision, follow, lookAlike, person, picture, post, vote } fro
 import { isFrozen } from './freeze.ts';
 import { issueFollows, readIssue } from './github/issues.ts';
 import { moveWork, moveWorkBack } from './giving.ts';
-import { aboutPost } from './hiding.ts';
+import { aboutPost, setPostHidden } from './hiding.ts';
 import { readLabels, readLabelsOf } from './labels.ts';
+import { readPictureRows } from './pictures.ts';
 import { asComment, asTyped } from './posting.ts';
 import { readSettings } from './settings.ts';
 import type { Person } from './sign-in/sessions.ts';
-import { readReady, readUnexplained } from './to-decide.ts';
+import { readLooksAdult, readNamed, readReady, readSpam, readUnexplained } from './to-decide.ts';
 
 // What moderators decide (docs/SPEC.md, section 7.1). Nothing is thrown away: a post that waits, was
 // refused or was merged stays in its table, and only "hidden" says why the lists do not have it. So
@@ -34,6 +35,8 @@ const isOpen = isNull(decision.undoneAt);
 
 /** Whoever decides. */
 type By = Pick<Person, 'id' | 'rights'>;
+/** The same, where it matters who answers for the team. */
+type Moderator = Pick<Person, 'id' | 'rights' | 'role'>;
 
 /** Does what this person posts wait for a moderator, and may they post at all? */
 export async function readHold(
@@ -91,7 +94,8 @@ function openPairs(db: Database) {
 			id: lookAlike.postId,
 			title: post.title,
 			otherId: lookAlike.otherId,
-			shared: lookAlike.shared
+			shared: lookAlike.shared,
+			why: lookAlike.why
 		})
 		.from(lookAlike)
 		.innerJoin(post, and(eq(post.id, lookAlike.postId), isShown))
@@ -104,24 +108,32 @@ interface Waiting {
 	id: number;
 	title: string;
 	is: Item['is'];
-	pair?: { otherId: number; shared: string[] };
+	pair?: { otherId: number } & InCommon;
+	/** Why it may be spam. */
+	why?: string;
+	/** The picture that may be for adults. */
+	pictureId?: string;
 }
 
 /** Everything that waits for this person: first the posts nobody sees yet, the oldest first. */
-async function readWaiting(db: Database, who: Holder): Promise<Waiting[]> {
-	const [held, pairs, unexplained, ready] = await Promise.all([
+async function readWaiting(db: Database, who: Moderator): Promise<Waiting[]> {
+	const [held, pairs, spam, adult, unexplained, ready] = await Promise.all([
 		db
 			.select({ id: post.id, title: post.title })
 			.from(post)
 			.where(eq(post.hidden, 'held'))
 			.orderBy(asc(post.createdAt), asc(post.id)),
 		can(who, 'merge-duplicates') ? openPairs(db) : [],
+		can(who, 'moderation') ? readSpam(db, who) : [],
+		can(who, 'moderation') ? readLooksAdult(db) : [],
 		can(who, 'approve-posts') ? readUnexplained(db) : [],
 		can(who, 'approve-posts') ? readReady(db) : []
 	]);
 	const all: Waiting[] = [
 		...held.map((one) => ({ ...one, is: 'new-account' as const })),
 		...pairs.map(({ id, title, ...pair }) => ({ id, title, is: 'double' as const, pair })),
+		...spam.map((one) => ({ ...one, is: 'spam' as const })),
+		...adult.map((one) => ({ ...one, is: 'adult' as const })),
 		...unexplained.map((one) => ({ ...one, is: 'closed' as const })),
 		...ready.map((one) => ({ ...one, is: 'ready' as const }))
 	];
@@ -132,21 +144,31 @@ async function readWaiting(db: Database, who: Holder): Promise<Waiting[]> {
 }
 
 /** How much waits for this person, for the header. */
-export async function countWaiting(db: Database, who: Holder): Promise<number> {
+export async function countWaiting(db: Database, who: Moderator): Promise<number> {
 	return (await readWaiting(db, who)).length;
 }
 
-/** Two posts side by side: the one that would go, and the one that would stay. */
-export interface Pair {
-	goes: PostRow;
-	stays: PostRow;
+/** Why two posts are put side by side. */
+interface InCommon {
 	/** The words both have. */
 	shared: string[];
+	/** What both say, when the AI found it. */
+	why: string | null;
+}
+
+/** Two posts side by side: the one that would go, and the one that would stay. */
+export interface Pair extends InCommon {
+	goes: PostRow;
+	stays: PostRow;
 }
 
 export type Item =
 	| { is: 'new-account'; post: PostPage; days: number | null }
 	| { is: 'double'; pair: Pair }
+	/** The AI says why it may be spam. */
+	| { is: 'spam'; post: PostPage; why: string }
+	/** The AI says that this picture may be for adults. */
+	| { is: 'adult'; post: PostPage; picture: PictureRow }
 	/** Its issue was closed on GitHub: why not? */
 	| { is: 'closed'; post: PostPage; issue: IssueLine | undefined }
 	/** Many residents want it. The bugfix freeze can keep it from starting. */
@@ -165,7 +187,7 @@ export interface Queue {
  */
 export async function readQueue(
 	db: Database,
-	by: By,
+	by: Moderator,
 	skipped: number[] = [],
 	now = new Date()
 ): Promise<Queue> {
@@ -182,12 +204,12 @@ export async function readQueue(
 
 async function readItem(
 	db: Database,
-	{ id, is, pair }: Waiting,
+	{ id, is, pair, why, pictureId }: Waiting,
 	by: By,
 	now: Date
 ): Promise<Item | undefined> {
 	if (pair) {
-		const found = await readPair(db, id, pair.otherId, by.id, pair.shared);
+		const found = await readPair(db, id, pair.otherId, by.id, pair);
 		return found && { is: 'double', pair: found };
 	}
 	const [found] = await db
@@ -206,6 +228,11 @@ async function readItem(
 		]);
 		return { is, post: read, labels: all.filter((label) => has.includes(label.id)), frozen };
 	}
+	if (why) return { is: 'spam', post: read, why };
+	if (pictureId) {
+		const [seen] = await readPictureRows(db, eq(picture.id, pictureId));
+		return seen && { is: 'adult', post: read, picture: seen };
+	}
 	return { is: 'new-account', post: read, days: found.born ? daysSince(found.born, now) : null };
 }
 
@@ -218,7 +245,7 @@ export async function readPair(
 	one: number,
 	two: number,
 	viewer: string,
-	shared: string[] = []
+	{ shared, why }: InCommon = { shared: [], why: null }
 ): Promise<Pair | undefined> {
 	if (one === two) return undefined;
 	const rows = await readRows(db, viewer, and(inArray(post.id, [one, two]), isShown));
@@ -226,7 +253,7 @@ export async function readPair(
 		(a, b) =>
 			Number(b.status !== 'new') - Number(a.status !== 'new') || b.votes - a.votes || a.id - b.id
 	);
-	return stays && goes && { goes, stays, shared };
+	return stays && goes && { goes, stays, shared, why };
 }
 
 /** Keeps a decision, and gives what the page says about it. */
@@ -315,6 +342,68 @@ export async function putOff(
 			.for('update');
 		if (!found) return undefined;
 		return decide(step, { postId: id, what: 'not-yet', personId: by.id, createdAt: now });
+	});
+}
+
+/** Whether this person is still asked: someone else may have answered meanwhile. */
+const asksSpam = async (db: Database, by: Moderator, id: number) =>
+	(await readSpam(db, by)).some((one) => one.id === id);
+
+/** "Hide this post", of one that may be spam: the same as from its page. */
+export async function hideSpam(
+	db: Database,
+	by: Moderator,
+	id: number,
+	now = new Date()
+): Promise<Decided | undefined> {
+	const about = (await asksSpam(db, by, id)) && (await readNamed(db, id));
+	if (!about) return undefined;
+	const done = await setPostHidden(db, by, boardOf(about.kind), id, true, now);
+	if (done !== 'done') return undefined;
+	const mine = and(
+		eq(decision.postId, id),
+		eq(decision.what, 'hide'),
+		eq(decision.personId, by.id)
+	);
+	const [made] = await db
+		.select({ id: decision.id })
+		.from(decision)
+		.where(and(mine, isOpen))
+		.orderBy(desc(decision.id))
+		.limit(1);
+	return made && readDecided(db, made.id);
+}
+
+/** "It's fine", of a post that may be spam: nobody is asked again. */
+export async function notSpam(
+	db: Database,
+	by: Moderator,
+	id: number,
+	now = new Date()
+): Promise<Decided | undefined> {
+	if (!(await asksSpam(db, by, id))) return undefined;
+	return decide(db, { postId: id, what: 'not-spam', personId: by.id, createdAt: now });
+}
+
+/** "Mark it 18+", or "It's fine", of a picture that may be for adults. */
+export async function decidePicture(
+	db: Database,
+	by: By,
+	id: number,
+	pictureId: string,
+	what: 'adult' | 'not-adult',
+	now = new Date()
+): Promise<Decided | undefined> {
+	return db.transaction(async (step) => {
+		// Still asked, as for spam.
+		const asked = (await readLooksAdult(step)).some(
+			(one) => one.id === id && one.pictureId === pictureId
+		);
+		if (!asked) return undefined;
+		if (what === 'adult') {
+			await step.update(picture).set({ adult: true }).where(eq(picture.id, pictureId));
+		}
+		return decide(step, { postId: id, what, pictureId, personId: by.id, createdAt: now });
 	});
 }
 
@@ -480,7 +569,7 @@ export async function undoDecision(
 			.where(and(eq(decision.id, id), isOpen, inArray(decision.what, IN_QUEUE)))
 			.for('update');
 		if (!found || !mayUndo(found, by, now)) return undefined;
-		const { postId, otherId, what } = found;
+		const { postId, otherId, pictureId, what } = found;
 
 		if (what === 'merge') {
 			// The post it is in has to be in the lists itself, or the comments are somewhere else.
@@ -496,14 +585,19 @@ export async function undoDecision(
 				.for('update');
 			if (!there || gone?.into !== there.id) return undefined;
 			await unmerge(step, postId, there.id, found);
-		} else if (what !== 'separate' && what !== 'not-yet') {
-			// It was hidden or published from its page since: that is where it is changed now.
-			const since = and(eq(decision.postId, postId), aboutPost, isOpen, ne(decision.id, id));
+		} else if (what === 'adult') {
+			if (!pictureId) return undefined;
+			await step.update(picture).set({ adult: false }).where(eq(picture.id, pictureId));
+		} else if (what === 'publish' || what === 'reject' || what === 'hide') {
+			// It was hidden or published from its page since: that is where it is changed now. One that is
+			// hidden may have been published by the queue before.
+			const rest = what === 'hide' ? gt(decision.id, id) : ne(decision.id, id);
+			const since = and(eq(decision.postId, postId), aboutPost, isOpen, rest);
 			if ((await step.$count(decision, since)) > 0) return undefined;
 			const asDecided = what === 'publish' ? isShown : eq(post.hidden, 'rejected');
 			const done = await step
 				.update(post)
-				.set({ hidden: 'held' })
+				.set({ hidden: what === 'hide' ? null : 'held' })
 				.where(and(eq(post.id, postId), asDecided))
 				.returning({ id: post.id });
 			if (done.length === 0) return undefined;

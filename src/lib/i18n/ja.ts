@@ -453,6 +453,10 @@ export const ja: Messages = {
 			separate: (title, other) =>
 				`「${title}」と「${other}」は別々の投稿のままです。もう表示しません。`,
 			'not-yet': (title) => `「${title}」は、さらに票が集まるのを待ちます。`,
+			hide: (title) => `「${title}」を非表示にしました。投稿者には表示されます。`,
+			'not-spam': (title) => `「${title}」はそのまま残ります。もう表示しません。`,
+			adult: (title) => `「${title}」の画像を 18+ に設定しました。`,
+			'not-adult': (title) => `「${title}」の画像はそのままです。もう表示しません。`,
 			started: (title) => `「${title}」にチームが対応します。issue は GitHub にあります。`,
 			'opened-again': (title) => `「${title}」の issue を GitHub で再オープンしました。`,
 			declined: (title) =>
@@ -597,7 +601,7 @@ export const ja: Messages = {
 
 		ai: {
 			title: 'AI',
-			hint: '別の言い方や別の言語で書かれた同じ内容の投稿を見つけます。提案するだけで、決めるのは人です。',
+			hint: '別の言い方で書かれた同じ内容の投稿を見つけ、スパムやアダルト画像の可能性を知らせ、チームのために投稿を英語に訳します。提案するだけで、決めるのは人です。',
 			key: 'チームの Anthropic アカウントのキー',
 			keyHint: 'このサーバーに暗号化して保管します。ここで再び見ることはできません。',
 			connect: '接続',
@@ -649,6 +653,9 @@ export const ja: Messages = {
 			'not-yet': '投稿について「まだ決めない」を選択',
 			hide: '投稿を非表示',
 			'hide-comment': 'コメントを非表示',
+			'not-spam': '投稿はスパムではないと判断',
+			adult: '画像を 18+ に設定',
+			'not-adult': '画像はアダルトではないと判断',
 			'show-comment': 'コメントをもう一度表示',
 			merge: (other) => `「${other}」に統合`,
 			separate: (other) => `「${other}」とは別々に残す`,
@@ -874,6 +881,18 @@ export const ja: Messages = {
 			shown: 'コメントをもう一度全員に表示しました。',
 			'photo-removed': '写真を外しました。'
 		}
+	},
+
+	looks: {
+		spam: 'スパムの可能性',
+		spamHint: '非表示にすると、投稿者とモデレーターにだけ表示されます。',
+		adult: 'アダルト画像の可能性',
+		mark: '18+ に設定する',
+		markHint: '読む人が「表示」を押すまで、ぼかして表示します。',
+		fine: '問題ありません',
+		english: '英語で読む',
+		translated: 'AI による翻訳',
+		original: '原文を読む'
 	},
 
 	bell: {

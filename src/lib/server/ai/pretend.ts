@@ -1,7 +1,8 @@
 import type { Answered, WayOut } from '../way-out.ts';
 
 // A made-up Claude, for a PC and for the tests: it knows a few posts of src/lib/server/db/made-up.ts
-// said in other words. It is not in the version that goes online.
+// said in other words, and what a new post looks like by the words in it. It is not in the version that
+// goes online.
 
 interface Knows {
 	/** What someone writes. */
@@ -14,7 +15,7 @@ interface Knows {
 
 const KNOWS: Knows[] = [
 	{
-		when: /noisy|loud|souffle|bruyant|うるさ/i,
+		when: /noisy|\bloud|souffle|bruyant|うるさ/i,
 		post: /^Fans spin up/,
 		close: 'very',
 		why: {
@@ -45,6 +46,50 @@ const KNOWS: Knows[] = [
 	}
 ];
 
+const SPAM = /casino|free linden/i;
+/** What to write to see its first picture asked about. */
+const ADULT = /bare skin/i;
+const ENGLISH = [
+	{
+		when: /^日本語入力の候補/,
+		title: 'Japanese input suggestions show outside the screen',
+		body: 'When the chat bar is at the bottom of the screen, the list of suggestions can’t be seen.'
+	},
+	{
+		when: /^Le tapis volant penche/,
+		title: 'The flying carpet leans to one side',
+		body: 'It leans **a little** more after each teleport.'
+	}
+];
+
+interface Look {
+	title: string;
+	body: string;
+}
+
+/** What the look of src/lib/server/ai/look.ts hears. */
+function look({ title, body }: Look, pictures: number) {
+	const { title: said = '', body: text = '' } = ENGLISH.find(({ when }) => when.test(title)) ?? {};
+	return {
+		spam: SPAM.test(`${title} ${body}`)
+			? 'It sells something that has nothing to do with the viewer.'
+			: '',
+		adult: ADULT.test(title) && pictures > 0 ? [1] : [],
+		english: { title: said, body: text, steps: '', why: '' }
+	};
+}
+
+/** Those of the posts that say the same. A post is never asked about itself. */
+function findSame(asked: string, posts: [number, string, string][]) {
+	const [, written = '', language = ''] =
+		/^The new post:\n(.*)\n\nWrite each "why" in (\w+)\.$/.exec(asked) ?? [];
+	const same = KNOWS.filter(({ when }) => when.test(written)).flatMap(({ post, close, why }) => {
+		const [id] = posts.find(([, , title]) => post.test(title)) ?? [];
+		return id ? [{ post: id, why: why[language as keyof typeof why], close }] : [];
+	});
+	return { same };
+}
+
 const answer = (status: number, body: object): Answered => ({
 	status,
 	headers: { 'content-type': 'application/json' },
@@ -55,7 +100,7 @@ const refuse = (status: number, type: string, message: string) =>
 
 interface Sent {
 	system: { text: string }[];
-	messages: { content: string }[];
+	messages: { content: { type: string; text?: string }[] }[];
 }
 
 /** A key with "wrong" in it opens nothing, and one with "empty" has nothing left. */
@@ -70,22 +115,21 @@ export const pretendClaude: WayOut = (_, { path, headers = {}, body }) => {
 			return refuse(400, 'invalid_request_error', 'Your credit balance is too low');
 		}
 		const { system, messages } = JSON.parse(body ?? '') as Sent;
-		const posts = (system.at(-1)?.text ?? '')
+		const content = messages[0]?.content ?? [];
+		const asked = content.at(-1)?.text ?? '';
+		const [, seen] = /^The post:\n(.*)$/.exec(asked) ?? [];
+		const pictures = content.filter(({ type }) => type === 'image').length;
+		const posts = (seen ? '' : (system.at(-1)?.text ?? ''))
 			.split('\n')
 			.slice(1)
 			.map((line) => JSON.parse(line) as [number, string, string]);
-		const [, written = '', language = ''] =
-			/^The new post:\n(.*)\n\nWrite each "why" in (\w+)\.$/.exec(messages[0]?.content ?? '') ?? [];
-		const same = KNOWS.filter(({ when }) => when.test(written)).flatMap(({ post, close, why }) => {
-			const [id] = posts.find(([, , title]) => post.test(title)) ?? [];
-			return id ? [{ post: id, why: why[language as keyof typeof why], close }] : [];
-		});
+		const said = seen ? look(JSON.parse(seen) as Look, pictures) : findSame(asked, posts);
 		return answer(200, {
 			id: 'msg_made_up',
 			type: 'message',
 			role: 'assistant',
 			model: 'made-up',
-			content: [{ type: 'text', text: JSON.stringify({ same }) }],
+			content: [{ type: 'text', text: JSON.stringify(said) }],
 			stop_reason: 'end_turn',
 			usage: {
 				input_tokens: 200,

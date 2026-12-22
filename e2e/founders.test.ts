@@ -1,6 +1,17 @@
 import { createHmac } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
-import { another, bring, isPhone, isReadable, nameFor, open, signIn } from './open.ts';
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import {
+	another,
+	bring,
+	isDrawn,
+	isPhone,
+	isReadable,
+	nameFor,
+	open,
+	picture,
+	signIn,
+	write
+} from './open.ts';
 
 // The founders' pages. The two screens share one hub and its settings: each has its own people, and
 // changes its own setting and its own rights of the QA team, which no other test looks at.
@@ -299,8 +310,92 @@ test('a founder connects the hub to GitHub, and disconnects it', async ({ page, 
 	await expect(team.getByRole('button', { name: 'Start fixing' })).toHaveCount(0);
 });
 
-test('a founder connects the AI, and it finds what the words do not', async ({ page }) => {
+/** Posts an idea, with a picture or without. Gives its address. */
+async function suggest(page: Page, title: string, text: string, colour?: string) {
+	await open(page, `/post?${new URLSearchParams({ kind: 'idea', title, step: '2' }).toString()}`);
+	await write(page.getByRole('textbox', { name: 'Describe your idea' }), text);
+	if (colour) {
+		const chosen = await picture(page, 'mine.png', colour);
+		await page.locator('input[type="file"]').setInputFiles(chosen);
+	}
+	await page.getByRole('button', { name: 'Post my idea' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+	return new URL(page.url()).pathname;
+}
+
+/** The AI looks at what a resident wrote, by itself, and a moderator decides. */
+async function decideWhatItSaw(page: Page, browser: Browser) {
+	const resident = await another(browser, page, 'peddler');
+	const spam = 'Free Linden dollars for purple goats';
+	const adult = 'A bare skin painter for marble statues';
+	const french = 'Le tapis volant penche vers le lac';
+	const sold = await suggest(resident, spam, 'Come to **my casino**.');
+	const shown = await suggest(resident, adult, 'To see what I do.', '#c98a5a');
+	const said = await suggest(resident, french, 'Il penche **un peu plus** à chaque fois.');
+
+	// Nothing on the hub waits for it, so this does.
+	const moderator = await another(browser, page, 'moderator.looks');
+	const read = main(moderator).getByRole('link', { name: 'Read it in English' });
+	await expect(async () => {
+		await open(moderator, said);
+		await expect(read).toBeVisible({ timeout: 500 });
+	}).toPass({ timeout: 45_000 });
+	await read.click();
+	const heading = moderator.getByRole('heading', { level: 1 });
+	await expect(heading).toHaveText('The flying carpet leans to one side');
+	await expect(main(moderator)).toContainText('It leans a little more after each teleport.');
+	await expect(main(moderator)).toContainText('Translated by AI');
+	await expect(moderator).toHaveURL(`${said}?english=yes`);
+	await isReadable(moderator, 'a post in English');
+	await moderator.reload();
+	await main(moderator).getByRole('link', { name: 'Read the original' }).click();
+	await expect(heading).toHaveText(french);
+
+	// Its own author gets nothing of it, not in what the page is made of either.
+	await open(resident, `${said}?english=yes`);
+	await expect(resident.getByRole('heading', { level: 1 })).toHaveText(french);
+	for (const address of [said, sold]) {
+		const data = await (await resident.request.get(`${address}/__data.json?english=yes`)).text();
+		expect(data).toContain('peddler');
+		expect(data).not.toMatch(/flying carpet|sells something/);
+	}
+
+	await open(moderator, '/moderation');
+	await bring(moderator, spam);
+	const card = main(moderator).locator('section');
+	await expect(card).toContainText('May be spam');
+	await expect(card).toContainText('It sells something that has nothing to do with the viewer.');
+	await expect(card).toContainText('Suggested by AI');
+	await isReadable(moderator, 'what may be spam');
+	await card.getByRole('button', { name: 'Hide this post' }).click();
+	await expect(main(moderator).getByRole('status')).toContainText(`“${spam}” is hidden.`);
+	const visitor = await browser.newContext();
+	expect((await visitor.request.get(sold)).status()).toBe(404);
+	await main(moderator).getByRole('button', { name: 'Undo' }).click();
+	await expect(main(moderator).getByRole('status')).toHaveText('Undone.');
+	expect((await visitor.request.get(sold)).status()).toBe(200);
+	await bring(moderator, spam);
+	await card.getByRole('button', { name: 'It’s fine' }).click();
+	await expect(main(moderator).getByRole('status')).toContainText('You won’t be asked again.');
+
+	await bring(moderator, adult);
+	await expect(card).toContainText('A picture may be for adults');
+	await isDrawn(card.getByRole('link', { name: 'Open picture 1 of 1 in full' }).locator('img'));
+	await isReadable(moderator, 'a picture that may be for adults');
+
+	// Without JavaScript too.
+	const plain = await another(browser, page, 'moderator.plain', false);
+	await plain.goto('/moderation');
+	await bring(plain, adult);
+	await main(plain).getByRole('button', { name: 'Mark it 18+' }).click();
+	await expect(main(plain).getByRole('status')).toContainText('is marked 18+.');
+	await open(resident, shown);
+	await expect(main(resident)).toContainText('Adult content');
+}
+
+test('a founder connects the AI, and it finds what the words do not', async ({ page, browser }) => {
 	test.skip(isPhone(page), 'there is one connection for the whole hub');
+	test.setTimeout(120_000);
 	await signIn(page, nameFor(page, 'founder'));
 	await open(page, '/settings');
 	const key = main(page).getByLabel('Key of the team’s Anthropic account');
@@ -328,6 +423,8 @@ test('a founder connects the AI, and it finds what the words do not', async ({ p
 	await main(page).getByRole('button', { name: 'None of these: go on' }).click();
 	await expect(main(page)).toContainText('Before you go on: is it this one?');
 	await expect(main(page)).toContainText('Suggested by AI');
+
+	await decideWhatItSaw(page, browser);
 
 	await open(page, '/settings');
 	const button = main(page).getByRole('button', { name: 'Disconnect AI' });

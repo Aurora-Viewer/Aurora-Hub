@@ -3,10 +3,11 @@
 	import { getI18n } from '#lib/i18n/context.ts';
 
 	// On everything the AI says: a person decides.
+	let { says }: { says?: string } = $props();
 	const i18n = getI18n();
 </script>
 
-<span><IconSparkles size={16} aria-hidden="true" />{i18n.t.posting.byAi}</span>
+<span><IconSparkles size={16} aria-hidden="true" />{says ?? i18n.t.posting.byAi}</span>
 
 <style>
 	span {

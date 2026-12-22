@@ -22,6 +22,9 @@
 			case 'reject':
 			case 'not-yet':
 			case 'hide':
+			case 'not-spam':
+			case 'adult':
+			case 'not-adult':
 			case 'hide-comment':
 			case 'show-comment':
 				return t[deed.is];

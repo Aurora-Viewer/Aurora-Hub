@@ -98,8 +98,8 @@ export const actions: Actions = {
 			const found = await findSame(db, await readAiMeans(), person.id, writing, LAST_LOOK);
 			similar = await addSame(db, similar, found, not, person.id);
 		}
-		const same = similar.find((one) => one.very);
-		if (same) return refuse(409, { same });
+		const very = similar.find((one) => one.very);
+		if (very) return refuse(409, { same: very });
 
 		const pictures = await readPictures(form, person.id);
 		if ('why' in pictures) {
@@ -109,7 +109,10 @@ export const actions: Actions = {
 		const wait = await take(db, person);
 		if (wait) return refuse(429, { wait });
 		const written = { ...posting, ...details };
-		const id = await addPost(db, person.id, written, pictures.added, { held });
+		// What the AI said of it, of all they wrote or of the title alone, is not asked again.
+		const { locale } = event.locals;
+		const same = knownSame({ ...posting, text, locale }) ?? knownSame({ ...posting, locale });
+		const id = await addPost(db, person.id, written, pictures.added, { held, same });
 		redirect(303, `/${boardOf(posting.kind)}/${String(id)}`);
 	},
 

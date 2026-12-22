@@ -1,12 +1,29 @@
-import { and, asc, count, desc, eq, gt, inArray, isNull, not, sql } from 'drizzle-orm';
-import { isShown } from './board.ts';
+import {
+	and,
+	asc,
+	count,
+	desc,
+	eq,
+	exists,
+	gt,
+	inArray,
+	isNotNull,
+	isNull,
+	not,
+	sql
+} from 'drizzle-orm';
+import { mayHide } from '../moderation.ts';
+import { isTeam } from '../roles.ts';
+import { isSaid, isShown } from './board.ts';
 import type { Database } from './db/index.ts';
-import { decision, issue, post, vote } from './db/schema.ts';
+import { aiLook, comment, decision, issue, person, picture, post, vote } from './db/schema.ts';
 import { readPlace } from './github/connection.ts';
 import { isOrWillBeOpen } from './github/issues.ts';
 import { readSettings } from './settings.ts';
+import type { Person } from './sign-in/sessions.ts';
 
-// What the moderation queue asks whoever decides about posts (docs/SPEC.md, sections 5.6 and 5.7).
+// What the moderation queue asks about posts (docs/SPEC.md, sections 5.6, 5.7 and 6): what the AI saw,
+// then what whoever decides about posts has to say.
 
 interface ToDecide {
 	id: number;
@@ -20,6 +37,72 @@ export async function readNamed(db: Database, id: number) {
 		.from(post)
 		.where(and(eq(post.id, id), isShown));
 	return found;
+}
+
+/**
+ * The AI says that it may be spam. Never a post that a person already published or kept, nor one that
+ * this person may not hide.
+ */
+export async function readSpam(
+	db: Database,
+	who: Pick<Person, 'id' | 'rights' | 'role'>
+): Promise<(ToDecide & { why: string })[]> {
+	const judged = and(
+		eq(decision.postId, post.id),
+		inArray(decision.what, ['publish', 'not-spam']),
+		isNull(decision.undoneAt)
+	);
+	const found = await db
+		.select({
+			id: post.id,
+			title: post.title,
+			why: sql<string>`${aiLook.spam}`,
+			authorId: post.authorId,
+			role: person.role
+		})
+		.from(aiLook)
+		.innerJoin(post, eq(post.id, aiLook.postId))
+		.leftJoin(person, eq(person.id, post.authorId))
+		.where(
+			and(
+				isShown,
+				isNotNull(aiLook.spam),
+				not(exists(db.select({ id: decision.id }).from(decision).where(judged)))
+			)
+		)
+		.orderBy(asc(post.id));
+	return found
+		.filter(({ authorId, role }) =>
+			mayHide(who, { mine: authorId === who.id, fromTeam: isTeam(role ?? undefined) })
+		)
+		.map(({ id, title, why }) => ({ id, title, why }));
+}
+
+/**
+ * The AI says that a picture looks like one for adults, and nobody said that it is not. A post that was
+ * merged has its pictures in a comment of the other one.
+ */
+export function readLooksAdult(db: Database): Promise<(ToDecide & { pictureId: string })[]> {
+	const judged = and(
+		eq(decision.pictureId, picture.id),
+		eq(decision.what, 'not-adult'),
+		isNull(decision.undoneAt)
+	);
+	return db
+		.select({ id: post.id, title: post.title, pictureId: picture.id })
+		.from(picture)
+		.leftJoin(comment, eq(comment.id, picture.commentId))
+		.innerJoin(post, eq(post.id, sql`coalesce(${picture.postId}, ${comment.postId})`))
+		.where(
+			and(
+				picture.looksAdult,
+				eq(picture.adult, false),
+				isShown,
+				isSaid,
+				not(exists(db.select({ id: decision.id }).from(decision).where(judged)))
+			)
+		)
+		.orderBy(asc(post.id), asc(picture.place));
 }
 
 /** Someone closed its issue on GitHub, and the residents were not told that it will not be done. */

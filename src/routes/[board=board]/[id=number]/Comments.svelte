@@ -2,7 +2,7 @@
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
 	import IconCheck from '@tabler/icons-svelte/icons/circle-check';
 	import IconComment from '@tabler/icons-svelte/icons/message';
-	import { postAddress, signInFor } from '#lib/address.ts';
+	import { postAddress, readsEnglish, signInFor } from '#lib/address.ts';
 	import {
 		MORE_COMMENTS,
 		MOST_COMMENTS,
@@ -59,7 +59,12 @@
 	{#if older}
 		<a
 			class="text-link"
-			href={postAddress(post, shown + MORE_COMMENTS)}
+			href={postAddress(
+				post,
+				shown + MORE_COMMENTS,
+				undefined,
+				readsEnglish(page.url.searchParams)
+			)}
 			data-sveltekit-reset="false"
 			data-sveltekit-replacestate
 		>

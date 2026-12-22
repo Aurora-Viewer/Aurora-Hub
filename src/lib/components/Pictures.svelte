@@ -13,8 +13,10 @@
 		pictures: PictureRow[];
 		/** Smaller, in a comment. */
 		small?: boolean;
+		/** Nothing cut off, where someone decides about one. */
+		whole?: boolean;
 	}
-	let { pictures, small = false }: Props = $props();
+	let { pictures, small = false, whole = false }: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.pictures);
 
@@ -49,7 +51,7 @@
 </script>
 
 {#if pictures.length > 0}
-	<ul class:small>
+	<ul class:small class:whole>
 		{#each pictures as one, index (one.id)}
 			<li>
 				{#if veiled(one)}
@@ -170,6 +172,10 @@
 		grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
 	}
 
+	ul.whole {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
 	.frame {
 		position: relative;
 		display: block;
@@ -184,6 +190,18 @@
 		height: 100%;
 		display: block;
 		object-fit: cover;
+	}
+
+	.whole .frame {
+		width: fit-content;
+		aspect-ratio: auto;
+	}
+
+	.whole .frame img {
+		width: auto;
+		height: auto;
+		max-width: 100%;
+		max-height: 60vh;
 	}
 
 	a.frame:hover {

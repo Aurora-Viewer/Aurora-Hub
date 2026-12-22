@@ -1,20 +1,19 @@
 import { boardOf, type Kind } from '../../board.ts';
 import { readWritten, type Block, type Inline } from '../../writing/written.ts';
+import type { Texts } from '../ai/english.ts';
 
 // A post as an issue of GitHub. What people wrote is put there again sign by sign: on GitHub, HTML
 // would have a meaning, and a name after "@" would call someone who asked for nothing.
 
 /** What it has besides its details. */
-export interface ToTell {
+export interface ToTell extends Texts {
 	id: number;
 	kind: Kind;
-	title: string;
-	body: string;
-	steps: string | null;
 	viewer: string | null;
-	why: string | null;
 	votes: number;
 	pictures: number;
+	/** What the AI made of it, when it is in another language. */
+	english?: Texts | undefined;
 }
 
 /** Nothing anyone sees, and enough for GitHub not to make a link of what comes after. */
@@ -103,9 +102,21 @@ const people = (count: number, one: string, more: string) =>
 export const addressOf = (site: string, { id, kind }: Pick<ToTell, 'id' | 'kind'>): string =>
 	`${site}/${boardOf(kind)}/${String(id)}`;
 
+/** What they wrote themselves, under what it says in English. */
+const original = ({ title, body, steps, why }: Texts): string =>
+	[
+		'### What they wrote',
+		'The text above is a translation by AI.',
+		`**${text(title, false)}**`,
+		...[body, steps, why].map((one) => one && forGitHub(one))
+	]
+		.filter(Boolean)
+		.join('\n\n');
+
 /** The issue of a post. English, the language of the project. */
 export function issueOf(site: string, post: ToTell): { title: string; body: string } {
-	const { kind, title, body, steps, viewer, why, votes, pictures } = post;
+	const { kind, viewer, votes, pictures, english } = post;
+	const { title, body, steps, why } = english ?? post;
 	const count =
 		kind === 'problem'
 			? people(votes, 'has this problem', 'have this problem')
@@ -116,6 +127,7 @@ export function issueOf(site: string, post: ToTell): { title: string; body: stri
 		steps && `### How to see it\n\n${forGitHub(steps)}`,
 		why && `### Why it would help\n\n${forGitHub(why)}`,
 		viewer && `### Aurora\n\n${block({ kind: 'code', text: viewer })}`,
+		english && original(post),
 		'---',
 		`From Aurora Hub: ${addressOf(site, post)}`,
 		`${count}${pictures > 0 ? `, and it has ${seen} there` : ''}. Whoever follows it reads there how it goes.`

@@ -5,14 +5,18 @@ import { typed } from '#lib/form.ts';
 import type { Answered, Decided } from '#lib/moderation.ts';
 import { readSentences } from '#lib/progress.ts';
 import { can } from '#lib/roles.ts';
+import { readInEnglish } from '#lib/server/ai/english.ts';
 import { database } from '#lib/server/db/index.ts';
 import { readMeans, readPlace } from '#lib/server/github/connection.ts';
 import { tellGitHubNow } from '#lib/server/github/issues.ts';
 import { allowed } from '#lib/server/guard.ts';
 import {
 	decideHeld,
+	decidePicture,
+	hideSpam,
 	keepApart,
 	mergePosts,
+	notSpam,
 	putOff,
 	readPair,
 	readQueue,
@@ -31,12 +35,17 @@ export const load: PageServerLoad = async (event) => {
 	const read = (name: string) => readNumbers(event.url.searchParams.get(name) ?? '');
 	const skipped = read('skipped');
 	// Two posts someone wants to compare come before what waits.
-	const [one, two] = can(person, 'merge-duplicates') ? read('pair') : [];
+	const [one, other] = can(person, 'merge-duplicates') ? read('pair') : [];
 	const [pair, queue] = await Promise.all([
-		one && two ? readPair(db, one, two, person.id) : undefined,
+		one && other ? readPair(db, one, other, person.id) : undefined,
 		readQueue(db, person, skipped, now)
 	]);
-	return { pair, queue, skipped, now };
+	const item = queue.now?.item;
+	const both = pair ?? (item?.is === 'double' ? item.pair : undefined);
+	const alone = item && item.is !== 'double' ? [item.post] : [];
+	const shown = (both ? [both.goes, both.stays] : alone).map(({ id }) => id);
+	const translated = await readInEnglish(db, shown);
+	return { pair, queue, skipped, translated, english: read('english'), now };
 };
 
 /** The posts a button is about. */
@@ -81,6 +90,12 @@ async function start(event: RequestEvent, what: 'started' | 'opened-again') {
 	return { answered, undone: false };
 }
 
+async function aboutPicture(event: RequestEvent, what: 'adult' | 'not-adult') {
+	const person = allowed(event, 'moderation');
+	const { form, id } = await readForm(event);
+	return said(await decidePicture(await database(), person, id, typed(form, 'picture'), what));
+}
+
 export const actions: Actions = {
 	publish: async (event) => {
 		const person = allowed(event, 'moderation');
@@ -105,6 +120,21 @@ export const actions: Actions = {
 		const { id, other } = await readForm(event);
 		return said(await keepApart(await database(), person, id, other));
 	},
+
+	hide: async (event) => {
+		const person = allowed(event, 'moderation');
+		const { id } = await readForm(event);
+		return said(await hideSpam(await database(), person, id));
+	},
+
+	notSpam: async (event) => {
+		const person = allowed(event, 'moderation');
+		const { id } = await readForm(event);
+		return said(await notSpam(await database(), person, id));
+	},
+
+	adult: (event) => aboutPicture(event, 'adult'),
+	notAdult: (event) => aboutPicture(event, 'not-adult'),
 
 	start: (event) => start(event, 'started'),
 	openAgain: (event) => start(event, 'opened-again'),

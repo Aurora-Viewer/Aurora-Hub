@@ -6,12 +6,17 @@
 	import IconGitHub from '@tabler/icons-svelte/icons/brand-github';
 	import IconDone from '@tabler/icons-svelte/icons/circle-check';
 	import IconCopy from '@tabler/icons-svelte/icons/copy';
+	import IconAdult from '@tabler/icons-svelte/icons/eye-off';
+	import IconSpam from '@tabler/icons-svelte/icons/speakerphone';
 	import IconNew from '@tabler/icons-svelte/icons/user-plus';
 	import IconMany from '@tabler/icons-svelte/icons/users';
 	import { moderationAddress, postAddress } from '#lib/address.ts';
+	import ByAi from '#lib/components/ByAi.svelte';
 	import LabelList from '#lib/components/LabelList.svelte';
 	import MetaLine from '#lib/components/MetaLine.svelte';
+	import Pictures from '#lib/components/Pictures.svelte';
 	import PostText from '#lib/components/PostText.svelte';
+	import ReadInEnglish from '#lib/components/ReadInEnglish.svelte';
 	import TeamBox from '#lib/components/TeamBox.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { LONGEST_SENTENCES } from '#lib/progress.ts';
@@ -38,6 +43,19 @@
 	const alone = $derived(data.queue.count <= 1 && !data.pair);
 	/** What was skipped stays so after a button, without JavaScript too. */
 	const kept = $derived(data.skipped.length > 0 ? `&skipped=${data.skipped.join('.')}` : '');
+
+	/** A post in the words to read: its own, or what they say in English. */
+	const read = <T extends { id: number }>(post: T): T =>
+		data.english.includes(post.id) ? { ...post, ...data.translated.get(post.id) } : post;
+	/** The same page, with this one in the other words. */
+	const turned = (id: number) =>
+		moderationAddress({
+			skipped: data.skipped,
+			pair: data.pair && [data.pair.goes.id, data.pair.stays.id],
+			english: data.english.includes(id)
+				? data.english.filter((one) => one !== id)
+				: [...data.english, id]
+		});
 
 	// What the last button did. Without JavaScript, it comes with the page.
 	let latest = $state<Exclude<ActionData, null> | { why: 'failed' | undefined }>();
@@ -102,7 +120,9 @@
 				} else {
 					const stays = 'why' in latest && !!latest.why && KEPT.includes(latest.why);
 					if (!stays) reason = '';
-					if (result.type !== 'error') await refreshAll();
+					// Something more urgent could take its place while they answer. A freeze that began has
+					// to show, though.
+					if (!stays || why === 'frozen') await refreshAll();
 					await tick();
 					// The next one is there: it is what comes now.
 					if (!stays) heading?.focus();
@@ -120,6 +140,12 @@
 
 {#snippet button(action: string, words: string, look: string)}
 	<button class="button {look}" formaction="?/{action}{kept}" aria-disabled={busy}>{words}</button>
+{/snippet}
+
+{#snippet english(id: number)}
+	{#if data.translated.has(id)}
+		<ReadInEnglish href={turned(id)} reading={data.english.includes(id)} />
+	{/if}
 {/snippet}
 
 {#snippet skip()}
@@ -155,16 +181,21 @@
 </div>
 
 {#if pair}
-	{@const { goes, stays, shared } = pair}
+	{@const { goes, stays, shared, why } = pair}
 	<section class="card" aria-labelledby="queue-title">
 		<div class="two">
-			<OneOfTwo post={goes} label={t.goes} />
-			<OneOfTwo post={stays} label={t.stays} />
+			<OneOfTwo post={read(goes)} label={t.goes}>{@render english(goes.id)}</OneOfTwo>
+			<OneOfTwo post={read(stays)} label={t.stays}>{@render english(stays.id)}</OneOfTwo>
 		</div>
 		<form class="decision" method="POST" use:enhance={decide}>
 			<p class="label"><IconCopy size={20} aria-hidden="true" />{t.double}</p>
 			<h2 id="queue-title" bind:this={heading} tabindex="-1">{t.compare}</h2>
-			{#if shared.length > 0}<p class="why">{i18n.t.posting.shared(shared)}</p>{/if}
+			{#if why}
+				<p class="why">{why}</p>
+				<MetaLine><ByAi /></MetaLine>
+			{:else if shared.length > 0}
+				<p class="why">{i18n.t.posting.shared(shared)}</p>
+			{/if}
 			<input type="hidden" name="id" value={goes.id} />
 			<input type="hidden" name="other" value={stays.id} />
 			<div class="buttons">
@@ -176,7 +207,7 @@
 		</form>
 	</section>
 {:else if one}
-	{@const { post } = one}
+	{@const post = read(one.post)}
 	<section class="card" aria-labelledby="queue-title">
 		<div class="one">
 			<h2 id="queue-title" bind:this={heading} tabindex="-1">
@@ -191,11 +222,18 @@
 					<span>{i18n.t.post.vote[post.kind](post.votes)}</span>
 					<span>{i18n.t.post.comments(post.comments)}</span>
 				{/if}
+				{@render english(post.id)}
 			</MetaLine>
 			{#if one.is === 'ready' && one.labels.length > 0}
 				<div class="labels"><LabelList labels={one.labels} name={i18n.t.labels.title} /></div>
 			{/if}
-			<div class="text"><PostText {post} /></div>
+			<div class="text">
+				{#if one.is === 'adult'}
+					<Pictures pictures={[one.picture]} whole />
+				{:else}
+					<PostText {post} />
+				{/if}
+			</div>
 		</div>
 		{#if one.is === 'closed'}
 			<div class="decision">
@@ -242,6 +280,26 @@
 						{@render button('reject', t.reject, 'quiet danger')}
 					</div>
 					<p class="hint">{t.publishHint}</p>
+					{@render skip()}
+				{:else if one.is === 'spam'}
+					<p class="label"><IconSpam size={20} aria-hidden="true" />{i18n.t.looks.spam}</p>
+					<p class="why">{one.why}</p>
+					<MetaLine><ByAi /></MetaLine>
+					<div class="buttons">
+						{@render button('hide', i18n.t.hiding.post, '')}
+						{@render button('notSpam', i18n.t.looks.fine, 'quiet')}
+					</div>
+					<p class="hint">{i18n.t.looks.spamHint}</p>
+					{@render skip()}
+				{:else if one.is === 'adult'}
+					<input type="hidden" name="picture" value={one.picture.id} />
+					<p class="label"><IconAdult size={20} aria-hidden="true" />{i18n.t.looks.adult}</p>
+					<MetaLine><ByAi /></MetaLine>
+					<div class="buttons">
+						{@render button('adult', i18n.t.looks.mark, '')}
+						{@render button('notAdult', i18n.t.looks.fine, 'quiet')}
+					</div>
+					<p class="hint">{i18n.t.looks.markHint}</p>
 					{@render skip()}
 				{:else}
 					{@const start = i18n.t.teamHalf.start}

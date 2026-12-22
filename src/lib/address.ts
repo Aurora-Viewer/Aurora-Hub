@@ -34,9 +34,15 @@ export type Hiding = 'post' | number;
 /** What the page of a post asks: that, or why it matters most. */
 export type Asked = Hiding | 'highlight';
 
-/** The page of a post, with that many comments, and that question. */
-export function postAddress(post: PostId, comments?: number, asked?: Asked): ResolvedPathname {
+/** The page of a post, with that many comments, and that question. The team can read it in English. */
+export function postAddress(
+	post: PostId,
+	comments?: number,
+	asked?: Asked,
+	english = false
+): ResolvedPathname {
 	const params = new URLSearchParams();
+	if (english) params.set('english', 'yes');
 	if (comments && comments !== COMMENTS_SHOWN) params.set('comments', String(comments));
 	if (asked === 'highlight') params.set('highlight', 'yes');
 	else if (asked) params.set('hide', String(asked));
@@ -48,6 +54,9 @@ export function readHiding(params: Pick<URLSearchParams, 'get'>): Hiding | undef
 	const hide = params.get('hide') ?? '';
 	return hide === 'post' ? hide : readNumbers(hide)[0];
 }
+
+export const readsEnglish = (params: Pick<URLSearchParams, 'get'>): boolean =>
+	params.get('english') === 'yes';
 
 /** The same page, for someone who signs in and comes back. */
 export function signInFor(post: PostId, why: Reason): ResolvedPathname {
@@ -116,14 +125,20 @@ export function readPostNumber(text: string): number | undefined {
 
 /**
  * The moderation queue. Those that were skipped come last; two posts can be put side by side, whether
- * they wait or not.
+ * they wait or not. Those in another language can be read in English.
  */
 export function moderationAddress({
 	skipped = [],
-	pair = []
-}: { skipped?: number[]; pair?: number[] } = {}): ResolvedPathname {
+	pair = [],
+	english = []
+}: {
+	skipped?: number[];
+	pair?: number[] | undefined;
+	english?: number[];
+} = {}): ResolvedPathname {
 	const params = new URLSearchParams();
 	if (pair.length > 0) params.set('pair', pair.join('.'));
+	if (english.length > 0) params.set('english', english.join('.'));
 	if (skipped.length > 0) params.set('skipped', skipped.slice(-MOST_NOT).join('.'));
 	const text = params.toString();
 	return resolve(text ? `/moderation?${text}` : '/moderation');

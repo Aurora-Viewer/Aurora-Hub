@@ -482,6 +482,11 @@ export const fr: Messages = {
 			separate: (title, other) =>
 				`«\u00a0${title}\u00a0» et «\u00a0${other}\u00a0» restent deux sujets. On ne vous le demandera plus.`,
 			'not-yet': (title) => `«\u00a0${title}\u00a0» attend plus de votes.`,
+			hide: (title) => `«\u00a0${title}\u00a0» est masqué. Son auteur le voit encore.`,
+			'not-spam': (title) => `«\u00a0${title}\u00a0» reste. On ne vous le demandera plus.`,
+			adult: (title) => `L’image de «\u00a0${title}\u00a0» est marquée 18+.`,
+			'not-adult': (title) =>
+				`L’image de «\u00a0${title}\u00a0» reste comme elle est. On ne vous le demandera plus.`,
 			started: (title) => `L’équipe va faire «\u00a0${title}\u00a0», et son issue est sur GitHub.`,
 			'opened-again': (title) => `L’issue de «\u00a0${title}\u00a0» est rouverte sur GitHub.`,
 			declined: (title) =>
@@ -627,7 +632,7 @@ export const fr: Messages = {
 
 		ai: {
 			title: 'IA',
-			hint: 'Elle trouve les sujets qui disent la même chose avec d’autres mots ou dans une autre langue. Elle ne fait que proposer\u00a0: les personnes décident.',
+			hint: 'Elle trouve les sujets qui disent la même chose avec d’autres mots, signale ce qui est peut-être du spam ou une image pour adultes, et traduit les sujets en anglais pour l’équipe. Elle ne fait que proposer\u00a0: les personnes décident.',
 			key: 'Clé du compte Anthropic de l’équipe',
 			keyHint: 'Elle est gardée sous clé sur ce serveur. Personne ne peut la relire ici.',
 			connect: 'Connecter',
@@ -679,6 +684,9 @@ export const fr: Messages = {
 			'not-yet': 'A dit «\u00a0Pas encore\u00a0» pour un sujet',
 			hide: 'A masqué un sujet',
 			'hide-comment': 'A masqué un commentaire',
+			'not-spam': 'A dit qu’un sujet n’est pas du spam',
+			adult: 'A marqué une image 18+',
+			'not-adult': 'A dit qu’une image n’est pas pour adultes',
 			'show-comment': 'A affiché à nouveau un commentaire',
 			merge: (other) => `Fusionné dans «\u00a0${other}\u00a0»`,
 			separate: (other) => `Gardé à part de «\u00a0${other}\u00a0»`,
@@ -911,6 +919,18 @@ export const fr: Messages = {
 			shown: 'Tout le monde voit à nouveau le commentaire.',
 			'photo-removed': 'Sa photo est retirée.'
 		}
+	},
+
+	looks: {
+		spam: 'Peut-être du spam',
+		spamHint: 'Une fois masqué, seuls son auteur et les modérateurs le voient encore.',
+		adult: 'Une image peut-être pour adultes',
+		mark: 'La marquer 18+',
+		markHint: 'Elle sera floutée, jusqu’à ce que le lecteur appuie sur «\u00a0Afficher\u00a0».',
+		fine: 'Rien à signaler',
+		english: 'Lire en anglais',
+		translated: 'Traduit par l’IA',
+		original: 'Lire l’original'
 	},
 
 	bell: {

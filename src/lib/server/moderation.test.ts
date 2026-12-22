@@ -1,9 +1,9 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Kind, Status } from '../board.ts';
-import { UNMERGE_LASTS } from '../moderation.ts';
+import { UNMERGE_LASTS, type Reader } from '../moderation.ts';
 import { UNDO_LASTS } from '../progress.ts';
-import { can, rightsOf, type Holder, type Role } from '../roles.ts';
+import { can, rightsOf, type Role } from '../roles.ts';
 import { SETTING_NAMES, SETTINGS } from '../settings.ts';
 import { plainText } from '../writing/written.ts';
 import { readBell } from './bell.ts';
@@ -36,8 +36,8 @@ const DAY = 24 * 60 * 60 * 1000;
 const now = new Date('2026-06-15T12:00:00Z');
 const later = (more: number) => new Date(now.getTime() + more);
 
-type Someone = Holder & { id: string };
-const holder = (role: Role): Holder => ({ rights: rightsOf(role) });
+type Someone = Reader & { id: string };
+const holder = (role: Role): Reader => ({ role, rights: rightsOf(role) });
 let moderator: Someone;
 let author: Someone;
 
@@ -230,7 +230,7 @@ describe('the queue', () => {
 		const first = await write({ title: 'Hair turns grey after a teleport' });
 		const second = await write({ title: 'Hair turns grey after a teleport' });
 		expect(await at()).toMatchObject({ count: 1, id: second, is: 'double' });
-		expect(await countWaiting(db, holder('community'))).toBe(0);
+		expect(await countWaiting(db, { id: '', ...holder('community') })).toBe(0);
 
 		const done = await keepApart(db, moderator, second, first, now);
 		expect(done).toMatchObject({ what: 'separate', post: { id: second }, other: { id: first } });

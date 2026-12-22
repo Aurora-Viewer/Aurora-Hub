@@ -495,6 +495,11 @@ export const en = {
 			separate: (title: string, other: string) =>
 				`“${title}” and “${other}” stay two posts. You won’t be asked again.`,
 			'not-yet': (title: string) => `“${title}” waits for more votes.`,
+			hide: (title: string) => `“${title}” is hidden. Its author still sees it.`,
+			'not-spam': (title: string) => `“${title}” stays. You won’t be asked again.`,
+			adult: (title: string) => `The picture of “${title}” is marked 18+.`,
+			'not-adult': (title: string) =>
+				`The picture of “${title}” stays as it is. You won’t be asked again.`,
 			started: (title: string) => `The team will do “${title}”, and its issue is on GitHub.`,
 			'opened-again': (title: string) => `The issue of “${title}” is open again on GitHub.`,
 			declined: (title: string) =>
@@ -642,7 +647,7 @@ export const en = {
 
 		ai: {
 			title: 'AI',
-			hint: 'It finds posts that say the same thing in other words or in another language. It only suggests: people decide.',
+			hint: 'It finds posts that say the same thing in other words, points out possible spam and pictures for adults, and puts posts in English for the team. It only suggests: people decide.',
 			key: 'Key of the team’s Anthropic account',
 			keyHint: 'It is kept locked on this server. Nobody can read it here again.',
 			connect: 'Connect',
@@ -692,6 +697,9 @@ export const en = {
 			'not-yet': 'Said “Not yet” about a post',
 			hide: 'Hid a post',
 			'hide-comment': 'Hid a comment',
+			'not-spam': 'Said that a post is not spam',
+			adult: 'Marked a picture 18+',
+			'not-adult': 'Said that a picture is not for adults',
 			'show-comment': 'Showed a comment again',
 			merge: (other: string) => `Merged into “${other}”`,
 			separate: (other: string) => `Kept separate from “${other}”`,
@@ -927,6 +935,19 @@ export const en = {
 			shown: 'Everyone sees the comment again.',
 			'photo-removed': 'Their photo is removed.'
 		}
+	},
+
+	/** What the AI saw in a post, for the team: the queue, and the post in English. */
+	looks: {
+		spam: 'May be spam',
+		spamHint: 'Once hidden, only its author and the moderators still see it.',
+		adult: 'A picture may be for adults',
+		mark: 'Mark it 18+',
+		markHint: 'Readers will see it blurred until they press “Show”.',
+		fine: 'It’s fine',
+		english: 'Read it in English',
+		translated: 'Translated by AI',
+		original: 'Read the original'
 	},
 
 	/** The notifications, in the header. */

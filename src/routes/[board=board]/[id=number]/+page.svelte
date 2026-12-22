@@ -1,11 +1,12 @@
 <script lang="ts">
 	import IconCheck from '@tabler/icons-svelte/icons/circle-check';
 	import { page } from '$app/state';
-	import { signInFor } from '#lib/address.ts';
-	import type { Answer } from '#lib/board.ts';
+	import { postAddress, readsEnglish, signInFor } from '#lib/address.ts';
+	import { readCommentsShown, type Answer } from '#lib/board.ts';
 	import FollowButton from '#lib/components/FollowButton.svelte';
 	import MetaLine from '#lib/components/MetaLine.svelte';
 	import PostText from '#lib/components/PostText.svelte';
+	import ReadInEnglish from '#lib/components/ReadInEnglish.svelte';
 	import VoteBox from '#lib/components/VoteBox.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { isOver } from '#lib/progress.ts';
@@ -22,6 +23,9 @@
 	const i18n = getI18n();
 	const t = $derived(i18n.t.post);
 	const post = $derived(data.post);
+	const reading = $derived(data.english !== undefined && readsEnglish(page.url.searchParams));
+	/** What is read of it: their own words, or what they say in English. */
+	const said = $derived(reading ? { ...post, ...data.english } : post);
 
 	// What the last button did, said until another one does something. Without JavaScript, it comes
 	// with the page.
@@ -64,7 +68,7 @@
 	>
 		<div class="post" class:alone={!shown}>
 			{#if shown}<VoteBox {post} describedby="post-title" ondone={say} />{/if}
-			<h1 id="post-title">{post.title}</h1>
+			<h1 id="post-title">{said.title}</h1>
 			<div class="about">
 				<div class="line">
 					<MetaLine>
@@ -72,6 +76,17 @@
 						<time datetime={post.createdAt.toISOString()}>
 							{i18n.t.ago(post.createdAt, data.now)}
 						</time>
+						{#if data.english}
+							<ReadInEnglish
+								href={postAddress(
+									post,
+									readCommentsShown(page.url.searchParams),
+									undefined,
+									!reading
+								)}
+								{reading}
+							/>
+						{/if}
 					</MetaLine>
 					{#if shown}<FollowButton {post} ondone={say} />{/if}
 				</div>
@@ -121,7 +136,7 @@
 	<div class="columns">
 		<section aria-labelledby="body-title">
 			<h2 id="body-title" bind:this={body} tabindex="-1">{t.body[post.kind]}</h2>
-			<PostText {post} />
+			<PostText post={said} />
 			{#if shown && data.merged.length > 0}
 				<Merged
 					kind={post.kind}

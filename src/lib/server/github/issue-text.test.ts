@@ -75,4 +75,36 @@ describe('the issue of a post', () => {
 		expect(body).toContain('https://hub.example/ideas/1284');
 		expect(body).toContain('12 people want this, and it has 2 pictures there.');
 	});
+
+	it('is in English first, with what they wrote under it', () => {
+		const { title, body } = issueOf('https://hub.example', {
+			...post,
+			title: 'Mon *chapeau* de @nova',
+			body: 'Il **vole**, voir #12.',
+			steps: 'Le mettre.',
+			viewer: 'Aurora 0.9.16',
+			english: {
+				title: 'My hat',
+				body: 'It **flies**, see #12, says @nova.',
+				steps: 'Put it on.',
+				why: null
+			}
+		});
+		expect(title).toBe('My hat');
+		expect(body).toBe(
+			[
+				'It **flies**, see #&#8203;12, says @&#8203;nova.',
+				'### How to see it\n\nPut it on.',
+				'### Aurora\n\n```\nAurora 0.9.16\n```',
+				'### What they wrote',
+				'The text above is a translation by AI.',
+				'**Mon \\*chapeau\\* de @&#8203;nova**',
+				'Il **vole**, voir #&#8203;12.',
+				'Le mettre.',
+				'---',
+				'From Aurora Hub: https://hub.example/problems/1284',
+				'1 person has this problem. Whoever follows it reads there how it goes.'
+			].join('\n\n')
+		);
+	});
 });
