@@ -1,0 +1,46 @@
+[Unit]
+Description=Take the new version of the website
+Wants=network-online.target
+After=network-online.target
+# By hand, as many times as one wants.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/aurora-site/update
+User=aurora-site
+# Its folder, /var/lib/aurora-site: the only place where it can write. Caddy reads the site there.
+StateDirectory=aurora-site
+StateDirectoryMode=0755
+
+# A download that hangs, or that never ends, stops here.
+TimeoutStartSec=5min
+LimitFSIZE=200M
+MemoryMax=512M
+TasksMax=64
+
+# It fetches files and writes them down: it needs no other right on the server.
+CapabilityBoundingSet=
+LockPersonality=true
+MemoryDenyWriteExecute=true
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+PrivateUsers=true
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHome=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectProc=invisible
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=true
+RestrictRealtime=true
+# Not RestrictSUIDSGID: it takes away openat2(), which tar needs to stay inside its folder.
+SocketBindDeny=any
+SystemCallArchitectures=native
+SystemCallErrorNumber=EPERM
+SystemCallFilter=@system-service

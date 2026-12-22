@@ -38,8 +38,7 @@ for tool in verify update backup restore login-key founder; do
 	install --mode=755 "$from/$tool.sh" "/usr/local/lib/aurora-hub/$tool"
 done
 install --mode=644 "$from/hub.caddy" "$from/back-in-a-moment.html" /usr/local/lib/aurora-hub/
-install --mode=644 "$from"/units/*.service "$from"/units/*.socket "$from"/units/*.timer \
-	/etc/systemd/system/
+install --mode=644 "$from"/units/aurora-hub-*.{service,socket,timer} /etc/systemd/system/
 install --mode=700 --directory "/var/lib/aurora-hub/$site" "/var/backups/aurora-hub/$site"
 
 # The hub's own account, which cannot sign in. PostgreSQL knows it by its name: there is no password

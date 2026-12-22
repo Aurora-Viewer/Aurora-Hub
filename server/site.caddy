@@ -1,0 +1,47 @@
+# How Caddy shows the website: files, and nothing else. In /etc/caddy/Caddyfile:
+#
+#	import /usr/local/lib/aurora-site/site.caddy
+#
+#	example.com {
+#		import aurora-site
+#	}
+#
+#	www.example.com {
+#		redir https://example.com{uri} permanent
+#	}
+
+(aurora-site) {
+	# A link, which "update" moves to each new version.
+	root * /var/lib/aurora-site/current
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		# No other site can show this one inside its own pages.
+		Content-Security-Policy "frame-ancestors 'self'"
+	}
+	# On its own: next to it, the lines above would be missing from the page of an error.
+	header -Server
+
+	# Pages, styles, scripts, lists: the browser asks each time whether they changed, so that a new
+	# post is there at once and a page never meets the styles of another version.
+	header ?Cache-Control no-cache
+	# Pictures and fonts are heavy and rarely change. But a new one can have the name of the old one:
+	# a day, then the browser looks for the new one while it shows the one it has.
+	@heavy path *.woff2 *.webp *.jpg *.png *.svg *.ico
+	header @heavy Cache-Control "max-age=86400, stale-while-revalidate=604800"
+
+	# What the repository holds for itself is not a page.
+	file_server {
+		hide .* CNAME README.md
+	}
+
+	handle_errors 404 {
+		header Cache-Control no-cache
+		header -Server
+		rewrite * /404.html
+		file_server
+	}
+}

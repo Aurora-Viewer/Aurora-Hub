@@ -96,13 +96,72 @@ The object that says the sign-in codes in Second Life is explained in
 [LOGIN_OBJECT.md](LOGIN_OBJECT.md). The first founder signs in on the site once, then the command
 above gives them the role; founders choose the others on the site.
 
+## The website
+
+The same server can show the website of Aurora Viewer, its blog and the blog's editor. They are the
+files of the public repository
+[Aurora-Viewer-Website](https://github.com/Aurora-Viewer/Aurora-Viewer-Website), shown as they are:
+nothing of them is ever run on the server, and nothing needs a password.
+
+1. Every two minutes, the server asks GitHub for the last commit of its `main`. When it changed, it
+   fetches those files into a new folder.
+2. It refuses a version that does not look like the site: no home page or no news page, a page cut in
+   the middle, no styles, something else than plain files (a link could lead out of the folder), or
+   more than 200 MB.
+3. It moves one link, `current`, to the new folder. There is no instant without a site. If anything
+   goes wrong before that, the site online has not moved.
+
+| What                                  | Where                                                       |
+| ------------------------------------- | ----------------------------------------------------------- |
+| The programs                          | `/usr/local/lib/aurora-site`                                |
+| Looking for a new version             | `aurora-site-update.timer`, every two minutes               |
+| The last five versions, and `current` | `/var/lib/aurora-site`                                      |
+| The account that fetches them         | `aurora-site`, which cannot sign in and writes nowhere else |
+
+To install it, or to install it again when the `server` folder changes:
+
+```sh
+sudo ~/aurora-hub/server/install-site.sh
+```
+
+Then, the first time, in `/etc/caddy/Caddyfile`, in place of what was there for these addresses:
+
+```
+import /usr/local/lib/aurora-site/site.caddy
+
+<address> {
+	import aurora-site
+}
+
+www.<address> {
+	redir https://<address>{uri} permanent
+}
+```
+
+And, each time, `sudo caddy validate --config /etc/caddy/Caddyfile`, then
+`sudo systemctl reload caddy`.
+
+| To                            | On the server                                           |
+| ----------------------------- | ------------------------------------------------------- |
+| See which version is online   | `readlink /var/lib/aurora-site/current`                 |
+| Read the last updates         | `journalctl -u aurora-site-update -n 50`                |
+| Look for a new version now    | `sudo systemctl start aurora-site-update`               |
+| Go back to the version before | `sudo /usr/local/lib/aurora-site/update back`           |
+| Stop following the website    | `sudo systemctl disable --now aurora-site-update.timer` |
+
+After `back`, or when a version was refused, the server waits for the next change of the website. To
+take the same version after all: `sudo rm /var/lib/aurora-site/refused`.
+
+There is nothing to back up here: everything is in the website's repository.
+
 ## Trying all this without a server
 
 `server/test.sh` plays the whole life of the server on a machine of GitHub, for every pull request:
-the installation, good and bad versions, going back, a sign-in, a lost database. It is the test to extend when
-the `server` folder changes. It never runs on a real server.
+the installation, good and bad versions, going back, a sign-in, a lost database, then the website, from
+a made-up repository. It is the test to extend when the `server` folder changes. It never runs on a
+real server.
 
 ## Not done yet
 
 - A copy of the backups in another place. Until then, losing the server loses them.
-- The real site.
+- The real site of the hub.
