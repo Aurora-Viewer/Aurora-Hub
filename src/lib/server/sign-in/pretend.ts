@@ -31,7 +31,8 @@ export const pretend: InWorld = {
 			username === 'nobody' ? null : { key: keyOf(username), username, ...accountOf(username) }
 		),
 	tell: say,
-	tellLater: say
+	tellLater: say,
+	presence: () => ({ here: true, last: new Date() })
 };
 
 /**

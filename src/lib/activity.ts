@@ -1,0 +1,35 @@
+import type { Kind, Status } from './board.ts';
+import type { Role, Switched } from './roles.ts';
+import type { SettingName } from './settings.ts';
+
+// The activity log: who did what in the team (docs/SPEC.md, section 7.11).
+
+/** What only the founders change. */
+export const CHANGES = ['role', 'right', 'setting'] as const;
+
+interface PostNamed {
+	id: number;
+	kind: Kind;
+	title: string;
+}
+
+/** One thing someone of the team did. */
+export type Deed =
+	| { is: 'status'; status: Status; releasedIn: string | null; post: PostNamed }
+	| { is: 'update'; post: PostNamed }
+	| { is: 'publish' | 'reject'; post: PostNamed; undone: boolean }
+	/** Into the other one, or kept apart from it. */
+	| { is: 'merge' | 'separate'; post: PostNamed; other: PostNamed; undone: boolean }
+	/** Nobody's name once their account is deleted. */
+	| { is: 'role'; username: string | null; before: Role; after: Role }
+	| { is: 'right'; role: Role; right: Switched; has: boolean }
+	| { is: 'setting'; name: SettingName; before: number; after: number };
+
+export interface ActivityRow {
+	/** It tells the rows apart. */
+	key: string;
+	/** Their name, or nothing once their account is deleted. */
+	who: string | null;
+	at: Date;
+	deed: Deed;
+}

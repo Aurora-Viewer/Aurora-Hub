@@ -36,7 +36,7 @@ export function searchWords(text: string): string[] {
 }
 
 /** `%` and `_` mean "anything" to the database: a person who types them means the characters. */
-function contains(word: string): string {
+export function contains(word: string): string {
 	return `%${word.replace(/[\\%_]/g, '\\$&')}%`;
 }
 

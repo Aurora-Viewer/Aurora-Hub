@@ -16,7 +16,7 @@
 			<a
 				class="menu-row"
 				href={resolve(address)}
-				aria-current={page.route.id === address ? 'page' : undefined}
+				aria-current={page.route.id?.startsWith(address) ? 'page' : undefined}
 			>
 				<Icon size={20} aria-hidden="true" />{i18n.t.teamPages[name]}
 				{#if count > 0}

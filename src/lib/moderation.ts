@@ -6,11 +6,6 @@ import type { Kind } from './board.ts';
 export const DECISIONS = ['publish', 'reject', 'merge', 'separate'] as const;
 export type Decision = (typeof DECISIONS)[number];
 
-/** The first posts of an account younger than this wait, when it has no payment info on file. */
-export const HOLD_DAYS = 7;
-/** The most posts one person has waiting. */
-export const MOST_WAITING = 3;
-
 const DAY = 24 * 60 * 60 * 1000;
 /** How long a merge can be undone. */
 export const UNMERGE_LASTS = 30 * DAY;

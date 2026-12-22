@@ -5,14 +5,15 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { profileAddress } from '#lib/address.ts';
+	import Asking from '#lib/components/Asking.svelte';
+	import SettingRow from '#lib/components/SettingRow.svelte';
+	import SwitchSetting from '#lib/components/SwitchSetting.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { SettingsAnswer } from '#lib/profile.ts';
 	import type { PageProps } from './$types';
-	import Asking from './Asking.svelte';
+	import { leave } from './asking.ts';
 	import Devices from './Devices.svelte';
 	import PhotoSetting from './PhotoSetting.svelte';
-	import SettingRow from './SettingRow.svelte';
-	import SwitchSetting from './SwitchSetting.svelte';
 
 	let { data, form }: PageProps = $props();
 	const i18n = getI18n();
@@ -108,11 +109,11 @@
 			{/snippet}
 			{#if data.ask === 'delete'}
 				<Asking
-					about="delete"
 					question={t.delete.ask}
 					yes={t.delete.yes}
 					action="?/delete"
 					cancel={profileAddress('settings', { all: data.all })}
+					oncancel={() => void leave('delete', data.all)}
 					send={send()}
 				/>
 			{/if}
@@ -130,50 +131,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 48px;
-	}
-
-	/* What a button did, said where it is. */
-	.columns :global(.result),
-	.result {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0 16px;
-		font-size: 16px;
-		line-height: 24px;
-		font-weight: 600;
-	}
-
-	.columns :global(.result:empty) {
-		display: none;
-	}
-
-	.columns :global(.result p) {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		min-height: 44px;
-		color: var(--text);
-		font-size: 16px;
-		line-height: 24px;
-	}
-
-	.columns :global(.result svg) {
-		color: var(--success);
-	}
-
-	.columns :global(.wrong),
-	.columns :global(.wrong svg),
-	.wrong {
-		flex-wrap: nowrap;
-		gap: 8px;
-		color: var(--danger);
-	}
-
-	.columns :global(.control .button) {
-		min-height: 48px;
-		padding-inline: 16px;
-		font-size: 16px;
 	}
 
 	.button.danger {

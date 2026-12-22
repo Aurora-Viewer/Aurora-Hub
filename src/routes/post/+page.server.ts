@@ -3,12 +3,14 @@ import { readNumbers, readPosting, type Posting } from '#lib/address.ts';
 import { boardOf } from '#lib/board.ts';
 import { typed } from '#lib/form.ts';
 import { loadMessages } from '#lib/i18n/index.ts';
-import { database } from '#lib/server/db/index.ts';
+import { database, type Database } from '#lib/server/db/index.ts';
 import { can } from '#lib/roles.ts';
 import { signedIn } from '#lib/server/guard.ts';
 import { HourlyLimit } from '#lib/server/limit.ts';
 import { readHold } from '#lib/server/moderation.ts';
 import { readPictures } from '#lib/server/pictures.ts';
+import { readSettings } from '#lib/server/settings.ts';
+import { SETTINGS } from '#lib/settings.ts';
 import { addPost, everything, joinPost, readDetails } from '#lib/server/posting.ts';
 import { findSimilar } from '#lib/server/similar.ts';
 import type { Person } from '#lib/server/sign-in/sessions.ts';
@@ -18,9 +20,12 @@ import type { Actions, PageServerLoad } from './$types';
 // with the posts that look like it, then the details.
 
 /** Posts one person writes. */
-const written = new HourlyLimit(10);
+const written = new HourlyLimit(SETTINGS['posts-an-hour'].usual);
 /** Moderators and up have no limit. */
-const take = ({ id, role }: Person) => (can(role, 'moderation') ? undefined : written.take(id));
+async function take(db: Database, person: Person) {
+	if (can(person, 'moderation')) return undefined;
+	return written.take(person.id, Date.now(), (await readSettings(db))['posts-an-hour']);
+}
 
 export const load: PageServerLoad = async (event) => {
 	const person = signedIn(event, 'post');
@@ -89,7 +94,7 @@ export const actions: Actions = {
 			if (pictures.why === 'too-many') return refuse(429, { wait: pictures });
 			return refuse(400, { pictures });
 		}
-		const wait = take(person);
+		const wait = await take(db, person);
 		if (wait) return refuse(429, { wait });
 		const written = { ...posting, ...details };
 		const id = await addPost(db, person.id, written, pictures.added, { held });
@@ -107,10 +112,10 @@ export const actions: Actions = {
 			return refuse(400, { pictures });
 		}
 		const [id = 0] = readNumbers(typed(form, 'same'));
-		const wait = take(person);
+		const db = await database();
+		const wait = await take(db, person);
 		if (wait) return refuse(429, { wait });
 
-		const db = await database();
 		const messages = await loadMessages(event.locals.locale);
 		for (const board of ['problems', 'ideas'] as const) {
 			if (await joinPost(db, board, id, person.id, details, pictures.added, messages)) {

@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { profileAddress } from '#lib/address.ts';
 	import Photo from '#lib/components/Photo.svelte';
+	import Tabs from '#lib/components/Tabs.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { LayoutProps } from './$types';
 
@@ -25,18 +26,15 @@
 	</div>
 {/if}
 
-<nav aria-label={t.label}>
-	{#each tabs as { name, route, count } (name)}
-		<a
-			href={profileAddress(name)}
-			aria-current={page.route.id === route ? 'page' : undefined}
-			data-sveltekit-reset="false"
-		>
-			{t[name]}
-			{#if count !== undefined}<span>{i18n.t.count(count)}</span>{/if}
-		</a>
-	{/each}
-</nav>
+<Tabs
+	label={t.label}
+	tabs={tabs.map(({ name, route, count }) => ({
+		name: t[name],
+		address: profileAddress(name),
+		count,
+		here: page.route.id === route
+	}))}
+/>
 
 {@render children()}
 
@@ -60,60 +58,9 @@
 		color: var(--text-2);
 	}
 
-	nav {
-		display: flex;
-		gap: 8px;
-		margin-block: 32px 24px;
-		border-bottom: 1px solid var(--divider);
-	}
-
-	a {
-		display: inline-flex;
-		align-items: center;
-		gap: 8px;
-		min-height: 52px;
-		margin-bottom: -1px;
-		padding: 3px 16px 0;
-		border-bottom: 3px solid transparent;
-		color: var(--text-2);
-		font-weight: 600;
-		white-space: nowrap;
-	}
-
-	a:hover {
-		color: var(--text);
-		text-decoration: none;
-	}
-
-	a[aria-current] {
-		border-bottom-color: var(--violet);
-		color: var(--text);
-	}
-
-	a span {
-		color: var(--text-3);
-		font-size: 15px;
-		line-height: 22px;
-		font-weight: 500;
-		font-variant-numeric: tabular-nums;
-	}
-
 	@media (max-width: 700px) {
 		.heading {
 			gap: 16px;
-		}
-
-		nav {
-			gap: 0;
-			margin-top: 24px;
-		}
-
-		a {
-			padding-inline: 12px;
-		}
-
-		a:first-child {
-			padding-left: 0;
 		}
 	}
 </style>

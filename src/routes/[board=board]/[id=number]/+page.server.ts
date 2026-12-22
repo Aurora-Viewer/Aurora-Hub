@@ -27,10 +27,11 @@ const written = new HourlyLimit(30);
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const db = await database();
-	const { id: viewer, role } = locals.person ?? {};
+	const { person } = locals;
+	const viewer = person?.id;
 	// Before anything is read: what comes meanwhile is still news.
 	const now = new Date();
-	const post = await readPost(db, params.board, params.id, viewer, can(role, 'moderation'));
+	const post = await readPost(db, params.board, params.id, viewer, can(person, 'moderation'));
 	if (!post) {
 		// Its old address still works. Not for ever: a merge can be undone.
 		const there = await whereIsNow(db, params.id);
@@ -40,7 +41,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const [progress, comments, merged] = await Promise.all([
 		readSteps(db, post.id, viewer),
 		readComments(db, post.id, readCommentsShown(url.searchParams), viewer),
-		readMerged(db, post.id, role, now)
+		readMerged(db, post.id, person, now)
 	]);
 	return { post: { ...post, progress }, comments, merged, now };
 };

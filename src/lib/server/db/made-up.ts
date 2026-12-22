@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { Kind, Status } from '../../board.ts';
+import { rightsOf } from '../../roles.ts';
 import { mergePosts } from '../moderation.ts';
 import { addPost } from '../posting.ts';
 import { wordsToKeep } from '../words.ts';
@@ -597,7 +598,8 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 				.select({ id: post.id })
 				.from(post)
 				.where(eq(post.title, mergedInto ?? ''));
-			if (into && team) await mergePosts(step, { id: team.id, role: 'developer' }, id, into.id);
+			if (into && team)
+				await mergePosts(step, { id: team.id, rights: rightsOf('developer') }, id, into.id);
 		}
 	});
 }

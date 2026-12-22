@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Status } from '../board.ts';
+import { rightsOf } from '../roles.ts';
 import { markAllRead, markRead, readBell } from './bell.ts';
 import { setFollow, setVote } from './board.ts';
 import { addComment, readComments, setHelped } from './comments.ts';
@@ -43,7 +44,7 @@ const moment = () => new Promise((done) => setTimeout(done, 2));
 const move = async (from: Status, to: Status, why?: string, who = team) => {
 	await moment();
 	const releasedIn = to === 'released' ? '0.9.17' : undefined;
-	const by = { id: who, role: 'founder' } as const;
+	const by = { id: who, rights: rightsOf('founder') };
 	const done = await moveTo(db, 'problems', id, by, { from, to, why, releasedIn });
 	return 'step' in done ? done.step : 0;
 };

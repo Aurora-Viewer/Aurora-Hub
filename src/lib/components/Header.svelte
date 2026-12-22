@@ -13,7 +13,7 @@
 	import { kindOf, type Board } from '#lib/board.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { Locale } from '#lib/i18n/index.ts';
-	import type { Role } from '#lib/roles.ts';
+	import type { Holder, Role } from '#lib/roles.ts';
 	import AccountLinks from './AccountLinks.svelte';
 	import AccountMenu from './AccountMenu.svelte';
 	import Bell from './Bell.svelte';
@@ -24,7 +24,7 @@
 
 	interface Props {
 		locale: Locale;
-		person: { username: string; role: Role; photo: string | null } | undefined;
+		person: (Holder & { username: string; role: Role; photo: string | null }) | undefined;
 		bell: { rows: BellRow[]; at: Date } | undefined;
 		/** What waits on the team's pages. */
 		waiting: Waiting;
@@ -39,7 +39,7 @@
 
 	const kind = $derived(kindOf(page.params.board === 'ideas' ? 'ideas' : 'problems'));
 
-	const teamPages = $derived(teamPagesFor(person?.role));
+	const teamPages = $derived(teamPagesFor(person));
 	const someWaits = $derived(Object.values(waiting).some((count) => count > 0));
 
 	let open = $state(false);

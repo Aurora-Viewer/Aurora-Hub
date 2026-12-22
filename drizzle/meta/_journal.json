@@ -57,6 +57,13 @@
       "when": 1797963419071,
       "tag": "0007_chat_news",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797967706370,
+      "tag": "0008_founders",
+      "breakpoints": true
     }
   ]
 }

@@ -2,20 +2,14 @@ import { and, asc, count, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle
 import { alias } from 'drizzle-orm/pg-core';
 import { boardOf, type Kind, type PostRow } from '../board.ts';
 import { en } from '../i18n/en.ts';
-import {
-	daysSince,
-	HOLD_DAYS,
-	MOST_WAITING,
-	UNMERGE_LASTS,
-	type Decided,
-	type MergedPost
-} from '../moderation.ts';
+import { daysSince, UNMERGE_LASTS, type Decided, type MergedPost } from '../moderation.ts';
 import { canUndo } from '../progress.ts';
-import { can, type Role } from '../roles.ts';
+import { can, type Holder } from '../roles.ts';
 import { isShown, readPost, readRows, type PostPage } from './board.ts';
 import type { Database } from './db/index.ts';
 import { comment, decision, follow, lookAlike, person, picture, post, vote } from './db/schema.ts';
 import { asComment, asTyped } from './posting.ts';
+import { readSettings } from './settings.ts';
 import type { Person } from './sign-in/sessions.ts';
 
 // What moderators decide (docs/SPEC.md, section 7.1). Nothing is thrown away: a post that waits, was
@@ -25,7 +19,7 @@ import type { Person } from './sign-in/sessions.ts';
 const isOpen = isNull(decision.undoneAt);
 
 /** Whoever decides. */
-type By = Pick<Person, 'id' | 'role'>;
+type By = Pick<Person, 'id' | 'rights'>;
 
 /** Does what this person posts wait for a moderator, and may they post at all? */
 export async function readHold(
@@ -33,17 +27,20 @@ export async function readHold(
 	personId: string,
 	now = new Date()
 ): Promise<{ held: boolean; full: boolean }> {
-	const [who] = await db
-		.select({ role: person.role, born: person.born, paymentInfo: person.paymentInfo })
-		.from(person)
-		.where(eq(person.id, personId));
+	const [[who], settings] = await Promise.all([
+		db
+			.select({ role: person.role, born: person.born, paymentInfo: person.paymentInfo })
+			.from(person)
+			.where(eq(person.id, personId)),
+		readSettings(db)
+	]);
 	const theirs = eq(post.authorId, personId);
 	// An account nobody knows the age of never waits: the object in Second Life may not say it.
 	const isNew =
 		who?.role === 'resident' &&
 		who.paymentInfo === false &&
 		who.born !== null &&
-		daysSince(who.born, now) < HOLD_DAYS;
+		daysSince(who.born, now) < settings['hold-days'];
 	if (!isNew) return { held: false, full: false };
 	const [known] = await db
 		.select({ published: count() })
@@ -52,7 +49,7 @@ export async function readHold(
 		.where(and(theirs, eq(decision.what, 'publish'), isOpen));
 	if (known && known.published > 0) return { held: false, full: false };
 	const waiting = await db.$count(post, and(theirs, eq(post.hidden, 'held')));
-	return { held: true, full: waiting >= MOST_WAITING };
+	return { held: true, full: waiting >= settings['most-waiting'] };
 }
 
 const other = alias(post, 'other');
@@ -88,13 +85,13 @@ interface Waiting {
 }
 
 /** Everything that waits for this person: first the posts nobody sees yet, the oldest first. */
-async function readWaiting(db: Database, role: Role): Promise<Waiting[]> {
+async function readWaiting(db: Database, who: Holder): Promise<Waiting[]> {
 	const held: Waiting[] = await db
 		.select({ id: post.id, title: post.title })
 		.from(post)
 		.where(eq(post.hidden, 'held'))
 		.orderBy(asc(post.createdAt), asc(post.id));
-	if (!can(role, 'merge-duplicates')) return held;
+	if (!can(who, 'merge-duplicates')) return held;
 	// One question at a time about a post, however many it looks like.
 	const pairs = new Map<number, Waiting>();
 	for (const { id, title, ...pair } of await openPairs(db)) {
@@ -104,8 +101,8 @@ async function readWaiting(db: Database, role: Role): Promise<Waiting[]> {
 }
 
 /** How much waits for this person, for the header. */
-export async function countWaiting(db: Database, role: Role): Promise<number> {
-	return (await readWaiting(db, role)).length;
+export async function countWaiting(db: Database, who: Holder): Promise<number> {
+	return (await readWaiting(db, who)).length;
 }
 
 /** Two posts side by side: the one that would go, and the one that would stay. */
@@ -132,14 +129,14 @@ export interface Queue {
  */
 export async function readQueue(
 	db: Database,
-	{ id: personId, role }: By,
+	by: By,
 	skipped: number[] = [],
 	now = new Date()
 ): Promise<Queue> {
-	const waiting = await readWaiting(db, role);
+	const waiting = await readWaiting(db, by);
 	const turn = (id: number) => skipped.lastIndexOf(id);
 	const [first, second] = waiting.toSorted((a, b) => turn(a.id) - turn(b.id));
-	const item = first && (await readItem(db, first, personId, now));
+	const item = first && (await readItem(db, first, by.id, now));
 	return {
 		count: waiting.length,
 		now: first && item && { id: first.id, item },
@@ -448,14 +445,14 @@ function mayUndo(
 	now: Date
 ): boolean {
 	if (what !== 'merge') return personId === by.id && canUndo(createdAt, now);
-	return can(by.role, 'merge-duplicates') && now.getTime() - createdAt.getTime() < UNMERGE_LASTS;
+	return can(by, 'merge-duplicates') && now.getTime() - createdAt.getTime() < UNMERGE_LASTS;
 }
 
 /** The posts that were merged into this one, the newest first. */
 export async function readMerged(
 	db: Database,
 	id: number,
-	role: Role | undefined,
+	who: Holder | undefined,
 	now = new Date()
 ): Promise<MergedPost[]> {
 	const found = await db
@@ -476,7 +473,7 @@ export async function readMerged(
 	return found.map(({ into, decision: made, ...one }) => ({
 		...one,
 		// One that came with another goes back with it.
-		undo: made && into === id && role && mayUndo(made, { id: '', role }, now) ? made.id : null
+		undo: made && into === id && who && mayUndo(made, { ...who, id: '' }, now) ? made.id : null
 	}));
 }
 

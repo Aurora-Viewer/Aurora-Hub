@@ -1,0 +1,124 @@
+<script lang="ts">
+	import IconEmpty from '@tabler/icons-svelte/icons/history';
+	import type { Deed } from '#lib/activity.ts';
+	import { postAddress, settingsAddress } from '#lib/address.ts';
+	import { ROWS_PER_PAGE } from '#lib/board.ts';
+	import EmptyList from '#lib/components/EmptyList.svelte';
+	import { getI18n } from '#lib/i18n/context.ts';
+	import type { PageProps } from './$types';
+
+	// Who did what in the team, the newest first.
+	let { data }: PageProps = $props();
+	const i18n = getI18n();
+	const t = $derived(i18n.t.settings.log);
+
+	function say(deed: Deed): string {
+		const { roles, members, settings, status } = i18n.t;
+		switch (deed.is) {
+			case 'status':
+				return t.status(status(deed.post.kind, deed.status, deed.releasedIn));
+			case 'update':
+			case 'publish':
+			case 'reject':
+				return t[deed.is];
+			case 'merge':
+			case 'separate':
+				return t[deed.is](deed.other.title);
+			case 'role':
+				return t.role(deed.username ?? t.deleted, roles[deed.before], roles[deed.after]);
+			case 'right':
+				return t.right(roles[deed.role], members.rights[deed.right].title, deed.has);
+			case 'setting': {
+				const { title, choice } = settings.values[deed.name];
+				return t.setting(title, choice(deed.before), choice(deed.after));
+			}
+		}
+	}
+</script>
+
+<svelte:head>
+	<title>{i18n.t.settings.activity} · {i18n.t.siteName}</title>
+</svelte:head>
+
+{#if data.rows.length === 0}
+	<EmptyList icon={IconEmpty} title={t.empty} text={t.emptyHint} />
+{:else}
+	<ul>
+		{#each data.rows as { key, who, at, deed } (key)}
+			<li>
+				<p class="who">{who ?? t.deleted}</p>
+				<div class="what">
+					<p>
+						{say(deed)}
+						{#if 'undone' in deed && deed.undone}<span class="undone">{t.undone}</span>{/if}
+					</p>
+					{#if 'post' in deed}<a href={postAddress(deed.post)}>{deed.post.title}</a>{/if}
+				</div>
+				<time datetime={at.toISOString()}>{i18n.t.ago(at, data.now)}</time>
+			</li>
+		{/each}
+	</ul>
+	{#if data.more}
+		<a
+			class="button quiet"
+			href={settingsAddress('activity', data.shown + ROWS_PER_PAGE)}
+			data-sveltekit-reset="false"
+			data-sveltekit-replacestate
+		>
+			{i18n.t.board.showMore}
+		</a>
+	{/if}
+{/if}
+
+<style>
+	li {
+		display: grid;
+		grid-template-columns: 220px minmax(0, 1fr) auto;
+		gap: 0 24px;
+		padding-block: 14px;
+	}
+
+	li + li {
+		border-top: 1px solid var(--divider);
+	}
+
+	.who {
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+
+	.what {
+		min-width: 0;
+	}
+
+	.undone {
+		margin-left: 6px;
+		padding: 2px 8px;
+		border-radius: var(--radius);
+		background: var(--surface-2);
+		color: var(--text-2);
+		font-size: 14px;
+		line-height: 20px;
+		white-space: nowrap;
+	}
+
+	time {
+		color: var(--text-3);
+		font-size: 15px;
+	}
+
+	.button {
+		margin-top: 24px;
+	}
+
+	@media (max-width: 700px) {
+		li {
+			grid-template-columns: minmax(0, 1fr) auto;
+			gap: 0 16px;
+		}
+
+		.what {
+			grid-area: 2 / 1 / auto / -1;
+		}
+	}
+</style>

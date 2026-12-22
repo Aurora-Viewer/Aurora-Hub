@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { Role } from '../roles.ts';
+import { rightsOf, type Holder, type Role } from '../roles.ts';
 import { readBoard, readPost, setFollow, setVote } from './board.ts';
 import { addComment, readComments, removeComment } from './comments.ts';
 import type { Database } from './db/index.ts';
 import { comment, decision, follow, person, photo, post, session, vote } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
+import { setRole } from './members.ts';
 import { decideHeld, mergePosts } from './moderation.ts';
 import { setPhoto } from './photos.ts';
 import { addPost } from './posting.ts';
@@ -23,7 +24,7 @@ import { moveTo } from './steps.ts';
 
 let db: Database;
 let turn = 0;
-type Someone = { id: string; role: Role };
+type Someone = Holder & { id: string };
 let me: Someone;
 let other: Someone;
 let moderator: Someone;
@@ -33,7 +34,7 @@ async function newPerson(role: Role = 'resident', avatarKey: string | null = ran
 		.insert(person)
 		.values({ username: `profile${String(++turn)}.test`, role, avatarKey })
 		.returning({ id: person.id });
-	return { id: one?.id ?? '', role };
+	return { id: one?.id ?? '', rights: rightsOf(role) };
 }
 const file = new Uint8Array([1]);
 const drawn = { adult: false, width: 2, height: 1, large: file, small: file, blurred: file };
@@ -146,6 +147,8 @@ describe('my data', () => {
 		await setFollow(db, 'problems', theirs, me.id, false);
 		await setPhoto(db, me.id, file);
 		await setShowAdult(db, me.id, true);
+		await setRole(db, moderator, me.id, 'tester');
+		await setRole(db, moderator, me.id, 'resident');
 		const [{ avatarKey, username } = { avatarKey: null, username: '' }] = await db
 			.select()
 			.from(person)
@@ -154,7 +157,14 @@ describe('my data', () => {
 
 		const data = await collectData(db, me.id, 'https://hub.example');
 		expect(data).toMatchObject({
-			account: { username, role: 'resident' },
+			account: {
+				username,
+				role: 'resident',
+				rolesGiven: [
+					{ before: 'resident', after: 'tester' },
+					{ before: 'tester', after: 'resident' }
+				]
+			},
 			settings: { showAdultContent: true },
 			signedIn: [{ country: 'FR' }],
 			posts: [

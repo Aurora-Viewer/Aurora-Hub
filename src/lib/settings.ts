@@ -1,0 +1,28 @@
+// What founders set for the whole hub (docs/SPEC.md, section 7.11), shared by the pages and the
+// server. A setting is here once what it changes exists.
+
+/** Each with what it is until a founder changes it, and what they can choose. */
+export const SETTINGS = {
+	/** The first posts of an account younger than this wait, when it has no payment info on file. */
+	'hold-days': { usual: 7, choices: [0, 1, 3, 7, 14, 30] },
+	/** The most posts one person has waiting. */
+	'most-waiting': { usual: 3, choices: [1, 2, 3, 5, 10] },
+	/** The most posts one person writes in an hour. */
+	'posts-an-hour': { usual: 10, choices: [3, 5, 10, 20, 50] }
+} as const;
+
+export type SettingName = keyof typeof SETTINGS;
+export const SETTING_NAMES = Object.keys(SETTINGS) as SettingName[];
+export type Settings = Record<SettingName, number>;
+
+/** What the last button of the settings did, or why it did not. */
+export type HubAnswer =
+	| { saved: { name: SettingName; before: number; after: number }; undone: boolean }
+	/** The message that tries the login object. */
+	| { test: 'sent' | 'silent' }
+	| { why: 'failed' };
+
+/** One of the choices of a setting, as a form or the database has it. */
+export function readChoice(name: SettingName, value: string): number | undefined {
+	return SETTINGS[name].choices.find((choice) => String(choice) === value);
+}

@@ -19,15 +19,17 @@ export class HourlyLimit {
 		this.#most = most;
 	}
 
-	/** Counts this time, or says how many minutes to wait. */
-	take(address: string, now = Date.now()): { minutes: number } | undefined {
+	/** Counts this time, or says how many minutes to wait. A founder can set how many are too many. */
+	take(address: string, now = Date.now(), most = this.#most): { minutes: number } | undefined {
 		for (const [known, times] of this.#times) {
 			if ((times.at(-1) ?? 0) <= now - HOUR) this.#times.delete(known);
 		}
 		const home = homeOf(address);
 		const times = (this.#times.get(home) ?? []).filter((time) => time > now - HOUR);
-		if (times.length >= this.#most) {
-			return { minutes: Math.ceil(((times[0] ?? now) + HOUR - now) / 60_000) };
+		if (times.length >= most) {
+			// Once enough of them are an hour old. Fewer may be allowed than when they were counted.
+			const last = times[times.length - most] ?? now;
+			return { minutes: Math.ceil((last + HOUR - now) / 60_000) };
 		}
 		this.#times.set(home, [...times, now]);
 		return undefined;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STATUSES, type Status } from './board.ts';
 import { mayMove, readVersion, updatesOf, wayOf, type Step } from './progress.ts';
-import { ROLES, type Role } from './roles.ts';
+import { rightsOf, ROLES, type Role } from './roles.ts';
 
 const day = (count: number) => new Date(Date.UTC(2026, 5, count));
 let id = 0;
@@ -15,10 +15,12 @@ const step = (at: number, status: Status | null, text: string | null = null): St
 });
 
 describe('who may change a status', () => {
-	const allowed = (role: Role) =>
-		STATUSES.flatMap((from) =>
-			STATUSES.filter((to) => mayMove(role, from, to)).map((to) => `${from} ${to}`)
+	const allowed = (role: Role) => {
+		const who = { rights: rightsOf(role) };
+		return STATUSES.flatMap((from) =>
+			STATUSES.filter((to) => mayMove(who, from, to)).map((to) => `${from} ${to}`)
 		);
+	};
 
 	it.each(['resident', 'tester', 'qa', 'community'] as const)('is not a %s', (role) => {
 		expect(allowed(role)).toEqual([]);

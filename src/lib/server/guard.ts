@@ -15,7 +15,7 @@ export function signedIn({ locals, request, url }: RequestEvent, why?: Reason): 
 /** Who is asking, when they have this right. */
 export function allowed(event: RequestEvent, right: Right): Person {
 	const person = signedIn(event);
-	if (!can(person.role, right)) error(403, 'Not one of your rights');
+	if (!can(person, right)) error(403, 'Not one of your rights');
 	return person;
 }
 

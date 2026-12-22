@@ -134,6 +134,11 @@ rights beyond that, which founders can change per role:
 
 The Team feed (7.10) comes with every team role and is not a switch.
 
+- Residents and testers have no switches: more than their part comes with another role.
+- A right is a switch on the site once what it opens exists.
+- Two rights are nothing alone: merging needs the moderation queue, and approving needs the right
+  to change a status. Their switch stays off, and says why, as long as the other one is.
+
 The team menu shows only the pages a person's role opens. A page someone cannot
 open says so in plain words. The server checks every right again: hiding a button is
 never the protection.
@@ -169,15 +174,16 @@ Two steps:
   never the place in Second Life where the person was.
 - What is typed survives a reload and a sign-in that ended. Leaving the page with something
   written asks first. Pictures have to be added again after a reload.
-- A title has 120 characters at most, and one person posts 10 times an hour at most.
-  Moderators and up have no such limit.
+- A title has 120 characters at most, and one person posts 10 times an hour at most: a
+  founder can change it. Moderators and up have no such limit.
 - A wrong suggestion never blocks: anyone can still post.
 - "Something else? Contact the team" leads to a private request (section 9).
 - **First posts wait.** When the Second Life account is less than 7 days old and has no payment
   info on file, a post waits in the moderation queue until one of that person's posts is
   published. Three wait at most. The person knows it before posting, sees their own post, and
   the bell tells them what was decided. Nobody waits when the age of the account is unknown.
-  The values are in Settings.
+  A founder can change both numbers, or stop the waiting. It counts for the next post: those that
+  already wait stay in the queue.
 
 ### 5.3 Text and pictures
 
@@ -418,8 +424,20 @@ for the person who skips only.
 
 - **Settings** (founders): sections, triage and spam, request topics, Second Life login
   object, GitHub, bugfix freeze, API limits, crash reports, activity log. Changes save at
-  once and are logged.
-- **Members & roles** (founders): one role at a time, its rights as switches, with Undo.
+  once and are logged. A setting is on the page only once what it changes exists.
+- Each value is chosen in a short list, never typed: nobody can break the hub with a wrong number.
+  Undo puts the last one back.
+- **The login object**: whether it answers, when it last did, and a button that sends the founder a
+  message in Second Life.
+- **Members & roles** (founders), in two tabs:
+  - **Members**: everyone who signed in once, the team first, found by name or by role. The menu on
+    the right of someone gives them another role at once, with Undo. To make someone a founder is
+    asked twice, because the role of a founder is locked on the site.
+  - **Roles**: one role at a time, its rights as switches. A switch needs no Undo: it is pressed
+    again.
+- **Activity log** (founders): who, what, on which post, and when, the newest first. It has what the
+  team does with posts, and what founders change. A decision that was undone stays, with a mark. A
+  status or an update taken back within the hour leaves no line: it never counted.
 
 ## 8. GitHub connection
 
@@ -534,7 +552,8 @@ Nothing changes on GitHub or Fider before step 4.
 - Text from users is always escaped. Markdown never becomes HTML: the hub reads the few signs it
   knows and shows them with its own components. A link goes to a web address only.
 - Someone who is not signed in cannot send anything large to the hub.
-- The activity log keeps who did what for every team decision.
+- The activity log keeps who did what for every team decision. It never has an avatar's key, an
+  address or a session. Once an account is deleted, what it did stays without its name.
 
 ## 14. Still open
 

@@ -14,6 +14,7 @@ import {
 	uuid,
 	type AnyPgColumn
 } from 'drizzle-orm/pg-core';
+import { CHANGES } from '../../activity.ts';
 import { HIDDEN, KINDS, STATUSES } from '../../board.ts';
 import { DECISIONS } from '../../moderation.ts';
 import { ROLES } from '../../roles.ts';
@@ -133,6 +134,42 @@ export const setting = pgTable('setting', {
 	value: text('value').notNull(),
 	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 });
+
+/** A right a founder switched on or off for a role: src/lib/roles.ts has the others. */
+export const roleRight = pgTable(
+	'role_right',
+	{
+		role: personRole('role').notNull(),
+		right: text('right').notNull(),
+		has: boolean('has').notNull()
+	},
+	(table) => [primaryKey({ columns: [table.role, table.right] })]
+);
+
+/** What the founders changed, for the activity log: src/lib/server/activity.ts. */
+export const change = pgTable(
+	'change',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		/** Someone's role, a right of a role, or a setting of the hub. */
+		what: text('what', { enum: CHANGES }).notNull(),
+		// Whose role it was. Empty once their account is deleted.
+		aboutId: uuid('about_id').references(() => person.id, { onDelete: 'set null' }),
+		/** The role that has the right. */
+		role: personRole('role'),
+		/** The right, or the setting. */
+		name: text('name'),
+		before: text('before').notNull(),
+		after: text('after').notNull(),
+		// Who changed it.
+		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
+		createdAt
+	},
+	(table) => [
+		index('change_about_idx').on(table.aboutId),
+		index('change_person_idx').on(table.personId)
+	]
+);
 
 export const post = pgTable(
 	'post',

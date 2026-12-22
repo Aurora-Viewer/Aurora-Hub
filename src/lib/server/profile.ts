@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, isNotNull, isNull, or, type SQL } from 'drizzle-
 import { boardOf, type Kind, type PostRow } from '../board.ts';
 import { isFollowed, isShown, readRows } from './board.ts';
 import type { Database } from './db/index.ts';
-import { comment, follow, person, picture, post, session, vote } from './db/schema.ts';
+import { change, comment, follow, person, picture, post, session, vote } from './db/schema.ts';
 
 // What someone finds on their profile (docs/SPEC.md, section 3).
 
@@ -112,9 +112,10 @@ export async function collectData(db: Database, me: string, site: string) {
 			.orderBy(asc(picture.place));
 	const about = { id: post.id, kind: post.kind, title: post.title };
 
-	const [[who], sessions, posts, comments, votes, follows, ofPosts, ofComments] = await Promise.all(
-		[
+	const [[who], roles, sessions, posts, comments, votes, follows, ofPosts, ofComments] =
+		await Promise.all([
 			db.select().from(person).where(eq(person.id, me)),
+			db.select().from(change).where(eq(change.aboutId, me)).orderBy(asc(change.id)),
 			db.select().from(session).where(eq(session.personId, me)).orderBy(asc(session.createdAt)),
 			db.select().from(post).where(isTheirs(me)).orderBy(asc(post.id)),
 			db
@@ -137,8 +138,7 @@ export async function collectData(db: Database, me: string, site: string) {
 				.orderBy(asc(follow.createdAt)),
 			readPictures(isTheirs(me)),
 			readPictures(eq(comment.authorId, me))
-		]
-	);
+		]);
 	if (!who) return undefined;
 
 	const files = (found: typeof ofPosts) => found.map(({ id }) => `${site}/pictures/${id}/large`);
@@ -153,7 +153,8 @@ export async function collectData(db: Database, me: string, site: string) {
 			onTheHubSince: who.createdAt,
 			secondLifeAccountMadeOn: who.born,
 			paymentInfoOnFile: who.paymentInfo,
-			photo: who.photoId && `${site}/photos/${who.photoId}`
+			photo: who.photoId && `${site}/photos/${who.photoId}`,
+			rolesGiven: roles.map(({ before, after, createdAt }) => ({ before, after, on: createdAt }))
 		},
 		settings: {
 			showAdultContent: who.showAdult,

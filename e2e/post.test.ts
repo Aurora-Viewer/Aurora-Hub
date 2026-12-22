@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { askCode, CODE, isPhone, nameFor, open, signIn, typeCode, write } from './open.ts';
+import { askCode, CODE, isPhone, nameFor, open, ready, signIn, typeCode, write } from './open.ts';
 
 /** Opens a post by the words of its title. */
 async function openPost(page: Page, words: string) {
@@ -34,6 +34,27 @@ test('the star asks a visitor to sign in, then shines', async ({ page }) => {
 	await expect(star).toHaveAttribute('aria-pressed', 'true');
 	await page.reload();
 	await expect(star).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('what was wrong is still said once the editor is there', async ({ page }) => {
+	await signIn(page, nameFor(page, 'early'));
+	let come = () => {};
+	const late = new Promise<void>((resolve) => (come = resolve));
+	await page.route(/writing\/edit\.ts/, async (route) => {
+		await late;
+		await route.continue();
+	});
+	await openPost(page, isPhone(page) ? 'Fans spin up' : 'Snapshot window forgets');
+	await field(page).click();
+	await send(page).click();
+	const wrong = page.getByRole('alert');
+	await expect(wrong).toHaveText('Write something first.');
+	come();
+	await ready(field(page));
+	await expect(field(page)).toBeFocused();
+	await expect(wrong).toHaveText('Write something first.');
+	await field(page).pressSequentially('S');
+	await expect(wrong).toHaveCount(0);
 });
 
 test('someone comments, changes it, removes it and puts it back', async ({ page, browser }) => {
