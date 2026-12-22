@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+	boolean,
 	check,
 	index,
 	integer,
@@ -114,6 +115,28 @@ export const vote = pgTable(
 	]
 );
 
+/**
+ * The star. Someone is told about the posts they wrote or voted for: a row here is there only when
+ * they chose otherwise, to follow another post or to hear no more of one of theirs.
+ */
+export const follow = pgTable(
+	'follow',
+	{
+		postId: integer('post_id')
+			.notNull()
+			.references(() => post.id, { onDelete: 'cascade' }),
+		personId: uuid('person_id')
+			.notNull()
+			.references(() => person.id, { onDelete: 'cascade' }),
+		wanted: boolean('wanted').notNull(),
+		createdAt
+	},
+	(table) => [
+		primaryKey({ columns: [table.postId, table.personId] }),
+		index('follow_person_idx').on(table.personId)
+	]
+);
+
 export const comment = pgTable(
 	'comment',
 	{
@@ -123,7 +146,10 @@ export const comment = pgTable(
 			.references(() => post.id, { onDelete: 'cascade' }),
 		authorId: uuid('author_id').references(() => person.id, { onDelete: 'set null' }),
 		body: text('body').notNull(),
-		createdAt
+		createdAt,
+		editedAt: timestamp('edited_at', { withTimezone: true }),
+		// Its author can put it back for a while: src/lib/server/comments.ts. Then the row goes.
+		removedAt: timestamp('removed_at', { withTimezone: true })
 	},
 	(table) => [
 		index('comment_post_idx').on(table.postId, table.createdAt),

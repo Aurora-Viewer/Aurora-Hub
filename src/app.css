@@ -117,7 +117,8 @@ a:hover {
 
 button,
 input,
-select {
+select,
+textarea {
 	font: inherit;
 	color: inherit;
 }
@@ -200,6 +201,31 @@ select {
 	gap: 6px;
 	min-height: 44px;
 	font-weight: 600;
+}
+
+button.text-link {
+	padding-inline: 4px;
+	border: 0;
+	background: transparent;
+	color: var(--teal);
+	font-size: 16px;
+	cursor: pointer;
+}
+
+button.text-link:hover {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+/* A loading circle. */
+.spin {
+	animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+	to {
+		transform: rotate(360deg);
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -15,8 +15,9 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
    Cards are for list items and for one key panel at most. Never a box inside a box.
 4. **Few controls in view.** Sort and filters fold into one small menu. At most three tabs
    or filters visible.
-5. **Icons where they are well known** (bell, dots, link, flag, pencil, trash, copy); words
-   for what is not obvious to a resident.
+5. **Icons where they are well known** (bell, star, dots, link, flag, pencil, trash, copy);
+   words for what is not obvious to a resident. The star follows a post; the bell is the
+   notifications, and only that.
 6. **Always say what happened** after an action, in place, with Undo when it makes sense.
    Prefer Undo to a confirmation. A question in place is for what others see at once, such
    as creating a GitHub issue.
@@ -64,7 +65,8 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 ## 3. Layout
 
 - Content box: 1280 px at most, side padding 48 (24 on a phone). From 1100 px, a wide main column
-  and a light side column; they stack on a phone.
+  and a light side column; they stack on a phone. The page of a post has two equal columns: what
+  happened, and the comments.
 - **Header**: full window width, side padding `clamp(16px, 4vw, 48px)`. Logo and sections on the
   left; on the right, in this order: language, Post, bell, profile. Team members get the "Team"
   menu, opened on hover, click or Enter, and the next calendar event. There is no left side menu.
@@ -79,6 +81,11 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   `danger` text, and a filled red only on the confirming step.
 - **Post row**: vote box on the left (56 × 64, arrow over the number, violet when voted), then the
   title, one meta line ending with the status, and a one-line excerpt. Nothing on the right.
+- **Post page**: one card with the vote box, the title, who wrote it and when, the status, and the
+  star on the right. Everything under it is on the page background.
+- **Comment**: a 40 px square with the first letter of the name, violet for one's own; the name, the
+  "Aurora team" chip, the age; then the text. A line between two comments, no boxes. Pencil and trash
+  on one's own only. The comment is changed in its place.
 - **Decision card**: two zones. Left two thirds, the content: title, one meta line, body. Right
   third, the decision: the status in coloured words, one line of context, then the main action and
   the quieter ones. The status and the main action are at the same place on every card. The zones

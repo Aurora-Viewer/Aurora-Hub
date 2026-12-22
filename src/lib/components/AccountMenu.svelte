@@ -2,6 +2,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { Role } from '#lib/roles.ts';
+	import Photo from './Photo.svelte';
 	import SignOut from './SignOut.svelte';
 
 	let { username, role }: { username: string; role: Role } = $props();
@@ -39,7 +40,7 @@
 		onclick={() => (open = !open)}
 	>
 		<span class="read-out">{i18n.t.header.account}</span>
-		<span class="photo" aria-hidden="true">{username.charAt(0).toUpperCase()}</span>
+		<Photo {username} mine />
 		<span class="who">
 			<span class="name">{username}</span>
 			<span class="role">{i18n.t.roles[role]}</span>
@@ -71,19 +72,6 @@
 	button:hover,
 	button[aria-expanded='true'] {
 		background: var(--surface-2);
-	}
-
-	.photo {
-		flex: none;
-		width: 38px;
-		height: 38px;
-		display: grid;
-		place-items: center;
-		border-radius: var(--radius);
-		background: var(--primary);
-		color: var(--on-primary);
-		font-size: 16px;
-		font-weight: 700;
 	}
 
 	.who {

@@ -9,7 +9,7 @@ It will live at [hub.auroraviewer.com](https://hub.auroraviewer.com).
 ## Where it stands
 
 The design is done and the code has started: a test site with made-up posts, where people sign in
-with Second Life and say "Me too".
+with Second Life, say "Me too", follow a post and comment on it.
 
 | Step               | What it brings                                                        | For whom             |
 | ------------------ | --------------------------------------------------------------------- | -------------------- |

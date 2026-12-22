@@ -10,7 +10,8 @@
 
 	// What each button of the page adds to its address, to come back to the same place.
 	const rest = $derived(
-		(data.to === '/' ? '' : `&to=${encodeURIComponent(data.to)}`) + (data.vote ? '&why=vote' : '')
+		(data.to === '/' ? '' : `&to=${encodeURIComponent(data.to)}`) +
+			(data.why ? `&why=${data.why}` : '')
 	);
 	let changed = $state(false);
 </script>
@@ -25,7 +26,7 @@
 		{#if data.sent}
 			<AskCode sent={data.sent} {form} {rest} onchange={() => (changed = true)} />
 		{:else}
-			<AskName {form} {rest} to={data.to} vote={data.vote} focus={changed} />
+			<AskName {form} {rest} to={data.to} why={data.why} focus={changed} />
 		{/if}
 	</section>
 	<HowItWorks step={data.sent ? 2 : 1} />
@@ -93,35 +94,6 @@
 			background: var(--surface-2);
 			color: var(--text-3);
 			cursor: default;
-		}
-
-		.spin {
-			animation: spin 0.9s linear infinite;
-		}
-
-		.plain {
-			display: inline-flex;
-			align-items: center;
-			gap: 6px;
-			min-height: 44px;
-			padding: 0 4px;
-			border: 0;
-			background: transparent;
-			color: var(--teal);
-			font-size: 16px;
-			font-weight: 600;
-			cursor: pointer;
-		}
-
-		.plain:hover {
-			text-decoration: underline;
-			text-underline-offset: 3px;
-		}
-	}
-
-	@keyframes -global-spin {
-		to {
-			transform: rotate(360deg);
 		}
 	}
 </style>

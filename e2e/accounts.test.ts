@@ -1,25 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { open } from './open.ts';
-
-// On a PC, sign-in is a made-up one (src/lib/server/sign-in/pretend.ts): every name exists except
-// "nobody", and the code is always the same.
-const CODE = '482913';
-
-async function askCode(page: Page, name: string) {
-	await page.getByRole('textbox', { name: 'Your Second Life username' }).fill(name);
-	await page.getByRole('button', { name: 'Send me a code' }).click();
-}
-
-/** Types the code like a person: the page checks it at the sixth digit. */
-async function typeCode(page: Page, code: string) {
-	await expect(page.getByLabel('Your 6-digit code')).toBeFocused();
-	await page.keyboard.type(code);
-}
-
-const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 1000;
-
-/** A name for each screen: the two run at the same time on one hub, with one count of the tries. */
-const nameFor = (page: Page, name: string) => `${name}.${isPhone(page) ? 'phone' : 'desktop'}`;
+import { askCode, CODE, isPhone, nameFor, open, typeCode } from './open.ts';
 
 /** The account in the header, or in the menu on a phone. */
 async function openAccount(page: Page) {

@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Board, BoardSearch } from '../board.ts';
-import { readBoard, readPost, searchWords, setVote } from './board.ts';
+import { readBoard, readPost, searchWords, setFollow, setVote } from './board.ts';
 import type { Database } from './db/index.ts';
 import { comment, person, post, vote } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
@@ -141,6 +141,52 @@ describe('"Me too"', () => {
 		expect(await setVote(db, 'problems', 999_999_999, personId, true)).toBe(false);
 		const idea = (await list('ideas')).posts[0]?.id ?? 0;
 		expect(await setVote(db, 'problems', idea, personId, true)).toBe(false);
+	});
+});
+
+describe('the star', () => {
+	it('shines for who wrote the post or voted, unless they put it out', async () => {
+		const people = await db
+			.insert(person)
+			.values([{ username: 'star.author' }, { username: 'star.reader' }])
+			.returning({ id: person.id });
+		const [author = '', reader = ''] = people.map((one) => one.id);
+		const [made] = await db
+			.insert(post)
+			.values({ kind: 'idea', title: 'A star', body: 'A star.', authorId: author })
+			.returning({ id: post.id });
+		const id = made?.id ?? 0;
+		const followed = async (viewer?: string) => (await readPost(db, 'ideas', id, viewer))?.followed;
+
+		expect(await followed()).toBe(false);
+		expect(await followed(author)).toBe(true);
+		expect(await followed(reader)).toBe(false);
+
+		await setFollow(db, 'ideas', id, reader, true);
+		expect(await followed(reader)).toBe(true);
+		await setFollow(db, 'ideas', id, reader, false);
+		expect(await followed(reader)).toBe(false);
+		await setFollow(db, 'ideas', id, author, false);
+		expect(await followed(author)).toBe(false);
+
+		// A vote asks to be told again, and taking it back leaves things as they were.
+		await setVote(db, 'ideas', id, reader, true);
+		expect(await followed(reader)).toBe(true);
+		await setVote(db, 'ideas', id, reader, false);
+		expect(await followed(reader)).toBe(false);
+	});
+
+	it('takes the same press twice', async () => {
+		const [{ id: personId } = { id: '' }] = await db.select().from(person).limit(1);
+		const id = (await list('ideas')).posts[0]?.id ?? 0;
+		await Promise.all([1, 2, 3].map(() => setFollow(db, 'ideas', id, personId, true)));
+		expect(await readPost(db, 'ideas', id, personId)).toMatchObject({ followed: true });
+	});
+
+	it('needs a post, in its own list', async () => {
+		const [{ id: personId } = { id: '' }] = await db.select().from(person).limit(1);
+		const idea = (await list('ideas')).posts[0]?.id ?? 0;
+		expect(await setFollow(db, 'problems', idea, personId, true)).toBe(false);
 	});
 });
 

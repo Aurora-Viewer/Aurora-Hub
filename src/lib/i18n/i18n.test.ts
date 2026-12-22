@@ -37,6 +37,26 @@ describe('the texts', () => {
 		}
 	});
 
+	it('say how long ago', () => {
+		const now = new Date('2026-06-15T12:00:00Z');
+		const before = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
+		const day = 24 * 60;
+		expect(
+			[0.5, 1, 59, 60, day, 3 * day, 8 * day, 40 * day].map((m) => en.ago(before(m), now))
+		).toEqual([
+			'just now',
+			'1 minute ago',
+			'59 minutes ago',
+			'1 hour ago',
+			'yesterday',
+			'3 days ago',
+			'last week',
+			'last month'
+		]);
+		// A comment written while the page is made is not from the future.
+		expect(fr.ago(before(-1), now)).toBe('à l’instant');
+	});
+
 	it('count like each language does', () => {
 		expect([0, 1, 2].map(en.post.comments)).toEqual(['0 comments', '1 comment', '2 comments']);
 		expect([0, 1, 2].map(fr.post.comments)).toEqual([

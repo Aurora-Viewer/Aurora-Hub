@@ -1,9 +1,13 @@
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { Kind, Status } from '../../board.ts';
 import type { Database } from './index.ts';
-import { comment, person, post, vote } from './schema.ts';
+import { comment, person, post, setting, vote } from './schema.ts';
 
 // Made-up posts, so that the hub looks alive on a PC and in the tests. Nobody here exists, and
 // nothing was really reported: never copy a real post, name or place into this file.
+
+/** Change it with what is below: a PC and the test site then get the new posts for the old ones. */
+const EDITION = '2';
 
 interface MadeUpPost {
 	kind: Kind;
@@ -312,13 +316,53 @@ const POSTS: MadeUpPost[] = [
 ];
 
 const AUTHORS = ['nova.wren', 'juniper.vale', 'orin.moss', 'lumi.hart', 'sora.finch', 'ember.lake'];
+/** Someone of the team, who answers the most talked about posts. */
+const TEAM = 'kai.lumen';
+const COMMENTS: Record<Kind, { said: string[]; team: string }> = {
+	problem: {
+		said: [
+			'Same here, on Windows 11.',
+			'It started for me two weeks ago. Before that, everything was fine.',
+			'I have it too, but only in crowded places.\n\nAt home it never happens.',
+			'Happens on Linux too, about once an hour.',
+			'A relog helps for a while, then it comes back.',
+			'Thank you for reporting it, I thought it was my computer!',
+			'Not on my laptop, but every day on my big screen.'
+		],
+		team: 'Thanks for all the details! We can make it happen here too, so we know where to look.'
+	},
+	idea: {
+		said: [
+			'Yes please! I would use it every day.',
+			'I would use it before every event.',
+			'It would help me a lot: I have too many of them to remember.',
+			'Could it be off by default? Some of us like it the way it is.',
+			'That is the one thing I miss from my old viewer.',
+			'A small button would be enough for me.'
+		],
+		team: 'We like it. Would a first simple version already help you?'
+	}
+};
 const VOTERS = Math.max(...POSTS.map((made) => made.votes));
 const HOUR = 3_600_000;
 
-/** Does nothing when the database already holds a post. */
+/** The people of the made-up posts: nobody signs in without an avatar. */
+const nobody = isNull(person.avatarKey);
+
+/** Does nothing when the database already has this edition of them. */
 export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 	await db.transaction(async (step) => {
-		if ((await step.$count(post)) > 0) return;
+		const name = 'made-up-posts';
+		const edition = eq(setting.value, EDITION);
+		if ((await step.$count(setting, and(eq(setting.name, name), edition))) > 0) return;
+		await step
+			.insert(setting)
+			.values({ name, value: EDITION })
+			.onConflictDoUpdate({ target: setting.name, set: { value: EDITION, updatedAt: new Date() } });
+		// What a person posted on the test site stays.
+		const them = step.select({ id: person.id }).from(person).where(nobody);
+		await step.delete(post).where(inArray(post.authorId, them));
+		await step.delete(person).where(nobody);
 
 		const usernames = [
 			...AUTHORS,
@@ -328,9 +372,14 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 			.insert(person)
 			.values(usernames.map((username) => ({ username })))
 			.returning({ id: person.id });
+		const [team] = await step
+			.insert(person)
+			.values({ username: TEAM, role: 'developer' })
+			.returning({ id: person.id });
 		const authors = people.slice(0, AUTHORS.length);
 		const voters = people.slice(AUTHORS.length);
 		const now = Date.now();
+		const postedAt = (index: number) => now - (POSTS.length - index) * 19 * HOUR;
 
 		const posts = await step
 			.insert(post)
@@ -342,7 +391,7 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 					status: made.status,
 					releasedIn: made.releasedIn,
 					authorId: authors[index % authors.length]?.id,
-					createdAt: new Date(now - (POSTS.length - index) * 19 * HOUR)
+					createdAt: new Date(postedAt(index))
 				}))
 			)
 			.returning({ id: post.id });
@@ -357,13 +406,20 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 			)
 		);
 		await step.insert(comment).values(
-			posts.flatMap(({ id: postId }, index) =>
-				Array.from({ length: POSTS[index]?.comments ?? 0 }, (_, turn) => ({
-					postId,
-					authorId: people[(turn * 5 + index) % people.length]?.id,
-					body: turn % 2 === 0 ? 'I have it too.' : 'Same here, on Windows 11.'
-				}))
-			)
+			posts.flatMap(({ id: postId }, index) => {
+				const total = POSTS[index]?.comments ?? 0;
+				const { said, team: answer } = COMMENTS[POSTS[index]?.kind ?? 'problem'];
+				const between = (now - postedAt(index)) / (total + 1);
+				return Array.from({ length: total }, (_, turn) => {
+					const fromTeam = total > 8 && turn === total - 3;
+					return {
+						postId,
+						authorId: fromTeam ? team?.id : people[(turn * 5 + index) % people.length]?.id,
+						body: fromTeam ? answer : (said[(turn + index) % said.length] ?? ''),
+						createdAt: new Date(postedAt(index) + (turn + 1) * between)
+					};
+				});
+			})
 		);
 	});
 }

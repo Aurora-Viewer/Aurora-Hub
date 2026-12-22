@@ -1,12 +1,13 @@
 import { fail, redirect, type Cookies } from '@sveltejs/kit';
-import { readPostAddress, readReturn } from '#lib/address.ts';
+import { readPostAddress, readReason, readReturn } from '#lib/address.ts';
+import { typed } from '#lib/form.ts';
 import { loadMessages, type Locale } from '#lib/i18n/index.ts';
-import { setVote } from '#lib/server/board.ts';
+import { setFollow, setVote } from '#lib/server/board.ts';
 import { sessionCookie } from '#lib/server/cookies.ts';
 import { database } from '#lib/server/db/index.ts';
 import { checkCode, readSentCode, sendCode } from '#lib/server/sign-in/codes.ts';
 import { secondLife } from '#lib/server/sign-in/in-world.ts';
-import { HourlyLimit } from '#lib/server/sign-in/limit.ts';
+import { HourlyLimit } from '#lib/server/limit.ts';
 import { openSession, readSession } from '#lib/server/sign-in/sessions.ts';
 import { readCode, readUsername } from '#lib/server/sign-in/username.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -20,11 +21,6 @@ const TICKET_LASTS = 30 * 60;
 
 /** Names looked up from one address. A code has its own limits, for each avatar. */
 const lookUps = new HourlyLimit(20);
-
-async function typed(request: Request, field: string): Promise<string> {
-	const value = (await request.formData()).get(field);
-	return typeof value === 'string' ? value : '';
-}
 
 async function send(name: string, locale: Locale, address: string, cookies: Cookies) {
 	const wait = import.meta.env.DEV ? undefined : lookUps.take(address);
@@ -46,7 +42,7 @@ export const load: PageServerLoad = async ({ cookies, locals, url }) => {
 	const sent = ticket ? await readSentCode(await database(), ticket) : undefined;
 	return {
 		to,
-		vote: url.searchParams.get('why') === 'vote',
+		why: readReason(url.searchParams.get('why')),
 		sent: sent && {
 			username: sent.username,
 			state: sent.state,
@@ -59,7 +55,7 @@ export const load: PageServerLoad = async ({ cookies, locals, url }) => {
 
 export const actions: Actions = {
 	send: async ({ cookies, getClientAddress, locals, request }) => {
-		const name = (await typed(request, 'name')).slice(0, 100);
+		const name = typed(await request.formData(), 'name').slice(0, 100);
 		const read = readUsername(name);
 		if ('why' in read) return fail(400, { name, ...read });
 		const refused = await send(read.username, locals.locale, getClientAddress(), cookies);
@@ -80,7 +76,7 @@ export const actions: Actions = {
 	},
 
 	check: async ({ cookies, request, url }) => {
-		const code = readCode(await typed(request, 'code'));
+		const code = readCode(typed(await request.formData(), 'code'));
 		if (!code) return fail(400, { why: 'short' as const });
 		const db = await database();
 		const checked = await checkCode(db, cookies.get(TICKET.name) ?? '', code);
@@ -93,10 +89,15 @@ export const actions: Actions = {
 		cookies.delete(TICKET.name, { path: TICKET.path });
 
 		const to = readReturn(url.searchParams.get('to'), url.origin);
-		const post = url.searchParams.get('why') === 'vote' ? readPostAddress(to) : undefined;
+		const why = readReason(url.searchParams.get('why'));
+		if (why === 'comment') redirect(303, `${to}#comment`);
+		const post = why && readPostAddress(to);
 		const session = post && (await readSession(db, token));
-		// They pressed "Me too", and the page said that signing in is to say it.
-		if (session) await setVote(db, post.board, post.id, session.person.id, true);
+		if (session) {
+			// They pressed "Me too" or "Follow", and the page said that signing in is to do it.
+			const answer = why === 'vote' ? setVote : setFollow;
+			await answer(db, post.board, post.id, session.person.id, true);
+		}
 		redirect(303, to);
 	}
 };

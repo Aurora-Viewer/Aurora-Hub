@@ -60,7 +60,8 @@ most.
 - **Visitors** read problems, ideas and posts without an account. "Me too", "I want
   this", Follow and the comment box lead to Sign in; nothing is counted before.
   After the code, people are back on the page they came from, with nothing more to press:
-  someone who pressed "Me too" finds it counted.
+  someone who pressed "Me too" or Follow finds it done, and someone who wanted to comment is in
+  the comment box.
 
 ### Sessions
 
@@ -232,6 +233,19 @@ ones greyed.
 - Everyone who follows the post or said "Me too" is told. Anyone signed in can answer.
 - "This helps" on an answer marks it, and unpins the question. The post's status never
   changes because of a question.
+
+### 5.9 Comments and following
+
+- A post shows its 10 newest comments, the oldest of them first, and "Show older comments"
+  above them. The comment box comes last, so a new comment appears right over it.
+- A comment by someone of the team carries "Aurora team".
+- People change and remove their own comments only. A changed one says "edited". A removed one
+  disappears for everyone at once; its author sees "You removed this comment" with Undo for an
+  hour, then it is erased for good.
+- A comment has 5,000 characters at most, and one person writes 30 an hour at most.
+- The star, Follow, means "tell me when this changes". It shines by itself for who wrote the post
+  or said "Me too", and one press puts it out. Saying "Me too" lights it again; taking the vote
+  back leaves it as it was before.
 
 ## 6. The AI
 

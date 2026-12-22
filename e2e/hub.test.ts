@@ -111,6 +111,7 @@ for (const locale of ['en', 'fr', 'ja']) {
 			'/problems?q=grey',
 			'/ideas?q=grey+screen',
 			'/problems/14',
+			'/ideas/2',
 			'/sign-in',
 			'/not-here'
 		]) {
@@ -129,5 +130,16 @@ for (const locale of ['en', 'fr', 'ja']) {
 		await signIn(page, `${locale}${phone ? 'p' : 'd'}`.padEnd(31, 'm') + '.' + 'm'.repeat(31));
 		await page.locator(`[aria-controls="${phone ? 'header-sheet' : 'account-menu'}"]`).click();
 		await isReadable(page, 'the problems, signed in');
+
+		// A comment of their own, one being written again, and a field with its error.
+		await open(page, '/problems/12');
+		await page.locator('#comment').fill('m'.repeat(200));
+		await page.locator('form[action="?/comment"] button').click();
+		const mine = page.locator('ol > li').last();
+		await isReadable(page, 'a post, commented');
+		await mine.locator('button[type="button"]').first().click();
+		await page.locator('form[action="?/comment"] button').click();
+		await page.getByRole('alert').waitFor();
+		await isReadable(page, 'a comment being changed');
 	});
 }

@@ -1,0 +1,168 @@
+<script lang="ts">
+	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
+	import IconCheck from '@tabler/icons-svelte/icons/circle-check';
+	import IconComment from '@tabler/icons-svelte/icons/message';
+	import { postAddress, signInFor } from '#lib/address.ts';
+	import {
+		MORE_COMMENTS,
+		MOST_COMMENTS,
+		readCommentsShown,
+		type Answer,
+		type Done,
+		type Kind
+	} from '#lib/board.ts';
+	import { page } from '$app/state';
+	import { getI18n } from '#lib/i18n/context.ts';
+	import type { ActionData, PageData } from './$types';
+	import CommentBox from './CommentBox.svelte';
+	import CommentLine from './CommentLine.svelte';
+
+	interface Props {
+		post: { id: number; kind: Kind; comments: number };
+		data: Pick<PageData, 'comments' | 'now' | 'person'>;
+		form: ActionData;
+		done: Done | undefined;
+		ondone: (answer: Answer | undefined) => void;
+	}
+	let { post, data, form, done, ondone }: Props = $props();
+	const i18n = getI18n();
+	const t = $derived(i18n.t.comments);
+
+	const shown = $derived(readCommentsShown(page.url.searchParams));
+	const older = $derived(
+		post.comments > data.comments.filter((one) => !one.removed).length && shown < MOST_COMMENTS
+	);
+	const gone = $derived(form?.why === 'gone');
+	const refused = $derived(form?.text === undefined ? undefined : form);
+</script>
+
+<section aria-labelledby="comments-title">
+	<h2 id="comments-title">
+		{t.title}
+		{#if post.comments > 0}<span>{post.comments}</span>{/if}
+	</h2>
+
+	{#if gone}
+		<p class="gone" role="alert"><IconAlert size={20} aria-hidden="true" />{t.gone}</p>
+	{/if}
+	{#if older}
+		<a
+			class="text-link"
+			href={postAddress(post, shown + MORE_COMMENTS)}
+			data-sveltekit-reset="false"
+			data-sveltekit-replacestate
+		>
+			{t.older}
+		</a>
+	{/if}
+	{#if data.comments.length > 0}
+		<ol>
+			{#each data.comments as comment (comment.id)}
+				<li><CommentLine {comment} now={data.now} {ondone} /></li>
+			{/each}
+		</ol>
+	{:else}
+		<p class="none">{t.none}</p>
+	{/if}
+	<!-- Who sees the line sees that it changed. -->
+	<p class="read-out" role="status">{done === 'saved' ? t.saved : ''}</p>
+
+	{#if data.person}
+		<div class="add">
+			<h3 id="add-title">{t.add}</h3>
+			<p id="add-hint">{t.hint[post.kind]}</p>
+			<CommentBox
+				id="comment"
+				action="?/comment"
+				labelledby="add-title"
+				describedby="add-hint"
+				placeholder={t.example[post.kind]}
+				send={t.send}
+				sending={t.sending}
+				{refused}
+				{ondone}
+			/>
+			<div role="status">
+				{#if done === 'posted'}
+					<p class="posted"><IconCheck size={20} aria-hidden="true" />{t.posted}</p>
+				{/if}
+			</div>
+		</div>
+	{:else}
+		<a class="button quiet" href={signInFor(post, 'comment')}>
+			<IconComment size={20} aria-hidden="true" />{t.signIn}
+		</a>
+	{/if}
+</section>
+
+<style>
+	section {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 16px;
+	}
+
+	h2 span {
+		margin-left: 4px;
+		color: var(--text-3);
+		font-variant-numeric: tabular-nums;
+	}
+
+	ol {
+		width: 100%;
+		border-top: 1px solid var(--divider);
+	}
+
+	li {
+		border-bottom: 1px solid var(--divider);
+	}
+
+	.none {
+		color: var(--text-2);
+	}
+
+	.gone {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		color: var(--danger);
+		font-size: 15px;
+		line-height: 22px;
+		font-weight: 600;
+	}
+
+	.add {
+		width: 100%;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		margin-top: 16px;
+	}
+
+	.add h3 {
+		font-size: 17px;
+		line-height: 26px;
+	}
+
+	#add-hint {
+		margin-bottom: 4px;
+		color: var(--text-2);
+		font-size: 15px;
+		line-height: 22px;
+	}
+
+	.posted {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		font-size: 15px;
+		line-height: 22px;
+		font-weight: 600;
+	}
+
+	.posted > :global(svg) {
+		color: var(--success);
+	}
+</style>

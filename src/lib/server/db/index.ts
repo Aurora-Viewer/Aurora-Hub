@@ -10,7 +10,7 @@ async function open(): Promise<Database> {
 		const { openServer } = await import('./server.ts');
 		const db = await openServer(DATABASE_URL);
 		if (SITE === 'test') {
-			// Only into an empty database.
+			// What people posted there stays.
 			const { fillWithMadeUpPosts } = await import('./made-up.ts');
 			await fillWithMadeUpPosts(db);
 		}
