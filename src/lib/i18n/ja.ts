@@ -39,6 +39,7 @@ export const ja: Messages = {
 	},
 
 	teamPages: {
+		feed: 'チームフィード',
 		work: '自分の担当',
 		moderation: 'モデレーション',
 		inbox: '受信トレイ',
@@ -1417,6 +1418,70 @@ export const ja: Messages = {
 			failed: 'GitHub が応答しません。しばらくしてからもう一度お試しください。',
 			refused: 'GitHub に拒否されました。理由は GitHub で確認してください。',
 			unlinked: '連携が無効になっています。もう一度連携してください。'
+		}
+	},
+
+	feed: {
+		only: 'このページが見えるのは、チームだけです。',
+		ask: '今、何をしていますか？',
+		example: '例：新しいカメラウィンドウ。スライダーはできたので、次はボタンです。',
+		hint: '@ とユーザー名を書くと、チームの相手に知らせます。',
+		about: '不具合やアイデアについてですか？',
+		aboutExample: '番号またはアドレス',
+		send: '投稿',
+		sending: '投稿しています…',
+		none: 'まだ何もありません。',
+		noneHint: 'チームが今していることを伝え合う場所です。最初の投稿をどうぞ。一行で十分です。',
+		gone: 'この投稿はもうありません。',
+		goneHint: '書いた人、またはプロジェクトマネージャーが削除しました。',
+		pinned: '固定',
+		pin: '一番上に固定',
+		unpin: '固定を外す',
+		edit: '投稿を編集',
+		save: '保存',
+		saving: '保存しています…',
+		remove: 'この投稿を削除',
+		removeComment: 'このコメントを削除',
+		asks: {
+			post: (comments) =>
+				comments === 0
+					? 'この投稿を削除しますか？1 時間以内なら元に戻せます。'
+					: `この投稿とコメント ${cases(comments)}を削除しますか？1 時間以内なら元に戻せます。`,
+			comment: 'このコメントを削除しますか？1 時間以内なら元に戻せます。'
+		},
+		yes: '削除',
+		removed: 'この投稿を削除しました。',
+		like: 'いいね',
+		likes: (count) => `${number.format(count)}人`,
+		names: (names) => names.join('、'),
+		comments: 'コメント',
+		all: (count) => `コメント ${cases(count)}をすべて見る`,
+		comment: 'コメントする',
+		commentExample: '例：こちらでは動きます。@nova.wren さん、Linux で試せますか？',
+		noSuch: 'この番号やアドレスの不具合やアイデアはありません。',
+		did: {
+			posted: 'フィードに投稿しました。',
+			commented: 'コメントを投稿しました。',
+			saved: '変更を保存しました。',
+			removed: '削除しました。',
+			back: '元に戻しました。',
+			liked: 'この投稿に「いいね」しました。',
+			unliked: '「いいね」を取り消しました。',
+			pinned: 'フィードの一番上に固定しました。',
+			unpinned: '固定を外しました。'
+		},
+		news: {
+			commented: (by) => `${by} さんがチームフィードのあなたの投稿にコメントしました`,
+			named: (by) => `${by} さんがチームフィードであなたの名前を書きました`
+		},
+		picture: '画像',
+		chat: {
+			commented: 'チームフィードのあなたの投稿にコメントがありました。',
+			named: 'チームフィードに、あなたの名前が書かれました。'
+		},
+		log: {
+			post: (name) => `チームフィードから ${name} の投稿を削除`,
+			comment: (name) => `チームフィードから ${name} のコメントを削除`
 		}
 	},
 

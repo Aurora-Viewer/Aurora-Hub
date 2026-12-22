@@ -16,7 +16,8 @@ export const CHANGES = [
 	'photo',
 	'take-work',
 	'freeze',
-	'label'
+	'label',
+	'feed'
 ] as const;
 
 /** A label of the team is new, is gone, or can start during a bugfix freeze or no more. */
@@ -53,6 +54,8 @@ export type Deed =
 	| { is: 'role'; username: string | null; before: Role; after: Role }
 	/** Removed. */
 	| { is: 'photo'; username: string | null }
+	/** What someone else wrote on the wall of the team, removed. */
+	| { is: 'feed'; what: 'post' | 'comment'; username: string | null; undone: boolean }
 	| { is: 'right'; role: Role; right: Switched; has: boolean }
 	| { is: 'setting'; name: SettingName; before: number; after: number }
 	/** The project the hub is connected to, or was. */

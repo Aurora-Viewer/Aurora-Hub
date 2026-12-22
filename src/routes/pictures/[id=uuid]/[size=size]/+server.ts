@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { can } from '#lib/roles.ts';
 import { database } from '#lib/server/db/index.ts';
+import { readFeedPicture } from '#lib/server/feed.ts';
 import { readPicture } from '#lib/server/pictures.ts';
 import { readRequestPicture } from '#lib/server/requests.ts';
 import type { RequestHandler } from './$types';
@@ -11,8 +12,13 @@ export const GET: RequestHandler = async ({ locals: { person }, params }) => {
 	const db = await database();
 	const { id, size } = params;
 	const seen = await readPicture(db, id, size, person?.id, moderates);
-	// Said in private: the browser keeps nothing of it for whoever sits there next.
-	const own = seen || !person ? undefined : await readRequestPicture(db, id, size, person);
+	// Said in private, or on the wall of the team: the browser keeps nothing of it for whoever sits
+	// there next.
+	const own =
+		seen || !person
+			? undefined
+			: ((await readRequestPicture(db, id, size, person)) ??
+				(await readFeedPicture(db, id, size, person)));
 	const file = seen ?? own;
 	if (!file) error(404, 'No such picture');
 	return new Response(file as Uint8Array<ArrayBuffer>, {

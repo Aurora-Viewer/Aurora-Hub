@@ -3,20 +3,28 @@ import IconModeration from '@tabler/icons-svelte/icons/clipboard-check';
 import IconReviews from '@tabler/icons-svelte/icons/git-pull-request';
 import IconInbox from '@tabler/icons-svelte/icons/inbox';
 import IconWork from '@tabler/icons-svelte/icons/list-check';
+import IconFeed from '@tabler/icons-svelte/icons/messages';
 import IconMembers from '@tabler/icons-svelte/icons/users';
 import type { Reader } from '#lib/moderation.ts';
-import { can, type Right } from '#lib/roles.ts';
+import { can, isTeam, type Right } from '#lib/roles.ts';
 import { seesWork } from '#lib/work.ts';
 
 /** The pages of the team, in the order of the header's menu. */
 const PAGES = [
+	{ name: 'feed', address: '/feed', icon: IconFeed },
 	{ name: 'work', address: '/work', right: 'assign', icon: IconWork },
 	{ name: 'moderation', address: '/moderation', right: 'moderation', icon: IconModeration },
 	{ name: 'inbox', address: '/inbox', right: 'requests', icon: IconInbox },
 	{ name: 'reviews', address: '/reviews', right: 'answer-reviews', icon: IconReviews },
 	{ name: 'members', address: '/members', right: 'members', icon: IconMembers },
 	{ name: 'settings', address: '/settings', right: 'settings', icon: IconSettings }
-] as const satisfies { name: string; address: string; right: Right; icon: typeof IconModeration }[];
+] as const satisfies {
+	name: string;
+	address: string;
+	/** None for the page that the whole team has. */
+	right?: Right;
+	icon: typeof IconModeration;
+}[];
 
 export type TeamPage = (typeof PAGES)[number];
 
@@ -25,7 +33,10 @@ export type Waiting = Partial<Record<TeamPage['name'], number>>;
 
 /** Those that this person's role opens. Who holds work has a page of it without giving any. */
 export const teamPagesFor = (who: Reader | undefined): TeamPage[] =>
-	PAGES.filter((page) => (page.name === 'work' ? seesWork(who) : can(who, page.right)));
+	PAGES.filter((page) => {
+		if (page.name === 'feed') return isTeam(who?.role);
+		return page.name === 'work' ? seesWork(who) : can(who, page.right);
+	});
 
 export const isTeamPage = (route: string | null): boolean =>
 	PAGES.some((page) => route?.startsWith(page.address));

@@ -539,7 +539,7 @@ export const comment = pgTable(
 	]
 );
 
-/** A picture of a post, a comment or a message, made again by the hub: src/lib/server/pictures.ts. */
+/** A picture of what someone wrote, made again by the hub: src/lib/server/pictures.ts. */
 export const picture = pgTable(
 	'picture',
 	{
@@ -549,6 +549,10 @@ export const picture = pgTable(
 		commentId: integer('comment_id').references(() => comment.id, { onDelete: 'cascade' }),
 		/** Said in private: only src/lib/server/requests.ts reads those. */
 		messageId: integer('message_id').references((): AnyPgColumn => message.id, {
+			onDelete: 'cascade'
+		}),
+		/** On the wall of the team: only src/lib/server/feed.ts reads those. */
+		feedPostId: integer('feed_post_id').references((): AnyPgColumn => feedPost.id, {
 			onDelete: 'cascade'
 		}),
 		/** Its place among the pictures of the same text. */
@@ -567,9 +571,10 @@ export const picture = pgTable(
 		index('picture_post_idx').on(table.postId),
 		index('picture_comment_idx').on(table.commentId),
 		index('picture_message_idx').on(table.messageId),
+		index('picture_feed_post_idx').on(table.feedPostId),
 		check(
 			'picture_of_one_text',
-			sql`num_nonnulls(${table.postId}, ${table.commentId}, ${table.messageId}) = 1`
+			sql`num_nonnulls(${table.postId}, ${table.commentId}, ${table.messageId}, ${table.feedPostId}) = 1`
 		)
 	]
 );
@@ -766,3 +771,87 @@ export const savedReply = pgTable('saved_reply', {
 	text: text('text').notNull(),
 	createdAt
 });
+
+/**
+ * What someone of the team wrote on its own wall: src/lib/server/feed.ts. Only the team ever gets it,
+ * and what is about it.
+ */
+export const feedPost = pgTable(
+	'feed_post',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		// Empty once the account is deleted: what they wrote stays.
+		authorId: uuid('author_id').references(() => person.id, { onDelete: 'set null' }),
+		body: text('body').notNull(),
+		/** The problem or the idea of the hub that it is about. */
+		postId: integer('post_id').references(() => post.id, { onDelete: 'set null' }),
+		/** It is on top of the wall. One at a time. */
+		pinnedAt: timestamp('pinned_at', { withTimezone: true }),
+		createdAt,
+		editedAt: timestamp('edited_at', { withTimezone: true }),
+		// Whoever removed it can put it back for an hour. Then the row goes.
+		removedAt: timestamp('removed_at', { withTimezone: true }),
+		removedBy: uuid('removed_by').references(() => person.id, { onDelete: 'set null' })
+	},
+	(table) => [
+		index('feed_post_created_idx').on(table.createdAt),
+		index('feed_post_author_idx').on(table.authorId),
+		index('feed_post_post_idx').on(table.postId)
+	]
+);
+
+export const feedComment = pgTable(
+	'feed_comment',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		feedPostId: integer('feed_post_id')
+			.notNull()
+			.references(() => feedPost.id, { onDelete: 'cascade' }),
+		authorId: uuid('author_id').references(() => person.id, { onDelete: 'set null' }),
+		body: text('body').notNull(),
+		createdAt,
+		editedAt: timestamp('edited_at', { withTimezone: true }),
+		removedAt: timestamp('removed_at', { withTimezone: true }),
+		removedBy: uuid('removed_by').references(() => person.id, { onDelete: 'set null' })
+	},
+	(table) => [
+		index('feed_comment_post_idx').on(table.feedPostId, table.createdAt),
+		index('feed_comment_author_idx').on(table.authorId)
+	]
+);
+
+/** "Like": one per person and per post. */
+export const feedLike = pgTable(
+	'feed_like',
+	{
+		feedPostId: integer('feed_post_id')
+			.notNull()
+			.references(() => feedPost.id, { onDelete: 'cascade' }),
+		personId: uuid('person_id')
+			.notNull()
+			.references(() => person.id, { onDelete: 'cascade' }),
+		createdAt
+	},
+	(table) => [
+		primaryKey({ columns: [table.feedPostId, table.personId] }),
+		index('feed_like_person_idx').on(table.personId)
+	]
+);
+
+/** When someone last read a post of the wall that had news for them. */
+export const feedRead = pgTable(
+	'feed_read',
+	{
+		feedPostId: integer('feed_post_id')
+			.notNull()
+			.references(() => feedPost.id, { onDelete: 'cascade' }),
+		personId: uuid('person_id')
+			.notNull()
+			.references(() => person.id, { onDelete: 'cascade' }),
+		at: timestamp('at', { withTimezone: true }).notNull()
+	},
+	(table) => [
+		primaryKey({ columns: [table.feedPostId, table.personId] }),
+		index('feed_read_person_idx').on(table.personId)
+	]
+);

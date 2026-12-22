@@ -62,6 +62,7 @@ export const en = {
 
 	/** The team's pages, as the header names them. */
 	teamPages: {
+		feed: 'Team feed',
 		work: 'My work',
 		moderation: 'Moderation queue',
 		inbox: 'Inbox',
@@ -1507,6 +1508,77 @@ export const en = {
 			failed: 'GitHub doesn’t answer. Try again in a moment.',
 			refused: 'GitHub said no. Try there to see why.',
 			unlinked: 'GitHub doesn’t know this link any more. Link your account again.'
+		}
+	},
+
+	/** The wall of the team: src/routes/feed. */
+	feed: {
+		only: 'Only the team sees this page.',
+		ask: 'What are you working on?',
+		example: 'e.g. The new camera window: the sliders work, now the buttons.',
+		hint: 'Write @ and a username to tell someone of the team.',
+		about: 'Is it about a problem or an idea?',
+		aboutExample: 'Its number or its address',
+		send: 'Post',
+		sending: 'Posting…',
+		none: 'Nothing here yet.',
+		noneHint:
+			'This is where the team says what it is working on. Write the first post: a line is enough.',
+		gone: 'This post is not there any more.',
+		goneHint: 'Whoever wrote it removed it, or a project manager did.',
+		pinned: 'Pinned',
+		pin: 'Pin on top',
+		unpin: 'Unpin',
+		edit: 'Edit your post',
+		save: 'Save',
+		saving: 'Saving…',
+		remove: 'Remove this post',
+		removeComment: 'Remove this comment',
+		asks: {
+			post: (comments: number) =>
+				comments === 0
+					? 'Remove this post? You have an hour to undo it.'
+					: `Remove this post and its ${plural(comments, 'comment', 'comments')}? You have an hour to undo it.`,
+			comment: 'Remove this comment? You have an hour to undo it.'
+		},
+		yes: 'Remove',
+		removed: 'You removed this post.',
+		like: 'Like',
+		/** Those who like a post, once there are too many to name them all at once. */
+		likes: (count: number) => plural(count, 'person', 'people'),
+		names: (names: string[]) => list.format(names),
+		comments: 'Comments',
+		all: (count: number) => `Show all ${number.format(count)} comments`,
+		comment: 'Comment',
+		commentExample: 'e.g. It works here. @nova.wren, can you try it on Linux?',
+		noSuch: 'No problem or idea has this number or this address.',
+		did: {
+			posted: 'Your post is on the feed.',
+			commented: 'Your comment is posted.',
+			saved: 'Your changes are saved.',
+			removed: 'Removed.',
+			back: 'It is back.',
+			liked: 'You like this post.',
+			unliked: 'You don’t like this post any more.',
+			pinned: 'Pinned on top of the feed.',
+			unpinned: 'Not pinned any more.'
+		},
+		/** In the bell, under the first words of the post. */
+		news: {
+			commented: (by: string) => `${by} commented on your post in the Team feed`,
+			named: (by: string) => `${by} named you in the Team feed`
+		},
+		/** What the bell calls a post without a word. */
+		picture: 'A picture',
+		/** In Second Life: never what it says. */
+		chat: {
+			commented: 'Someone commented on your post in the Team feed.',
+			named: 'Someone named you in the Team feed.'
+		},
+		/** In the activity log. */
+		log: {
+			post: (name: string) => `Removed a post of ${name} from the Team feed`,
+			comment: (name: string) => `Removed a comment of ${name} from the Team feed`
 		}
 	},
 

@@ -39,9 +39,13 @@
 		busy?: boolean;
 		/** Room for more, a post says more than a comment. */
 		tall?: boolean;
+		/** Words only. */
+		noPictures?: boolean;
+		/** What its last line says, when it is not how to add a picture. */
+		hint?: string | undefined;
 		onchange?: (what: Written) => void;
 		/** The buttons of the form, on the last line of the box. */
-		actions?: Snippet;
+		actions?: Snippet | undefined;
 	}
 	let {
 		id,
@@ -55,6 +59,8 @@
 		invalid = false,
 		busy = false,
 		tall = false,
+		noPictures = false,
+		hint,
 		onchange,
 		actions
 	}: Props = $props();
@@ -204,7 +210,7 @@
 	}
 
 	async function add(chosen: Iterable<File>) {
-		if (busy) return;
+		if (busy || noPictures) return;
 		problem = '';
 		for (const file of chosen) {
 			if (shown.length + reading >= MOST_PICTURES) {
@@ -236,7 +242,7 @@
 
 	/** The pictures can be dropped anywhere in the box. */
 	function hover(event: DragEvent) {
-		if (!event.dataTransfer?.types.includes('Files')) return;
+		if (noPictures || !event.dataTransfer?.types.includes('Files')) return;
 		event.preventDefault();
 		dropping = true;
 	}
@@ -388,30 +394,32 @@
 		{#each BLOCKS as one, index (one.tool)}
 			{@render button(one, TOOLS.length + 1 + index)}
 		{/each}
-		<span class="gap"></span>
-		<button
-			type="button"
-			data-place={TOOLS.length + BLOCKS.length + 1}
-			tabindex={reached === TOOLS.length + BLOCKS.length + 1 ? 0 : -1}
-			aria-label={t.picture}
-			title={t.picture}
-			onclick={() => files?.click()}
-		>
-			<IconPicture size={20} aria-hidden="true" />
-		</button>
-		<!-- No name: its files go one by one, once they are ready. -->
-		<input
-			bind:this={files}
-			type="file"
-			accept={PICTURE_TYPES}
-			multiple
-			hidden
-			onchange={(event) => {
-				const { currentTarget } = event;
-				void add([...(currentTarget.files ?? [])]);
-				currentTarget.value = '';
-			}}
-		/>
+		{#if !noPictures}
+			<span class="gap"></span>
+			<button
+				type="button"
+				data-place={TOOLS.length + BLOCKS.length + 1}
+				tabindex={reached === TOOLS.length + BLOCKS.length + 1 ? 0 : -1}
+				aria-label={t.picture}
+				title={t.picture}
+				onclick={() => files?.click()}
+			>
+				<IconPicture size={20} aria-hidden="true" />
+			</button>
+			<!-- No name: its files go one by one, once they are ready. -->
+			<input
+				bind:this={files}
+				type="file"
+				accept={PICTURE_TYPES}
+				multiple
+				hidden
+				onchange={(event) => {
+					const { currentTarget } = event;
+					void add([...(currentTarget.files ?? [])]);
+					currentTarget.value = '';
+				}}
+			/>
+		{/if}
 	</div>
 
 	{#if linking}
@@ -520,17 +528,19 @@
 	{#if problem}
 		<p class="problem" role="alert"><IconAlert size={20} aria-hidden="true" />{problem}</p>
 	{/if}
-	<noscript>
-		<p class="plain">
-			<label>
-				{t.picture} <input type="file" name="picture" accept={PICTURE_TYPES} multiple />
-			</label>
-			<label><input type="checkbox" name="adult" value="all" /> {t.adultAll}</label>
-		</p>
-	</noscript>
+	{#if !noPictures}
+		<noscript>
+			<p class="plain">
+				<label>
+					{t.picture} <input type="file" name="picture" accept={PICTURE_TYPES} multiple />
+				</label>
+				<label><input type="checkbox" name="adult" value="all" /> {t.adultAll}</label>
+			</p>
+		</noscript>
+	{/if}
 
 	<div class="foot">
-		<p class="hint" role="status">{said || t.paste}</p>
+		<p class="hint" role="status">{said || (hint ?? t.paste)}</p>
 		{@render actions?.()}
 	</div>
 	{#if dropping}<p class="drop" aria-hidden="true"><IconPicture size={24} />{t.drop}</p>{/if}

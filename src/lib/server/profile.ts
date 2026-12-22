@@ -15,6 +15,7 @@ import {
 	vote,
 	work
 } from './db/schema.ts';
+import { collectFeed, forgetInFeed } from './feed.ts';
 import { collectRequests } from './requests.ts';
 import { collectPulls } from './reviews.ts';
 
@@ -120,8 +121,9 @@ export async function deleteAccount(db: Database, me: string): Promise<boolean> 
 			.where(
 				and(eq(comment.authorId, me), or(isNotNull(comment.removedAt), isNotNull(comment.hiddenAt)))
 			);
+		await forgetInFeed(step, me);
 		// The tables say what goes with it: the sessions, the photo, the votes, the stars,
-		// the private requests, the GitHub account.
+		// the private requests, the GitHub account, the likes on the wall of the team.
 		await step.delete(person).where(eq(person.id, me));
 		return true;
 	});
@@ -153,7 +155,8 @@ export async function collectData(db: Database, me: string, site: string) {
 		ofComments,
 		requests,
 		[onGitHub],
-		pulls
+		pulls,
+		teamFeed
 	] = await Promise.all([
 		db.select().from(person).where(eq(person.id, me)),
 		db.select().from(change).where(eq(change.aboutId, me)).orderBy(asc(change.id)),
@@ -187,7 +190,8 @@ export async function collectData(db: Database, me: string, site: string) {
 		readPictures(eq(comment.authorId, me)),
 		collectRequests(db, me, site),
 		db.select().from(githubAccount).where(eq(githubAccount.personId, me)),
-		collectPulls(db, me)
+		collectPulls(db, me),
+		collectFeed(db, me, site)
 	]);
 	if (!who) return undefined;
 
@@ -251,6 +255,7 @@ export async function collectData(db: Database, me: string, site: string) {
 		follows: follows.map(({ about, on, follows }) => ({ ...named(about), follows, chosenOn: on })),
 		work: given.map(({ about, on, what }) => ({ ...named(about), what, on })),
 		requests,
-		...pulls
+		...pulls,
+		...(teamFeed && { teamFeed })
 	};
 }
