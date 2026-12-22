@@ -10,6 +10,7 @@ const step = (at: number, status: Status | null, text: string | null = null): St
 	status,
 	text,
 	releasedIn: null,
+	mark: null,
 	at: day(at),
 	mine: false
 });

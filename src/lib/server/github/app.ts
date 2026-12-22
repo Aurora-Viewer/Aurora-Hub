@@ -101,8 +101,8 @@ async function say(
 		...(body && { body: JSON.stringify(body) })
 	});
 	// Too many requests, or a bad day: it will be better later.
-	const wait =
-		status === 429 || (status === 403 && (headers['retry-after'] ?? '') !== '') || status >= 500;
+	const tooMany = headers['retry-after'] || headers['x-ratelimit-remaining'] === '0';
+	const wait = status === 429 || (status === 403 && tooMany) || status >= 500;
 	if (wait) throw new SiteAway(`GitHub answered ${String(status)}`);
 	if (status < 200 || status > 299) throw new GitHubRefused(status, path, text);
 	try {

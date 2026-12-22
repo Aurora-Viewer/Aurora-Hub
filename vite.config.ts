@@ -34,6 +34,8 @@ export default defineConfig({
 	test: {
 		environment: 'node',
 		include: ['src/**/*.test.ts'],
+		// Many tests open a database at the same time.
+		hookTimeout: 60_000,
 		expect: { requireAssertions: true }
 	}
 });

@@ -71,6 +71,13 @@
       "when": 1797973198722,
       "tag": "0009_issues_on_github",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797974028738,
+      "tag": "0010_follow_github",
+      "breakpoints": true
     }
   ]
 }

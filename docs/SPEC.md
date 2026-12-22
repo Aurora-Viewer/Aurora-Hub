@@ -219,7 +219,7 @@ ones greyed.
 | What happens on GitHub | What the hub says |
 |---|---|
 | The issue is created | "The team will fix this" / "The team will build this" |
-| The issue is assigned | "orin.vale is working on it" |
+| The issue is assigned | "A fix is being prepared" / "It's being built"; with the name once who does it is on the hub (7.2) |
 | A linked pull request opens | "A fix is being prepared" / "It's being built" |
 | It is checked and approved | "The fix is checked and approved" |
 | It is merged and the issue closes | "Fixed! It comes with the next update" |
@@ -229,7 +229,14 @@ ones greyed.
 - Progress moves by itself, live. Whoever may change statuses (section 4) can also move a
   post by hand, to any step but New. "Planned" is where the team says yes: only whoever may
   approve moves a post across it, either way. "In an update" asks which version.
-- A step the post went past without stopping has no date.
+- The hub moves a post when something changed on GitHub since it last looked. What the team did by
+  hand meanwhile stays: GitHub never puts it back.
+- "Checked and approved" and "Testers can try it" are lines between two steps, not statuses. Whoever
+  follows the post hears of the beta, not of the approval. An approval that no longer counts leaves.
+- An issue that is opened again takes its post back from "Fixed".
+- The release is the first one that really has the change, not the first one after it. When an issue
+  was closed by hand, without a pull request, a person says which version has it.
+- A step a post went past without stopping has no date.
 - What was just done by hand can be taken back by the same person, for an hour and as long
   as nothing came after it. Its news leaves the bell too. The words of an update or of a
   "Not planned" come back in their box, to be written better.
@@ -449,7 +456,8 @@ for the person who skips only.
     again.
 - **Activity log** (founders): who, what, on which post, and when, the newest first. It has what the
   team does with posts, and what founders change. A decision that was undone stays, with a mark. A
-  status or an update taken back within the hour leaves no line: it never counted.
+  status or an update taken back within the hour leaves no line: it never counted. What moved by
+  itself is there under the name of GitHub.
 
 ## 8. GitHub connection
 
@@ -465,7 +473,7 @@ for the person who skips only.
   has an app of its own, for a project where nothing it does can be in the way.
 - The hub keeps the app's key locked, with a key that is on the server and never in the database.
 - What a webhook says is never taken as it is: the hub asks GitHub how things are now. A call that
-  comes late or twice then changes nothing.
+  comes late or twice then changes nothing. Several calls in a row make one question.
 - Security advisories and private reports never go through the hub.
 - When GitHub does not answer, the hub keeps working and says how old the status is.
 

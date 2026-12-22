@@ -43,7 +43,7 @@ export async function giveIssue(
 		// The one it had before is opened again.
 		await step
 			.update(issue)
-			.set({ ...who, wanted: 'open', refused: false })
+			.set({ ...who, wanted: 'open', refused: false, stage: null })
 			.where(eq(issue.postId, postId));
 		return true;
 	}
@@ -329,14 +329,17 @@ async function tellAll(db: Database, means: Means | undefined, again: boolean): 
 	}
 }
 
-// One at a time: two rounds together would make two issues.
 let line: Promise<unknown> = Promise.resolve();
 
-export function tellGitHub(db: Database, means: Means | undefined, again = false): Promise<void> {
-	const turn = line.then(() => tellAll(db, means, again));
+/** One at a time: two rounds together would make two issues, or read one that just changed. */
+export function inTurn(round: () => Promise<void>): Promise<void> {
+	const turn = line.then(round);
 	line = turn.catch(() => undefined);
 	return turn;
 }
+
+export const tellGitHub = (db: Database, means: Means | undefined, again = false) =>
+	inTurn(() => tellAll(db, means, again));
 
 /** Someone waits for their page: a few seconds, not more. GitHub hears the rest later. */
 const PATIENCE = 4000;

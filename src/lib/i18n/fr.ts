@@ -242,6 +242,12 @@ export const fr: Messages = {
 					return 'Ça arrive avec une mise à jour d’Aurora';
 			}
 		},
+		marks: (kind, mark) =>
+			mark === 'beta'
+				? 'Les testeurs peuvent déjà l’essayer dans la bêta'
+				: kind === 'problem'
+					? 'La correction est vérifiée et validée'
+					: 'C’est vérifié et validé',
 		howToUpdate: 'Comment mettre à jour'
 	},
 
@@ -717,6 +723,8 @@ export const fr: Messages = {
 					return 'L’équipe ne l’a pas publié';
 				case 'question':
 					return 'L’équipe a une question';
+				case 'beta':
+					return fr.progress.marks(kind, 'beta');
 				case 'merged':
 					return `«\u00a0${news.title}\u00a0» fait maintenant partie de celui-ci`;
 				case 'published':

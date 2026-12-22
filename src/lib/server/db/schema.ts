@@ -18,6 +18,7 @@ import {
 import { CHANGES } from '../../activity.ts';
 import { HIDDEN, KINDS, STATUSES } from '../../board.ts';
 import { DECISIONS } from '../../moderation.ts';
+import { MARKS } from '../../progress.ts';
 import { ROLES } from '../../roles.ts';
 import { LOCALES } from '../../i18n/index.ts';
 import { DEVICES } from '../sign-in/device.ts';
@@ -236,8 +237,12 @@ export const postStep = pgTable(
 		releasedIn: text('released_in'),
 		/** The update, or why a post is not planned: everyone reads it. */
 		text: text('text'),
+		/** What GitHub says between two statuses. The page has words of its own for it. */
+		mark: text('mark', { enum: MARKS }),
 		// Who did it in the team. Residents never see it.
 		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
+		/** Nobody did it: the work moved on GitHub. */
+		byGitHub: boolean('by_github').notNull().default(false),
 		createdAt
 	},
 	(table) => [
@@ -258,6 +263,9 @@ export const postStep = pgTable(
 /** What the hub still has to tell GitHub about an issue: src/lib/server/github/issues.ts. */
 export const WANTED = ['open', 'dropped', 'declined', 'merged'] as const;
 
+/** How far the work on an issue is. "dropped" is closed without being done. */
+export const STAGES = ['waiting', 'working', 'approved', 'done', 'dropped'] as const;
+
 /** The issue of a post on GitHub: one at most. */
 export const issue = pgTable(
 	'issue',
@@ -273,6 +281,11 @@ export const issue = pgTable(
 		made: boolean('made').notNull(),
 		/** How it was when GitHub last said it. */
 		open: boolean('open').notNull().default(true),
+		/** How far the work was: src/lib/server/github/follow.ts. Empty until the hub looked. */
+		stage: text('stage', { enum: STAGES }),
+		/** The change that closed it, and the last release that was looked at for it. */
+		commit: text('commit'),
+		comparedAt: timestamp('compared_at', { withTimezone: true }),
 		/** Empty when GitHub knows it all. */
 		wanted: text('wanted', { enum: WANTED }),
 		triedAt: timestamp('tried_at', { withTimezone: true }),

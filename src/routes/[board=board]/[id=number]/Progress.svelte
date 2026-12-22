@@ -67,7 +67,7 @@
 		<div class="update">
 			<IconMessage size={20} aria-hidden="true" />
 			<div>
-				<p>{latest.text}</p>
+				<p>{latest.mark ? t.marks(post.kind, latest.mark) : latest.text}</p>
 				<MetaLine>
 					<span>{i18n.t.comments.team}</span>
 					{@render day(latest.at)}
@@ -92,7 +92,11 @@
 					<li class:current={step === newest}>
 						{@render icon(step.status)}
 						<p>
-							{step.status ? t.reached(post.kind, step.status, step.releasedIn) : step.text}
+							{#if step.mark}
+								{t.marks(post.kind, step.mark)}
+							{:else}
+								{step.status ? t.reached(post.kind, step.status, step.releasedIn) : step.text}
+							{/if}
 							{#if step.status === 'declined'}<span class="said">{step.text}</span>{/if}
 						</p>
 						{@render day(step.at)}

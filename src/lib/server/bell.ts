@@ -29,10 +29,12 @@ const newsFor = (me: string) => sql`(
 		group by post_id
 	)
 	select step.post_id, step.created_at as at,
-		case when step.status is null then 'update' else 'status' end as what,
+		case when step.mark = 'beta' then 'beta'
+			when step.status is null then 'update' else 'status' end as what,
 		step.status::text as status, step.released_in, step.text, null::text as by
 	from ${postStep} as step join told using (post_id)
 	where step.created_at > told.since and step.person_id is distinct from ${me}
+		and step.mark is distinct from 'approved'
 	union all
 	select asked.post_id, asked.created_at, 'question', null, null, null, null
 	from ${comment} as asked join told using (post_id)
@@ -147,10 +149,20 @@ interface Happened {
 /** Several things on one line: the most important first, and two are enough. */
 function tell(happened: Happened[]): News[] {
 	const last = (what: News['what']) => happened.find((one) => one.what === what);
-	const [rejected, asked, moved, merged, published, helped, updated, answered] = (
-		['rejected', 'question', 'status', 'merged', 'published', 'helped', 'update', 'answer'] as const
+	const [rejected, asked, moved, beta, merged, published, helped, updated, answered] = (
+		[
+			'rejected',
+			'question',
+			'status',
+			'beta',
+			'merged',
+			'published',
+			'helped',
+			'update',
+			'answer'
+		] as const
 	).map(last);
-	const news: (News | undefined)[] = [
+	const news: (News | false | undefined)[] = [
 		rejected && { what: 'rejected' },
 		asked && { what: 'question' },
 		moved && {
@@ -159,6 +171,8 @@ function tell(happened: Happened[]): News[] {
 			releasedIn: moved.releasedIn,
 			why: moved.text
 		},
+		// Once it is released, the beta says nothing new.
+		beta && moved?.status !== 'released' && { what: 'beta' },
 		merged && { what: 'merged', title: merged.text ?? '' },
 		published && { what: 'published' },
 		helped && { what: 'helped' },
@@ -169,7 +183,7 @@ function tell(happened: Happened[]): News[] {
 			more: happened.filter((one) => one.what === 'answer').length - 1
 		}
 	];
-	return news.filter((one) => one !== undefined).slice(0, 2);
+	return news.filter((one) => !!one).slice(0, 2);
 }
 
 /** They read that post, as it was then. */

@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { desc, eq, isNull } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { ActivityRow, Deed } from '../activity.ts';
 import { ROLES, SWITCHES } from '../roles.ts';
@@ -29,11 +29,12 @@ async function readStepsDone(db: Database, rows: number): Promise<ActivityRow[]>
 		.from(postStep)
 		.innerJoin(post, eq(post.id, postStep.postId))
 		.leftJoin(person, eq(person.id, postStep.personId))
+		.where(isNull(postStep.mark))
 		.orderBy(desc(postStep.createdAt), desc(postStep.id))
 		.limit(rows);
-	return found.map(({ step: { id, status, releasedIn, createdAt }, post, who }) => ({
+	return found.map(({ step: { id, status, releasedIn, byGitHub, createdAt }, post, who }) => ({
 		key: `step ${String(id)}`,
-		who,
+		who: byGitHub ? 'GitHub' : who,
 		at: createdAt,
 		deed: status ? { is: 'status', status, releasedIn, post } : { is: 'update', post }
 	}));

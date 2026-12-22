@@ -28,6 +28,7 @@ import { allowed, inTeam, signedIn } from '#lib/server/guard.ts';
 import { readPictures } from '#lib/server/pictures.ts';
 import { HourlyLimit } from '#lib/server/limit.ts';
 import { readMerged, readPair, undoDecision, whereIsNow } from '#lib/server/moderation.ts';
+import { hurry } from '#lib/server/github/watch.ts';
 import { moveTo, postUpdate, readSteps, startWork, takeBack } from '#lib/server/steps.ts';
 import { SiteAway } from '#lib/server/way-out.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -233,7 +234,10 @@ export const actions: Actions = {
 			throw reason;
 		}
 		const done = await startWork(db, board, id, person, { project, number });
-		return 'refused' in done ? refuse(done.refused) : did('started');
+		if ('refused' in done) return refuse(done.refused);
+		// Someone may work on it already.
+		hurry();
+		return did('started');
 	},
 
 	unlink: async (event) => {

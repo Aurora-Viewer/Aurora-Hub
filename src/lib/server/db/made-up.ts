@@ -25,6 +25,8 @@ interface MadeUpPost {
 	whyNot?: string;
 	/** What the team said on how it goes. */
 	updates?: string[];
+	/** Testers have it. */
+	beta?: boolean;
 	/** What the team asks everyone, with the answers. */
 	question?: { asked: string; answers: string[]; helped?: boolean };
 }
@@ -65,7 +67,8 @@ const POSTS: MadeUpPost[] = [
 		votes: 57,
 		comments: 14,
 		status: 'fixed',
-		updates: ['We found the cause: the tags forgot how tall they are.']
+		updates: ['We found the cause: the tags forgot how tall they are.'],
+		beta: true
 	},
 	{
 		kind: 'problem',
@@ -511,6 +514,7 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 				const made = POSTS[index];
 				const way = WAYS[made?.status ?? 'new'];
 				const updates = made?.updates ?? [];
+				const mark = 'beta' as const;
 				// The updates come with the work, before it is fixed.
 				const working = way.indexOf('working') + 1;
 				const steps = [
@@ -524,7 +528,8 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 						status,
 						text: null,
 						releasedIn: status === 'released' ? made?.releasedIn : null
-					}))
+					})),
+					...(made?.beta ? [{ status: null, text: 'In the beta.', releasedIn: null, mark }] : [])
 				];
 				const between = (now - postedAt(index)) / (steps.length + 1);
 				return steps.map((one, turn) => ({
