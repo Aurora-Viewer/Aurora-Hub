@@ -17,6 +17,7 @@ import {
 import { HIDDEN, KINDS, STATUSES } from '../../board.ts';
 import { DECISIONS } from '../../moderation.ts';
 import { ROLES } from '../../roles.ts';
+import { LOCALES } from '../../i18n/index.ts';
 import { DEVICES } from '../sign-in/device.ts';
 
 // The hub's tables. After a change here, run `npm run db:generate` and read the file it adds
@@ -56,8 +57,16 @@ export const person = pgTable('person', {
 	photoId: uuid('photo_id').references((): AnyPgColumn => photo.id, { onDelete: 'set null' }),
 	/** Pictures with adult content are not blurred for them. */
 	showAdult: boolean('show_adult').notNull().default(false),
+	/** The language they last read the hub in. */
+	locale: text('locale', { enum: LOCALES }),
 	// "Mark all as read" in the bell: src/lib/server/bell.ts.
 	allReadAt: timestamp('all_read_at', { withTimezone: true }),
+	/** They want the news in Second Life too: src/lib/server/chat-news.ts. */
+	chatNews: boolean('chat_news').notNull().default(true),
+	/** The news that came until then was said there, or did not need to be. */
+	toldUntil: timestamp('told_until', { withTimezone: true }).notNull().defaultNow(),
+	/** The last message they got. */
+	toldAt: timestamp('told_at', { withTimezone: true }),
 	createdAt
 });
 

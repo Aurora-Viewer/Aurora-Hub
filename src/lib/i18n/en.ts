@@ -573,6 +573,15 @@ export const en = {
 		}
 	},
 
+	/** The same news in local chat, in Second Life: src/lib/server/chat-news.ts. */
+	chat: {
+		news: 'News from the hub',
+		post: (title: string) => `“${title}”:`,
+		more: (count: number) =>
+			`And ${plural(count, 'more post', 'more posts')}, in the bell of the hub.`,
+		stop: 'To stop these messages:'
+	},
+
 	/** A status in a few words. `version` is there once the post is released. */
 	status: (kind: Kind, status: Status, version: string | null): string => {
 		const problem = kind === 'problem';
@@ -631,6 +640,12 @@ export const en = {
 		adult: {
 			title: 'Show adult pictures',
 			hint: 'Otherwise they stay blurred until you ask to see them.'
+		},
+
+		news: 'News',
+		chatNews: {
+			title: 'Messages in Second Life',
+			hint: 'In your local chat, when a post you follow changes. One an hour at most.'
 		},
 
 		devices: {

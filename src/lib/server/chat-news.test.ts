@@ -1,0 +1,236 @@
+import { eq, sql } from 'drizzle-orm';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { News } from '../bell.ts';
+import type { Status } from '../board.ts';
+import { markAllRead, markRead } from './bell.ts';
+import { setFollow, setVote } from './board.ts';
+import { harmless, LONGEST_MESSAGE, setChatNews, tellNews, writeNews } from './chat-news.ts';
+import type { Database } from './db/index.ts';
+import { person, post } from './db/schema.ts';
+import { openForTests } from './db/testing.ts';
+import { ObjectAway } from './sign-in/relay.ts';
+import { moveTo, takeBack } from './steps.ts';
+
+const SITE = 'https://hub.example';
+
+let db: Database;
+let turn = 0;
+let nova: { id: string; key: string };
+let team: { id: string; key: string };
+let id: number;
+/** What was said, by whom it was heard. */
+let heard: { key: string; text: string }[];
+
+beforeAll(async () => {
+	db = await openForTests();
+}, 60_000);
+
+async function newPerson(name: string) {
+	const key = `a0000000-0000-4000-8000-${String(++turn).padStart(12, '0')}`;
+	const [one] = await db
+		.insert(person)
+		.values({ username: `${name}${String(turn)}.test`, avatarKey: key, role: 'founder' })
+		.returning({ id: person.id });
+	return { id: one?.id ?? '', key };
+}
+
+async function newPost(title: string, author = nova.id) {
+	const [made] = await db
+		.insert(post)
+		.values({ kind: 'problem', title, body: 'x', authorId: author })
+		.returning({ id: post.id });
+	return made?.id ?? 0;
+}
+
+beforeEach(async () => {
+	heard = [];
+	// Those of the other tests hear nothing here.
+	await db.update(person).set({ chatNews: false });
+	nova = await newPerson('nova');
+	team = await newPerson('team');
+	id = await newPost('Slow doors');
+});
+
+const moment = () => new Promise((done) => setTimeout(done, 2));
+const move = async (from: Status, to: Status, about = id) => {
+	await moment();
+	const by = { id: team.id, role: 'founder' } as const;
+	const done = await moveTo(db, 'problems', about, by, { from, to });
+	return 'step' in done ? done.step : 0;
+};
+
+/** All that is there gets older. */
+async function wait(minutes: number) {
+	const times = {
+		post: ['created_at'],
+		post_step: ['created_at'],
+		vote: ['created_at'],
+		follow: ['created_at'],
+		last_read: ['at'],
+		person: ['all_read_at', 'told_until', 'told_at']
+	};
+	for (const [table, columns] of Object.entries(times)) {
+		const older = columns.map((one) => `${one} = ${one} - interval '${String(minutes)} minutes'`);
+		await db.execute(sql.raw(`update ${table} set ${older.join(', ')}`));
+	}
+}
+
+/** The hub says its news after this long. */
+async function tell(minutes: number, away = false) {
+	await wait(minutes);
+	const tellLater = (key: string, text: string) => {
+		if (away) return Promise.reject(new ObjectAway());
+		heard.push({ key, text });
+		return Promise.resolve();
+	};
+	return tellNews(db, { tellLater }, { site: SITE, pause: () => Promise.resolve() });
+}
+const texts = (who = nova) => heard.filter(({ key }) => key === who.key).map(({ text }) => text);
+
+describe('the news in local chat', () => {
+	it('says what changed, where to read it and how to stop it', async () => {
+		await move('new', 'planned');
+		expect(await tell(11)).toBe(1);
+		expect(texts()).toEqual([
+			[
+				'News from the hub',
+				'“Slow doors”: The team will fix this',
+				`${SITE}/problems/${String(id)}`,
+				`To stop these messages: ${SITE}/profile/settings`
+			].join('\n')
+		]);
+		// Once. And not to who did it.
+		expect(await tell(200)).toBe(0);
+		expect(texts(team)).toEqual([]);
+	});
+
+	it('tells whoever voted or follows, each in their language, and nobody else', async () => {
+		const [voter, follower, stranger] = [
+			await newPerson('voter'),
+			await newPerson('follower'),
+			await newPerson('stranger')
+		];
+		await setVote(db, 'problems', id, voter.id, true);
+		await setFollow(db, 'problems', id, follower.id, true);
+		await db.update(person).set({ locale: 'fr' }).where(eq(person.id, voter.id));
+		await db.update(person).set({ locale: 'ja' }).where(eq(person.id, follower.id));
+		await move('new', 'planned');
+		expect(await tell(11)).toBe(3);
+		// A space of every font.
+		expect(texts(voter)[0]).toContain('« Slow doors » : ');
+		expect(texts(follower)[0]).toContain('「Slow doors」');
+		expect(texts(stranger)).toEqual([]);
+	});
+
+	it('leaves the time to take a mistake back, or to read it on the hub', async () => {
+		const step = await move('new', 'planned');
+		expect(await tell(5)).toBe(0);
+		await takeBack(db, 'problems', id, step, team.id);
+		expect(await tell(11)).toBe(0);
+
+		await move('new', 'planned');
+		await moment();
+		await markRead(db, nova.id, id, new Date());
+		expect(await tell(11)).toBe(0);
+
+		await move('planned', 'working');
+		await moment();
+		await markAllRead(db, nova.id, new Date());
+		expect(await tell(11)).toBe(0);
+	});
+
+	it('speaks once an hour at most, and then says all that came', async () => {
+		await move('new', 'planned');
+		await tell(11);
+		await move('planned', 'working');
+		const other = await newPost('Loud stairs');
+		await move('new', 'review', other);
+		expect(await tell(50)).toBe(0);
+		expect(await tell(11)).toBe(1);
+		const [, second] = texts();
+		expect(second).toContain('“Slow doors”: Now being fixed');
+		expect(second).toContain('“Loud stairs”');
+		// What was said the first time is not said again.
+		expect(second).not.toContain('The team will fix this');
+	});
+
+	it('says nothing to who turned it off, nor what they missed once it is on again', async () => {
+		await setChatNews(db, nova.id, false);
+		await move('new', 'planned');
+		expect(await tell(11)).toBe(0);
+		await moment();
+		await setChatNews(db, nova.id, true);
+		expect(await tell(11)).toBe(0);
+		await move('planned', 'working');
+		expect(await tell(11)).toBe(1);
+	});
+
+	it('waits for an object that is away, one day at most', async () => {
+		await move('new', 'planned');
+		await expect(tell(11, true)).rejects.toBeInstanceOf(ObjectAway);
+		expect(await tell(1)).toBe(1);
+
+		await move('planned', 'working');
+		await expect(tell(80, true)).rejects.toBeInstanceOf(ObjectAway);
+		expect(await tell(24 * 60)).toBe(0);
+	});
+
+	it('says nothing to someone made up, who is nobody in Second Life', async () => {
+		await db.update(person).set({ avatarKey: null }).where(eq(person.id, nova.id));
+		await move('new', 'planned');
+		expect(await tell(11)).toBe(0);
+	});
+});
+
+describe('one message', () => {
+	const row = (title: string, news: News[], number = 1) => ({
+		id: number,
+		kind: 'problem' as const,
+		title,
+		news
+	});
+	const update = (text: string): News => ({ what: 'update', text });
+
+	it('fits in what Second Life says, with the way to stop it, in every language', async () => {
+		for (const [locale, letter] of [
+			['en', 'm'],
+			['fr', 'é'],
+			['ja', '海']
+		] as const) {
+			const rows = [1, 2, 3, 4, 5].map((number) =>
+				row(letter.repeat(120), [update(letter.repeat(2000)), update('And more')], number)
+			);
+			const text = await writeNews(rows, locale, 'https://a-rather-long-name.example');
+			expect(Buffer.byteLength(text)).toBeLessThanOrEqual(LONGEST_MESSAGE);
+			expect(text).toMatch(/\/profile\/settings$/);
+			expect(text).toContain('/problems/1\n');
+			expect(text).not.toContain('\ufffd');
+		}
+	});
+
+	it('names three posts, and counts the others', async () => {
+		const rows = [1, 2, 3, 4, 5].map((number) => row(`Post ${String(number)}`, [update('Ok')]));
+		const text = await writeNews(rows, 'en', SITE);
+		expect(text).toContain('“Post 3”');
+		expect(text).not.toContain('“Post 4”');
+		expect(text).toContain('And 2 more posts, in the bell of the hub.');
+	});
+
+	it('has no link but ours, whatever people wrote', async () => {
+		for (const [written, said] of [
+			['Go to https://evil.example/login now', 'Go to https: //evil. example/login now'],
+			['[secondlife:///app/agent Click me]', '[secondlife: ///app/agent Click me]'],
+			['www.evil.example', 'www. evil. example'],
+			['one\ntwo\u202ethree', 'one twothree'],
+			['Slower since 0.9.16, e.g. at noon', 'Slower since 0.9.16, e.g. at noon']
+		] as const) {
+			expect(harmless(written)).toBe(said);
+		}
+		const news: News[] = [
+			{ what: 'status', status: 'declined', releasedIn: null, why: 'See http://evil.example' },
+			{ what: 'merged', title: 'http://evil.example' }
+		];
+		const text = await writeNews([row('http://evil.example', news)], 'en', SITE);
+		expect(text.match(/\w+:\/\/[^/\s]+/g)).toEqual([SITE, SITE]);
+	});
+});

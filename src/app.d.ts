@@ -10,7 +10,7 @@ declare global {
 		}
 		/** What every page has: src/routes/+layout.server.ts. */
 		interface PageData {
-			person?: Omit<Person, 'id'> | undefined;
+			person?: Omit<Person, 'id' | 'chatNews'> | undefined;
 		}
 		interface Locals {
 			locale: Locale;

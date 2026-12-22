@@ -3,6 +3,7 @@ import { ASKS } from '#lib/address.ts';
 import { HEAVIEST_PICTURE } from '#lib/board.ts';
 import { typed } from '#lib/form.ts';
 import type { SettingsAnswer } from '#lib/profile.ts';
+import { setChatNews } from '#lib/server/chat-news.ts';
 import { goodbyeCookie, sessionCookie } from '#lib/server/cookies.ts';
 import { database } from '#lib/server/db/index.ts';
 import { signedIn } from '#lib/server/guard.ts';
@@ -24,9 +25,10 @@ async function readAgain({ cookies, locals, request }: RequestEvent) {
 }
 
 export const load: PageServerLoad = async (event) => {
-	const { id } = signedIn(event);
+	const { id, chatNews } = signedIn(event);
 	const { cookies, url } = event;
 	return {
+		chatNews,
 		devices: await readSessions(await database(), id, sessionCookie.read(cookies) ?? ''),
 		all: url.searchParams.get('devices') === 'all',
 		ask: ASKS.find((one) => one === url.searchParams.get('ask')),
@@ -75,6 +77,13 @@ export const actions: Actions = {
 		const { id } = signedIn(event);
 		const wanted = typed(await event.request.formData(), 'wanted') === 'yes';
 		await setShowAdult(await database(), id, wanted);
+		await readAgain(event);
+	},
+
+	chatNews: async (event) => {
+		const { id } = signedIn(event);
+		const wanted = typed(await event.request.formData(), 'wanted') === 'yes';
+		await setChatNews(await database(), id, wanted);
 		await readAgain(event);
 	},
 

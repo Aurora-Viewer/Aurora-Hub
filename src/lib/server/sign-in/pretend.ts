@@ -20,15 +20,18 @@ function accountOf(username: string): Partial<Avatar> {
 	return { born, paymentInfo: false };
 }
 
+function say(_: string, text: string): Promise<void> {
+	console.log(`[local chat] Aurora Hub Login: ${text}`);
+	return Promise.resolve();
+}
+
 export const pretend: InWorld = {
 	who: (username) =>
 		Promise.resolve(
 			username === 'nobody' ? null : { key: keyOf(username), username, ...accountOf(username) }
 		),
-	tell: (_, text) => {
-		console.log(`[local chat] Aurora Hub Login: ${text}`);
-		return Promise.resolve();
-	}
+	tell: say,
+	tellLater: say
 };
 
 /**

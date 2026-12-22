@@ -12,6 +12,11 @@ export const variables = defineEnvVars({
 			return value ?? '';
 		}
 	},
+	ORIGIN: {
+		description:
+			'The address of the hub, for the links it says in Second Life. Without it, "npm run dev" uses its own, and a built hub says no news there.',
+		schema: (value) => value ?? (dev ? 'http://localhost:5173' : '')
+	},
 	SITE: {
 		description:
 			'"test" for the test site: it says so on every page, starts with made-up posts and asks search engines to stay away. "real", or nothing, for the real one.',
