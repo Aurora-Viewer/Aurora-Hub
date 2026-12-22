@@ -9,7 +9,7 @@
 	import IconPlus from '@tabler/icons-svelte/icons/plus';
 	import { postingAddress, signInAddress } from '#lib/address.ts';
 	import logo from '#lib/assets/aurora-logo.svg';
-	import type { BellRow } from '#lib/bell.ts';
+	import type { BellLine } from '#lib/bell.ts';
 	import { kindOf, type Board } from '#lib/board.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { Locale } from '#lib/i18n/index.ts';
@@ -25,7 +25,7 @@
 	interface Props {
 		locale: Locale;
 		person: (Holder & { username: string; role: Role; photo: string | null }) | undefined;
-		bell: { rows: BellRow[]; at: Date } | undefined;
+		bell: { rows: BellLine[]; at: Date } | undefined;
 		/** What waits on the team's pages. */
 		waiting: Waiting;
 	}

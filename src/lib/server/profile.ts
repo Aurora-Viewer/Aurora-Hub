@@ -14,6 +14,7 @@ import {
 	vote,
 	work
 } from './db/schema.ts';
+import { collectRequests } from './requests.ts';
 
 // What someone finds on their profile (docs/SPEC.md, section 3).
 
@@ -117,7 +118,8 @@ export async function deleteAccount(db: Database, me: string): Promise<boolean> 
 			.where(
 				and(eq(comment.authorId, me), or(isNotNull(comment.removedAt), isNotNull(comment.hiddenAt)))
 			);
-		// The tables say what goes with it: the sessions, the photo, the votes, the stars.
+		// The tables say what goes with it: the sessions, the photo, the votes, the stars,
+		// the private requests.
 		await step.delete(person).where(eq(person.id, me));
 		return true;
 	});
@@ -136,39 +138,51 @@ export async function collectData(db: Database, me: string, site: string) {
 			.orderBy(asc(picture.place));
 	const about = { id: post.id, kind: post.kind, title: post.title };
 
-	const [[who], changes, sessions, posts, comments, votes, follows, given, ofPosts, ofComments] =
-		await Promise.all([
-			db.select().from(person).where(eq(person.id, me)),
-			db.select().from(change).where(eq(change.aboutId, me)).orderBy(asc(change.id)),
-			db.select().from(session).where(eq(session.personId, me)).orderBy(asc(session.createdAt)),
-			db.select().from(post).where(isTheirs(me)).orderBy(asc(post.id)),
-			db
-				.select({ about, comment })
-				.from(comment)
-				.innerJoin(post, eq(post.id, comment.postId))
-				.where(and(eq(comment.authorId, me), isNull(comment.removedAt)))
-				.orderBy(asc(comment.id)),
-			db
-				.select({ about, on: vote.createdAt })
-				.from(vote)
-				.innerJoin(post, eq(post.id, vote.postId))
-				.where(eq(vote.personId, me))
-				.orderBy(asc(vote.createdAt)),
-			db
-				.select({ about, on: follow.createdAt, follows: follow.wanted })
-				.from(follow)
-				.innerJoin(post, eq(post.id, follow.postId))
-				.where(eq(follow.personId, me))
-				.orderBy(asc(follow.createdAt)),
-			db
-				.select({ about, on: work.createdAt, what: work.what })
-				.from(work)
-				.innerJoin(post, eq(post.id, work.postId))
-				.where(and(eq(work.aboutId, me), isNull(work.undoneAt), isNull(work.cameFrom)))
-				.orderBy(asc(work.id)),
-			readPictures(isTheirs(me)),
-			readPictures(eq(comment.authorId, me))
-		]);
+	const [
+		[who],
+		changes,
+		sessions,
+		posts,
+		comments,
+		votes,
+		follows,
+		given,
+		ofPosts,
+		ofComments,
+		requests
+	] = await Promise.all([
+		db.select().from(person).where(eq(person.id, me)),
+		db.select().from(change).where(eq(change.aboutId, me)).orderBy(asc(change.id)),
+		db.select().from(session).where(eq(session.personId, me)).orderBy(asc(session.createdAt)),
+		db.select().from(post).where(isTheirs(me)).orderBy(asc(post.id)),
+		db
+			.select({ about, comment })
+			.from(comment)
+			.innerJoin(post, eq(post.id, comment.postId))
+			.where(and(eq(comment.authorId, me), isNull(comment.removedAt)))
+			.orderBy(asc(comment.id)),
+		db
+			.select({ about, on: vote.createdAt })
+			.from(vote)
+			.innerJoin(post, eq(post.id, vote.postId))
+			.where(eq(vote.personId, me))
+			.orderBy(asc(vote.createdAt)),
+		db
+			.select({ about, on: follow.createdAt, follows: follow.wanted })
+			.from(follow)
+			.innerJoin(post, eq(post.id, follow.postId))
+			.where(eq(follow.personId, me))
+			.orderBy(asc(follow.createdAt)),
+		db
+			.select({ about, on: work.createdAt, what: work.what })
+			.from(work)
+			.innerJoin(post, eq(post.id, work.postId))
+			.where(and(eq(work.aboutId, me), isNull(work.undoneAt), isNull(work.cameFrom)))
+			.orderBy(asc(work.id)),
+		readPictures(isTheirs(me)),
+		readPictures(eq(comment.authorId, me)),
+		collectRequests(db, me, site)
+	]);
 	if (!who) return undefined;
 
 	const files = (found: typeof ofPosts) => found.map(({ id }) => `${site}/pictures/${id}/large`);
@@ -228,6 +242,7 @@ export async function collectData(db: Database, me: string, site: string) {
 		})),
 		votes: votes.map(({ about, on }) => ({ ...named(about), votedOn: on })),
 		follows: follows.map(({ about, on, follows }) => ({ ...named(about), follows, chosenOn: on })),
-		work: given.map(({ about, on, what }) => ({ ...named(about), what, on }))
+		work: given.map(({ about, on, what }) => ({ ...named(about), what, on })),
+		requests
 	};
 }

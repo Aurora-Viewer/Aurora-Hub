@@ -1,5 +1,6 @@
 import IconSettings from '@tabler/icons-svelte/icons/adjustments-horizontal';
 import IconModeration from '@tabler/icons-svelte/icons/clipboard-check';
+import IconInbox from '@tabler/icons-svelte/icons/inbox';
 import IconWork from '@tabler/icons-svelte/icons/list-check';
 import IconMembers from '@tabler/icons-svelte/icons/users';
 import type { Reader } from '#lib/moderation.ts';
@@ -10,6 +11,7 @@ import { seesWork } from '#lib/work.ts';
 const PAGES = [
 	{ name: 'work', address: '/work', right: 'assign', icon: IconWork },
 	{ name: 'moderation', address: '/moderation', right: 'moderation', icon: IconModeration },
+	{ name: 'inbox', address: '/inbox', right: 'requests', icon: IconInbox },
 	{ name: 'members', address: '/members', right: 'members', icon: IconMembers },
 	{ name: 'settings', address: '/settings', right: 'settings', icon: IconSettings }
 ] as const satisfies { name: string; address: string; right: Right; icon: typeof IconModeration }[];

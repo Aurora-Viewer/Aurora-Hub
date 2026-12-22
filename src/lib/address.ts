@@ -15,6 +15,7 @@ import {
 } from './board.ts';
 import type { GitHubCame } from './github.ts';
 import { writeMemberSearch, type MemberSearch } from './members.ts';
+import { writeInboxSearch, type InboxSearch, type Topic } from './requests.ts';
 import type { Role } from './roles.ts';
 
 /** The address of a list, with what is searched in it. */
@@ -55,7 +56,7 @@ export function signInFor(post: PostId, why: Reason): ResolvedPathname {
 }
 
 /** What a visitor pressed. The first two are done for them once they are signed in. */
-export const REASONS = ['vote', 'follow', 'comment', 'post'] as const;
+export const REASONS = ['vote', 'follow', 'comment', 'post', 'contact'] as const;
 export type Reason = (typeof REASONS)[number];
 
 /** Sign in, then come back to this page. */
@@ -223,3 +224,29 @@ export function signInToPost(posting: Partial<Posting>): ResolvedPathname {
 	const text = writePosting(posting);
 	return signInAddress(text ? `/post?${text}` : '/post', 'post');
 }
+
+/** Writing to the team. What was typed as the title of a post is not typed again. */
+export function contactAddress({
+	topic,
+	subject
+}: { topic?: Topic; subject?: string } = {}): ResolvedPathname {
+	const params = new URLSearchParams();
+	if (topic) params.set('topic', topic);
+	if (subject) params.set('subject', subject);
+	const text = params.toString();
+	return resolve(text ? `/contact?${text}` : '/contact');
+}
+
+/** What someone wrote to the team, and one of them. */
+export const requestsAddress = (id?: number): ResolvedPathname =>
+	resolve(id ? `requests/${String(id)}` : '/requests');
+
+/** The team's inbox, with what is searched in it, and one request beside it. */
+export function inboxAddress(search: Partial<InboxSearch> = {}, id?: number): ResolvedPathname {
+	const text = writeInboxSearch(search);
+	return resolve(`inbox${id ? (`/${String(id)}` as const) : ''}${text && (`?${text}` as const)}`);
+}
+
+/** The answers the team has ready, one of them being changed or a new one written. */
+export const repliesAddress = (edit?: number | 'new'): ResolvedPathname =>
+	resolve(edit ? `/inbox/replies?edit=${String(edit)}` : '/inbox/replies');

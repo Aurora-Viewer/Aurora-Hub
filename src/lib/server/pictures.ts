@@ -136,7 +136,7 @@ export async function checkPictures(): Promise<void> {
 	if (!(await makeAgain(file))) throw new Error('The hub cannot read pictures here');
 }
 
-type Owner = { postId: number } | { commentId: number };
+type Owner = { postId: number } | { commentId: number } | { messageId: number };
 
 export async function savePictures(
 	db: Database,
@@ -185,11 +185,12 @@ export async function changePictures(
 export async function readPictureRows(
 	db: Database,
 	where: SQL | undefined
-): Promise<(PictureRow & { commentId: number | null })[]> {
+): Promise<(PictureRow & { commentId: number | null; messageId: number | null })[]> {
 	return db
 		.select({
 			id: picture.id,
 			commentId: picture.commentId,
+			messageId: picture.messageId,
 			adult: picture.adult,
 			width: picture.width,
 			height: picture.height
@@ -201,7 +202,8 @@ export async function readPictureRows(
 
 /**
  * One picture. Those of a removed comment are gone with it, and those of a post or a comment that
- * everyone does not see are for its author and the moderators.
+ * everyone does not see are for its author and the moderators. Those of a private request are never
+ * found here: src/lib/server/requests.ts.
  */
 export async function readPicture(
 	db: Database,

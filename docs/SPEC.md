@@ -180,7 +180,7 @@ Two steps:
 - A title has 120 characters at most, and one person posts 10 times an hour at most: a
   founder can change it. Moderators and up have no such limit.
 - A wrong suggestion never blocks: anyone can still post.
-- "Something else? Contact the team" leads to a private request (section 9).
+- "Something else? Write to the team" leads to a private request (section 9).
 - **First posts wait.** When the Second Life account is less than 7 days old and has no payment
   info on file, a post waits in the moderation queue until one of that person's posts is
   published. Three wait at most. The person knows it before posting, sees their own post, and
@@ -577,15 +577,38 @@ On problems and ideas today; on tasks, crash groups and epics once they are ther
 For everything that is neither a problem nor an idea: a question, an account, a
 partnership or press, something else.
 
-- Private: only the person who wrote and the roles that answer requests see it.
+- **To write**: a topic, a subject, and a text with pictures. A visitor signs in on the way and
+  finds their words again. The ways there are the first step of posting, which brings the title
+  along, the footer, and "My requests". There is one at a time on a page, never two.
+- **Private**: only the person who wrote and the roles that answer requests see it, its pictures
+  included. Someone of the team who writes to the team is a resident like any other: the others
+  answer, and their own request is not in their inbox.
 - **My requests** (resident): the list and the conversation. They can reply, say "This is
   solved", or reopen within 30 days.
-- **Inbox** (team): take it, reply, add an internal note the resident never sees, use a
-  saved reply, change the topic, wait for the resident, close.
+- **Inbox** (team): what waits for the team first, the oldest on top, then what was answered. It is
+  searched by subject or by name, and shows the open ones, one's own, or the closed ones. In a
+  request: take it or let it go, reply, add an internal note the resident never sees, use a saved
+  reply, change the topic, close.
+- **Whose it is**: the first who answers has it, unless someone took it before. Anyone who answers
+  requests can still reply, or take it over. Whoever loses the right has nothing any more. The count
+  in the team menu is what waits for that person: theirs, and what nobody has.
+- **Closed, not lost**: a reply opens a request that was closed meanwhile. The team can reopen one
+  as long as it is kept.
+- **Saved replies**: one set for the whole team, which whoever answers requests adds to, changes and
+  removes. "{name}" becomes the name of the resident. The text goes in the box first, never straight
+  to the resident.
+- **Limits**: a new request needs less than 5 open ones, and one resident sends 30 messages an hour at
+  most. An old one can always be reopened, and the team answers without a limit.
+- A message cannot be changed nor removed once it is sent: the other one may have read it.
+- Requests never go through the API and never show in search or in the activity log. They are
+  deleted one year after closing, and with the account of whoever wrote them. Their own "Download my
+  data" has them, without the internal notes, and signed "The Aurora team".
+
+Later:
+
 - If the text reads like a problem or an idea, the hub offers to post it publicly instead.
   Making a request public always needs the resident's own "Make it public".
-- Requests never go through the API, never show in search or exports, and are deleted one
-  year after closing.
+- The topics are changed in Settings.
 
 ## 10. Notifications
 
@@ -597,7 +620,8 @@ partnership or press, something else.
   wrote a held post also hears that it is published, or not, and whoever wrote a post that the team
   hid hears that, and nothing else about it. Also answers to their requests and reviews. For the
   team: a post assigned to them, a highlight on one they hold, with its reason, tests asked of
-  them, failed tests.
+  them, failed tests, and a reply in a private request they have. A request has one row too, read
+  once it is open.
 - Never: votes, every single comment, AI suggestions, what the person did themselves, and
   what came before they followed.
 - A row is read once its post is open, or with "Mark all as read", which can be undone.
@@ -611,6 +635,8 @@ partnership or press, something else.
   - it is in the language they last read the hub in, with the address of each post and the one of
     the switch that stops it;
   - no other address: what people wrote is said without its links, because our name is in front;
+  - of a private request, only that there is an answer, and its address: not a word of it, nor its
+    subject;
   - what could not be said within a day stays in the bell alone.
 
 ## 11. API and agents
@@ -657,8 +683,10 @@ Nothing changes on GitHub or Fider before step 4.
 - Someone who is not signed in cannot send anything large to the hub.
 - The hub has no network. It reaches the few sites it needs by a door for each, which leads nowhere
   else.
-- The activity log keeps who did what for every team decision. It never has an avatar's key, an
-  address or a session. Once an account is deleted, what it did stays without its name.
+- A private request is read again from the database for whoever asks, on every page, every action
+  and every picture. An internal note is not even sent to the browser of the resident.
+- The activity log keeps who did what for every team decision, except in private requests. It never
+  has an avatar's key, an address or a session. Once an account is deleted, what it did stays without its name.
 
 ## 14. Still open
 

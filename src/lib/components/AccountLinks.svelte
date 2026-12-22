@@ -1,30 +1,48 @@
 <script lang="ts">
+	import IconRequests from '@tabler/icons-svelte/icons/mail';
 	import IconPosts from '@tabler/icons-svelte/icons/message-2';
 	import IconSettings from '@tabler/icons-svelte/icons/settings';
 	import IconStar from '@tabler/icons-svelte/icons/star';
 	import { page } from '$app/state';
-	import { profileAddress, type ProfilePage } from '#lib/address.ts';
+	import { profileAddress, requestsAddress } from '#lib/address.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import SignOut from './SignOut.svelte';
 
 	// What someone finds under their name: in the header's menu, and in the phone's.
 	const i18n = getI18n();
-	const PAGES: { name: ProfilePage; route: string; icon: typeof IconStar }[] = [
-		{ name: 'posts', route: '/profile', icon: IconPosts },
-		{ name: 'following', route: '/profile/following', icon: IconStar },
-		{ name: 'settings', route: '/profile/settings', icon: IconSettings }
-	];
+	const pages = $derived([
+		{
+			name: i18n.t.profile.posts,
+			address: profileAddress('posts'),
+			icon: IconPosts,
+			here: page.route.id === '/profile'
+		},
+		{
+			name: i18n.t.profile.following,
+			address: profileAddress('following'),
+			icon: IconStar,
+			here: page.route.id === '/profile/following'
+		},
+		{
+			name: i18n.t.requests.title,
+			address: requestsAddress(),
+			icon: IconRequests,
+			here: page.route.id?.startsWith('/requests') ?? false
+		},
+		{
+			name: i18n.t.profile.settings,
+			address: profileAddress('settings'),
+			icon: IconSettings,
+			here: page.route.id === '/profile/settings'
+		}
+	]);
 </script>
 
 <ul>
-	{#each PAGES as { name, route, icon: Icon } (name)}
+	{#each pages as { name, address, icon: Icon, here } (address)}
 		<li>
-			<a
-				class="menu-row"
-				href={profileAddress(name)}
-				aria-current={page.route.id === route ? 'page' : undefined}
-			>
-				<Icon size={20} aria-hidden="true" />{i18n.t.profile[name]}
+			<a class="menu-row" href={address} aria-current={here ? 'page' : undefined}>
+				<Icon size={20} aria-hidden="true" />{name}
 			</a>
 		</li>
 	{/each}

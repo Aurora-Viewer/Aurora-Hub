@@ -41,6 +41,7 @@ export const ja: Messages = {
 	teamPages: {
 		work: '自分の担当',
 		moderation: 'モデレーション',
+		inbox: '受信トレイ',
 		members: 'メンバーと役割',
 		settings: '設定'
 	},
@@ -61,6 +62,7 @@ export const ja: Messages = {
 		disclaimer:
 			'Aurora Viewer は Second Life® のサードパーティ製ビューアです。Linden Lab とは提携していません。',
 		help: 'ヘルプ',
+		contact: 'チームへのお問い合わせ',
 		privacy: 'プライバシー',
 		legal: '法的表示'
 	},
@@ -499,6 +501,10 @@ export const ja: Messages = {
 				title: '重複を統合',
 				hint: '同じ内容の投稿を 1 つにまとめる、または別々に残します。'
 			},
+			requests: {
+				title: '非公開のお問い合わせ',
+				hint: 'チームに届いたお問い合わせを読み、返信します。'
+			},
 			'change-posts': {
 				title: '投稿のステータスを変更',
 				hint: '「確認中」「修正中」「修正済み」など、今の状況を伝えます。ラベルも付けられます。'
@@ -879,7 +885,8 @@ export const ja: Messages = {
 		fresh: '新着',
 		earlier: '以前',
 		none: '新しいお知らせはありません。',
-		noneHint: 'フォローした投稿、一票を入れた投稿、自分の投稿の動きがここに届きます。',
+		noneHint:
+			'フォローした投稿、一票を入れた投稿、自分の投稿の動きと、チームからの返信がここに届きます。',
 		all: 'フォロー中の投稿をすべて見る',
 		news: (kind, news) => {
 			switch (news.what) {
@@ -988,7 +995,7 @@ export const ja: Messages = {
 		news: 'お知らせ',
 		chatNews: {
 			title: 'Second Life でのメッセージ',
-			hint: 'フォロー中の投稿に動きがあると、ローカルチャットに届きます。1時間に1通までです。'
+			hint: 'フォロー中の投稿に動きがあるときや、チームが返信したときに、ローカルチャットに届きます。1時間に1通までです。'
 		},
 
 		devices: {
@@ -1016,12 +1023,12 @@ export const ja: Messages = {
 		account: 'あなたのデータ',
 		data: {
 			title: 'データのコピー',
-			hint: '投稿、コメント、投票、設定を 1 つのファイルにまとめます。',
+			hint: '投稿、コメント、非公開のお問い合わせ、投票、設定を 1 つのファイルにまとめます。',
 			download: 'ダウンロード'
 		},
 		delete: {
 			title: 'ハブのアカウント',
-			hint: '削除すると、投票とフォローは消えます。投稿とコメントは、名前なしで残ります。',
+			hint: '削除すると、投票、フォロー、非公開のお問い合わせは消えます。投稿とコメントは、名前なしで残ります。',
 			start: '削除…',
 			ask: 'ハブのアカウントを削除しますか？この操作は元に戻せません。',
 			yes: '削除する',
@@ -1052,6 +1059,7 @@ export const ja: Messages = {
 			problem: 'サインインして、不具合を報告しましょう。',
 			idea: 'サインインして、アイデアを提案しましょう。'
 		},
+		toContact: 'サインインして、チームに問い合わせましょう。',
 		intro: 'パスワードもメールも不要です。Second Life の中でコードをお送りします。',
 		name: 'Second Life のユーザー名',
 		nameExample: '例：nova.wren',
@@ -1102,6 +1110,164 @@ export const ja: Messages = {
 
 		message: (code) =>
 			`Aurora Hub のコードは ${code} です。10 分間有効です。誰にも教えないでください。`
+	},
+
+	contact: {
+		title: 'チームへのお問い合わせ',
+		elsewhere: 'それ以外のご用件は、チームにお問い合わせください',
+		about: 'どのようなご用件ですか？',
+		topics: {
+			question: { name: '質問', hint: '使い方や、機能のある場所' },
+			account: { name: 'アカウント', hint: 'サインイン、名前、写真、データ' },
+			partnership: { name: '提携・取材', hint: 'イベント、インタビュー、共同企画' },
+			other: { name: 'その他', hint: '不具合でもアイデアでもないこと' }
+		},
+		subject: '件名',
+		subjectHint: '短い言葉で十分です。チームが最初に読む部分です。',
+		subjectExample: '例：Aurora を 2 台の PC で使えますか？',
+		body: 'メッセージ',
+		bodyHint: '詳しく書いていただくほど、早くお手伝いできます。',
+		bodyExample: '例：自宅の PC とノート PC の両方で、同じ設定を使いたいです。',
+		send: 'チームに送信',
+		noTopic: '先にご用件を選んでください。',
+		noSubject: '先に件名を入力してください。短い言葉で十分です。',
+		noBody: '先にメッセージを入力してください。',
+		signedOut:
+			'サインアウトしています。別のタブでサインインしてから、ここに戻って送信してください。',
+		leave: 'このページを離れますか？メッセージはまだ送信されていません。',
+		full: {
+			title: (count) => `対応中のお問い合わせが ${cases(count)}あります`,
+			text: 'どれかを続けるか、解決済みにしてください。その後、新しく送れます。',
+			see: 'お問い合わせを見る'
+		},
+		good: {
+			title: 'ご案内',
+			private: '読めるのは、あなたとチームだけです。',
+			password: 'Aurora の担当者がパスワードを聞くことは決してありません。',
+			hub: '不具合やアイデアなら、ハブに投稿すると、ほかの人も「私も」と伝えられます。',
+			post: 'ハブに投稿する'
+		}
+	},
+
+	requests: {
+		title: 'お問い合わせ',
+		intro: '読めるのは、あなたとチームだけです。',
+		new: '新しいお問い合わせ',
+		states: { waiting: 'チームの返信待ち', answered: '返信あり', closed: '終了' },
+		none: 'お問い合わせはまだありません。',
+		noneHint: '質問、アカウントのこと、提携など、チームに送ると、ここで返信を確認できます。',
+		reply: '返信',
+		replyExample: '返信を書く…',
+		send: '送信',
+		sending: '送信中…',
+		solved: '解決しました',
+		reopen: '再開する',
+		undo: '元に戻す',
+		closed: {
+			solved: (ago) => `あなたが解決済みにしました（${ago}）。`,
+			team: (ago) => `チームが終了しました（${ago}）。`
+		},
+		until: (day) => `${day}まで再開できます。`,
+		over: 'ほかのご用件は、新しくお問い合わせください。',
+		did: {
+			sent: '送信しました。チームが返信したらお知らせします。',
+			closed: '終了しました。お知らせありがとうございます。',
+			reopened: '再開しました。まだ解決していないことを教えてください。'
+		},
+		changed: 'この操作はもうできません。',
+		tooMany: (minutes) =>
+			`短い時間にたくさんのメッセージが送られました。${number.format(minutes)} 分後にもう一度お試しください。`,
+		news: {
+			answered: () => 'チームがお問い合わせに返信しました',
+			replied: (name) => `${name} さんから返信がありました`
+		},
+		chat: {
+			answered: 'チームが非公開のお問い合わせに返信しました。',
+			replied: '非公開のお問い合わせに返信がありました。'
+		}
+	},
+
+	inbox: {
+		waiting: (count) => `あなたの返信待ち ${cases(count)}`,
+		search: 'お問い合わせを探す',
+		example: '例：nova.wren',
+		hint: '件名、または送った人の名前で探せます。',
+		show: '表示：',
+		shown: { open: '対応中', mine: '自分の担当', closed: '終了' },
+		list: 'お問い合わせ',
+		states: { waiting: '要返信', answered: '返信済み', closed: '終了' },
+		none: {
+			open: 'すべて対応済みです！',
+			mine: '担当中のお問い合わせはありません。',
+			closed: '終了したお問い合わせはありません。'
+		},
+		noneHint: {
+			open: 'チームを待っている人はいません。',
+			mine: '対応中のものに返信すると、あなたの担当になります。',
+			closed: '終了後、1 年間ここに残ります。'
+		},
+		notFound: '見つかりませんでした。',
+		notFoundHint: '別の言葉で探すか、表示を切り替えてください。',
+		by: { mine: 'あなた', other: (name) => name },
+		holder: {
+			nobody: '担当者はまだいません。',
+			mine: 'あなたが担当しています。',
+			other: (name) => `${name} さんが担当しています。`
+		},
+		take: '担当する',
+		over: '担当を引き継ぐ',
+		leave: '担当を外れる',
+		topic: '用件',
+		save: '保存',
+		close: '終了する',
+		closed: {
+			solved: (name, ago) => `${name} さんが解決済みにしました（${ago}）。`
+		},
+		until: (name, day) => `${name} さんは${day}まで再開できます。`,
+		as: '書く内容',
+		answer: '返信',
+		note: '内部メモ',
+		noteHint: 'チームだけに表示されます',
+		answerExample: (name) => `${name} さんへの返信を書く…`,
+		noteExample: '次に担当する人に伝えたいことは？',
+		addNote: 'メモを追加',
+		did: {
+			sent: (name) => `送信しました。${name} さんにお知らせします。`,
+			noted: 'メモを追加しました。',
+			closed: '終了しました。',
+			reopened: '再開しました。',
+			taken: 'あなたの担当になりました。',
+			left: 'チームの誰でも担当できます。',
+			moved: '用件を変更しました。'
+		},
+		changed: 'ほかの人が先に操作しました。これが今の状態です。'
+	},
+
+	savedReplies: {
+		title: '定型文',
+		intro: 'よく使う返信を、チーム全員で使えます。',
+		none: '定型文はまだありません。',
+		noneHint: '一度書いておくと、どのお問い合わせでも使えます。',
+		manage: '定型文を管理',
+		add: '定型文を追加',
+		edit: (name) => `「${name}」を編集`,
+		remove: (name) => `「${name}」を削除`,
+		name: '名前',
+		nameHint: 'チームだけに表示されます。',
+		nameExample: '例：新しい写真',
+		text: '返信',
+		textHint: '{name} と書いたところに、相手の名前が入ります。',
+		textExample: '例：{name} さん、写真はお名前の下の「設定」で変更できます。',
+		save: '保存',
+		cancel: 'キャンセル',
+		undo: '元に戻す',
+		empty: { name: '先に名前を入力してください。', text: '先に返信を入力してください。' },
+		did: {
+			saved: '保存しました。',
+			removed: (name) => `「${name}」を削除しました。`,
+			undone: '元に戻しました。'
+		},
+		gone: 'ほかの人がこの定型文を削除しました。'
 	},
 
 	soon: {

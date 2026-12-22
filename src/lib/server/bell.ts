@@ -1,9 +1,11 @@
 import { and, eq, or, sql, type SQL } from 'drizzle-orm';
-import { MOST_ROWS_IN_BELL, type BellRow, type News } from '../bell.ts';
+import { MOST_ROWS_IN_BELL, type BellLine, type BellRow, type News } from '../bell.ts';
 import type { Status } from '../board.ts';
+import type { Holder } from '../roles.ts';
 import { isShown } from './board.ts';
 import type { Database } from './db/index.ts';
 import { comment, decision, follow, lastRead, person, post, postStep, vote } from './db/schema.ts';
+import { readRequestNews } from './requests.ts';
 import { highlighted, holding } from './work.ts';
 
 // What the bell says (docs/SPEC.md, section 10). Nothing is written when something happens: the news
@@ -155,6 +157,17 @@ export async function readBell(db: Database, me: string): Promise<BellRow[]> {
 		const news = tell(unread ? all.filter((one) => one.unread) : [newest]);
 		return { id, kind, title, at: newest.at, unread, news };
 	});
+}
+
+/** The whole bell: the posts, and their private requests. */
+export async function readWholeBell(
+	db: Database,
+	who: Holder & { id: string }
+): Promise<BellLine[]> {
+	const [posts, requests] = await Promise.all([readBell(db, who.id), readRequestNews(db, who)]);
+	return [...posts, ...requests]
+		.sort((a, b) => b.at.getTime() - a.at.getTime())
+		.slice(0, MOST_ROWS_IN_BELL);
 }
 
 /** The same news, for local chat: what came between two moments, and they did not read since. */

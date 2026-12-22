@@ -21,7 +21,9 @@
 				<Icon size={20} aria-hidden="true" />{i18n.t.teamPages[name]}
 				{#if count > 0}
 					<span class="count" aria-hidden="true">{count > 99 ? '99+' : count}</span>
-					<span class="read-out">{i18n.t.moderation.waiting(count)}</span>
+					<span class="read-out">
+						{name === 'inbox' ? i18n.t.inbox.waiting(count) : i18n.t.moderation.waiting(count)}
+					</span>
 				{/if}
 			</a>
 		</li>

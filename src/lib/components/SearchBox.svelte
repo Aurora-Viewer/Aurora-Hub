@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { afterNavigate, goto } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import IconDown from '@tabler/icons-svelte/icons/chevron-down';
 	import IconSearch from '@tabler/icons-svelte/icons/search';
 	import IconClear from '@tabler/icons-svelte/icons/x';
@@ -28,6 +28,10 @@
 	let field: HTMLInputElement;
 	let waiting: ReturnType<typeof setTimeout> | undefined;
 
+	// They went to one of those they see before the search came: it must not bring them back.
+	beforeNavigate(() => {
+		clearTimeout(waiting);
+	});
 	afterNavigate(({ type }) => {
 		if (type === 'goto') return;
 		if (type === 'enter') {

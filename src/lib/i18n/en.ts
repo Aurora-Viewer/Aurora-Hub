@@ -5,6 +5,7 @@ import type { Role, Switched } from '../roles.ts';
 import type { SettingName } from '../settings.ts';
 import type { News } from '../bell.ts';
 import type { DeviceName } from '../profile.ts';
+import type { RequestState, Shown, Topic } from '../requests.ts';
 import { agoIn, countryIn, dayIn, monthIn, usedIn, weekdayIn } from './ago.ts';
 
 // The hub's texts in English, the language the others follow. Words: docs/SPEC.md, section 2.
@@ -62,6 +63,7 @@ export const en = {
 	teamPages: {
 		work: 'My work',
 		moderation: 'Moderation queue',
+		inbox: 'Inbox',
 		members: 'Members & roles',
 		settings: 'Settings'
 	},
@@ -82,6 +84,7 @@ export const en = {
 		disclaimer:
 			'Aurora Viewer is a third-party viewer for Second Life®. Not affiliated with Linden Lab.',
 		help: 'Help',
+		contact: 'Contact the team',
 		privacy: 'Privacy',
 		legal: 'Legal notice'
 	},
@@ -541,6 +544,10 @@ export const en = {
 				title: 'Merge duplicates',
 				hint: 'Put two posts that say the same together, or keep them separate.'
 			},
+			requests: {
+				title: 'Private requests',
+				hint: 'Read what residents write to the team, and answer them.'
+			},
 			'change-posts': {
 				title: 'Change the status of a post',
 				hint: 'Say how far it is: “Looking into it”, “Being fixed”, “Fixed”. And give it labels.'
@@ -933,7 +940,8 @@ export const en = {
 		fresh: 'New',
 		earlier: 'Earlier',
 		none: 'You’re up to date.',
-		noneHint: 'News of the posts you follow, voted for or wrote comes here.',
+		noneHint:
+			'News of the posts you follow, voted for or wrote comes here, and the answers of the team.',
 		all: 'See all you follow',
 		news: (kind: Kind, news: News): string => {
 			switch (news.what) {
@@ -980,8 +988,7 @@ export const en = {
 	chat: {
 		news: 'News from the hub',
 		post: (title: string) => `“${title}”:`,
-		more: (count: number) =>
-			`And ${plural(count, 'more post', 'more posts')}, in the bell of the hub.`,
+		more: (count: number) => `And ${number.format(count)} more, in the bell of the hub.`,
 		stop: 'To stop these messages:'
 	},
 
@@ -1048,7 +1055,7 @@ export const en = {
 		news: 'News',
 		chatNews: {
 			title: 'Messages in Second Life',
-			hint: 'In your local chat, when a post you follow changes. One an hour at most.'
+			hint: 'In your local chat, when a post you follow changes or the team answers you. One an hour at most.'
 		},
 
 		devices: {
@@ -1077,12 +1084,12 @@ export const en = {
 		account: 'Your data',
 		data: {
 			title: 'A copy for you',
-			hint: 'Your posts, comments, votes and settings, in one file.',
+			hint: 'Your posts, comments, private requests, votes and settings, in one file.',
 			download: 'Download'
 		},
 		delete: {
 			title: 'Your hub account',
-			hint: 'Without it, your votes and follows go. Your posts and comments stay, without your name.',
+			hint: 'Without it, your votes, follows and private requests go. Your posts and comments stay, without your name.',
 			start: 'Delete…',
 			ask: 'Delete your hub account? You can’t undo this.',
 			yes: 'Yes, delete it',
@@ -1113,6 +1120,7 @@ export const en = {
 			problem: 'Sign in to report a problem.',
 			idea: 'Sign in to suggest an idea.'
 		},
+		toContact: 'Sign in to write to the team.',
 		intro: 'No password, no e-mail: we send you a code in Second Life.',
 		name: 'Your Second Life username',
 		nameExample: 'e.g. nova.wren',
@@ -1164,6 +1172,184 @@ export const en = {
 		/** What the object says in local chat, in the language of the page. */
 		message: (code: string) =>
 			`Your Aurora Hub code is ${code}. It expires in 10 minutes. Never share it.`
+	},
+
+	/** Writing to the team in private: src/routes/contact. */
+	contact: {
+		title: 'Contact the team',
+		/** Where someone looks for something that is neither a problem nor an idea. */
+		elsewhere: 'Something else? Write to the team',
+		about: 'What is it about?',
+		topics: {
+			question: { name: 'A question', hint: 'How something works, where to find it' },
+			account: { name: 'My account', hint: 'Signing in, your name, your photo, your data' },
+			partnership: {
+				name: 'Partnership or press',
+				hint: 'Events, interviews, working together'
+			},
+			other: { name: 'Something else', hint: 'Anything that is not a problem or an idea' }
+		} satisfies Record<Topic, { name: string; hint: string }>,
+		subject: 'Subject',
+		subjectHint: 'A few words. It’s the first thing the team reads.',
+		subjectExample: 'e.g. Can I use Aurora on two PCs?',
+		body: 'Your message',
+		bodyHint: 'The more details you give, the faster we can help.',
+		bodyExample:
+			'e.g. I have a PC at home and a laptop, and I would like the same settings on both.',
+		send: 'Send to the team',
+		noTopic: 'Choose what it is about first.',
+		noSubject: 'Write a subject first. A few words are enough.',
+		noBody: 'Write your message first.',
+		signedOut: 'You are signed out. Sign in again in another tab, then come back here and send.',
+		leave: 'Leave this page? What you wrote is not sent yet.',
+		/** They have as many open as someone can. */
+		full: {
+			title: (count: number) => `You have ${plural(count, 'open request', 'open requests')}`,
+			text: 'Go on with one of them, or say that it’s solved. You can then write a new one.',
+			see: 'See my requests'
+		},
+		good: {
+			title: 'Good to know',
+			private: 'Only you and the team can read it.',
+			password: 'Nobody from Aurora will ever ask for your password.',
+			hub: 'A problem or an idea? On the hub, others can say “Me too”.',
+			post: 'Post it on the hub'
+		}
+	},
+
+	/** Private requests, for whoever wrote them: src/routes/requests. */
+	requests: {
+		title: 'My requests',
+		intro: 'Only you and the team can read them.',
+		new: 'New request',
+		states: {
+			waiting: 'Waiting for the team',
+			answered: 'Answered',
+			closed: 'Closed'
+		} satisfies Record<RequestState, string>,
+		none: 'No requests yet.',
+		noneHint:
+			'A question, help with your account, a partnership: write to the team, and follow the answer here.',
+		reply: 'Your reply',
+		replyExample: 'Write a reply…',
+		send: 'Send',
+		sending: 'Sending…',
+		solved: 'This is solved',
+		reopen: 'Reopen',
+		undo: 'Undo',
+		closed: {
+			solved: (ago: string) => `You said that it’s solved, ${ago}.`,
+			team: (ago: string) => `The team closed it ${ago}.`
+		},
+		until: (day: string) => `You can reopen it until ${day}.`,
+		over: 'Something else? Write a new request.',
+		did: {
+			sent: 'Sent. We’ll tell you when the team answers.',
+			closed: 'Closed. Thanks for letting us know.',
+			reopened: 'Reopened. Tell the team what is still wrong.'
+		},
+		changed: 'It’s too late to do that.',
+		tooMany: (minutes: number) =>
+			`That’s a lot of messages in a short time. Try again in ${plural(minutes, 'minute', 'minutes')}.`,
+		/** In the bell. */
+		news: {
+			answered: () => 'The team answered your request',
+			replied: (name: string) => `${name} replied to you`
+		},
+		/** In local chat: that something is there, never what. */
+		chat: {
+			answered: 'The team answered your private request.',
+			replied: 'You have a reply to a private request.'
+		}
+	},
+
+	/** The same requests, for the team: src/routes/inbox. */
+	inbox: {
+		waiting: (count: number) => `${plural(count, 'request waits', 'requests wait')} for you`,
+		search: 'Find a request',
+		example: 'e.g. nova.wren',
+		hint: 'By its subject, or by the name of who wrote it.',
+		show: 'Show:',
+		shown: { open: 'Open', mine: 'Mine', closed: 'Closed' } satisfies Record<Shown, string>,
+		list: 'Requests',
+		states: {
+			waiting: 'To answer',
+			answered: 'Answered',
+			closed: 'Closed'
+		} satisfies Record<RequestState, string>,
+		none: {
+			open: 'All clear!',
+			mine: 'You have no open request.',
+			closed: 'No closed request.'
+		} satisfies Record<Shown, string>,
+		noneHint: {
+			open: 'Nobody waits for the team.',
+			mine: 'Answer one of the open requests, and it is yours.',
+			closed: 'A request stays here for one year once it is closed.'
+		} satisfies Record<Shown, string>,
+		notFound: 'Nothing found.',
+		notFoundHint: 'Try other words, or show the other requests.',
+		by: { mine: 'You', other: (name: string) => name },
+		holder: {
+			nobody: 'Nobody has it yet.',
+			mine: 'You have it.',
+			other: (name: string) => `${name} has it.`
+		},
+		take: 'I’ll take it',
+		over: 'Take it over',
+		leave: 'Let it go',
+		topic: 'Topic',
+		save: 'Save',
+		close: 'Close it',
+		closed: {
+			solved: (name: string, ago: string) => `${name} said that it’s solved, ${ago}.`
+		},
+		until: (name: string, day: string) => `${name} can reopen it until ${day}.`,
+		as: 'What you write',
+		answer: 'Reply',
+		note: 'Internal note',
+		noteHint: 'Only the team sees this',
+		answerExample: (name: string) => `Write to ${name}…`,
+		noteExample: 'What should the next person know?',
+		addNote: 'Add the note',
+		did: {
+			sent: (name: string) => `Sent. We’ll tell ${name}.`,
+			noted: 'Your note is added.',
+			closed: 'Closed.',
+			reopened: 'Reopened.',
+			taken: 'It’s yours.',
+			left: 'Anyone in the team can take it now.',
+			moved: 'The topic is changed.'
+		},
+		changed: 'Someone else was faster. This is how it is now.'
+	},
+
+	/** The answers the team has ready: src/routes/inbox/replies. */
+	savedReplies: {
+		title: 'Saved replies',
+		intro: 'Answers you often give, ready for the whole team.',
+		none: 'No saved replies yet.',
+		noneHint: 'Write an answer once, then use it in any request.',
+		manage: 'Manage saved replies',
+		add: 'Add a reply',
+		edit: (name: string) => `Edit “${name}”`,
+		remove: (name: string) => `Remove “${name}”`,
+		name: 'Name',
+		nameHint: 'Only the team sees it.',
+		nameExample: 'e.g. New photo',
+		text: 'Reply',
+		textHint: 'Where you write {name}, the resident reads their own name.',
+		textExample: 'e.g. Hi {name}, your photo changes in Settings, under your name.',
+		save: 'Save',
+		cancel: 'Cancel',
+		undo: 'Undo',
+		empty: { name: 'Write a name first.', text: 'Write the reply first.' },
+		did: {
+			saved: 'Saved.',
+			removed: (name: string) => `“${name}” is removed.`,
+			undone: 'Undone.'
+		},
+		gone: 'Someone else just removed this one.'
 	},
 
 	soon: {

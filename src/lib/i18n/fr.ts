@@ -50,6 +50,7 @@ export const fr: Messages = {
 	teamPages: {
 		work: 'Mon travail',
 		moderation: 'Modération',
+		inbox: 'Boîte de réception',
 		members: 'Membres et rôles',
 		settings: 'Réglages'
 	},
@@ -70,6 +71,7 @@ export const fr: Messages = {
 		disclaimer:
 			'Aurora Viewer est un viewer tiers pour Second Life®. Il n’est pas affilié à Linden Lab.',
 		help: 'Aide',
+		contact: 'Contacter l’équipe',
 		privacy: 'Confidentialité',
 		legal: 'Mentions légales'
 	},
@@ -528,6 +530,10 @@ export const fr: Messages = {
 				title: 'Fusionner les doublons',
 				hint: 'Réunir deux sujets qui disent la même chose, ou garder les deux.'
 			},
+			requests: {
+				title: 'Demandes privées',
+				hint: 'Lire ce que les résidents écrivent à l’équipe, et leur répondre.'
+			},
 			'change-posts': {
 				title: 'Changer le statut d’un sujet',
 				hint: 'Dire où ça en est\u00a0: «\u00a0On regarde\u00a0», «\u00a0En correction\u00a0», «\u00a0Corrigé\u00a0». Et lui donner des étiquettes.'
@@ -917,7 +923,8 @@ export const fr: Messages = {
 		fresh: 'Nouveau',
 		earlier: 'Plus tôt',
 		none: 'Vous êtes à jour.',
-		noneHint: 'Les nouvelles des sujets que vous suivez, soutenez ou avez écrits arrivent ici.',
+		noneHint:
+			'Les nouvelles des sujets que vous suivez, soutenez ou avez écrits arrivent ici, et les réponses de l’équipe.',
 		all: 'Voir tout ce que vous suivez',
 		news: (kind, news) => {
 			switch (news.what) {
@@ -961,7 +968,7 @@ export const fr: Messages = {
 	chat: {
 		news: 'Des nouvelles du hub',
 		post: (title) => `«\u00a0${title}\u00a0»\u00a0:`,
-		more: (count) => `Et ${plural(count, 'autre sujet', 'autres sujets')}, dans la cloche du hub.`,
+		more: (count) => `Et ${plural(count, 'autre', 'autres')}, dans la cloche du hub.`,
 		stop: 'Pour ne plus recevoir ces messages\u00a0:'
 	},
 
@@ -1026,7 +1033,7 @@ export const fr: Messages = {
 		news: 'Nouvelles',
 		chatNews: {
 			title: 'Messages dans Second Life',
-			hint: 'Dans votre chat local, quand un sujet suivi change. Un par heure au plus.'
+			hint: 'Dans votre chat local, quand un sujet suivi change ou que l’équipe vous répond. Un par heure au plus.'
 		},
 
 		devices: {
@@ -1055,12 +1062,12 @@ export const fr: Messages = {
 		account: 'Vos données',
 		data: {
 			title: 'Une copie pour vous',
-			hint: 'Vos sujets, commentaires, votes et réglages, dans un seul fichier.',
+			hint: 'Vos sujets, commentaires, demandes privées, votes et réglages, dans un seul fichier.',
 			download: 'Télécharger'
 		},
 		delete: {
 			title: 'Votre compte sur le hub',
-			hint: 'Sans lui, vos votes et vos suivis partent. Vos sujets et commentaires restent, sans votre nom.',
+			hint: 'Sans lui, vos votes, vos suivis et vos demandes privées partent. Vos sujets et commentaires restent, sans votre nom.',
 			start: 'Supprimer…',
 			ask: 'Supprimer votre compte sur le hub\u202f? Impossible de revenir en arrière.',
 			yes: 'Oui, supprimer',
@@ -1091,6 +1098,7 @@ export const fr: Messages = {
 			problem: 'Connectez-vous pour signaler un problème.',
 			idea: 'Connectez-vous pour proposer une idée.'
 		},
+		toContact: 'Connectez-vous pour écrire à l’équipe.',
 		intro: 'Ni mot de passe, ni e-mail\u00a0: on vous envoie un code dans Second Life.',
 		name: 'Votre nom d’utilisateur Second Life',
 		nameExample: 'ex. nova.wren',
@@ -1143,6 +1151,173 @@ export const fr: Messages = {
 
 		message: (code) =>
 			`Votre code Aurora Hub est ${code}. Il expire dans 10 minutes. Ne le donnez à personne.`
+	},
+
+	contact: {
+		title: 'Contacter l’équipe',
+		elsewhere: 'Autre chose\u202f? Écrivez à l’équipe',
+		about: 'De quoi s’agit-il\u202f?',
+		topics: {
+			question: { name: 'Une question', hint: 'Comment ça marche, où ça se trouve' },
+			account: { name: 'Mon compte', hint: 'Connexion, nom, photo, données' },
+			partnership: {
+				name: 'Partenariat ou presse',
+				hint: 'Événements, interviews, projets communs'
+			},
+			other: { name: 'Autre chose', hint: 'Tout ce qui n’est ni un problème ni une idée' }
+		},
+		subject: 'Objet',
+		subjectHint: 'Quelques mots. C’est ce que l’équipe lit en premier.',
+		subjectExample: 'ex. Puis-je utiliser Aurora sur deux PC\u202f?',
+		body: 'Votre message',
+		bodyHint: 'Plus vous donnez de détails, plus on peut vous aider vite.',
+		bodyExample:
+			'ex. J’ai un PC à la maison et un portable, et j’aimerais les mêmes réglages sur les deux.',
+		send: 'Envoyer à l’équipe',
+		noTopic: 'Choisissez d’abord de quoi il s’agit.',
+		noSubject: 'Écrivez d’abord un objet. Quelques mots suffisent.',
+		noBody: 'Écrivez d’abord votre message.',
+		signedOut:
+			'Vous n’êtes plus connecté. Reconnectez-vous dans un autre onglet, puis revenez envoyer ici.',
+		leave: 'Quitter cette page\u202f? Votre message n’est pas encore envoyé.',
+		full: {
+			title: (count) => `Vous avez ${plural(count, 'demande ouverte', 'demandes ouvertes')}`,
+			text: 'Continuez l’une d’elles, ou dites qu’elle est réglée. Vous pourrez alors en écrire une autre.',
+			see: 'Voir mes demandes'
+		},
+		good: {
+			title: 'Bon à savoir',
+			private: 'Seuls vous et l’équipe pouvez le lire.',
+			password: 'Personne chez Aurora ne vous demandera jamais votre mot de passe.',
+			hub: 'Un problème ou une idée\u202f? Sur le hub, les autres peuvent dire «\u00a0Moi aussi\u00a0».',
+			post: 'Le publier sur le hub'
+		}
+	},
+
+	requests: {
+		title: 'Mes demandes',
+		intro: 'Seuls vous et l’équipe pouvez les lire.',
+		new: 'Nouvelle demande',
+		states: {
+			waiting: 'En attente de l’équipe',
+			answered: 'Réponse reçue',
+			closed: 'Fermée'
+		},
+		none: 'Aucune demande pour le moment.',
+		noneHint:
+			'Une question, un souci de compte, un partenariat\u00a0: écrivez à l’équipe, et suivez la réponse ici.',
+		reply: 'Votre réponse',
+		replyExample: 'Écrivez une réponse…',
+		send: 'Envoyer',
+		sending: 'Envoi…',
+		solved: 'C’est réglé',
+		reopen: 'Rouvrir',
+		undo: 'Annuler',
+		closed: {
+			solved: (ago) => `Vous avez dit que c’est réglé, ${ago}.`,
+			team: (ago) => `L’équipe l’a fermée ${ago}.`
+		},
+		until: (day) => `Vous pouvez la rouvrir jusqu’au ${day}.`,
+		over: 'Autre chose\u202f? Écrivez une nouvelle demande.',
+		did: {
+			sent: 'Envoyé. On vous prévient dès que l’équipe répond.',
+			closed: 'Fermée. Merci de nous l’avoir dit.',
+			reopened: 'Rouverte. Dites à l’équipe ce qui ne va toujours pas.'
+		},
+		changed: 'C’est trop tard pour ça.',
+		tooMany: (minutes) =>
+			`Ça fait beaucoup de messages en peu de temps. Réessayez dans ${plural(minutes, 'minute', 'minutes')}.`,
+		news: {
+			answered: () => 'L’équipe a répondu à votre demande',
+			replied: (name) => `${name} vous a répondu`
+		},
+		chat: {
+			answered: 'L’équipe a répondu à votre demande privée.',
+			replied: 'Vous avez une réponse dans une demande privée.'
+		}
+	},
+
+	inbox: {
+		waiting: (count) => `${plural(count, 'demande vous attend', 'demandes vous attendent')}`,
+		search: 'Chercher une demande',
+		example: 'ex. nova.wren',
+		hint: 'Par son objet, ou par le nom de la personne.',
+		show: 'Afficher\u00a0:',
+		shown: { open: 'Ouvertes', mine: 'Les miennes', closed: 'Fermées' },
+		list: 'Demandes',
+		states: { waiting: 'À répondre', answered: 'Répondu', closed: 'Fermée' },
+		none: {
+			open: 'Tout est à jour\u202f!',
+			mine: 'Vous n’avez aucune demande ouverte.',
+			closed: 'Aucune demande fermée.'
+		},
+		noneHint: {
+			open: 'Personne n’attend l’équipe.',
+			mine: 'Répondez à une demande ouverte, et elle est à vous.',
+			closed: 'Une demande reste ici un an après sa fermeture.'
+		},
+		notFound: 'Rien trouvé.',
+		notFoundHint: 'Essayez d’autres mots, ou affichez les autres demandes.',
+		by: { mine: 'Vous', other: (name) => name },
+		holder: {
+			nobody: 'Personne ne s’en occupe.',
+			mine: 'Vous vous en occupez.',
+			other: (name) => `${name} s’en occupe.`
+		},
+		take: 'Je m’en occupe',
+		over: 'Prendre le relais',
+		leave: 'Ne plus m’en occuper',
+		topic: 'Thème',
+		save: 'Enregistrer',
+		close: 'Fermer',
+		closed: {
+			solved: (name, ago) => `${name} a dit que c’est réglé, ${ago}.`
+		},
+		until: (name, day) => `${name} peut la rouvrir jusqu’au ${day}.`,
+		as: 'Ce que vous écrivez',
+		answer: 'Réponse',
+		note: 'Note interne',
+		noteHint: 'Seule l’équipe voit ceci',
+		answerExample: (name) => `Écrivez à ${name}…`,
+		noteExample: 'Que doit savoir la prochaine personne\u202f?',
+		addNote: 'Ajouter la note',
+		did: {
+			sent: (name) => `Envoyé. On prévient ${name}.`,
+			noted: 'Votre note est ajoutée.',
+			closed: 'Fermée.',
+			reopened: 'Rouverte.',
+			taken: 'Elle est à vous.',
+			left: 'Toute l’équipe peut la prendre maintenant.',
+			moved: 'Le thème est changé.'
+		},
+		changed: 'Quelqu’un a été plus rapide. Voici où ça en est.'
+	},
+
+	savedReplies: {
+		title: 'Réponses prêtes',
+		intro: 'Les réponses que vous donnez souvent, prêtes pour toute l’équipe.',
+		none: 'Aucune réponse prête pour le moment.',
+		noneHint: 'Écrivez une réponse une fois, puis utilisez-la dans n’importe quelle demande.',
+		manage: 'Gérer les réponses prêtes',
+		add: 'Ajouter une réponse',
+		edit: (name) => `Modifier «\u00a0${name}\u00a0»`,
+		remove: (name) => `Supprimer «\u00a0${name}\u00a0»`,
+		name: 'Nom',
+		nameHint: 'Seule l’équipe le voit.',
+		nameExample: 'ex. Nouvelle photo',
+		text: 'Réponse',
+		textHint: 'Là où vous écrivez {name}, le résident lit son propre nom.',
+		textExample: 'ex. Bonjour {name}, votre photo se change dans Réglages, sous votre nom.',
+		save: 'Enregistrer',
+		cancel: 'Annuler',
+		undo: 'Annuler',
+		empty: { name: 'Écrivez d’abord un nom.', text: 'Écrivez d’abord la réponse.' },
+		did: {
+			saved: 'Enregistré.',
+			removed: (name) => `«\u00a0${name}\u00a0» est supprimée.`,
+			undone: 'C’est annulé.'
+		},
+		gone: 'Quelqu’un vient de supprimer celle-ci.'
 	},
 
 	soon: {

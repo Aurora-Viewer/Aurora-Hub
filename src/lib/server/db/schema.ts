@@ -21,6 +21,7 @@ import { HIDDEN, KINDS, STATUSES } from '../../board.ts';
 import { LABEL_COLOURS } from '../../labels.ts';
 import { DECISIONS } from '../../moderation.ts';
 import { MARKS } from '../../progress.ts';
+import { TOPICS } from '../../requests.ts';
 import { ROLES } from '../../roles.ts';
 import { WORK } from '../../work.ts';
 import { LOCALES } from '../../i18n/index.ts';
@@ -446,7 +447,7 @@ export const comment = pgTable(
 	]
 );
 
-/** A picture of a post or of a comment, made again by the hub: src/lib/server/pictures.ts. */
+/** A picture of a post, a comment or a message, made again by the hub: src/lib/server/pictures.ts. */
 export const picture = pgTable(
 	'picture',
 	{
@@ -454,6 +455,10 @@ export const picture = pgTable(
 		id: uuid('id').primaryKey().defaultRandom(),
 		postId: integer('post_id').references(() => post.id, { onDelete: 'cascade' }),
 		commentId: integer('comment_id').references(() => comment.id, { onDelete: 'cascade' }),
+		/** Said in private: only src/lib/server/requests.ts reads those. */
+		messageId: integer('message_id').references((): AnyPgColumn => message.id, {
+			onDelete: 'cascade'
+		}),
 		/** Its place among the pictures of the same text. */
 		place: integer('place').notNull(),
 		adult: boolean('adult').notNull().default(false),
@@ -467,7 +472,11 @@ export const picture = pgTable(
 	(table) => [
 		index('picture_post_idx').on(table.postId),
 		index('picture_comment_idx').on(table.commentId),
-		check('picture_of_one_text', sql`num_nonnulls(${table.postId}, ${table.commentId}) = 1`)
+		index('picture_message_idx').on(table.messageId),
+		check(
+			'picture_of_one_text',
+			sql`num_nonnulls(${table.postId}, ${table.commentId}, ${table.messageId}) = 1`
+		)
 	]
 );
 
@@ -559,3 +568,78 @@ export const work = pgTable(
 		)
 	]
 );
+
+/** A private request to the team: src/lib/server/requests.ts. It goes with the account that wrote it. */
+export const request = pgTable(
+	'request',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		topic: text('topic', { enum: TOPICS }).notNull(),
+		subject: text('subject').notNull(),
+		authorId: uuid('author_id')
+			.notNull()
+			.references(() => person.id, { onDelete: 'cascade' }),
+		// Who takes care of it in the team, and since when: what was said before is not news for them.
+		holderId: uuid('holder_id').references(() => person.id, { onDelete: 'set null' }),
+		takenAt: timestamp('taken_at', { withTimezone: true }),
+		closedAt: timestamp('closed_at', { withTimezone: true }),
+		/** Whoever wrote it said that it is solved. If not, the team closed it. */
+		solved: boolean('solved').notNull().default(false),
+		createdAt
+	},
+	(table) => [
+		index('request_author_idx').on(table.authorId),
+		index('request_holder_idx').on(table.holderId),
+		index('request_closed_idx').on(table.closedAt)
+	]
+);
+
+/** What was said in a request, the oldest first. */
+export const message = pgTable(
+	'message',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		requestId: integer('request_id')
+			.notNull()
+			.references(() => request.id, { onDelete: 'cascade' }),
+		// Empty once the account of someone of the team is deleted: what they answered stays.
+		authorId: uuid('author_id').references(() => person.id, { onDelete: 'set null' }),
+		/** For the team, whatever the role of its author becomes. */
+		fromTeam: boolean('from_team').notNull(),
+		/** Between people of the team: whoever wrote the request never gets it. */
+		note: boolean('note').notNull().default(false),
+		body: text('body').notNull(),
+		createdAt
+	},
+	(table) => [
+		index('message_request_idx').on(table.requestId, table.createdAt),
+		index('message_author_idx').on(table.authorId),
+		check('message_note_is_from_team', sql`${table.fromTeam} or not ${table.note}`)
+	]
+);
+
+/** When someone last read a request that had news for them. */
+export const requestRead = pgTable(
+	'request_read',
+	{
+		requestId: integer('request_id')
+			.notNull()
+			.references(() => request.id, { onDelete: 'cascade' }),
+		personId: uuid('person_id')
+			.notNull()
+			.references(() => person.id, { onDelete: 'cascade' }),
+		at: timestamp('at', { withTimezone: true }).notNull()
+	},
+	(table) => [
+		primaryKey({ columns: [table.requestId, table.personId] }),
+		index('request_read_person_idx').on(table.personId)
+	]
+);
+
+/** An answer the team often gives: src/lib/server/saved-replies.ts. */
+export const savedReply = pgTable('saved_reply', {
+	id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+	name: text('name').notNull(),
+	text: text('text').notNull(),
+	createdAt
+});
