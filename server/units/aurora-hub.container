@@ -49,6 +49,8 @@ StopTimeout=10
 Restart=always
 RestartSec=5
 TimeoutStartSec=60
+# A little more than StopTimeout: a version that does not answer has to leave quickly.
+TimeoutStopSec=15
 
 [Install]
 WantedBy=multi-user.target

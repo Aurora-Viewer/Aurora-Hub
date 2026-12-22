@@ -113,16 +113,23 @@ podman run --detach --quiet --name caddy --network=host --volume "$tools:$tools:
 	--volume /tmp/Caddyfile:/etc/caddy/Caddyfile:ro docker.io/library/caddy:2-alpine >/dev/null
 curl --silent --retry 20 --retry-delay 1 --retry-all-errors --fail --output /dev/null http://localhost:8080/problems
 publish two
-(while sleep 0.3; do
-	curl --silent --max-time 25 --output /dev/null --write-out '%{http_code} %{time_total}\n' http://localhost:8080/problems
-done) >/tmp/visits &
-visitor=$!
+# Someone arrives every fifth of a second, before, during and after the change.
+{
+	for _ in {1..50}; do
+		curl --silent --max-time 25 --output /dev/null --write-out '%{http_code} %{time_total}\n' \
+			http://localhost:8080/problems >>/tmp/visits &
+		sleep 0.2
+	done
+	wait
+} &
+visitors=$!
 update
-sleep 1
-kill "$visitor"
+wait "$visitors"
 [[ $(runs) == two ]] || fail "The new version was not taken"
 sudo sh -c 'ls /var/backups/aurora-hub/test/*.dump' || fail "No backup before the update"
-awk '{ if ($2 > longest) longest = $2 } END { print NR " visits, the longest took " longest " s" }' /tmp/visits
+sort --numeric-sort --key=2 /tmp/visits | tail --lines=3
+[[ $(wc --lines </tmp/visits) == 50 ]] || fail "Some visits are missing"
+awk '$2 > 10 { late = 1 } END { exit late }' /tmp/visits || fail "A visitor waited too long"
 if grep --invert-match '^200 ' /tmp/visits; then fail "A visitor saw an error"; fi
 took
 
