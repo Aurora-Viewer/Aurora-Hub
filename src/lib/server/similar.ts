@@ -1,7 +1,7 @@
 import { and, desc, inArray, notInArray, sql, type SQL } from 'drizzle-orm';
 import type { Kind, SimilarPost } from '../board.ts';
 import { plainText } from '../writing/written.ts';
-import { readRows } from './board.ts';
+import { isShown, readRows } from './board.ts';
 import type { Database } from './db/index.ts';
 import { post } from './db/schema.ts';
 import { MOST_WORDS, wordsOf } from './words.ts';
@@ -46,9 +46,10 @@ export async function findSimilar(
 		.select({ word: sql<string>`word`, known: sql<number>`count(*)`.mapWith(Number) })
 		.from(post)
 		.innerJoin(asked, has(sql`word`))
+		.where(isShown)
 		.groupBy(sql`word`);
 	const known = new Map(counted.map((row) => [row.word, row.known]));
-	const total = await db.$count(post);
+	const total = await db.$count(post, isShown);
 	const rarity = (word: string) => Math.log(1 + total / (1 + (known.get(word) ?? 0)));
 
 	const weights = sql.join(
@@ -68,7 +69,7 @@ export async function findSimilar(
 		})
 		.from(post)
 		.innerJoin(sql`(values ${weights}) as asked(word, weight)`, has(sql`word`))
-		.where(and(not.length > 0 ? notInArray(post.id, not) : undefined))
+		.where(and(isShown, not.length > 0 ? notInArray(post.id, not) : undefined))
 		.groupBy(post.id)
 		.orderBy(desc(score), desc(post.id))
 		.limit(30);

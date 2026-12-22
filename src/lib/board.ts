@@ -21,6 +21,13 @@ export const STATUSES = [
 ] as const;
 export type Status = (typeof STATUSES)[number];
 
+/**
+ * Why the lists do not have a post: it waits for a moderator, a moderator refused it, or another post
+ * has its votes and its comments now.
+ */
+export const HIDDEN = ['held', 'rejected', 'merged'] as const;
+export type Hidden = (typeof HIDDEN)[number];
+
 export const SORTS = ['popular', 'new', 'fixed'] as const;
 export type Sort = (typeof SORTS)[number];
 
@@ -114,7 +121,9 @@ export type Done =
 	| 'asked'
 	| 'answered'
 	| 'helped'
-	| 'unhelped';
+	| 'unhelped'
+	/** Two posts are two again. */
+	| 'unmerged';
 export interface Answer {
 	done: Done;
 	/** What Undo took back, to write it better. */

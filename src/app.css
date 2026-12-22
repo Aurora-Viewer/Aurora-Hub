@@ -24,6 +24,8 @@
 	--amber: #fcd34d;
 	--indigo: #a5b4fc;
 	--danger: #f87171;
+	/* How much waits for the team. */
+	--warn: #fb923c;
 	--focus: #a78bfa;
 
 	--radius-card: 8px;

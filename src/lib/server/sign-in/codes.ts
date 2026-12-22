@@ -96,6 +96,8 @@ async function keepCode(
 			codeHash: fingerprint(ticket + code),
 			avatarKey: avatar.key,
 			username: avatar.username,
+			born: avatar.born,
+			paymentInfo: avatar.paymentInfo,
 			triesLeft: TRIES,
 			createdAt: now,
 			expiresAt: new Date(now.getTime() + CODE_LASTS)
@@ -169,5 +171,12 @@ export async function checkCode(
 		.where(and(mine, isNull(signInCode.usedAt)))
 		.returning({ avatarKey: signInCode.avatarKey });
 	if (used.length === 0) return { why: 'over' };
-	return { avatar: { key: tried.avatarKey, username: tried.username } };
+	return {
+		avatar: {
+			key: tried.avatarKey,
+			username: tried.username,
+			born: tried.born ?? undefined,
+			paymentInfo: tried.paymentInfo ?? undefined
+		}
+	};
 }

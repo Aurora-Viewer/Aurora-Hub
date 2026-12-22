@@ -98,7 +98,12 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 - **Decision card**: two zones. Left two thirds, the content: title, one meta line, body. Right
   third, the decision: the status in coloured words, one line of context, then the main action and
   the quieter ones. The status and the main action are at the same place on every card. The zones
-  stack under 700 px.
+  stack under 1000 px.
+- **Moderation queue**: one decision card, and the title of the next one under it. What was just
+  decided is said above the card, with Undo. Two posts to compare share the content zone, side by
+  side.
+- **Team menu**: a shield, the word "Team", and a `warn` dot when work is waiting. Each row has its
+  count, dark on `warn`. On a phone the same rows are in the menu, whose button has the dot.
 - **Board card**: title, one quiet meta line, the holder's avatar, and at most one signal (Urgent,
   High, a failed check, or the highlight, which wins). Everything else is in the side panel, which
   never repeats the card.

@@ -4,6 +4,7 @@ import {
 	otherBoard,
 	type Board,
 	type BoardSearch,
+	type Hidden,
 	type PictureRow,
 	type PostRow
 } from '../board.ts';
@@ -22,6 +23,9 @@ export interface BoardPage {
 	inOtherBoard: number;
 }
 
+/** Everyone sees it. What waits, was refused or was merged is in no list: moderation.ts. */
+export const isShown = isNull(post.hidden);
+
 /** The words a search looks for: every one has to be in the title or in the text. */
 export function searchWords(text: string): string[] {
 	return text
@@ -38,6 +42,7 @@ function contains(word: string): string {
 function matching(board: Board, words: string[]): SQL | undefined {
 	return and(
 		eq(post.kind, kindOf(board)),
+		isShown,
 		// A post that is not planned leaves the list; a search still finds it, with its reason.
 		words.length === 0 ? ne(post.status, 'declined') : undefined,
 		...words.map((word) => or(ilike(post.title, contains(word)), ilike(post.body, contains(word))))
@@ -159,14 +164,19 @@ export interface PostPage extends Omit<PostRow, 'excerpt' | 'whyNot'> {
 	author: string | null;
 	createdAt: Date;
 	followed: boolean;
+	/** It waits for a moderator, or was refused: only its author and the moderators get it. */
+	hidden: Exclude<Hidden, 'merged'> | null;
+	/** Written by the person who reads this. */
+	mine: boolean;
 }
 
-/** One post, or nothing when that number is not in this list. */
+/** One post, or nothing when that number is not in this list, or not for this person. */
 export async function readPost(
 	db: Database,
 	board: Board,
 	id: number,
-	viewer?: string
+	viewer?: string,
+	moderates = false
 ): Promise<PostPage | undefined> {
 	const [found] = await db
 		.select({
@@ -181,21 +191,25 @@ export async function readPost(
 			releasedIn: post.releasedIn,
 			author: person.username,
 			createdAt: post.createdAt,
+			hidden: post.hidden,
+			mine: viewer ? sql<boolean>`${eq(post.authorId, viewer)} is true` : sql<boolean>`false`,
 			voted: votedBy(viewer),
 			followed: followedBy(viewer)
 		})
 		.from(post)
 		.leftJoin(person, eq(person.id, post.authorId))
-		.where(inBoard(board, id));
+		.where(and(eq(post.id, id), eq(post.kind, kindOf(board))));
 	if (!found) return undefined;
+	const { hidden, body, ...rest } = found;
+	if (hidden === 'merged' || (hidden && !found.mine && !moderates)) return undefined;
 	const [votes, comments, pictures] = await Promise.all([
 		db.$count(vote, eq(vote.postId, id)),
 		db.$count(comment, and(eq(comment.postId, id), isNull(comment.removedAt))),
 		readPictureRows(db, eq(picture.postId, id))
 	]);
-	const { body, ...rest } = found;
 	return {
 		...rest,
+		hidden,
 		written: readWritten(body),
 		steps: readWritten(found.steps ?? ''),
 		why: readWritten(found.why ?? ''),
@@ -205,8 +219,9 @@ export async function readPost(
 	};
 }
 
+/** The post with that number, when everyone sees it: nobody votes for, follows or moves another. */
 export function inBoard(board: Board, id: number): SQL | undefined {
-	return and(eq(post.id, id), eq(post.kind, kindOf(board)));
+	return and(eq(post.id, id), eq(post.kind, kindOf(board)), isShown);
 }
 
 export async function hasPost(db: Database, board: Board, id: number): Promise<boolean> {

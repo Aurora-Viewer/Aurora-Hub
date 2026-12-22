@@ -5,8 +5,9 @@ import { readViewer } from '../viewer.ts';
 import { setVote } from './board.ts';
 import { addComment, isEmpty } from './comments.ts';
 import type { Database } from './db/index.ts';
-import { post, vote } from './db/schema.ts';
+import { lookAlike, post, vote } from './db/schema.ts';
 import { savePictures, type ReadyPicture } from './pictures.ts';
+import { findSimilar } from './similar.ts';
 import { wordsToKeep } from './words.ts';
 
 /** What someone writes in the second step of posting. */
@@ -42,14 +43,21 @@ export function readDetails(
 export const everything = ({ body, steps, why }: Details): string =>
 	[body, steps, why].filter(Boolean).join('\n\n');
 
-/** Posts it, and counts its author's own vote. Gives its number. */
+/**
+ * Posts it, and counts its author's own vote. Gives its number. One that is held waits for a
+ * moderator first: moderation.ts.
+ */
 export async function addPost(
 	db: Database,
 	authorId: string,
 	{ kind, title, body, steps, viewer, why }: Details & { kind: Kind; title: string },
-	pictures: ReadyPicture[]
+	pictures: ReadyPicture[],
+	{ held = false } = {}
 ): Promise<number> {
 	return db.transaction(async (step) => {
+		const text = everything({ body, steps, viewer, why });
+		// The team looks at those that say the same thing, even when their author said they do not.
+		const alike = (await findSimilar(step, { kind, title, text })).filter((one) => one.very);
 		const [added] = await step
 			.insert(post)
 			.values({
@@ -59,15 +67,38 @@ export async function addPost(
 				steps: steps || null,
 				viewer: viewer || null,
 				why: why || null,
-				...wordsToKeep(title, everything({ body, steps, viewer, why })),
-				authorId
+				...wordsToKeep(title, text),
+				authorId,
+				hidden: held ? 'held' : null
 			})
 			.returning({ id: post.id });
 		if (!added) throw new Error('The database kept no post');
 		await step.insert(vote).values({ postId: added.id, personId: authorId });
 		await savePictures(step, { postId: added.id }, pictures);
+		if (alike.length > 0) {
+			await step
+				.insert(lookAlike)
+				.values(
+					alike.map(({ id, shared }, place) => ({ postId: added.id, otherId: id, place, shared }))
+				);
+		}
 		return added.id;
 	});
+}
+
+/** What someone typed, where it must not become a sign of Markdown. */
+export const asTyped = (text: string) => text.replace(/([\\*_`~[\]])/g, '\\$1');
+
+/** A whole post as one text: what a comment has when the post becomes one. */
+export function asComment({ body, steps, viewer, why }: Details, words: Messages['post']): string {
+	return [
+		body,
+		steps && `**${words.steps}**\n\n${steps}`,
+		why && `**${words.why}**\n\n${why}`,
+		viewer && `**${words.viewer}** ${asTyped(viewer)}`
+	]
+		.filter(Boolean)
+		.join('\n\n');
 }
 
 /**
@@ -79,18 +110,12 @@ export async function joinPost(
 	board: Board,
 	id: number,
 	personId: string,
-	{ body, steps, viewer, why }: Details,
+	details: Details,
 	pictures: ReadyPicture[],
 	{ post: words }: Messages
 ): Promise<boolean> {
 	return db.transaction(async (step) => {
 		if (!(await setVote(step, board, id, personId, true))) return false;
-		const text = [
-			body,
-			steps && `**${words.steps}**\n\n${steps}`,
-			why && `**${words.why}**\n\n${why}`,
-			viewer && `**${words.viewer}** ${viewer.replace(/([\\*_`~[\]])/g, '\\$1')}`
-		];
-		return addComment(step, board, id, personId, text.filter(Boolean).join('\n\n'), pictures);
+		return addComment(step, board, id, personId, asComment(details, words), pictures);
 	});
 }

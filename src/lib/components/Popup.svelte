@@ -13,8 +13,21 @@
 		width: number;
 		/** On a phone, it takes the whole width under the header. */
 		sheet?: boolean;
+		/** The side of the button it lines up with. */
+		side?: 'left' | 'right';
+		/** The mouse opens it too, without a press. */
+		hover?: boolean;
 	}
-	let { id, label, face, children, width, sheet = false }: Props = $props();
+	let {
+		id,
+		label,
+		face,
+		children,
+		width,
+		sheet = false,
+		side = 'right',
+		hover = false
+	}: Props = $props();
 
 	let open = $state(false);
 	let whole = $state<HTMLDivElement>();
@@ -31,6 +44,25 @@
 		button?.focus();
 	}
 
+	// The mouse may leave for a moment on its way to the panel.
+	let leaving: ReturnType<typeof setTimeout> | undefined;
+	const isMouse = (event: MouseEvent) =>
+		event instanceof PointerEvent && event.pointerType === 'mouse';
+	function enter(event: PointerEvent) {
+		if (!hover || !isMouse(event)) return;
+		clearTimeout(leaving);
+		open = true;
+	}
+	function leave(event: PointerEvent) {
+		if (!hover || !isMouse(event)) return;
+		clearTimeout(leaving);
+		leaving = setTimeout(() => (open = false), 250);
+	}
+	function press(event: MouseEvent) {
+		// The mouse has just opened it: a press does not close it again.
+		open = hover && isMouse(event) ? true : !open;
+	}
+
 	function closeOutside(event: Event) {
 		if (event.target instanceof Node && !whole?.contains(event.target)) open = false;
 	}
@@ -39,7 +71,15 @@
 <svelte:window onpointerdown={closeOutside} onfocusin={closeOutside} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div bind:this={whole} class="whole" class:sheet onkeydown={closeOnEscape}>
+<div
+	bind:this={whole}
+	class="whole"
+	class:sheet
+	class:left={side === 'left'}
+	onkeydown={closeOnEscape}
+	onpointerenter={enter}
+	onpointerleave={leave}
+>
 	<button
 		bind:this={button}
 		type="button"
@@ -48,7 +88,7 @@
 		aria-controls={id}
 		aria-label={label}
 		title={label}
-		onclick={() => (open = !open)}
+		onclick={press}
 	>
 		{@render face()}
 	</button>
@@ -99,6 +139,11 @@
 		border: 1px solid var(--border);
 		border-radius: var(--radius-card);
 		background: var(--surface);
+	}
+
+	.left .panel {
+		right: auto;
+		left: 0;
 	}
 
 	@media (max-width: 699.98px) {

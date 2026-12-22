@@ -46,7 +46,7 @@ GitHub runs the same checks, on a real PostgreSQL, and plays the life of the ser
 | Folder                   | What it holds                                                            |
 | ------------------------ | ------------------------------------------------------------------------ |
 | `src/routes`             | The pages. `+page.server.ts` reads the data, `+page.svelte` shows it     |
-| `src/lib/components`     | What several pages share                                                 |
+| `src/lib/components`     | What several pages share. A new team page goes in `team-pages.ts`        |
 | `src/lib/writing`        | The editor, and the only reader of Markdown, for the page and the server |
 | `src/lib/server`         | What only the server may see: the database, the rules, the rights        |
 | `src/lib/server/db`      | The tables, and the made-up posts of a PC                                |
@@ -55,6 +55,7 @@ GitHub runs the same checks, on a real PostgreSQL, and plays the life of the ser
 | `src/lib/i18n`           | Every text, in English, French and Japanese                              |
 | `src/lib/board.ts`       | Kinds, statuses, and what the address of a list or a post means          |
 | `src/lib/progress.ts`    | The steps of a post, and who may move it from one to another             |
+| `src/lib/moderation.ts`  | What moderators decide, and for how long it can be undone                |
 | `src/app.css`            | The colours, spacing and shared styles of `docs/DESIGN.md`               |
 | `src/env.ts`             | The only place that reads an environment variable of the app             |
 | `drizzle`                | The changes of the database, in order                                    |
@@ -69,8 +70,9 @@ GitHub runs the same checks, on a real PostgreSQL, and plays the life of the ser
   button is not a check.
 - **Sign-in on a PC is a made-up one**: any username but "nobody", and the code 482913. The names
   `tester`, `qa`, `moderator`, `community`, `developer`, `manager` and `founder` have that role, and so
-  has `developer.two`. None
-  of it is in a built hub. The real sign-in is tested on the grid by a person, never by an agent.
+  has `developer.two`. `newcomer` and `newcomer.two` have an account of three days, whose first
+  posts wait. None of it is in a built hub. The real sign-in is tested on the grid by a person,
+  never by an agent.
 - **Texts**: none is written in a component. Add it to `en.ts`, `fr.ts` and `ja.ts` in the same
   pull request; the type check fails when one is missing. Plain words, no jargon.
 - **Looks**: colours, radii and spacing come from the variables of `app.css`, never a value of

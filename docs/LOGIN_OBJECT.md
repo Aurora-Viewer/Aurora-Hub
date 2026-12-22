@@ -9,7 +9,9 @@ never goes on the grid and never handles its key.
 1. The object calls the hub and asks "is there something to do?". The hub keeps the question open
    until there is, 25 seconds at most. The object asks again at once, all day long.
 2. Someone types a username on the hub. The object is given that name, asks Second Life who it is,
-   and answers with the avatar's key and the username of today: an old name works too.
+   and answers with the avatar's key and the username of today: an old name works too. With them come
+   the day the account was made and whether it has payment info on file, as on any profile: the
+   first posts of new accounts are read before they show ([SPEC.md](SPEC.md), section 5.2).
 3. The object is given the code, and says it to that avatar. It shows in their local chat, wherever
    they are in Second Life.
 
@@ -46,6 +48,12 @@ nobody loses a try.
 
 Whoever can open the notecard has the key: keep the object no modify and no copy for everyone else,
 and share it with no group. Someone with that key could sign in as anyone.
+
+## When its script changes
+
+Open the script in the object, replace its text with the new file, and save it. The notecard stays, so
+the key does not change. The hub works with the script of before too: it only knows less, so it keeps
+nobody waiting.
 
 ## Day to day
 

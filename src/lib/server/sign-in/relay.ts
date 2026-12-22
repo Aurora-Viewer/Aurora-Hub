@@ -10,6 +10,10 @@ import { randomUUID } from 'node:crypto';
 export interface Avatar {
 	key: string;
 	username: string;
+	/** The day the account was made. An older script of the object does not say it. */
+	born?: string | undefined;
+	/** It has payment info on file, as anyone reads on a profile. */
+	paymentInfo?: boolean | undefined;
 }
 
 export interface InWorld {

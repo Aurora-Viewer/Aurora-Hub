@@ -1,5 +1,7 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { Kind, Status } from '../../board.ts';
+import { mergePosts } from '../moderation.ts';
+import { addPost } from '../posting.ts';
 import { wordsToKeep } from '../words.ts';
 import type { Database } from './index.ts';
 import { comment, person, post, postStep, setting, vote } from './schema.ts';
@@ -8,7 +10,7 @@ import { comment, person, post, postStep, setting, vote } from './schema.ts';
 // nothing was really reported: never copy a real post, name or place into this file.
 
 /** Change it with what is below: a PC and the test site then get the new posts for the old ones. */
-const EDITION = '4';
+const EDITION = '5';
 
 interface MadeUpPost {
 	kind: Kind;
@@ -359,6 +361,46 @@ const POSTS: MadeUpPost[] = [
 	}
 ];
 
+// What moderators find in their queue. The oldest first, as above.
+const TO_CHECK: {
+	kind: Kind;
+	title: string;
+	body: string;
+	/** From an account of a few days. The others look like a post from above. */
+	held?: true;
+	/** A moderator already merged it into that one. */
+	mergedInto?: string;
+}[] = [
+	{
+		kind: 'problem',
+		title: 'A saved outfit leaves one shoe behind',
+		body: 'I change my outfit, and the left shoe of the old one is still on my foot.',
+		mergedInto: 'Loading a saved outfit leaves one shoe behind'
+	},
+	{
+		kind: 'problem',
+		title: 'The sit button does nothing on my sofa',
+		body: 'I click on the sofa, then on **Sit**, and I stay standing.\n\nMy friends can sit on it.',
+		held: true
+	},
+	{
+		kind: 'idea',
+		title: 'Let me hide my own name tag',
+		body: 'When I take pictures, my own name is always in the way.',
+		held: true
+	},
+	{
+		kind: 'problem',
+		title: 'Search results lose my place each time I open one',
+		body: 'I go back to the list and I am at the top again. With two hundred shops, it takes ages.'
+	},
+	{
+		kind: 'idea',
+		title: 'Remember the camera angle of every place',
+		body: 'I set the camera for my shop every morning. It could come back by itself.'
+	}
+];
+
 /** The way of a post to its status. */
 const WAYS: Record<Status, Status[]> = {
 	new: [],
@@ -371,6 +413,8 @@ const WAYS: Record<Status, Status[]> = {
 };
 
 const AUTHORS = ['nova.wren', 'juniper.vale', 'orin.moss', 'lumi.hart', 'sora.finch', 'ember.lake'];
+/** Someone with an account of three days. */
+const NEWCOMER = 'robin.newleaf';
 /** Someone of the team, who answers the most talked about posts. */
 const TEAM = 'kai.lumen';
 const COMMENTS: Record<Kind, { said: string[]; team: string }> = {
@@ -533,6 +577,27 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 					createdAt: new Date(askedAt + (turn + 1) * HOUR)
 				}))
 			);
+		}
+
+		const [newcomer] = await step
+			.insert(person)
+			.values({
+				username: NEWCOMER,
+				born: new Date(now - 72 * HOUR).toISOString().slice(0, 10),
+				paymentInfo: false
+			})
+			.returning({ id: person.id });
+		for (const [index, { kind, title, body, held, mergedInto }] of TO_CHECK.entries()) {
+			const author = held ? newcomer : authors[index % authors.length];
+			const details = { kind, title, body, steps: '', viewer: '', why: '' };
+			const id = await addPost(step, author?.id ?? '', details, [], { held });
+			const createdAt = new Date(now - (TO_CHECK.length - index) * 2 * HOUR);
+			await step.update(post).set({ createdAt }).where(eq(post.id, id));
+			const [into] = await step
+				.select({ id: post.id })
+				.from(post)
+				.where(eq(post.title, mergedInto ?? ''));
+			if (into && team) await mergePosts(step, { id: team.id, role: 'developer' }, id, into.id);
 		}
 	});
 }

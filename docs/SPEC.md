@@ -56,7 +56,9 @@ most.
   page says so.
 - GitHub is never a way to sign in, because such an account could not be tied to an
   avatar. It is linked later, from the profile, to ask for reviews of pull requests.
-- The object also gives the avatar's key (UUID). The hub keeps it and never shows it.
+- The object also gives the avatar's key (UUID). The hub keeps it and never shows it. It says too
+  when the account was made and whether it has payment info on file, as any profile does: only
+  for the first posts of new accounts (5.2).
 - **Visitors** read problems, ideas and posts without an account. "Me too", "I want
   this", Follow and the comment box lead to Sign in; nothing is counted before.
   After the code, people are back on the page they came from, with nothing more to press:
@@ -160,10 +162,14 @@ Two steps:
 - What is typed survives a reload and a sign-in that ended. Leaving the page with something
   written asks first. Pictures have to be added again after a reload.
 - A title has 120 characters at most, and one person posts 10 times an hour at most.
+  Moderators and up have no such limit.
 - A wrong suggestion never blocks: anyone can still post.
 - "Something else? Contact the team" leads to a private request (section 9).
-- The first posts of new accounts with no payment info on file wait in the moderation
-  queue, and posts are limited per hour. The values are in Settings.
+- **First posts wait.** When the Second Life account is less than 7 days old and has no payment
+  info on file, a post waits in the moderation queue until one of that person's posts is
+  published. Three wait at most. The person knows it before posting, sees their own post, and
+  the bell tells them what was decided. Nobody waits when the age of the account is unknown.
+  The values are in Settings.
 
 ### 5.3 Text and pictures
 
@@ -288,8 +294,22 @@ post, and it never answers a private request.
 
 One post at a time: decide, and the next one comes. It holds held posts, possible
 duplicates (side by side), possible spam, posts ready for development, and posts closed
-on GitHub without a reason. "Later" takes a post out of the list for now. A merge brings
-the votes, the details and the followers along, and can be undone for 30 days.
+on GitHub without a reason. The oldest comes first. "Skip" puts a post at the end of the line,
+for the person who skips only.
+
+- **A held post**: "Publish" or "Reject". A rejected post stays visible to its author and the
+  moderators, nobody else.
+- **A possible duplicate** is a post that someone published although the hub found one "Very
+  similar". "Merge", or "Keep separate": the pair is then not shown again. Only who may
+  merge duplicates sees them.
+- **A merge** brings the votes, the details and the followers along. What the post said becomes
+  a comment by its author, with its pictures. The one that stays is the one the team already
+  works on, then the one with the most votes, then the oldest. The address of the other one
+  leads to it.
+- A post can also be merged from its own page: the two are shown side by side first. The page
+  of the one that stays lists what was merged into it.
+- **Undo**: a merge for 30 days, by anyone who may merge. The other decisions for an hour, by the
+  person who took them.
 
 ### 7.2 Giving and taking work
 
@@ -445,7 +465,8 @@ partnership or press, something else.
 - **One row per post**, never one per event: the title, then one line of what changed
   since the last look, the most important first.
 - What notifies, for posts someone follows, voted for or wrote: a status change, a team
-  question, an answer marked helpful, a reply to their comment, a merge, a release. Also
+  question, an answer marked helpful, a reply to their comment, a merge, a release. Whoever
+  wrote a held post also hears that it is published, or not. Also
   answers to their requests and reviews. For the team: work assigned or highlighted, tests
   asked of them, failed tests.
 - Never: votes, every single comment, AI suggestions, what the person did themselves, and

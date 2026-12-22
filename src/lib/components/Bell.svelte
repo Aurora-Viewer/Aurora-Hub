@@ -2,6 +2,9 @@
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import IconBell from '@tabler/icons-svelte/icons/bell';
+	import IconPublished from '@tabler/icons-svelte/icons/circle-check';
+	import IconRejected from '@tabler/icons-svelte/icons/eye-off';
+	import IconMerged from '@tabler/icons-svelte/icons/git-merge';
 	import IconHelp from '@tabler/icons-svelte/icons/help-circle';
 	import IconMessage from '@tabler/icons-svelte/icons/message';
 	import IconThumb from '@tabler/icons-svelte/icons/thumb-up';
@@ -36,7 +39,10 @@
 	}
 
 	const LOOKS_LIKE: Record<Exclude<News['what'], 'status'>, Look> = {
+		rejected: { icon: IconRejected, color: 'var(--text-3)' },
 		question: { icon: IconHelp, color: 'var(--violet-text)' },
+		merged: { icon: IconMerged, color: 'var(--violet-text)' },
+		published: { icon: IconPublished, color: 'var(--success)' },
 		helped: { icon: IconThumb, color: 'var(--success)' },
 		update: { icon: IconMessage, color: 'var(--text-2)' },
 		answer: { icon: IconMessage, color: 'var(--text-2)' }

@@ -50,18 +50,23 @@
 	<title>{t.kinds[data.posting.kind]} · {i18n.t.siteName}</title>
 </svelte:head>
 
-<div class="progress">
+{#if data.hold.full}
+	<h1>{t.full.title}</h1>
+	<p class="full">{t.full.text}</p>
+{/if}
+<div class="progress" hidden={data.hold.full}>
 	<p>{t.step(data.step)}</p>
 	<span class="bar" aria-hidden="true"><span class:whole={data.step === 2}></span></span>
 </div>
 
-<div hidden={data.step === 2}><NameStep bind:this={nameStep} {data} /></div>
-<div hidden={data.step === 1}>
+<div hidden={data.step === 2 || data.hold.full}><NameStep bind:this={nameStep} {data} /></div>
+<div hidden={data.step === 1 || data.hold.full}>
 	<DetailsStep
 		bind:this={detailsStep}
 		bind:draft
 		posting={data.posting}
 		{form}
+		held={data.hold.held}
 		onsent={() => {
 			sent = true;
 		}}
@@ -69,7 +74,13 @@
 </div>
 
 <style>
-	.progress {
+	.full {
+		max-width: 720px;
+		margin-top: 12px;
+		color: var(--text-2);
+	}
+
+	.progress:not([hidden]) {
 		display: flex;
 		flex-direction: column;
 		gap: 12px;

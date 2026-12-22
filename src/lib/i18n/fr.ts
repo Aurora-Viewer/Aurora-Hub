@@ -32,7 +32,13 @@ export const fr: Messages = {
 		signIn: 'Se connecter',
 		signOut: 'Se déconnecter',
 		account: 'Votre compte',
-		menu: 'Menu'
+		menu: 'Menu',
+		team: 'Équipe',
+		waiting: 'Du travail attend'
+	},
+
+	teamPages: {
+		moderation: 'Modération'
 	},
 
 	roles: {
@@ -159,8 +165,27 @@ export const fr: Messages = {
 			followed: 'On vous prévient quand ça avance.',
 			unfollowed: 'On ne vous en parlera plus.',
 			created: 'Merci\u202f! C’est publié. On vous prévient quand ça avance.',
-			joined: 'Merci\u202f! Votre vote est compté, et vos détails sont dans les commentaires.'
-		}
+			joined: 'Merci\u202f! Votre vote est compté, et vos détails sont dans les commentaires.',
+			unmerged: 'La fusion est annulée. Les deux sujets sont comme avant.'
+		},
+		held: {
+			title: 'L’équipe le lit d’abord',
+			mine: 'Votre compte est nouveau, alors on vérifie vite votre premier sujet. On vous prévient dès que tout le monde peut le voir.',
+			theirs: 'Il attend une vérification. Seuls son auteur et les modérateurs le voient.',
+			open: 'Ouvrir la modération'
+		},
+		rejected: {
+			title: 'Pas publié',
+			mine: 'L’équipe n’a pas publié ce sujet. Vous seul pouvez le voir.',
+			theirs: 'Un modérateur l’a refusé. Seul son auteur le voit encore.'
+		},
+		merged: {
+			problem: (count) =>
+				`${plural(count, 'problème semblable a été réuni', 'problèmes semblables ont été réunis')} ici`,
+			idea: (count) =>
+				`${plural(count, 'idée semblable a été réunie', 'idées semblables ont été réunies')} ici`
+		},
+		mergedHint: 'Les votes, les détails et ceux qui suivaient sont venus avec.'
 	},
 
 	progress: {
@@ -257,6 +282,14 @@ export const fr: Messages = {
 			},
 			send: 'Poser'
 		},
+		merge: {
+			open: 'Fusionner avec un autre',
+			label: 'Quel sujet dit la même chose\u202f?',
+			hint: 'Vous verrez les deux côte à côte avant que quoi que ce soit ne change.',
+			example: 'ex. 1284, ou son adresse',
+			send: 'Les comparer',
+			wrong: 'Écrivez le numéro ou l’adresse d’un autre sujet.'
+		},
 		empty: 'Écrivez une phrase, pour que les gens comprennent.',
 		did: {
 			moved: 'Le statut est changé.',
@@ -268,6 +301,43 @@ export const fr: Messages = {
 		changed: 'Quelqu’un d’autre vient de changer le statut. Voici le nouveau.',
 		late: 'C’est trop tard pour annuler.',
 		failed: 'Ça n’a pas marché. Réessayez dans un instant.'
+	},
+
+	moderation: {
+		waiting: (count) => `${plural(count, 'sujet', 'sujets')} à vérifier`,
+		newAccount: 'Nouveau compte',
+		held: (days) => {
+			if (days === null) return 'Il attend parce que le compte est nouveau.';
+			const age = days === 0 ? 'moins d’un jour' : plural(days, 'jour', 'jours');
+			return `Il attend parce que le compte a ${age}, sans moyen de paiement enregistré.`;
+		},
+		publish: 'Publier',
+		publishHint: 'Une fois publié, les prochains sujets de cette personne n’attendront plus.',
+		reject: 'Refuser',
+		double: 'Doublon possible',
+		compare: 'Disent-ils la même chose\u202f?',
+		goes: 'Partirait',
+		stays: 'Resterait',
+		merge: (id) => `Fusionner dans #${String(id)}`,
+		mergeHint:
+			'Les votes, le texte et ceux qui suivent viennent avec. Vous pouvez annuler pendant 30 jours.',
+		separate: 'Garder les deux',
+		skip: 'Passer',
+		skipHint: 'Le mettre à la fin de la file',
+		next: (title) => `Ensuite\u00a0: ${title}`,
+		clear: 'Tout est fait\u202f!',
+		clearHint: 'Rien ne vous attend.',
+		did: {
+			publish: (title) => `«\u00a0${title}\u00a0» est publié.`,
+			reject: (title) => `«\u00a0${title}\u00a0» est refusé. Personne d’autre ne le verra.`,
+			merge: (title, other) =>
+				`«\u00a0${title}\u00a0» fait maintenant partie de «\u00a0${other}\u00a0». Son auteur est prévenu.`,
+			separate: (title, other) =>
+				`«\u00a0${title}\u00a0» et «\u00a0${other}\u00a0» restent deux sujets. On ne vous le demandera plus.`
+		},
+		undone: 'C’est annulé.',
+		undo: 'Revenir en arrière',
+		changed: 'Quelqu’un a été plus rapide\u00a0: c’est déjà décidé.'
 	},
 
 	posting: {
@@ -338,8 +408,13 @@ export const fr: Messages = {
 		signedOut:
 			'Vous n’êtes plus connecté. Reconnectez-vous dans un autre onglet, puis revenez publier ici.',
 		leave: 'Quitter cette page\u202f? Ce que vous avez écrit n’est pas encore publié.',
+		full: {
+			title: 'L’équipe lit vos premiers sujets',
+			text: 'Votre compte est nouveau, et vos sujets attendent encore une vérification. Vous pourrez en écrire d’autres dès que l’un d’eux sera publié.'
+		},
 		after: {
 			title: 'Et ensuite',
+			held: 'L’équipe le lit d’abord, car votre compte est nouveau.',
 			problem: [
 				'Tout le monde peut le lire, et dire «\u00a0Moi aussi\u00a0».',
 				'L’équipe regarde.',
@@ -464,8 +539,14 @@ export const fr: Messages = {
 		noneHint: 'Les nouvelles des sujets que vous suivez, soutenez ou avez écrits arrivent ici.',
 		news: (kind, news) => {
 			switch (news.what) {
+				case 'rejected':
+					return 'L’équipe ne l’a pas publié';
 				case 'question':
 					return 'L’équipe a une question';
+				case 'merged':
+					return `«\u00a0${news.title}\u00a0» fait maintenant partie de celui-ci`;
+				case 'published':
+					return 'Tout le monde peut le voir';
 				case 'helped':
 					return 'Votre réponse a aidé l’équipe';
 				case 'update':

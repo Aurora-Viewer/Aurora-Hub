@@ -17,6 +17,15 @@ export interface ObjectCall {
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const NOBODY = /^[0-]*$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** What the object says of the account, when it does. Anything odd is as if it said nothing. */
+function readAccount({ born, paid }: Record<string, unknown>): Partial<Avatar> {
+	return {
+		...(typeof born === 'string' && DAY.test(born) && !Number.isNaN(Date.parse(born)) && { born }),
+		...((paid === '0' || paid === '1') && { paymentInfo: paid === '1' })
+	};
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null;
@@ -37,7 +46,7 @@ export function readCall(body: unknown): ObjectCall | undefined {
 		if (NOBODY.test(avatar)) answers.push({ id, avatar: null });
 		else if (UUID.test(avatar) && /^[a-z0-9.]{1,63}$/i.test(username)) {
 			const name = username.toLowerCase().replace(/\.resident$/, '');
-			answers.push({ id, avatar: { key: avatar, username: name } });
+			answers.push({ id, avatar: { key: avatar, username: name, ...readAccount(answer) } });
 		} else return undefined;
 	}
 	return { key: body.key, answers };
