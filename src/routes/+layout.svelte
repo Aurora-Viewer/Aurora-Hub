@@ -32,7 +32,7 @@
 	{#if data.testSite}
 		<aside class="test-site">{data.messages.testSite(version)}</aside>
 	{/if}
-	<Header locale={data.locale} />
+	<Header locale={data.locale} person={data.person} />
 	<main id="content" class="box" tabindex="-1">
 		{@render children()}
 	</main>

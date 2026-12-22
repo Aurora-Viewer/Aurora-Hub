@@ -47,14 +47,20 @@ most.
 
 - Every account starts with Second Life. The resident types their username, and the
   in-world object "Aurora Hub Login" says a 6-digit code in their local chat. The
-  code is valid for 10 minutes, works once, and only the newest one works. Requests
-  for codes are limited. The hub never asks for a password or an e-mail address.
+  code is valid for 10 minutes, works once, and only in the browser that asked for it;
+  only the newest one works. Five wrong codes lock the sign-in of that account until the
+  code is over. An avatar gets 3 codes an hour and 10 a day at most, those that served not
+  counted. The hub never asks for a password or an e-mail address.
+- The object calls the hub, never the other way round: it has no address that a restart of
+  its region would change ([LOGIN_OBJECT.md](LOGIN_OBJECT.md)). When it does not answer, the
+  page says so.
 - GitHub is never a way to sign in, because such an account could not be tied to an
   avatar. It is linked later, from the profile, to ask for reviews of pull requests.
 - The object also gives the avatar's key (UUID). The hub keeps it and never shows it.
 - **Visitors** read problems, ideas and posts without an account. "Me too", "I want
   this", Follow and the comment box lead to Sign in; nothing is counted before.
-  After the code, someone who came from a post goes back to that post.
+  After the code, people are back on the page they came from, with nothing more to press:
+  someone who pressed "Me too" finds it counted.
 
 ### Sessions
 
@@ -454,5 +460,8 @@ Nothing changes on GitHub or Fider before step 4.
 
 ## 14. Still open
 
+- Someone could ask for codes in another person's name on purpose, until that person has
+  none left for the day (section 3). Nothing is stolen, and an open session goes on, but
+  a limit that tells the two apart may be needed.
 - Whether reading through the API is for every member, or only for those with a linked
   GitHub account.

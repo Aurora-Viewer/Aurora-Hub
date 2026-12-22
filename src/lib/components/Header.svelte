@@ -6,13 +6,21 @@
 	import IconBulb from '@tabler/icons-svelte/icons/bulb';
 	import IconLogin from '@tabler/icons-svelte/icons/login-2';
 	import IconMenu from '@tabler/icons-svelte/icons/menu-2';
+	import { signInAddress } from '#lib/address.ts';
 	import logo from '#lib/assets/aurora-logo.svg';
 	import type { Board } from '#lib/board.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { Locale } from '#lib/i18n/index.ts';
+	import type { Role } from '#lib/roles.ts';
+	import AccountMenu from './AccountMenu.svelte';
 	import LanguageMenu from './LanguageMenu.svelte';
+	import SignOut from './SignOut.svelte';
 
-	let { locale }: { locale: Locale } = $props();
+	interface Props {
+		locale: Locale;
+		person: { username: string; role: Role } | undefined;
+	}
+	let { locale, person }: Props = $props();
 	const i18n = getI18n();
 
 	const sections: { board: Board; icon: typeof IconBug }[] = [
@@ -57,9 +65,13 @@
 		<nav class="wide" aria-label={i18n.t.header.sections}>{@render links()}</nav>
 		<div class="right">
 			<div class="wide"><LanguageMenu {locale} /></div>
-			<a class="button sign-in" href={resolve('/[page=soon]', { page: 'sign-in' })}>
-				<IconLogin size={20} aria-hidden="true" />{i18n.t.header.signIn}
-			</a>
+			{#if person}
+				<div class="account"><AccountMenu {...person} /></div>
+			{:else if page.route.id !== '/sign-in'}
+				<a class="button sign-in" href={signInAddress(page.url.pathname + page.url.search)}>
+					<IconLogin size={20} aria-hidden="true" />{i18n.t.header.signIn}
+				</a>
+			{/if}
 			<button
 				bind:this={menuButton}
 				class="menu"
@@ -74,6 +86,12 @@
 		</div>
 		<div id="header-sheet" class="sheet" hidden={!open}>
 			<nav aria-label={i18n.t.header.sections}>{@render links()}</nav>
+			{#if person}
+				<section class="sheet-account" aria-label={i18n.t.header.account}>
+					<p><strong>{person.username}</strong> · {i18n.t.roles[person.role]}</p>
+					<SignOut />
+				</section>
+			{/if}
 			<LanguageMenu {locale} />
 		</div>
 	</div>
@@ -141,10 +159,19 @@
 	}
 
 	.right {
+		min-width: 0;
 		margin-left: auto;
 		display: flex;
 		align-items: center;
 		gap: 12px;
+	}
+
+	.account {
+		min-width: 0;
+	}
+
+	.sheet-account {
+		display: none;
 	}
 
 	.sign-in {
@@ -207,6 +234,31 @@
 
 		.sheet .tab {
 			padding-inline: 12px;
+		}
+	}
+
+	/* No room for the account beside the logo: it goes in the menu. */
+	@media (max-width: 699.98px) {
+		.account {
+			display: none;
+		}
+
+		.sheet-account {
+			display: block;
+		}
+
+		.sheet-account p {
+			padding: 8px 12px;
+			color: var(--text-3);
+			font-size: 15px;
+			line-height: 22px;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.sheet-account strong {
+			color: var(--text);
+			font-weight: 600;
 		}
 	}
 

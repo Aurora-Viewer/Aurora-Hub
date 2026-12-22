@@ -2,7 +2,9 @@
 	import { resolve } from '$app/paths';
 	import IconEmpty from '@tabler/icons-svelte/icons/message-2-plus';
 	import IconLogin from '@tabler/icons-svelte/icons/login-2';
-	import { boardAddress } from '#lib/address.ts';
+	import IconPlus from '@tabler/icons-svelte/icons/plus';
+	import { page } from '$app/state';
+	import { boardAddress, signInAddress } from '#lib/address.ts';
 	import { kindOf, MOST_ROWS, otherBoard, ROWS_PER_PAGE } from '#lib/board.ts';
 	import PostLine from '#lib/components/PostLine.svelte';
 	import SearchBox from '#lib/components/SearchBox.svelte';
@@ -12,6 +14,11 @@
 	let { data }: PageProps = $props();
 	const i18n = getI18n();
 	const kind = $derived(kindOf(data.board));
+	const toPost = $derived(
+		data.person
+			? resolve('/[page=soon]', { page: 'post' })
+			: signInAddress(page.url.pathname + page.url.search)
+	);
 	const more = $derived(data.total > data.posts.length && data.search.rows < MOST_ROWS);
 </script>
 
@@ -48,8 +55,12 @@
 						</p>
 						<p>{i18n.t.board.emptyText[kind]}</p>
 						<div class="empty-actions">
-							<a class="button" href={resolve('/[page=soon]', { page: 'sign-in' })}>
-								<IconLogin size={20} aria-hidden="true" />{i18n.t.board.signInToPost}
+							<a class="button" href={toPost}>
+								{#if data.person}
+									<IconPlus size={20} aria-hidden="true" />{i18n.t.board.post}
+								{:else}
+									<IconLogin size={20} aria-hidden="true" />{i18n.t.board.signInToPost}
+								{/if}
 							</a>
 							{#if data.notFixedYet > 0}
 								<a class="text-link" href={boardAddress(data.board, { text: data.search.text })}>
@@ -88,8 +99,8 @@
 				{#if data.search.text}
 					<p class="not-found">
 						{i18n.t.board.notFound[kind]}
-						<a class="text-link" href={resolve('/[page=soon]', { page: 'sign-in' })}>
-							{i18n.t.board.signInToPost}
+						<a class="text-link" href={toPost}>
+							{data.person ? i18n.t.board.post : i18n.t.board.signInToPost}
 						</a>
 					</p>
 				{/if}

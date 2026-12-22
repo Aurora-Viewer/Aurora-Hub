@@ -73,14 +73,20 @@ import /usr/local/lib/aurora-hub/hub.caddy
 | Back up now                  | `sudo /usr/local/lib/aurora-hub/backup test`                        |
 | See the backups              | `sudo ls -lh /var/backups/aurora-hub/test`                          |
 | Bring a backup back          | `sudo /usr/local/lib/aurora-hub/restore test <the file>`            |
+| Make the key of the login object | `sudo /usr/local/lib/aurora-hub/login-key test`                 |
+| Make the first founder       | `sudo /usr/local/lib/aurora-hub/founder test <username>`            |
 
 Each backup is opened and read in full before it is kept. Bringing one back keeps what was there in
 a second database, `aurora-hub-test-old`, until the next time.
 
+The object that says the sign-in codes in Second Life is explained in
+[LOGIN_OBJECT.md](LOGIN_OBJECT.md). The first founder signs in on the site once, then the command
+above gives them the role; founders choose the others on the site.
+
 ## Trying all this without a server
 
 `server/test.sh` plays the whole life of the server on a machine of GitHub, for every pull request:
-the installation, good and bad versions, going back, a lost database. It is the test to extend when
+the installation, good and bad versions, going back, a sign-in, a lost database. It is the test to extend when
 the `server` folder changes. It never runs on a real server.
 
 ## Not done yet

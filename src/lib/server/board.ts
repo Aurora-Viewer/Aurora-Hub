@@ -40,11 +40,19 @@ async function countPosts(db: Database, where: SQL | undefined): Promise<number>
 	return row?.total ?? 0;
 }
 
+/** Did this person vote for the post of the row? A visitor did not. */
+function votedBy(viewer: string | undefined): SQL<boolean> {
+	if (!viewer) return sql<boolean>`false`;
+	const mine = and(eq(vote.postId, post.id), eq(vote.personId, viewer));
+	return sql<boolean>`exists (select 1 from ${vote} where ${mine})`;
+}
+
 /** One list, as its page shows it. */
 export async function readBoard(
 	db: Database,
 	board: Board,
-	search: BoardSearch
+	search: BoardSearch,
+	viewer?: string
 ): Promise<BoardPage> {
 	const words = searchWords(search.text);
 	const everyMatch = matching(board, words);
@@ -76,6 +84,7 @@ export async function readBoard(
 				status: post.status,
 				releasedIn: post.releasedIn,
 				votes: voteTotal,
+				voted: votedBy(viewer),
 				comments: commentTotal
 			})
 			.from(post)
@@ -104,7 +113,8 @@ export interface PostPage extends Omit<PostRow, 'excerpt' | 'comments'> {
 export async function readPost(
 	db: Database,
 	board: Board,
-	id: number
+	id: number,
+	viewer?: string
 ): Promise<PostPage | undefined> {
 	const [found] = await db
 		.select({
@@ -113,10 +123,29 @@ export async function readPost(
 			title: post.title,
 			body: post.body,
 			status: post.status,
-			releasedIn: post.releasedIn
+			releasedIn: post.releasedIn,
+			voted: votedBy(viewer)
 		})
 		.from(post)
 		.where(and(eq(post.id, id), eq(post.kind, kindOf(board))));
 	if (!found) return undefined;
 	return { ...found, votes: await db.$count(vote, eq(vote.postId, id)) };
+}
+
+/** Says "Me too" or "I want this", or takes it back. False when there is no such post. */
+export async function setVote(
+	db: Database,
+	board: Board,
+	id: number,
+	personId: string,
+	wanted: boolean
+): Promise<boolean> {
+	const [found] = await db
+		.select({ id: post.id })
+		.from(post)
+		.where(and(eq(post.id, id), eq(post.kind, kindOf(board))));
+	if (!found) return false;
+	if (wanted) await db.insert(vote).values({ postId: id, personId }).onConflictDoNothing();
+	else await db.delete(vote).where(and(eq(vote.postId, id), eq(vote.personId, personId)));
+	return true;
 }

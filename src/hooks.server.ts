@@ -1,7 +1,9 @@
 import { SITE } from '$app/env/private';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { LOCALE_COOKIE, pickLocale } from '#lib/i18n/index.ts';
+import { sessionCookie } from '#lib/server/cookies.ts';
 import { database } from '#lib/server/db/index.ts';
+import { readSession } from '#lib/server/sign-in/sessions.ts';
 
 // The hub does not start on a database it cannot open or bring up to date.
 export const init: ServerInit = async () => {
@@ -15,6 +17,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 	);
 	event.locals.locale = locale;
 
+	const token = sessionCookie.read(event.cookies);
+	const session = token ? await readSession(await database(), token) : undefined;
+	event.locals.person = session?.person;
+	if (token && !session) sessionCookie.forget(event.cookies);
+	else if (token && session?.longer) sessionCookie.keep(event.cookies, token);
+
 	const response = await resolve(event, {
 		transformPageChunk: ({ html }) => html.replace('%lang%', locale),
 		// The font of every page, so that the text does not change shape while it loads.
@@ -26,6 +34,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 	response.headers.set('x-content-type-options', 'nosniff');
 	response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
 	response.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=()');
+	// What one person sees is never kept for another.
+	if (!response.headers.has('cache-control')) {
+		response.headers.set('cache-control', 'private, no-cache');
+	}
 	if (SITE === 'test') response.headers.set('x-robots-tag', 'noindex, nofollow');
 	return response;
 };

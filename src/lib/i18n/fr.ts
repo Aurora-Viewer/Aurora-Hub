@@ -25,7 +25,20 @@ export const fr: Messages = {
 		ideas: 'Idées',
 		language: 'Langue',
 		signIn: 'Se connecter',
+		signOut: 'Se déconnecter',
+		account: 'Votre compte',
 		menu: 'Menu'
+	},
+
+	roles: {
+		resident: 'Résident',
+		tester: 'Testeur',
+		qa: 'Équipe QA',
+		moderator: 'Modérateur',
+		community: 'Community manager',
+		developer: 'Développeur',
+		manager: 'Chef de projet',
+		founder: 'Fondateur'
 	},
 
 	footer: {
@@ -58,6 +71,7 @@ export const fr: Messages = {
 			idea: 'Votre idée n’est pas là\u202f?'
 		},
 		signInToPost: 'Se connecter pour l’ajouter',
+		post: 'L’ajouter',
 		emptySearch: 'Rien de tel pour l’instant.',
 		empty: 'Rien ici pour l’instant.',
 		emptyText: {
@@ -93,6 +107,10 @@ export const fr: Messages = {
 	post: {
 		comments: (count) => plural(count, 'commentaire', 'commentaires'),
 		back: { problem: 'Tous les problèmes', idea: 'Toutes les idées' },
+		vote: {
+			problem: (count) => `Moi aussi, ${plural(count, 'résident', 'résidents')}`,
+			idea: (count) => `Je le veux, ${plural(count, 'résident', 'résidents')}`
+		},
 		voteToSignIn: {
 			problem: (count) =>
 				`Se connecter pour dire Moi aussi, ${plural(count, 'résident', 'résidents')}`,
@@ -122,9 +140,70 @@ export const fr: Messages = {
 		}
 	},
 
+	signIn: {
+		title: 'Se connecter avec Second Life',
+		step: (step) => `Étape ${String(step)} sur 2`,
+		toVote: {
+			problem: 'Connectez-vous pour dire «\u00a0Moi aussi\u00a0» sur ce problème.',
+			idea: 'Connectez-vous pour dire «\u00a0Je le veux\u00a0» sur cette idée.'
+		},
+		intro: 'Ni mot de passe, ni e-mail\u00a0: on vous envoie un code dans Second Life.',
+		name: 'Votre nom d’utilisateur Second Life',
+		nameExample: 'ex. nova.wren',
+		nameHint:
+			'Pas votre nom affiché. Les anciens noms comme «\u00a0Nova Wren\u00a0» marchent aussi.',
+		send: 'Envoyez-moi un code',
+		sending: 'Envoi de votre code…',
+		noPassword: 'On ne vous demande jamais votre mot de passe.',
+		justLooking: 'Juste curieux\u202f?',
+		browse: 'Parcourir le hub',
+
+		checkChat: 'Regardez votre chat local dans Second Life',
+		sentTo: 'Code envoyé à',
+		change: 'Changer',
+		changeName: 'Changer de nom d’utilisateur',
+		code: 'Votre code à 6 chiffres',
+		submit: 'Se connecter',
+		checking: 'Vérification du code…',
+		notReceived: 'Rien reçu\u202f?',
+		help: 'Soyez connecté à Second Life. Toujours rien après une minute\u202f? Remontez dans votre chat local.',
+		again: 'Envoyer un nouveau code',
+		againIn: (time) => `Nouveau code possible dans ${time}`,
+		sentAgain: 'Un nouveau code arrive. Seul le dernier code marche.',
+
+		empty: 'Tapez d’abord votre nom d’utilisateur Second Life.',
+		format: 'Seulement des lettres et des chiffres, comme nova.wren ou Nova Wren.',
+		unknown: (name) =>
+			`«\u00a0${name}\u00a0» est introuvable dans Second Life. Vérifiez l’orthographe.`,
+		away: 'Notre objet dans Second Life ne répond pas, donc on ne peut pas envoyer de code. Réessayez dans quelques minutes.',
+		tooMany: (minutes) =>
+			`Ça fait beaucoup de codes en peu de temps. Réessayez dans ${plural(minutes, 'minute', 'minutes')}.`,
+		short: 'Tapez les 6 chiffres du code.',
+		wrong: 'Ce n’est pas le bon code. Regardez votre chat local et réessayez.',
+		triesLeft: (count) => `${plural(count, 'essai restant', 'essais restants')}.`,
+		over: 'Ce code a expiré\u00a0: un code dure 10 minutes.',
+		locked: 'Trop de codes faux. Pour protéger votre compte, attendez 10 minutes.',
+
+		how: {
+			title: 'Comment ça marche',
+			steps: [
+				'Soyez connecté à Second Life, avec n’importe quel viewer.',
+				'Tapez votre nom d’utilisateur et demandez un code.',
+				'Le code s’affiche dans votre chat local. Tapez-le ici, et c’est fait.'
+			],
+			chat: 'Chat local dans Second Life',
+			example: 'Exemple',
+			look: 'Cherchez cette ligne',
+			before: ['Salut tout le monde\u202f!', 'Salut toma']
+		},
+
+		message: (code) =>
+			`Votre code Aurora Hub est ${code}. Il expire dans 10 minutes. Ne le donnez à personne.`
+	},
+
 	soon: {
 		titles: {
-			'sign-in': 'Se connecter',
+			post: 'L’ajouter',
 			help: 'Aide',
 			privacy: 'Confidentialité',
 			legal: 'Mentions légales'
@@ -136,6 +215,8 @@ export const fr: Messages = {
 	error: {
 		notFoundTitle: 'Cette page n’existe pas.',
 		notFoundText: 'L’adresse contient peut-être une erreur, ou la page a été déplacée.',
+		notYoursTitle: 'Cette page n’est pas pour votre rôle.',
+		notYoursText: 'Si vous en avez besoin, demandez à un fondateur.',
 		title: 'Quelque chose s’est mal passé de notre côté.',
 		text: 'Réessayez dans une minute.',
 		back: 'Retour au hub'
