@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Plays the life of the server, on a machine of GitHub that disappears afterwards: the
-# installation, updates that work and updates that do not, a backup, a restore. The checks of a
-# pull request run it. Never run it on a real server.
+# installation, updates that work and updates that do not, a backup, a restore; then the website
+# beside the hub. The checks of a pull request run it. Never run it on a real server.
 #   ./server/test.sh <the image that was just built>
 set -euo pipefail
 
@@ -25,7 +25,8 @@ report() {
 	echo "::group::What the server saw"
 	sudo systemctl status --no-pager --lines=0 "$name.service" || true
 	sudo journalctl --no-pager --output=short-precise \
-		--unit="$name.service" --unit="aurora-hub-update@test.service" || true
+		--unit="$name.service" --unit="aurora-hub-update@test.service" \
+		--unit=aurora-site-update.service || true
 	echo "::endgroup::"
 }
 trap report EXIT
@@ -260,6 +261,201 @@ sudo "$here/install.sh" test hub-test.example
 [[ $(sudo cat /var/lib/aurora-hub/test/key) == "$hub_key" ]] ||
 	fail "The key changed: its secrets are lost"
 sudo systemctl is-enabled aurora-hub-update@test.timer aurora-hub-backup@test.timer
+took
+
+# --- The website --------------------------------------------------------------------------------
+
+website=/srv/website-of-the-test
+online=/var/lib/aurora-site/current
+site() { git -C "$website" -c user.name=Test -c user.email=test@example.com "$@"; }
+page() { printf '<!doctype html><title>Test</title><h1>%s</h1></html>\n' "$1"; }
+# A change on the "main" of the website, as it is now in its folder.
+change() { site add --all && site commit --quiet --message "$1"; }
+update_site() { sudo systemctl start aurora-site-update.service; }
+# What a visitor gets, by Caddy: the headers, then the page.
+look() {
+	local path=$1
+	shift
+	curl --silent --show-error --include --max-time 5 --connect-to ::127.0.0.1:8081 "$@" "http://site.example$path"
+}
+says() {
+	local answer
+	answer=$(look "$1" "${@:3}" | tr --delete '\r\0')
+	grep --quiet --ignore-case -- "$2" <<<"$answer" || {
+		echo "$answer"
+		fail "$1 does not say: $2"
+	}
+}
+home() { says / "<h1>$1</h1>"; }
+
+step "The website: a made-up repository answers in place of GitHub's"
+sudo install --directory --owner="$(id --user)" "$website"
+sudo git config --system "url.file://$website.insteadOf" https://github.com/Aurora-Viewer/Aurora-Viewer-Website
+sudo git config --system --add safe.directory '*'
+site init --quiet --initial-branch=main
+mkdir --parents "$website"/{news,assets/css,assets/js,.github/workflows}
+page one >"$website/index.html"
+page news >"$website/news/index.html"
+printf 'p { color: #%06d; }\n' {1..200} >"$website/assets/css/site.css"
+echo 'const site = 1;' >"$website/assets/js/site.js"
+echo 'a picture' >"$website/assets/world.webp"
+echo 'name: Test' >"$website/.github/workflows/test.yml"
+echo site.example >"$website/CNAME"
+echo '# Test' >"$website/README.md"
+touch "$website/.nojekyll"
+change one
+took
+
+step "Its installation leaves the hub alone"
+started=$(sudo podman inspect --format '{{.State.StartedAt}}' "$name")
+sudo "$here/install-site.sh"
+[[ $(sudo podman inspect --format '{{.State.StartedAt}}' "$name") == "$started" ]] || fail "The hub restarted"
+systemctl is-enabled aurora-site-update.timer
+# From here on, the test decides when to look for a new version.
+sudo systemctl stop aurora-site-update.timer
+[[ $(stat --dereference --format=%U "$online") == aurora-site ]] || fail "Not its own account"
+sudo -u nobody cat "$online/index.html" >/dev/null || fail "Caddy could not read the site"
+took
+
+step "Caddy shows it"
+cat >/tmp/Caddyfile-site <<'EOF_CADDY'
+{
+	admin off
+}
+import /usr/local/lib/aurora-site/site.caddy
+http://site.example:8081 {
+	import aurora-site
+}
+http://www.site.example:8081 {
+	redir https://site.example{uri} permanent
+}
+EOF_CADDY
+podman run --detach --quiet --name caddy-site --network=host \
+	--volume /usr/local/lib/aurora-site:/usr/local/lib/aurora-site:ro \
+	--volume /var/lib/aurora-site:/var/lib/aurora-site:ro \
+	--volume /tmp/Caddyfile-site:/etc/caddy/Caddyfile:ro docker.io/library/caddy:2-alpine >/dev/null
+curl --silent --retry 20 --retry-delay 1 --retry-all-errors --output /dev/null http://127.0.0.1:8081/
+home one
+says / '^HTTP/1.1 200'
+says / '^cache-control: no-cache$'
+says / '^strict-transport-security: max-age='
+says / '^x-content-type-options: nosniff$'
+says / "^content-security-policy: frame-ancestors 'self'\$"
+if look / | grep --ignore-case '^server:'; then fail "It says what it runs on"; fi
+says /news '^location: /news/$'
+says /news/ '<h1>news</h1>'
+says /assets/css/site.css '^cache-control: no-cache$'
+says /assets/css/site.css '^content-encoding: gzip$' --header 'Accept-Encoding: gzip'
+says /assets/world.webp '^cache-control: max-age=86400'
+etag=$(look / | tr --delete '\r' | sed --quiet 's/^etag: //Ip')
+says / '^HTTP/1.1 304' --header "If-None-Match: $etag"
+www=$(curl --silent --head --connect-to ::127.0.0.1:8081 'http://www.site.example/news/?lang=fr')
+[[ $www == *'301 '*'https://site.example/news/?lang=fr'* ]] || fail "www. leads elsewhere: $www"
+took
+
+step "An address that leads nowhere, and what is not a page"
+for path in /nowhere /news/nowhere.webp /CNAME /README.md /.nojekyll /.github/workflows/test.yml /.git/config /..%2flock; do
+	says "$path" '^HTTP/1.1 40[04]'
+done
+says /nowhere '^HTTP/1.1 404'
+says /nowhere '<h1>Page not found</h1>'
+says /nowhere '^x-content-type-options: nosniff$'
+says /news/nowhere.webp '^cache-control: no-cache$'
+if look /nowhere | grep --ignore-case '^server:'; then fail "It says what it runs on"; fi
+took
+
+step "Nothing new: nothing moves"
+version=$(readlink "$online")
+update_site
+[[ $(readlink "$online") == "$version" ]] || fail "The site changed"
+took
+
+step "A new version is taken, and no visitor sees an error"
+page two >"$website/index.html"
+change two
+{
+	until [[ -e /tmp/enough-site ]]; do
+		curl --silent --max-time 5 --output /dev/null --write-out '%{http_code}\n' \
+			--connect-to ::127.0.0.1:8081 http://site.example/ >>/tmp/visits-site || true
+	done
+} &
+visitors=$!
+update_site
+touch /tmp/enough-site
+wait "$visitors"
+home two
+[[ -s /tmp/visits-site ]] || fail "No visitor came"
+if grep --invert-match '^200$' /tmp/visits-site; then fail "A visitor saw an error"; fi
+took
+
+step "Versions that are not the site are refused, once"
+# $1: what is wrong with it. The folder of the website is already in that state.
+refused() {
+	if update_site; then fail "It was accepted: $1"; fi
+	home two
+	sudo journalctl --sync
+	sudo journalctl --unit=aurora-site-update.service --lines=20 --output=cat | grep "This version is refused: $2" ||
+		fail "It was refused for another reason: $1"
+	update_site || fail "It was tried again: $1"
+}
+rm "$website/news/index.html"
+change "no news"
+refused "a page is missing" "no news/index.html"
+page news >"$website/news/index.html"
+ln --symbolic /etc/passwd "$website/secret.html"
+change "a link"
+refused "a link that leads outside" "this is not a plain file"
+says /secret.html '^HTTP/1.1 404'
+rm "$website/secret.html"
+touch "$website"/crowd-{1..20001}
+change "a crowd"
+refused "far too many files" "too big"
+rm "$website"/crowd-*
+took
+
+step "The next good version is taken, and going back by hand works"
+page three >"$website/index.html"
+change three
+update_site
+home three
+sudo /usr/local/lib/aurora-site/update back
+home two
+update_site
+home two
+page four >"$website/index.html"
+change four
+update_site
+home four
+took
+
+step "The site's own page for a wrong address, and only the last versions"
+page 'our own' >"$website/404.html"
+change "our own 404"
+update_site
+says /nowhere '<h1>our own</h1>'
+for number in five six seven; do
+	page "$number" >"$website/index.html"
+	change "$number"
+	update_site
+done
+home seven
+versions=(/var/lib/aurora-site/versions/*)
+((${#versions[@]} == 5)) || fail "Not the last five versions: ${versions[*]}"
+took
+
+step "GitHub does not answer: the site is still there"
+sudo mv "$website" "$website.away"
+if update_site; then fail "It says that all went well"; fi
+home seven
+sudo mv "$website.away" "$website"
+took
+
+step "Installing the site again keeps it"
+version=$(readlink "$online")
+sudo "$here/install-site.sh"
+[[ $(readlink "$online") == "$version" ]] || fail "The site changed"
+systemctl is-active aurora-site-update.timer
+answers
 took
 
 echo
