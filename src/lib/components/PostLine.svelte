@@ -1,18 +1,31 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { boardOf, type PostRow } from '#lib/board.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
+	import { KIND_ICONS } from './looks.ts';
 	import MetaLine from './MetaLine.svelte';
 	import StatusLabel from './StatusLabel.svelte';
 	import VoteBox from './VoteBox.svelte';
 
-	let { post }: { post: PostRow } = $props();
+	interface Props {
+		post: PostRow;
+		/** At the right end, for the list of what someone follows. It gets the id of the title. */
+		end?: Snippet<[string]>;
+	}
+	let { post, end }: Props = $props();
 	const i18n = getI18n();
 	const titleId = $derived(`post-${String(post.id)}`);
 </script>
 
 <article aria-labelledby={titleId}>
-	<VoteBox {post} describedby={titleId} />
+	{#if post.hidden}
+		<!-- Nobody can vote for it: what it is takes the place of the votes. -->
+		{@const Icon = KIND_ICONS[post.kind]}
+		<span class="vote hidden"><Icon size={22} aria-hidden="true" /></span>
+	{:else}
+		<VoteBox {post} describedby={titleId} />
+	{/if}
 	<div class="text">
 		<h3 id={titleId}>
 			<!-- The link covers the whole row; the vote box stays above it. -->
@@ -27,6 +40,7 @@
 		</MetaLine>
 		<p class="excerpt">{post.excerpt}</p>
 	</div>
+	{#if end}<div class="end">{@render end(titleId)}</div>{/if}
 </article>
 
 <style>
@@ -47,6 +61,23 @@
 	article > :global(.vote) {
 		z-index: 1;
 		margin-top: 7px;
+	}
+
+	.hidden {
+		flex: none;
+		width: 56px;
+		height: 64px;
+		display: grid;
+		place-items: center;
+		border-radius: var(--radius);
+		background: var(--surface-2);
+		color: var(--text-3);
+	}
+
+	.end {
+		position: relative;
+		flex: none;
+		margin-top: 15px;
 	}
 
 	.text {
@@ -100,6 +131,10 @@
 
 		article > :global(.vote) {
 			margin-top: 4px;
+		}
+
+		.end {
+			margin-top: 12px;
 		}
 
 		h3 {

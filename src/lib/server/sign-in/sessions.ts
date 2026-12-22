@@ -1,7 +1,9 @@
-import { and, eq, gt, lte } from 'drizzle-orm';
+import { and, desc, eq, gt, lte, ne } from 'drizzle-orm';
 import type { Role } from '../../roles.ts';
 import type { Database } from '../db/index.ts';
+import type { DeviceName } from '../../profile.ts';
 import { person, session } from '../db/schema.ts';
+import { readDevice, type Device } from './device.ts';
 import type { Avatar } from './relay.ts';
 import { fingerprint, newSecret } from './secret.ts';
 
@@ -10,17 +12,33 @@ export interface Person {
 	id: string;
 	username: string;
 	role: Role;
+	/** Their photo: /photos/[id]. */
+	photo: string | null;
+	/** Pictures with adult content are not blurred for them. */
+	showAdult: boolean;
 }
 
 const HOUR = 3_600_000;
 /** A session ends by itself after 30 days without a visit. */
 export const SESSION_LASTS = 30 * 24 * HOUR;
 
+/** What a browser says of itself, as the table has it. */
+const columnsOf = ({ kind, browser, system }: Device) => ({ device: kind, browser, system });
+
+interface Opening {
+	role?: Role | undefined;
+	/** The browser, in its own words. */
+	userAgent?: string | null;
+	/** The country it says it is in. */
+	country?: string | undefined;
+	now?: Date;
+}
+
 /** Signs an avatar in, for the first time or again. Gives what their browser keeps. */
 export async function openSession(
 	db: Database,
 	avatar: Avatar,
-	{ role, now = new Date() }: { role?: Role | undefined; now?: Date } = {}
+	{ role, userAgent, country, now = new Date() }: Opening = {}
 ): Promise<string> {
 	const token = newSecret();
 	await db.transaction(async (step) => {
@@ -40,6 +58,8 @@ export async function openSession(
 		await step.insert(session).values({
 			tokenHash: fingerprint(token),
 			personId: signedIn.id,
+			...(userAgent && columnsOf(readDevice(userAgent))),
+			country,
 			createdAt: now,
 			lastSeenAt: now
 		});
@@ -51,7 +71,8 @@ export async function openSession(
 export async function readSession(
 	db: Database,
 	token: string,
-	now = new Date()
+	now = new Date(),
+	userAgent?: string | null
 ): Promise<{ person: Person; longer: boolean } | undefined> {
 	const mine = eq(session.tokenHash, fingerprint(token));
 	const [found] = await db
@@ -59,6 +80,8 @@ export async function readSession(
 			id: person.id,
 			username: person.username,
 			role: person.role,
+			photo: person.photoId,
+			showAdult: person.showAdult,
 			lastSeenAt: session.lastSeenAt
 		})
 		.from(session)
@@ -68,10 +91,79 @@ export async function readSession(
 	const { lastSeenAt, ...who } = found;
 	// Once an hour is enough to know that someone still comes.
 	const longer = now.getTime() - lastSeenAt.getTime() > HOUR;
-	if (longer) await db.update(session).set({ lastSeenAt: now }).where(mine);
+	if (longer) {
+		const says = userAgent && columnsOf(readDevice(userAgent));
+		await db
+			.update(session)
+			.set({ lastSeenAt: now, ...says })
+			.where(mine);
+	}
 	return { person: who, longer };
 }
 
 export async function closeSession(db: Database, token: string): Promise<void> {
 	await db.delete(session).where(eq(session.tokenHash, fingerprint(token)));
+}
+
+/** One line of "Where you're signed in". */
+export interface SignedIn extends DeviceName {
+	id: string;
+	/** In two letters. */
+	country: string | null;
+	lastSeenAt: Date;
+	/** The browser that asks. */
+	here: boolean;
+}
+
+/** Where someone is signed in: the browser that asks first, then the last used. */
+export async function readSessions(
+	db: Database,
+	personId: string,
+	token: string,
+	now = new Date()
+): Promise<SignedIn[]> {
+	const mine = fingerprint(token);
+	const found = await db
+		.select()
+		.from(session)
+		.where(
+			and(
+				eq(session.personId, personId),
+				gt(session.lastSeenAt, new Date(now.getTime() - SESSION_LASTS))
+			)
+		)
+		.orderBy(desc(session.lastSeenAt), desc(session.createdAt));
+	return found
+		.map(({ id, device, browser, system, country, lastSeenAt, tokenHash }) => ({
+			id,
+			device,
+			browser,
+			system,
+			country,
+			lastSeenAt,
+			here: tokenHash === mine
+		}))
+		.sort((a, b) => Number(b.here) - Number(a.here));
+}
+
+/**
+ * Signs someone out of their other browsers: of one, or of them all. The one that asks stays. Gives
+ * those it was.
+ */
+export async function closeOthers(
+	db: Database,
+	personId: string,
+	token: string,
+	id?: string
+): Promise<DeviceName[]> {
+	return db
+		.delete(session)
+		.where(
+			and(
+				eq(session.personId, personId),
+				ne(session.tokenHash, fingerprint(token)),
+				id === undefined ? undefined : eq(session.id, id)
+			)
+		)
+		.returning({ device: session.device, browser: session.browser, system: session.system });
 }

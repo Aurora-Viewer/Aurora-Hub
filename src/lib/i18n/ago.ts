@@ -17,6 +17,32 @@ export function agoIn(locale: string, justNow: string): (then: Date, now: Date) 
 	};
 }
 
+/** "December 2026". */
+export function monthIn(locale: string): (then: Date) => string {
+	const words = new Intl.DateTimeFormat(locale, {
+		month: 'long',
+		year: 'numeric',
+		timeZone: 'UTC'
+	});
+	return (then) => words.format(then);
+}
+
+const HOUR = 60 * 60 * 1000;
+
+/** When a browser was last used. The hub writes it down once an hour. */
+export function usedIn(
+	ago: (then: Date, now: Date) => string,
+	lately: string
+): (then: Date, now: Date) => string {
+	return (then, now) => (now.getTime() - then.getTime() < HOUR ? lately : ago(then, now));
+}
+
+/** "France", from "FR". */
+export function countryIn(locale: string): (code: string) => string {
+	const words = new Intl.DisplayNames(locale, { type: 'region' });
+	return (code) => words.of(code) ?? code;
+}
+
 /** "22 Dec", with the year when it is another one. The same day for everyone, on the server too. */
 export function dayIn(locale: string): (then: Date, now: Date) => string {
 	const short = { day: 'numeric', month: 'short', timeZone: 'UTC' } as const;

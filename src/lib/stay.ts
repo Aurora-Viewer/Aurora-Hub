@@ -9,9 +9,12 @@ export function readAnswer(data: Record<string, unknown> | undefined): Answer | 
 
 /**
  * For a button that acts where the person is: the page is brought up to date and the focus does
- * not move. `then` gets what the action did.
+ * not move. `then` gets what the action did. `bring` is for a page that has its own way.
  */
-export function stay(then?: (answer: Answer | undefined) => void): SubmitFunction {
+export function stay(
+	then?: (answer: Answer | undefined) => void,
+	bring: () => Promise<void> = refreshAll
+): SubmitFunction {
 	return () =>
 		async ({ result, update }) => {
 			if (result.type !== 'success') {
@@ -20,7 +23,7 @@ export function stay(then?: (answer: Answer | undefined) => void): SubmitFunctio
 				if (result.type === 'failure') await refreshAll();
 				return;
 			}
-			await refreshAll();
+			await bring();
 			then?.(readAnswer(result.data));
 		};
 }

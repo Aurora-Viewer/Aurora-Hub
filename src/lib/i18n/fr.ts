@@ -1,4 +1,4 @@
-import { agoIn, dayIn } from './ago.ts';
+import { agoIn, countryIn, dayIn, monthIn, usedIn } from './ago.ts';
 import type { Messages } from './en.ts';
 
 // The hub's texts in French. Before « ? », « ! », « : » and inside the quotes, the space is one
@@ -6,6 +6,7 @@ import type { Messages } from './en.ts';
 
 const number = new Intl.NumberFormat('fr');
 const list = new Intl.ListFormat('fr');
+const month = monthIn('fr');
 // French counts zero as one: « 0 commentaire ».
 const plural = (count: number, one: string, other: string) =>
 	`${number.format(count)} ${count < 2 ? one : other}`;
@@ -19,6 +20,7 @@ export const fr: Messages = {
 	siteName: 'Aurora Hub',
 	ago: agoIn('fr', 'à l’instant'),
 	day: dayIn('fr'),
+	count: (count) => number.format(count),
 	testSite: (version) =>
 		`Site de test\u202f: tout peut être effacé à tout moment. Version ${version}`,
 
@@ -167,6 +169,11 @@ export const fr: Messages = {
 			created: 'Merci\u202f! C’est publié. On vous prévient quand ça avance.',
 			joined: 'Merci\u202f! Votre vote est compté, et vos détails sont dans les commentaires.',
 			unmerged: 'La fusion est annulée. Les deux sujets sont comme avant.'
+		},
+		hidden: {
+			held: 'En attente de vérification',
+			rejected: 'Pas publié',
+			merged: 'Fusionné avec un sujet semblable'
 		},
 		held: {
 			title: 'L’équipe le lit d’abord',
@@ -537,6 +544,7 @@ export const fr: Messages = {
 		earlier: 'Plus tôt',
 		none: 'Vous êtes à jour.',
 		noneHint: 'Les nouvelles des sujets que vous suivez, soutenez ou avez écrits arrivent ici.',
+		all: 'Voir tout ce que vous suivez',
 		news: (kind, news) => {
 			switch (news.what) {
 				case 'rejected':
@@ -586,6 +594,86 @@ export const fr: Messages = {
 				return problem ? `Corrigé dans la ${version}` : `Disponible dans la ${version}`;
 			case 'declined':
 				return problem ? 'Pas prévu' : 'Pas prévue';
+		}
+	},
+
+	profile: {
+		label: 'Votre profil',
+		hello: (name) => `Bonjour, ${name}`,
+		since: (then) => `sur le hub depuis ${month(then)}`,
+		posts: 'Mes sujets',
+		following: 'Suivis',
+		settings: 'Réglages',
+		cancel: 'Annuler',
+
+		noPosts: 'Vous n’avez encore rien publié.',
+		noPostsHint: 'Vos problèmes et vos idées s’affichent ici, avec leur avancée.',
+		noFollowing: 'Vous ne suivez encore rien.',
+		noFollowingHint:
+			'Votez pour un sujet, ou appuyez sur son étoile. Il s’affiche ici, et on vous prévient quand il avance.',
+		seePosts: 'Voir les problèmes',
+
+		pictures: 'Images',
+		photo: {
+			title: 'Votre photo',
+			hint: 'À côté de votre nom, pour tout le monde. Pas de contenu adulte.',
+			upload: 'Choisir une image',
+			sending: 'Envoi…',
+			send: 'Envoyer',
+			remove: 'Retirer',
+			updated: 'Votre photo est à jour.',
+			removed: 'Votre photo est retirée.',
+			isBack: 'Votre photo est comme avant.',
+			undo: 'Annuler',
+			gone: 'C’est trop tard pour revenir en arrière.',
+			tooMany: (minutes) =>
+				`Ça fait beaucoup d’images en peu de temps. Réessayez dans ${plural(minutes, 'minute', 'minutes')}.`
+		},
+		adult: {
+			title: 'Afficher les images adultes',
+			hint: 'Sinon, elles restent floues tant que vous ne demandez pas à les voir.'
+		},
+
+		devices: {
+			title: 'Où vous êtes connecté',
+			hint: 'Vous ne reconnaissez pas un appareil\u202f? Déconnectez-le.',
+			name: ({ device, browser, system }) => {
+				if (browser && system) return `${browser} sur ${system}`;
+				if (system) return `Un navigateur sur ${system}`;
+				if (browser) return browser;
+				return { computer: 'Un ordinateur', phone: 'Un téléphone', tablet: 'Une tablette' }[
+					device ?? 'computer'
+				];
+			},
+			country: countryIn('fr'),
+			here: 'Cet appareil',
+			now: 'Actif en ce moment',
+			used: usedIn(agoIn('fr', 'à l’instant'), 'dans la dernière heure'),
+			signedOut: (name) => `Déconnecté\u00a0: ${name}.`,
+			showAll: (count) => `Afficher les ${number.format(count)}`,
+			others: 'Se déconnecter partout ailleurs',
+			askOthers: (count) =>
+				`Se déconnecter de ${plural(count, 'autre appareil', 'autres appareils')}\u202f?`,
+			signedOutOthers: 'Vous êtes déconnecté partout ailleurs.'
+		},
+
+		account: 'Vos données',
+		data: {
+			title: 'Une copie pour vous',
+			hint: 'Vos sujets, commentaires, votes et réglages, dans un seul fichier.',
+			download: 'Télécharger'
+		},
+		delete: {
+			title: 'Votre compte sur le hub',
+			hint: 'Sans lui, vos votes et vos suivis partent. Vos sujets et commentaires restent, sans votre nom.',
+			start: 'Supprimer…',
+			ask: 'Supprimer votre compte sur le hub\u202f? Impossible de revenir en arrière.',
+			yes: 'Oui, supprimer',
+			onlyFounder: 'Vous êtes le seul fondateur. Nommez d’abord quelqu’un d’autre.'
+		},
+		goodbye: {
+			title: 'Votre compte sur le hub est supprimé.',
+			text: 'Merci pour votre aide. Vous pouvez revenir quand vous voulez, avec votre nom Second Life.'
 		}
 	},
 

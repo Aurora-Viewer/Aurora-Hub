@@ -82,6 +82,7 @@ export async function readComments(
 				id: comment.id,
 				authorId: comment.authorId,
 				author: person.username,
+				photo: person.photoId,
 				role: person.role,
 				body: comment.body,
 				question: comment.question,
@@ -115,6 +116,7 @@ export async function readComments(
 	const row = (one: (typeof found)[number]): CommentRow => ({
 		id: one.id,
 		author: one.author,
+		photo: one.photo,
 		fromTeam: isTeam(one.role ?? undefined),
 		written: one.removedAt ? [] : readWritten(one.body),
 		typed: viewer !== undefined && one.authorId === viewer && !one.removedAt ? one.body : '',

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Browser, type Locator, type Page } from '@playwright/test';
 
 /** Opens a page and waits until its buttons and fields answer. */
 export async function open(page: Page, address: string) {
@@ -70,4 +70,49 @@ export async function signIn(page: Page, name: string) {
 	await page.locator('form[action^="?/send"] button').click();
 	await page.locator('#code').pressSequentially(CODE);
 	await page.waitForURL('/problems');
+}
+
+/** Someone else, on a screen of the same size. */
+export async function another(
+	browser: Browser,
+	page: Page,
+	name: string,
+	javaScriptEnabled = true
+) {
+	const other = await (
+		await browser.newContext({ viewport: page.viewportSize(), javaScriptEnabled })
+	).newPage();
+	if (javaScriptEnabled) await signIn(other, nameFor(page, name));
+	else {
+		await other.goto('/sign-in');
+		await askCode(other, nameFor(page, name));
+		await other.getByLabel('Your 6-digit code').fill(CODE);
+		await other.getByRole('button', { name: 'Sign in', exact: true }).click();
+		await other.waitForURL('/problems');
+	}
+	return other;
+}
+
+/** A picture of one colour, as someone would choose it on their computer. */
+export async function picture(page: Page, name: string, colour: string) {
+	const address = await page.evaluate((fill) => {
+		const canvas = document.createElement('canvas');
+		canvas.width = 1200;
+		canvas.height = 700;
+		const context = canvas.getContext('2d');
+		if (context) context.fillStyle = fill;
+		context?.fillRect(0, 0, 1200, 700);
+		return canvas.toDataURL('image/png');
+	}, colour);
+	const buffer = Buffer.from(address.split(',')[1] ?? '', 'base64');
+	return { name, mimeType: 'image/png', buffer };
+}
+
+/** The picture is there, and not only its frame. */
+export async function isDrawn(image: Locator) {
+	// Far down the page, it comes when the reader gets there.
+	await image.scrollIntoViewIfNeeded();
+	await expect
+		.poll(() => image.evaluate((one) => (one as HTMLImageElement).naturalWidth))
+		.toBeGreaterThan(0);
 }

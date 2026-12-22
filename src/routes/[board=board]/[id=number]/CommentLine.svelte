@@ -58,7 +58,7 @@
 			<button class="text-link undo" aria-describedby="removed-{comment.id}">{t.undo}</button>
 		</form>
 	{:else}
-		<Photo username={comment.author} mine={comment.mine} />
+		<Photo username={comment.author} photo={comment.photo} mine={comment.mine} />
 		<div class="text">
 			<div class="head">
 				<p>

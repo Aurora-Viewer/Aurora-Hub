@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
@@ -85,8 +85,13 @@
 		field.value = code;
 		if (code.length === 6) checkForm?.requestSubmit();
 	}
-	// It may have been typed before the page was ready.
-	onMount(read);
+	/** "Where you're signed in" names the country: src/lib/server/sign-in/device.ts. */
+	let zone = $state('');
+	onMount(() => {
+		zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+		// It may have been typed before the page was ready.
+		void tick().then(read);
+	});
 </script>
 
 <p class="step">{t.step(2)}</p>
@@ -105,6 +110,7 @@
 	novalidate
 	use:enhance={submit('check')}
 >
+	<input type="hidden" name="zone" value={zone} />
 	<div class="field">
 		<label for="code">{t.code}</label>
 		<!-- One field, drawn as six boxes: pasting and phones' suggestions work as usual. -->

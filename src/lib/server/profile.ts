@@ -1,0 +1,191 @@
+import { and, asc, eq, inArray, isNotNull, isNull, or, type SQL } from 'drizzle-orm';
+import { boardOf, type Kind, type PostRow } from '../board.ts';
+import { isFollowed, isShown, readRows } from './board.ts';
+import type { Database } from './db/index.ts';
+import { comment, follow, person, picture, post, session, vote } from './db/schema.ts';
+
+// What someone finds on their profile (docs/SPEC.md, section 3).
+
+export interface Mine {
+	posts: number;
+	followed: number;
+	/** Their first day on the hub. */
+	since: Date;
+}
+
+const isTheirs = (me: string) => eq(post.authorId, me);
+
+/** What their profile says of them, on each of its pages. */
+export async function readMine(db: Database, me: string): Promise<Mine> {
+	const [[found], posts, followed] = await Promise.all([
+		db.select({ since: person.createdAt }).from(person).where(eq(person.id, me)),
+		db.$count(post, isTheirs(me)),
+		db.$count(post, isFollowed(me))
+	]);
+	return { posts, followed, since: found?.since ?? new Date() };
+}
+
+interface Listed<Row> {
+	posts: Row[];
+	/** The list goes on. */
+	more: boolean;
+}
+
+/** Their own posts, the newest first. Those that wait, were refused or were merged are here too. */
+export async function readTheirPosts(
+	db: Database,
+	me: string,
+	rows: number
+): Promise<Listed<PostRow>> {
+	const found = await readRows(db, me, isTheirs(me), { sort: 'new', rows: rows + 1 });
+	return { posts: found.slice(0, rows), more: found.length > rows };
+}
+
+export type FollowedRow = PostRow & { followed: boolean };
+
+/**
+ * The posts they are told about, the last that changed first. One of `kept` stays in its place when
+ * its star was just put out, for them to press it again.
+ */
+export async function readFollowed(
+	db: Database,
+	me: string,
+	rows: number,
+	kept: number[] = []
+): Promise<Listed<FollowedRow>> {
+	const listed = kept.length > 0 ? or(isFollowed(me), inArray(post.id, kept)) : isFollowed(me);
+	const found = await readRows(db, me, and(isShown, listed), { sort: 'changed', rows: rows + 1 });
+	const posts = found.slice(0, rows);
+	const stillFollowed =
+		kept.length > 0
+			? await db
+					.select({ id: post.id })
+					.from(post)
+					.where(and(inArray(post.id, kept), isFollowed(me)))
+			: [];
+	return {
+		posts: posts.map((row) => ({
+			...row,
+			followed: !kept.includes(row.id) || stillFollowed.some((one) => one.id === row.id)
+		})),
+		more: found.length > rows
+	};
+}
+
+export async function setShowAdult(db: Database, me: string, wanted: boolean): Promise<void> {
+	await db.update(person).set({ showAdult: wanted }).where(eq(person.id, me));
+}
+
+/**
+ * Deletes an account. What everyone reads stays, without a name; what nobody else saw goes too. False
+ * for the only founder: nobody could name another one.
+ */
+export async function deleteAccount(db: Database, me: string): Promise<boolean> {
+	return db.transaction(async (step) => {
+		// Someone made up for the test site has no avatar, and cannot sign in. Locked, so that two
+		// founders who leave together do not both see the other one.
+		const founders = await step
+			.select({ id: person.id })
+			.from(person)
+			.where(and(eq(person.role, 'founder'), isNotNull(person.avatarKey)))
+			.orderBy(asc(person.id))
+			.for('update');
+		if (founders.length === 1 && founders[0]?.id === me) return false;
+		await step.delete(post).where(and(isTheirs(me), inArray(post.hidden, ['held', 'rejected'])));
+		await step.delete(comment).where(and(eq(comment.authorId, me), isNotNull(comment.removedAt)));
+		// The tables say what goes with it: the sessions, the photo, the votes, the stars.
+		await step.delete(person).where(eq(person.id, me));
+		return true;
+	});
+}
+
+/** Everything the hub has about someone, for them to keep: one file, in plain words. */
+export async function collectData(db: Database, me: string, site: string) {
+	const address = (id: number, kind: Kind) => `${site}/${boardOf(kind)}/${String(id)}`;
+	const readPictures = (where: SQL | undefined) =>
+		db
+			.select({ postId: picture.postId, commentId: picture.commentId, id: picture.id })
+			.from(picture)
+			.leftJoin(post, eq(post.id, picture.postId))
+			.leftJoin(comment, eq(comment.id, picture.commentId))
+			.where(where)
+			.orderBy(asc(picture.place));
+	const about = { id: post.id, kind: post.kind, title: post.title };
+
+	const [[who], sessions, posts, comments, votes, follows, ofPosts, ofComments] = await Promise.all(
+		[
+			db.select().from(person).where(eq(person.id, me)),
+			db.select().from(session).where(eq(session.personId, me)).orderBy(asc(session.createdAt)),
+			db.select().from(post).where(isTheirs(me)).orderBy(asc(post.id)),
+			db
+				.select({ about, comment })
+				.from(comment)
+				.innerJoin(post, eq(post.id, comment.postId))
+				.where(and(eq(comment.authorId, me), isNull(comment.removedAt)))
+				.orderBy(asc(comment.id)),
+			db
+				.select({ about, on: vote.createdAt })
+				.from(vote)
+				.innerJoin(post, eq(post.id, vote.postId))
+				.where(eq(vote.personId, me))
+				.orderBy(asc(vote.createdAt)),
+			db
+				.select({ about, on: follow.createdAt, follows: follow.wanted })
+				.from(follow)
+				.innerJoin(post, eq(post.id, follow.postId))
+				.where(eq(follow.personId, me))
+				.orderBy(asc(follow.createdAt)),
+			readPictures(isTheirs(me)),
+			readPictures(eq(comment.authorId, me))
+		]
+	);
+	if (!who) return undefined;
+
+	const files = (found: typeof ofPosts) => found.map(({ id }) => `${site}/pictures/${id}/large`);
+	const named = ({ id, kind, title }: Pick<PostRow, 'id' | 'kind' | 'title'>) => ({
+		title,
+		address: address(id, kind)
+	});
+	return {
+		account: {
+			username: who.username,
+			role: who.role,
+			onTheHubSince: who.createdAt,
+			secondLifeAccountMadeOn: who.born,
+			paymentInfoOnFile: who.paymentInfo,
+			photo: who.photoId && `${site}/photos/${who.photoId}`
+		},
+		settings: { showAdultContent: who.showAdult },
+		signedIn: sessions.map(({ device, browser, system, country, createdAt, lastSeenAt }) => ({
+			device,
+			browser,
+			system,
+			country,
+			since: createdAt,
+			lastUsed: lastSeenAt
+		})),
+		posts: posts.map(
+			({ id, kind, title, body, steps, viewer, why, status, hidden, createdAt }) => ({
+				kind,
+				title,
+				address: address(id, kind),
+				writtenOn: createdAt,
+				status: hidden ?? status,
+				body,
+				steps,
+				viewer,
+				why,
+				pictures: files(ofPosts.filter((one) => one.postId === id))
+			})
+		),
+		comments: comments.map(({ about, comment: { id, body, createdAt, editedAt } }) => ({
+			on: named(about),
+			writtenOn: createdAt,
+			changedOn: editedAt,
+			body,
+			pictures: files(ofComments.filter((one) => one.commentId === id))
+		})),
+		votes: votes.map(({ about, on }) => ({ ...named(about), votedOn: on })),
+		follows: follows.map(({ about, on, follows }) => ({ ...named(about), follows, chosenOn: on }))
+	};
+}

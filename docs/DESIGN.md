@@ -80,7 +80,8 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   Secondary: `surface-2` with a border. Text button: teal, at least 44 px high. Destructive:
   `danger` text, and a filled red only on the confirming step.
 - **Post row**: vote box on the left (56 × 64, arrow over the number, violet when voted), then the
-  title, one meta line ending with the status, and a one-line excerpt. Nothing on the right.
+  title, one meta line ending with the status, and a one-line excerpt. Nothing on the right, but
+  the star in the list of what one follows.
 - **Post page**: one card with the vote box, the title, who wrote it and when, the star on the
   right, then how it is going. Everything under it is on the page background. For the team, the card
   is a decision card.
@@ -107,9 +108,13 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 - **Board card**: title, one quiet meta line, the holder's avatar, and at most one signal (Urgent,
   High, a failed check, or the highlight, which wins). Everything else is in the side panel, which
   never repeats the card.
-- **Tabs**: 17/24 600, a 3 px violet line on a `divider` baseline, arrow keys.
+- **Tabs**: 17/24 600, a 3 px violet line on a `divider` baseline, arrow keys. Tabs with an address
+  of their own, as in the profile, are links.
+- **Photo**: a square with the radius of a button, 40 px in the header and beside a comment, 88 px on
+  the profile (64 on a phone). Without one, the first letter of the name on violet.
 - **Settings**: rows with the label and a one-line hint on the left, the control on the right.
-  Switches are for settings only; an action on a page is a button with a pressed state.
+  Switches are for settings only; an action on a page is a button with a pressed state. Two columns
+  from 1000 px. What cannot be undone asks once, in the place of the button that was pressed.
 - **Posting**: a thin violet bar says how far one is, then one question at a time. Similar posts
   are plain rows, as in the lists. Only a question that needs an answer, "Is it this one?", is a
   card. What happens next is on the right, in three short lines.

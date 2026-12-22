@@ -13,3 +13,9 @@ export const sessionCookie = {
 		cookies.set(SESSION, token, { path: '/', maxAge: SESSION_LASTS / 1000 }),
 	forget: (cookies: Cookies) => cookies.delete(SESSION, { path: '/' })
 };
+
+/** An account was just deleted: the page that says so shows for a minute. */
+export const goodbyeCookie = {
+	read: (cookies: Cookies) => cookies.get('goodbye') === '1',
+	keep: (cookies: Cookies) => cookies.set('goodbye', '1', { path: '/goodbye', maxAge: 60 })
+};

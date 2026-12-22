@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { signInFor } from '#lib/address.ts';
 	import type { Answer } from '#lib/board.ts';
+	import FollowButton from '#lib/components/FollowButton.svelte';
 	import MetaLine from '#lib/components/MetaLine.svelte';
 	import PostText from '#lib/components/PostText.svelte';
 	import VoteBox from '#lib/components/VoteBox.svelte';
@@ -12,7 +13,6 @@
 	import { can, isTeam } from '#lib/roles.ts';
 	import type { PageProps } from './$types';
 	import Comments from './Comments.svelte';
-	import FollowButton from './FollowButton.svelte';
 	import Merged from './Merged.svelte';
 	import NotShown from './NotShown.svelte';
 	import Progress from './Progress.svelte';

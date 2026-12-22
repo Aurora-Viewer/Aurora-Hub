@@ -17,6 +17,7 @@ import {
 import { HIDDEN, KINDS, STATUSES } from '../../board.ts';
 import { DECISIONS } from '../../moderation.ts';
 import { ROLES } from '../../roles.ts';
+import { DEVICES } from '../sign-in/device.ts';
 
 // The hub's tables. After a change here, run `npm run db:generate` and read the file it adds
 // to drizzle/: the hub applies it when it starts. A change never breaks the version of the hub
@@ -51,19 +52,48 @@ export const person = pgTable('person', {
 	// when the object in Second Life did not say: src/lib/server/moderation.ts.
 	born: date('born'),
 	paymentInfo: boolean('payment_info'),
+	/** Their photo. Without one, the first letter of their name takes its place. */
+	photoId: uuid('photo_id').references((): AnyPgColumn => photo.id, { onDelete: 'set null' }),
+	/** Pictures with adult content are not blurred for them. */
+	showAdult: boolean('show_adult').notNull().default(false),
 	// "Mark all as read" in the bell: src/lib/server/bell.ts.
 	allReadAt: timestamp('all_read_at', { withTimezone: true }),
 	createdAt
 });
+
+/** A photo someone sent, made again by the hub: src/lib/server/photos.ts. */
+export const photo = pgTable(
+	'photo',
+	{
+		// Nobody can guess the address of one.
+		id: uuid('id').primaryKey().defaultRandom(),
+		personId: uuid('person_id')
+			.notNull()
+			.references(() => person.id, { onDelete: 'cascade' }),
+		file: bytes('file').notNull(),
+		createdAt,
+		/** Another one took its place, or none did. It stays a while for Undo, then it goes. */
+		unusedSince: timestamp('unused_since', { withTimezone: true })
+	},
+	(table) => [index('photo_person_idx').on(table.personId)]
+);
 
 /** One browser someone is signed in with. It keeps a secret, and this is its fingerprint. */
 export const session = pgTable(
 	'session',
 	{
 		tokenHash: text('token_hash').primaryKey(),
+		// What their list of devices calls it: the fingerprint never leaves the server.
+		id: uuid('id').notNull().unique().defaultRandom(),
 		personId: uuid('person_id')
 			.notNull()
 			.references(() => person.id, { onDelete: 'cascade' }),
+		// Empty when nothing says it: src/lib/server/sign-in/device.ts.
+		device: text('device', { enum: DEVICES }),
+		browser: text('browser'),
+		system: text('system'),
+		/** Where it was when it signed in, in two letters. */
+		country: text('country'),
 		createdAt,
 		lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow()
 	},

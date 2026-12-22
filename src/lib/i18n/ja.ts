@@ -1,15 +1,17 @@
-import { agoIn, dayIn } from './ago.ts';
+import { agoIn, countryIn, dayIn, monthIn, usedIn } from './ago.ts';
 import type { Messages } from './en.ts';
 
 // The hub's texts in Japanese. No plural: the count takes 件.
 
 const number = new Intl.NumberFormat('ja');
+const month = monthIn('ja');
 const cases = (count: number) => `${number.format(count)}件`;
 
 export const ja: Messages = {
 	siteName: 'Aurora Hub',
 	ago: agoIn('ja', 'たった今'),
 	day: dayIn('ja'),
+	count: (count) => number.format(count),
 	testSite: (version) =>
 		`テストサイトです。内容は予告なく消えることがあります。バージョン ${version}`,
 
@@ -145,6 +147,11 @@ export const ja: Messages = {
 			created: 'ありがとうございます。投稿しました。動きがあったらお知らせします。',
 			joined: 'ありがとうございます。数に入りました。書いた内容はコメントにあります。',
 			unmerged: '統合を取り消しました。どちらの投稿も元のとおりです。'
+		},
+		hidden: {
+			held: '確認待ち',
+			rejected: '公開されていません',
+			merged: '似た投稿に統合済み'
 		},
 		held: {
 			title: '先にチームが確認します',
@@ -505,6 +512,7 @@ export const ja: Messages = {
 		earlier: '以前',
 		none: '新しいお知らせはありません。',
 		noneHint: 'フォローした投稿、一票を入れた投稿、自分の投稿の動きがここに届きます。',
+		all: 'フォロー中の投稿をすべて見る',
 		news: (kind, news) => {
 			switch (news.what) {
 				case 'rejected':
@@ -554,6 +562,85 @@ export const ja: Messages = {
 				return problem ? `${version} で修正済み` : `${version} で利用可能`;
 			case 'declined':
 				return '対応予定なし';
+		}
+	},
+
+	profile: {
+		label: 'プロフィール',
+		hello: (name) => `${name}\u00a0さん`,
+		since: (then) => `${month(then)}からハブを利用`,
+		posts: '自分の投稿',
+		following: 'フォロー中',
+		settings: '設定',
+		cancel: 'キャンセル',
+
+		noPosts: 'まだ投稿がありません。',
+		noPostsHint: '報告した不具合や共有したアイデアと、その進み具合がここに表示されます。',
+		noFollowing: 'まだ何もフォローしていません。',
+		noFollowingHint:
+			'投稿に投票するか、星を押してください。ここに表示され、動きがあればお知らせします。',
+		seePosts: '不具合の一覧を見る',
+
+		pictures: '画像',
+		photo: {
+			title: 'プロフィール写真',
+			hint: '名前の横に、誰にでも表示されます。アダルトコンテンツは使えません。',
+			upload: '画像を選ぶ',
+			sending: '送信しています…',
+			send: '送信',
+			remove: '外す',
+			updated: '写真を変更しました。',
+			removed: '写真を外しました。',
+			isBack: '写真を元に戻しました。',
+			undo: '元に戻す',
+			gone: '時間がたったため、元に戻せません。',
+			tooMany: (minutes) =>
+				`短い時間に多くの画像を送りました。${number.format(minutes)} 分後にもう一度お試しください。`
+		},
+		adult: {
+			title: 'アダルト画像を表示する',
+			hint: 'オフのときは、表示を選ぶまでぼかしたままになります。'
+		},
+
+		devices: {
+			title: 'サインイン中の端末',
+			hint: '心当たりのない端末は、サインアウトしてください。',
+			name: ({ device, browser, system }) => {
+				if (browser && system) return `${system} の ${browser}`;
+				if (system) return `${system} のブラウザー`;
+				if (browser) return browser;
+				return { computer: 'パソコン', phone: 'スマートフォン', tablet: 'タブレット' }[
+					device ?? 'computer'
+				];
+			},
+			country: countryIn('ja'),
+			here: 'この端末',
+			now: '使用中',
+			used: usedIn(agoIn('ja', 'たった今'), '1 時間以内'),
+			signedOut: (name) => `サインアウトしました：${name}`,
+			showAll: (count) => `${number.format(count)} 件すべて表示`,
+			others: 'ほかの端末すべてからサインアウト',
+			askOthers: (count) => `ほかの ${number.format(count)} 台の端末からサインアウトしますか？`,
+			signedOutOthers: 'ほかの端末すべてからサインアウトしました。'
+		},
+
+		account: 'あなたのデータ',
+		data: {
+			title: 'データのコピー',
+			hint: '投稿、コメント、投票、設定を 1 つのファイルにまとめます。',
+			download: 'ダウンロード'
+		},
+		delete: {
+			title: 'ハブのアカウント',
+			hint: '削除すると、投票とフォローは消えます。投稿とコメントは、名前なしで残ります。',
+			start: '削除…',
+			ask: 'ハブのアカウントを削除しますか？この操作は元に戻せません。',
+			yes: '削除する',
+			onlyFounder: '創設者はあなただけです。先に別の人を創設者にしてください。'
+		},
+		goodbye: {
+			title: 'ハブのアカウントを削除しました。',
+			text: 'ご協力ありがとうございました。Second Life の名前で、いつでも戻ってこられます。'
 		}
 	},
 

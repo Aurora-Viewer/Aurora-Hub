@@ -8,7 +8,14 @@ import { checkCode, readSentCode, sendCode, TRIES } from './codes.ts';
 import { isLoginObject, OBJECT_KEY, readCall } from './object.ts';
 import { ObjectAway, type Avatar, type InWorld } from './relay.ts';
 import { fingerprint, newCode } from './secret.ts';
-import { closeSession, openSession, readSession, SESSION_LASTS } from './sessions.ts';
+import {
+	closeOthers,
+	closeSession,
+	openSession,
+	readSession,
+	readSessions,
+	SESSION_LASTS
+} from './sessions.ts';
 
 const MINUTE = 60_000;
 const START = new Date('2026-12-22T12:00:00Z');
@@ -198,6 +205,70 @@ describe('a session', () => {
 		await closeSession(db, here);
 		expect(await readSession(db, here)).toBeUndefined();
 		expect(await readSession(db, there)).toBeDefined();
+	});
+
+	it('says which device it is on, and follows it', async () => {
+		const { avatar } = someone();
+		const firefox =
+			'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0';
+		const token = await openSession(db, avatar, { country: 'FR', now: START });
+		const { person: me } = (await readSession(db, token, after(1))) ?? {};
+		const read = () => readSessions(db, me?.id ?? '', token, after(120));
+		expect(await read()).toMatchObject([
+			{ device: null, browser: null, country: 'FR', here: true }
+		]);
+		await readSession(db, token, after(120), firefox);
+		expect(await read()).toMatchObject([
+			{ device: 'computer', browser: 'Firefox', system: 'Windows', lastSeenAt: after(120) }
+		]);
+	});
+
+	it('is in the list of its owner only, this browser first, then the last used', async () => {
+		const { avatar } = someone();
+		const [old, here, recent] = [
+			await openSession(db, avatar, { now: after(0) }),
+			await openSession(db, avatar, { now: after(1) }),
+			await openSession(db, avatar, { now: after(2) })
+		];
+		await openSession(db, someone().avatar, { now: after(3) });
+		const me = (await readSession(db, here, after(4)))?.person.id ?? '';
+		const listed = await readSessions(db, me, here, after(4));
+		expect(listed.map((one) => [one.here, one.lastSeenAt])).toEqual([
+			[true, after(1)],
+			[false, after(2)],
+			[false, after(0)]
+		]);
+		// Nothing that could open it.
+		for (const token of [old, here, recent]) {
+			expect(JSON.stringify(listed)).not.toContain(fingerprint(token));
+		}
+		// Those that ended are not there.
+		expect(await readSessions(db, me, here, after(31 * 24 * 60))).toEqual([]);
+	});
+
+	it('is ended from another browser, by its owner only', async () => {
+		const { avatar } = someone();
+		const [here, there, third] = [
+			await openSession(db, avatar),
+			await openSession(db, avatar),
+			await openSession(db, avatar)
+		];
+		const me = (await readSession(db, here))?.person.id ?? '';
+		const [mine, first] = await readSessions(db, me, here);
+		const stranger = await openSession(db, someone().avatar);
+		const other = (await readSession(db, stranger))?.person.id ?? '';
+
+		expect(await closeOthers(db, other, stranger, first?.id)).toHaveLength(0);
+		expect(await readSessions(db, me, here)).toHaveLength(3);
+		// The one that asks has "Sign out" for that.
+		expect(await closeOthers(db, me, here, mine?.id)).toHaveLength(0);
+		expect(await closeOthers(db, me, here, first?.id)).toHaveLength(1);
+		expect(await readSessions(db, me, here)).toHaveLength(2);
+		expect(await closeOthers(db, me, here)).toHaveLength(1);
+		expect(await readSession(db, there)).toBeUndefined();
+		expect(await readSession(db, third)).toBeUndefined();
+		expect(await readSession(db, here)).toBeDefined();
+		expect(await readSession(db, stranger)).toBeDefined();
 	});
 
 	it('is not kept as it is', async () => {

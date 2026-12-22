@@ -1,12 +1,14 @@
 import type { Kind, Status } from '../board.ts';
 import type { Role } from '../roles.ts';
 import type { News } from '../bell.ts';
-import { agoIn, dayIn } from './ago.ts';
+import type { DeviceName } from '../profile.ts';
+import { agoIn, countryIn, dayIn, monthIn, usedIn } from './ago.ts';
 
 // The hub's texts in English, the language the others follow. Words: docs/SPEC.md, section 2.
 
 const number = new Intl.NumberFormat('en');
 const list = new Intl.ListFormat('en');
+const month = monthIn('en');
 const plural = (count: number, one: string, other: string) =>
 	`${number.format(count)} ${count === 1 ? one : other}`;
 
@@ -19,6 +21,7 @@ export const en = {
 	siteName: 'Aurora Hub',
 	ago: agoIn('en', 'just now'),
 	day: dayIn('en'),
+	count: (count: number) => number.format(count),
 	testSite: (version: string) =>
 		`Test site: anything here can be erased at any time. Version ${version}`,
 
@@ -155,6 +158,12 @@ export const en = {
 			created: 'Thank you! It’s posted. We’ll tell you when something changes.',
 			joined: 'Thanks! Your vote is counted, and your details are in the comments.',
 			unmerged: 'The merge is undone. Both posts are as they were.'
+		},
+		/** Where its author finds it. */
+		hidden: {
+			held: 'Waiting for a check',
+			rejected: 'Not published',
+			merged: 'Merged with a similar one'
 		},
 		/** A post the lists do not have, for its author and for the moderators. */
 		held: {
@@ -530,6 +539,7 @@ export const en = {
 		earlier: 'Earlier',
 		none: 'You’re up to date.',
 		noneHint: 'News of the posts you follow, voted for or wrote comes here.',
+		all: 'See all you follow',
 		news: (kind: Kind, news: News): string => {
 			switch (news.what) {
 				case 'rejected':
@@ -582,6 +592,87 @@ export const en = {
 				return problem ? `Fixed in ${version}` : `Available in ${version}`;
 			case 'declined':
 				return 'Not planned';
+		}
+	},
+
+	/** Someone's own pages: src/routes/profile. */
+	profile: {
+		label: 'Your profile',
+		hello: (name: string) => `Hi, ${name}`,
+		since: (then: Date) => `on the hub since ${month(then)}`,
+		posts: 'My posts',
+		following: 'Following',
+		settings: 'Settings',
+		cancel: 'Cancel',
+
+		noPosts: 'You haven’t posted yet.',
+		noPostsHint: 'Your problems and ideas show up here, with how they’re going.',
+		noFollowing: 'You don’t follow anything yet.',
+		noFollowingHint:
+			'Vote for a post, or press its star. It shows up here, and we tell you when it changes.',
+		seePosts: 'See the problems',
+
+		pictures: 'Pictures',
+		photo: {
+			title: 'Your photo',
+			hint: 'Next to your name, for everyone. No adult content.',
+			upload: 'Upload a picture',
+			sending: 'Sending…',
+			send: 'Send',
+			remove: 'Remove',
+			updated: 'Your photo is updated.',
+			removed: 'Your photo is removed.',
+			isBack: 'Your photo is as it was.',
+			undo: 'Undo',
+			gone: 'It’s too late to undo that.',
+			tooMany: (minutes: number) =>
+				`That’s a lot of pictures in a short time. Try again in ${plural(minutes, 'minute', 'minutes')}.`
+		},
+		adult: {
+			title: 'Show adult pictures',
+			hint: 'Otherwise they stay blurred until you ask to see them.'
+		},
+
+		devices: {
+			title: 'Where you’re signed in',
+			hint: 'Don’t know one of these? Sign it out.',
+			name: ({ device, browser, system }: DeviceName): string => {
+				if (browser && system) return `${browser} on ${system}`;
+				if (system) return `A browser on ${system}`;
+				if (browser) return browser;
+				return { computer: 'A computer', phone: 'A phone', tablet: 'A tablet' }[
+					device ?? 'computer'
+				];
+			},
+			country: countryIn('en'),
+			here: 'This device',
+			now: 'Active now',
+			used: usedIn(agoIn('en', 'just now'), 'in the last hour'),
+			signedOut: (name: string) => `Signed out: ${name}.`,
+			showAll: (count: number) => `Show all ${number.format(count)}`,
+			others: 'Sign out everywhere else',
+			askOthers: (count: number) =>
+				`Sign out of ${plural(count, 'other device', 'other devices')}?`,
+			signedOutOthers: 'Signed out everywhere else.'
+		},
+
+		account: 'Your data',
+		data: {
+			title: 'A copy for you',
+			hint: 'Your posts, comments, votes and settings, in one file.',
+			download: 'Download'
+		},
+		delete: {
+			title: 'Your hub account',
+			hint: 'Without it, your votes and follows go. Your posts and comments stay, without your name.',
+			start: 'Delete…',
+			ask: 'Delete your hub account? You can’t undo this.',
+			yes: 'Yes, delete it',
+			onlyFounder: 'You’re the only founder. Make someone else a founder first.'
+		},
+		goodbye: {
+			title: 'Your hub account is deleted.',
+			text: 'Thank you for your help. You can come back any time with your Second Life name.'
 		}
 	},
 

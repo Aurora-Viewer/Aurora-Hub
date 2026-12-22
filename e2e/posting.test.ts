@@ -1,11 +1,13 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
 	askCode,
 	CODE,
 	holdBack,
+	isDrawn,
 	isPhone,
 	nameFor,
 	open,
+	picture,
 	ready,
 	signIn,
 	typeCode,
@@ -16,27 +18,6 @@ const title = (page: Page) => page.getByRole('textbox', { name: 'Describe it in 
 const whatHappened = (page: Page) => page.getByRole('textbox', { name: 'What happened?' });
 const next = (page: Page) => page.getByRole('button', { name: /^(Next|None of these|Post mine)/ });
 const post = (page: Page) => page.getByRole('button', { name: 'Post my problem' });
-
-/** A picture as wide as a screen, made here: a red one has another size than a blue one. */
-async function picture(page: Page, name: string, colour: string) {
-	const address = await page.evaluate((fill) => {
-		const canvas = document.createElement('canvas');
-		canvas.width = 1200;
-		canvas.height = 700;
-		const context = canvas.getContext('2d');
-		if (context) context.fillStyle = fill;
-		context?.fillRect(0, 0, 1200, 700);
-		return canvas.toDataURL('image/png');
-	}, colour);
-	const buffer = Buffer.from(address.split(',')[1] ?? '', 'base64');
-	return { name, mimeType: 'image/png', buffer };
-}
-
-/** The picture is there, and not only its frame. */
-const isDrawn = (image: Locator) =>
-	expect
-		.poll(() => image.evaluate((one) => (one as HTMLImageElement).naturalWidth))
-		.toBeGreaterThan(0);
 
 test('a visitor signs in on the way to posting, and finds their words again', async ({ page }) => {
 	await open(page, '/ideas?q=dancing+teapots');

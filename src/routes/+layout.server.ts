@@ -19,7 +19,12 @@ export const load: LayoutServerLoad = async ({ depends, locals: { locale, person
 	return {
 		locale,
 		testSite: SITE === 'test',
-		person: person && { username: person.username, role: person.role },
+		person: person && {
+			username: person.username,
+			role: person.role,
+			photo: person.photo,
+			showAdult: person.showAdult
+		},
 		bell: person && { rows: await readBell(db, person.id), at },
 		waiting
 	};

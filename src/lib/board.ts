@@ -46,6 +46,10 @@ export interface PostRow {
 	/** The person who reads this said "Me too" or "I want this". */
 	voted: boolean;
 	comments: number;
+	/** Why the lists do not have it: only the list of its author does. */
+	hidden: Hidden | null;
+	/** When its status last changed, or when the team last said how it goes. */
+	changedAt: Date;
 }
 
 /** A post that may say the same thing as the one someone is writing. */
@@ -73,6 +77,8 @@ export interface CommentRow {
 	id: number;
 	/** Their name in Second Life, or nothing once their account is deleted. */
 	author: string | null;
+	/** Their photo: /photos/[id]. */
+	photo: string | null;
 	fromTeam: boolean;
 	written: Block[];
 	/** What its author typed, for them only, to change it. */
@@ -193,8 +199,13 @@ export function readSearch(params: Params): BoardSearch {
 	return {
 		text: readTyped(params.get('q') ?? '').slice(0, LONGEST_SEARCH),
 		sort: SORTS.find((known) => known === params.get('sort')) ?? 'popular',
-		rows: readRows(params.get('rows'), ROWS_PER_PAGE, MOST_ROWS)
+		rows: readRowsShown(params)
 	};
+}
+
+/** How many lines the address of a list asks for. */
+export function readRowsShown(params: Params): number {
+	return readRows(params.get('rows'), ROWS_PER_PAGE, MOST_ROWS);
 }
 
 /** How many comments the address of a post asks for. */

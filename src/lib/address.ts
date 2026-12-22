@@ -6,6 +6,7 @@ import {
 	KINDS,
 	LONGEST_TITLE,
 	readTyped,
+	ROWS_PER_PAGE,
 	writeSearch,
 	type Board,
 	type BoardSearch,
@@ -106,6 +107,40 @@ export function moderationAddress({
 	if (skipped.length > 0) params.set('skipped', skipped.slice(-MOST_NOT).join('.'));
 	const text = params.toString();
 	return resolve(text ? `/moderation?${text}` : '/moderation');
+}
+
+/** The pages of a profile. */
+const PROFILE = {
+	posts: '/profile',
+	following: '/profile/following',
+	settings: '/profile/settings'
+} as const;
+export type ProfilePage = keyof typeof PROFILE;
+
+/** What the settings ask a second time before they do it. */
+export const ASKS = ['others', 'delete'] as const;
+export type Ask = (typeof ASKS)[number];
+
+interface ProfileView {
+	rows?: number;
+	/** Posts that were in the list when it was opened, and stay until it is left. */
+	kept?: number[];
+	ask?: Ask;
+	/** Every device, not only the last ones. */
+	all?: boolean;
+}
+
+export function profileAddress(
+	page: ProfilePage,
+	{ rows, kept = [], ask, all }: ProfileView = {}
+): ResolvedPathname {
+	const params = new URLSearchParams();
+	if (rows && rows > ROWS_PER_PAGE) params.set('rows', String(rows));
+	if (kept.length > 0) params.set('kept', kept.slice(-MOST_NOT).join('.'));
+	if (all) params.set('devices', 'all');
+	if (ask) params.set('ask', ask);
+	const text = params.toString();
+	return resolve(text ? `${PROFILE[page]}?${text}` : PROFILE[page]);
 }
 
 /** A title is one line. */

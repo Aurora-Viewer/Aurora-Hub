@@ -1,15 +1,8 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
-import { isPhone, isReadable, nameFor, open, ready, signIn } from './open.ts';
+import { expect, test, type Page } from '@playwright/test';
+import { another, isPhone, isReadable, nameFor, open, ready, signIn } from './open.ts';
 
 // The team moves a post along, and whoever follows it hears about it. Each screen has its own
 // posts: the two run at the same time on one hub.
-
-/** Someone else, on a screen of the same size. */
-async function another(browser: Browser, page: Page, name: string) {
-	const other = await (await browser.newContext({ viewport: page.viewportSize() })).newPage();
-	await signIn(other, nameFor(page, name));
-	return other;
-}
 
 /** Opens the post with this title, and gives its address. */
 async function openPost(page: Page, title: string) {
