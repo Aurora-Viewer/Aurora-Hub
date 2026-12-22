@@ -3,6 +3,7 @@ import type { ResolvedPathname } from '$app/types';
 import {
 	BOARDS,
 	boardOf,
+	COMMENTS_SHOWN,
 	KINDS,
 	LONGEST_TITLE,
 	readTyped,
@@ -26,10 +27,21 @@ interface PostId {
 	kind: Kind;
 }
 
-/** The page of a post, with that many comments. */
-export function postAddress(post: PostId, comments?: number): ResolvedPathname {
-	const more = comments ? (`?comments=${String(comments)}` as const) : '';
-	return resolve(`${boardOf(post.kind)}/${String(post.id)}${more}`);
+/** What a moderator is asked about before it is hidden: the post, or one of its comments. */
+export type Hiding = 'post' | number;
+
+/** The page of a post, with that many comments, and that question. */
+export function postAddress(post: PostId, comments?: number, hide?: Hiding): ResolvedPathname {
+	const params = new URLSearchParams();
+	if (comments && comments !== COMMENTS_SHOWN) params.set('comments', String(comments));
+	if (hide) params.set('hide', String(hide));
+	const text = params.toString();
+	return resolve(`${boardOf(post.kind)}/${String(post.id)}${text && (`?${text}` as const)}`);
+}
+
+export function readHiding(params: Pick<URLSearchParams, 'get'>): Hiding | undefined {
+	const hide = params.get('hide') ?? '';
+	return hide === 'post' ? hide : readNumbers(hide)[0];
 }
 
 /** The same page, for someone who signs in and comes back. */

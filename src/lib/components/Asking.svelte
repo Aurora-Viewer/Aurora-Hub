@@ -16,8 +16,10 @@
 		oncancel: () => void;
 		/** What the form says besides. */
 		children?: Snippet;
+		/** Something else it can do, under its buttons. */
+		besides?: Snippet;
 	}
-	let { question, yes, action, send, cancel, oncancel, children }: Props = $props();
+	let { question, yes, action, send, cancel, oncancel, children, besides }: Props = $props();
 	const i18n = getI18n();
 
 	let whole = $state<HTMLElement>();
@@ -46,6 +48,7 @@
 		>
 			{i18n.t.profile.cancel}
 		</a>
+		{#if besides}<div>{@render besides()}</div>{/if}
 	</form>
 </div>
 
@@ -66,6 +69,10 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 12px 20px;
+	}
+
+	form > div {
+		flex-basis: 100%;
 	}
 
 	.button {

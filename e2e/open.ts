@@ -44,9 +44,12 @@ export async function isReadable(page: Page, address: string) {
 	expect(wider, `${address} scrolls sideways`).toBe(0);
 }
 
-/** A name for each screen: the two run at the same time on one hub, with one count of the tries. */
+/**
+ * A name for each screen: the two run at the same time on one hub, with one count of the tries.
+ * "moderator.mornings" is a moderator for one test only: a name has one dot at most.
+ */
 export const nameFor = (page: Page, name: string) =>
-	`${name}.${isPhone(page) ? 'phone' : 'desktop'}`;
+	`${name}${name.includes('.') ? '' : '.'}${isPhone(page) ? 'phone' : 'desktop'}`;
 
 // On a PC, sign-in is a made-up one (src/lib/server/sign-in/pretend.ts): every name exists except
 // "nobody", and the code is always the same.

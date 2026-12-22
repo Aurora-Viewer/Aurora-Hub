@@ -73,7 +73,7 @@ test('the first post of a new account waits for a moderator', async ({ page, bro
 	await expect(said(moderator)).toHaveText(`“${title}” is rejected. Nobody else will see it.`);
 	await expect(main(moderator).locator('h2:focus')).toBeVisible();
 	await page.goto(address, { waitUntil: 'networkidle' });
-	await expect(page.getByRole('heading', { name: 'Not published' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Hidden by the team' })).toBeVisible();
 
 	await press(moderator, 'Undo');
 	await expect(said(moderator)).toHaveText('Undone.');

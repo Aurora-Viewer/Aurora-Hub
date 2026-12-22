@@ -22,8 +22,8 @@ export const STATUSES = [
 export type Status = (typeof STATUSES)[number];
 
 /**
- * Why the lists do not have a post: it waits for a moderator, a moderator refused it, or another post
- * has its votes and its comments now.
+ * Why the lists do not have a post: it waits for a moderator, a moderator refused it or hid it later,
+ * or another post has its votes and its comments now.
  */
 export const HIDDEN = ['held', 'rejected', 'merged'] as const;
 export type Hidden = (typeof HIDDEN)[number];
@@ -92,6 +92,10 @@ export interface CommentRow {
 	mine: boolean;
 	/** Theirs, and removed a moment ago: they can still put it back. Nobody else gets it. */
 	removed: boolean;
+	/** A moderator hid it: nobody else gets it, but its author. */
+	hidden: boolean;
+	/** The person who reads this hid it a moment ago: showing it again is their Undo. */
+	justHid: boolean;
 	/** The team said that this answer helped. */
 	helped: boolean;
 	/** A question from the team: its answers, the oldest first. */
@@ -134,7 +138,12 @@ export type Done =
 	| 'helped'
 	| 'unhelped'
 	/** Two posts are two again. */
-	| 'unmerged';
+	| 'unmerged'
+	/** A moderator hid the post or a comment, showed it again, or removed someone's photo. */
+	| 'hidden'
+	| 'published'
+	| 'shown'
+	| 'photo-removed';
 export interface Answer {
 	done: Done;
 	/** What Undo took back, to write it better. */

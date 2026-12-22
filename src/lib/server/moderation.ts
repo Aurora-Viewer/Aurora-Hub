@@ -2,20 +2,27 @@ import { and, asc, count, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle
 import { alias } from 'drizzle-orm/pg-core';
 import { boardOf, type Kind, type PostRow } from '../board.ts';
 import { en } from '../i18n/en.ts';
-import { daysSince, UNMERGE_LASTS, type Decided, type MergedPost } from '../moderation.ts';
+import {
+	daysSince,
+	IN_QUEUE,
+	UNMERGE_LASTS,
+	type Decided,
+	type MergedPost
+} from '../moderation.ts';
 import { canUndo } from '../progress.ts';
 import { can, type Holder } from '../roles.ts';
 import { isShown, readPost, readRows, type PostPage } from './board.ts';
 import type { Database } from './db/index.ts';
 import { comment, decision, follow, lookAlike, person, picture, post, vote } from './db/schema.ts';
 import { issueFollows } from './github/issues.ts';
+import { aboutPost } from './hiding.ts';
 import { asComment, asTyped } from './posting.ts';
 import { readSettings } from './settings.ts';
 import type { Person } from './sign-in/sessions.ts';
 
 // What moderators decide (docs/SPEC.md, section 7.1). Nothing is thrown away: a post that waits, was
 // refused or was merged stays in its table, and only "hidden" says why the lists do not have it. So
-// each decision can be taken back.
+// each decision can be taken back. What is hidden later, from the page of a post: hiding.ts.
 
 const isOpen = isNull(decision.undoneAt);
 
@@ -47,7 +54,15 @@ export async function readHold(
 		.select({ published: count() })
 		.from(decision)
 		.innerJoin(post, eq(post.id, decision.postId))
-		.where(and(theirs, eq(decision.what, 'publish'), isOpen));
+		// One that the team hid since says nothing good about them.
+		.where(
+			and(
+				theirs,
+				eq(decision.what, 'publish'),
+				isOpen,
+				sql`${post.hidden} is distinct from 'rejected'`
+			)
+		);
 	if (known && known.published > 0) return { held: false, full: false };
 	const waiting = await db.$count(post, and(theirs, eq(post.hidden, 'held')));
 	return { held: true, full: waiting >= settings['most-waiting'] };
@@ -203,7 +218,7 @@ async function readDecided(db: Database, id: number): Promise<Decided | undefine
 	const [found] = await db
 		.select({
 			id: decision.id,
-			what: decision.what,
+			what: sql<Decided['what']>`${decision.what}`,
 			post: { id: post.id, title: post.title },
 			other: { id: other.id, title: other.title }
 		})
@@ -413,7 +428,7 @@ export async function undoDecision(
 		const [found] = await step
 			.select()
 			.from(decision)
-			.where(and(eq(decision.id, id), isOpen))
+			.where(and(eq(decision.id, id), isOpen, inArray(decision.what, IN_QUEUE)))
 			.for('update');
 		if (!found || !mayUndo(found, by, now)) return undefined;
 		const { postId, otherId, commentId, what } = found;
@@ -433,6 +448,9 @@ export async function undoDecision(
 			if (!there || gone?.into !== there.id) return undefined;
 			await unmerge(step, postId, there.id, commentId);
 		} else if (what !== 'separate') {
+			// It was hidden or published from its page since: that is where it is changed now.
+			const since = and(eq(decision.postId, postId), aboutPost, isOpen, ne(decision.id, id));
+			if ((await step.$count(decision, since)) > 0) return undefined;
 			const asDecided = what === 'publish' ? isShown : eq(post.hidden, 'rejected');
 			const done = await step
 				.update(post)

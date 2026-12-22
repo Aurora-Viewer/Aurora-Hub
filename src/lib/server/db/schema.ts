@@ -157,14 +157,14 @@ export const roleRight = pgTable(
 	(table) => [primaryKey({ columns: [table.role, table.right] })]
 );
 
-/** What the founders changed, for the activity log: src/lib/server/activity.ts. */
+/** What the founders changed, and the photos the team removed: src/lib/server/activity.ts. */
 export const change = pgTable(
 	'change',
 	{
 		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-		/** Someone's role, a right of a role, or a setting of the hub. */
+		/** Someone's role, a right of a role, a setting of the hub, or someone's photo. */
 		what: text('what', { enum: CHANGES }).notNull(),
-		// Whose role it was. Empty once their account is deleted.
+		// Whose role or photo it was. Empty once their account is deleted.
 		aboutId: uuid('about_id').references(() => person.id, { onDelete: 'set null' }),
 		/** The role that has the right. */
 		role: personRole('role'),
@@ -395,6 +395,8 @@ export const comment = pgTable(
 		}),
 		/** The team said "This helps". */
 		helpedAt: timestamp('helped_at', { withTimezone: true }),
+		/** A moderator hid it: only its author and the moderators see it. src/lib/server/hiding.ts. */
+		hiddenAt: timestamp('hidden_at', { withTimezone: true }),
 		createdAt,
 		editedAt: timestamp('edited_at', { withTimezone: true }),
 		// Its author can put it back for a while: src/lib/server/comments.ts. Then the row goes.
@@ -454,7 +456,7 @@ export const lookAlike = pgTable(
 	]
 );
 
-/** What a moderator decided about a post. One that was taken back stays, for the activity log. */
+/** What a moderator decided about a post or a comment. One that was taken back stays, for the activity log. */
 export const decision = pgTable(
 	'decision',
 	{
@@ -465,7 +467,7 @@ export const decision = pgTable(
 		what: decisionWhat('what').notNull(),
 		/** The post it was merged into, or kept apart from. */
 		otherId: integer('other_id').references(() => post.id, { onDelete: 'cascade' }),
-		/** The comment a merge made of the text of the post. */
+		/** The comment a merge made of the text of the post, or the one that is hidden or shown again. */
 		commentId: integer('comment_id').references(() => comment.id, { onDelete: 'set null' }),
 		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
 		createdAt,

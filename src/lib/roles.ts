@@ -95,3 +95,8 @@ export const can = (who: Holder | undefined, right: Right): boolean =>
 export function isTeam(role: Role | undefined): boolean {
 	return role !== undefined && role !== 'resident' && role !== 'tester';
 }
+
+/** Whoever answers for the team: a project manager or a founder. */
+export function leads(role: Role): boolean {
+	return role === 'manager' || role === 'founder';
+}

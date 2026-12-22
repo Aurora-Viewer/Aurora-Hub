@@ -174,12 +174,13 @@ export const en = {
 			unfollowed: 'We won’t tell you about it any more.',
 			created: 'Thank you! It’s posted. We’ll tell you when something changes.',
 			joined: 'Thanks! Your vote is counted, and your details are in the comments.',
-			unmerged: 'The merge is undone. Both posts are as they were.'
+			unmerged: 'The merge is undone. Both posts are as they were.',
+			published: 'Everyone can see it now.'
 		},
 		/** Where its author finds it. */
 		hidden: {
 			held: 'Waiting for a check',
-			rejected: 'Not published',
+			rejected: 'Hidden by the team',
 			merged: 'Merged with a similar one'
 		},
 		/** A post the lists do not have, for its author and for the moderators. */
@@ -190,9 +191,9 @@ export const en = {
 			open: 'Open the moderation queue'
 		},
 		rejected: {
-			title: 'Not published',
-			mine: 'The team didn’t publish this post. Only you can see it.',
-			theirs: 'A moderator rejected it. Only its author still sees it.'
+			title: 'Hidden by the team',
+			mine: 'Only you and the team can see this post.',
+			theirs: 'Only its author and the moderators can see it.'
 		},
 		merged: {
 			problem: (count: number) =>
@@ -425,7 +426,7 @@ export const en = {
 		rights: {
 			moderation: {
 				title: 'Moderation queue',
-				hint: 'Publish or reject the posts that wait.'
+				hint: 'Publish or reject the posts that wait, and hide what has no place here.'
 			},
 			'merge-duplicates': {
 				title: 'Merge duplicates',
@@ -550,10 +551,14 @@ export const en = {
 			update: 'Posted an update',
 			publish: 'Published a post',
 			reject: 'Rejected a post',
+			hide: 'Hid a post',
+			'hide-comment': 'Hid a comment',
+			'show-comment': 'Showed a comment again',
 			merge: (other: string) => `Merged into “${other}”`,
 			separate: (other: string) => `Kept separate from “${other}”`,
 			role: (name: string, before: string, after: string) =>
 				`Role of ${name}: ${before} → ${after}`,
+			photo: (name: string) => `Removed the photo of ${name}`,
 			right: (role: string, right: string, has: boolean) =>
 				`${role}: “${right}” switched ${has ? 'on' : 'off'}`,
 			setting: (title: string, before: string, after: string) => `${title}: ${before} → ${after}`,
@@ -752,6 +757,29 @@ export const en = {
 		answers: (count: number) => plural(count, 'answer', 'answers')
 	},
 
+	/** What a moderator takes away from everyone: a post, a comment, a photo. */
+	hiding: {
+		post: 'Hide this post',
+		askPost:
+			'Hide this post? Only its author and the moderators will still see it. You can publish it again later.',
+		publish: 'Publish it',
+		comment: 'Hide this comment',
+		askComment: 'Hide this comment? Only its author and the team will still see it.',
+		yes: 'Hide it',
+		// Beside a comment, when that person sent one.
+		photo: 'Remove their photo',
+		photoHint: 'You can’t undo this. They can send another one.',
+		// In place of a comment, for the moderators, then on it, for its author.
+		hidden: 'Hidden by the team',
+		mine: 'Only you and the team see this comment.',
+		showAgain: 'Show it again',
+		did: {
+			hidden: 'The comment is hidden.',
+			shown: 'Everyone sees the comment again.',
+			'photo-removed': 'Their photo is removed.'
+		}
+	},
+
 	/** The notifications, in the header. */
 	bell: {
 		title: 'Notifications',
@@ -769,6 +797,8 @@ export const en = {
 			switch (news.what) {
 				case 'rejected':
 					return 'The team didn’t publish it';
+				case 'hidden':
+					return 'The team hid it';
 				case 'question':
 					return 'The team has a question';
 				case 'beta':

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { LONGEST_TITLE } from './board.ts';
+import { COMMENTS_SHOWN, LONGEST_TITLE } from './board.ts';
 
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
 const {
@@ -7,6 +7,7 @@ const {
 	postAddress,
 	postingAction,
 	postingAddress,
+	readHiding,
 	readNumbers,
 	readPostAddress,
 	readPostNumber,
@@ -59,6 +60,15 @@ describe('a post’s page', () => {
 	it('is in its own list, with the comments asked for', () => {
 		expect(postAddress({ id: 14, kind: 'idea' })).toBe('ideas/14');
 		expect(postAddress({ id: 14, kind: 'problem' }, 60)).toBe('problems/14?comments=60');
+	});
+
+	it('asks a moderator about the post, or one of its comments', () => {
+		const post = { id: 14, kind: 'problem' } as const;
+		expect(postAddress(post, COMMENTS_SHOWN, 'post')).toBe('problems/14?hide=post');
+		expect(postAddress(post, 60, 7)).toBe('problems/14?comments=60&hide=7');
+		const read = (hide: string) => readHiding(new URLSearchParams({ hide }));
+		expect([read('post'), read('7')]).toEqual(['post', 7]);
+		expect([read(''), read('all'), read('-7'), read('7e3')]).toEqual(Array(4).fill(undefined));
 	});
 
 	it.each(['vote', 'follow', 'comment'] as const)('is come back to, to %s', (why) => {

@@ -25,13 +25,22 @@ import {
 } from '#lib/server/github/issues.ts';
 import { readSentences, readVersion } from '#lib/progress.ts';
 import { allowed, inTeam, signedIn } from '#lib/server/guard.ts';
+import {
+	justHidPost,
+	removePhoto,
+	setCommentHidden,
+	setPostHidden,
+	type Outcome
+} from '#lib/server/hiding.ts';
 import { readPictures } from '#lib/server/pictures.ts';
 import { HourlyLimit } from '#lib/server/limit.ts';
 import { readMerged, readPair, undoDecision, whereIsNow } from '#lib/server/moderation.ts';
 import { hurry } from '#lib/server/github/watch.ts';
 import { moveTo, postUpdate, readSteps, startWork, takeBack } from '#lib/server/steps.ts';
 import { SiteAway } from '#lib/server/way-out.ts';
-import type { Actions, PageServerLoad } from './$types';
+import type { Actions, PageServerLoad, PageServerLoadEvent } from './$types';
+
+type Event = RequestEvent<PageServerLoadEvent['params']>;
 
 /** Comments one person writes. */
 const written = new HourlyLimit(30);
@@ -42,20 +51,22 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const viewer = person?.id;
 	// Before anything is read: what comes meanwhile is still news.
 	const now = new Date();
-	const post = await readPost(db, params.board, params.id, viewer, can(person, 'moderation'));
+	const moderates = can(person, 'moderation');
+	const post = await readPost(db, params.board, params.id, viewer, moderates);
 	if (!post) {
 		// Its old address still works. Not for ever: a merge can be undone.
 		const there = await whereIsNow(db, params.id);
 		if (there) redirect(302, `/${boardOf(there.kind)}/${String(there.id)}`);
 		error(404, 'No such post');
 	}
-	const [progress, comments, merged, github] = await Promise.all([
+	const [progress, comments, merged, github, justHid] = await Promise.all([
 		readSteps(db, post.id, viewer),
-		readComments(db, post.id, readCommentsShown(url.searchParams), viewer),
+		readComments(db, post.id, readCommentsShown(url.searchParams), viewer, moderates),
 		readMerged(db, post.id, person, now),
-		readGitHub(db, post.id, person, now)
+		readGitHub(db, post.id, person, now),
+		moderates && post.hidden === 'rejected' && justHidPost(db, viewer, post.id)
 	]);
-	return { post: { ...post, progress }, comments, merged, github, now };
+	return { post: { ...post, progress, justHid }, comments, merged, github, now };
 };
 
 /** What the page says of GitHub, to who works with it: is it connected, and the issue of the post. */
@@ -89,6 +100,25 @@ function refuse(why: 'gone' | 'changed' | 'not-theirs') {
 }
 
 const gone = (id: number) => fail(404, { comment: id, why: 'gone' as const });
+
+function answer(outcome: Outcome, done: Done): Answer {
+	if (outcome === 'done') return did(done);
+	error(outcome === 'gone' ? 404 : 403, 'Not possible');
+}
+
+async function turnPost(event: Event, wanted: boolean) {
+	const person = allowed(event, 'moderation');
+	const { board, id } = event.params;
+	const outcome = await setPostHidden(await database(), person, board, id, wanted);
+	return answer(outcome, wanted ? 'hidden' : 'published');
+}
+
+async function turnComment(event: Event, wanted: boolean) {
+	const person = allowed(event, 'moderation');
+	const { id } = await aboutComment(event);
+	const outcome = await setCommentHidden(await database(), person, event.params.id, id, wanted);
+	return outcome === 'gone' ? gone(id) : answer(outcome, wanted ? 'hidden' : 'shown');
+}
 
 export const actions: Actions = {
 	vote: async (event) => {
@@ -285,5 +315,20 @@ export const actions: Actions = {
 		const wanted = typed(form, 'wanted') === 'yes';
 		const done = await setHelped(await database(), event.params.id, id, person.id, wanted);
 		return done ? did(wanted ? 'helped' : 'unhelped') : gone(id);
+	},
+
+	// What a moderator takes away from everyone, and gives back.
+
+	hide: (event) => turnPost(event, true),
+	publish: (event) => turnPost(event, false),
+	hideComment: (event) => turnComment(event, true),
+	showComment: (event) => turnComment(event, false),
+
+	removePhoto: async (event) => {
+		const person = allowed(event, 'moderation');
+		const { form, id } = await aboutComment(event);
+		const photo = typed(form, 'photo');
+		const outcome = await removePhoto(await database(), person, event.params.id, id, photo);
+		return outcome === 'gone' ? gone(id) : answer(outcome, 'photo-removed');
 	}
 };

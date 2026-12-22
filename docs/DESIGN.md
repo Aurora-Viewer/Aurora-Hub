@@ -91,13 +91,15 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   "All steps", folded.
 - **The team's half**: with GitHub, the violet button "Start fixing" or "Accept idea" first, and the
   number of the issue in the title line, on the right. One outlined button, "Change the status", then the quiet actions as text
-  buttons. One box at a time takes their place, with a real example in it. What was done is said
-  there, with Undo.
+  buttons, "Hide this post" last. One box at a time takes their place, with a real example in it.
+  What was done is said there, with Undo.
 - **Question from the team**: a `surface` card on top of the comments, with a violet chip and one
   button, "Answer". The answers are inside, set to the right.
 - **Comment**: a 40 px square with the first letter of the name, violet for one's own; the name, the
   "Aurora team" chip, the age; then the text. A line between two comments, no boxes. Pencil and trash
-  on one's own only. The comment is changed in its place.
+  on one's own only. The comment is changed in its place. A moderator has a crossed-out eye there on
+  those of others; its question opens under the text. A hidden comment is one folded line, with Undo
+  beside it, or under it when there is no room.
 - **Decision card**: two zones. Left two thirds, the content: title, one meta line, body. Right
   third, the decision: the status in coloured words, one line of context, then the main action and
   the quieter ones. The status and the main action are at the same place on every card. The zones

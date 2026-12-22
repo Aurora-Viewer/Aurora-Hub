@@ -7,31 +7,38 @@
 	import IconCheck from '@tabler/icons-svelte/icons/circle-check';
 	import IconGitHub from '@tabler/icons-svelte/icons/brand-github';
 	import IconMinus from '@tabler/icons-svelte/icons/circle-minus';
+	import IconHide from '@tabler/icons-svelte/icons/eye-off';
 	import IconHelp from '@tabler/icons-svelte/icons/help-circle';
 	import IconLink from '@tabler/icons-svelte/icons/link';
 	import IconUnlink from '@tabler/icons-svelte/icons/unlink';
 	import IconMerge from '@tabler/icons-svelte/icons/git-merge';
 	import IconMessage from '@tabler/icons-svelte/icons/message';
 	import { STATUSES, type Answer, type Done, type Kind, type Status } from '#lib/board.ts';
+	import Asking from '#lib/components/Asking.svelte';
 	import StatusLabel from '#lib/components/StatusLabel.svelte';
 	import type { IssueLine } from '#lib/github.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
+	import { mayHide, type Reader } from '#lib/moderation.ts';
 	import { canUndo, isOver, mayMove, type Step } from '#lib/progress.ts';
-	import { can, type Holder } from '#lib/roles.ts';
-	import { readAnswer } from '#lib/stay.ts';
+	import { can } from '#lib/roles.ts';
+	import { readAnswer, stay } from '#lib/stay.ts';
+	import { askAddress, bring, focusOn as focusOnId, leave, readAsked } from './hiding.ts';
 	import TeamBox from './TeamBox.svelte';
 
 	// What the team can do with a post, beside what everyone reads. The server asks for the rights
 	// again: +page.server.ts.
 	interface Props {
 		post: {
+			id: number;
 			kind: Kind;
+			mine: boolean;
+			fromTeam: boolean;
 			status: Status;
 			releasedIn: string | null;
 			progress: Step[];
 		};
 		now: Date;
-		who: Holder;
+		who: Reader;
 		/** For who works with GitHub. */
 		github: { connected: boolean; issue: IssueLine | undefined } | undefined;
 		/** A question already waits for an answer. */
@@ -53,6 +60,9 @@
 	const mayGive = $derived(!!github?.connected && !issue?.open && post.status !== 'declined');
 	const mayStart = $derived(mayGive && !isOver(post.status) && can(who, 'approve-posts'));
 	const mayLink = $derived(mayGive && can(who, 'link-github'));
+
+	const mayHideIt = $derived(mayHide(who, post));
+	const hiding = $derived(mayHideIt && readAsked() === 'post');
 
 	type Open =
 		'start' | 'link' | 'status' | 'version' | 'notPlanned' | 'update' | 'question' | 'merge';
@@ -131,6 +141,10 @@
 			if (taken?.text) show(taken.status === 'declined' ? 'notPlanned' : 'update', taken.text);
 			else await focusOn('.undo', '[data-opens]');
 		};
+	function hidden(answer: Answer | undefined) {
+		ondone(answer);
+		void focusOnId('not-shown');
+	}
 </script>
 
 {#snippet opener(one: Open, Icon: typeof IconHelp, words: string)}
@@ -161,7 +175,16 @@
 		<p class="hint">{t.issue[issue.is]}</p>
 	{/if}
 
-	{#if open === 'start'}
+	{#if hiding}
+		<Asking
+			question={i18n.t.hiding.askPost}
+			yes={i18n.t.hiding.yes}
+			action="?/hide"
+			send={stay(hidden, () => bring(post))}
+			cancel={askAddress(post)}
+			oncancel={() => void leave(post, 'post')}
+		/>
+	{:else if open === 'start'}
 		<form method="POST" action="?/start" class="start" use:enhance={act}>
 			<p class="ask" id="start-ask">{t.start.ask}</p>
 			<p class="hint">{t.start.hint}</p>
@@ -321,18 +344,29 @@
 				{/if}
 				{#if mayLink && !mayStart}{@render opener('link', IconLink, t.link.open)}{/if}
 				{#if mayDecline}{@render opener('notPlanned', IconMinus, t.notPlanned.open)}{/if}
+				{#if mayHideIt}
+					<a
+						class="text-link"
+						id="hide-post"
+						href={askAddress(post, 'post')}
+						data-sveltekit-reset="false"
+						data-sveltekit-replacestate
+					>
+						<IconHide size={20} aria-hidden="true" />{i18n.t.hiding.post}
+					</a>
+				{/if}
 			</div>
 		{/if}
 	{/if}
 
 	<div class="said">
 		<p role="status">
-			{#if said && !open}<IconCheck size={20} aria-hidden="true" />{said}{/if}
+			{#if said && !open && !hiding}<IconCheck size={20} aria-hidden="true" />{said}{/if}
 		</p>
-		{#if issue?.undoable && !open && issue.at.getTime() > (undoable?.at.getTime() ?? 0)}
+		{#if issue?.undoable && !open && !hiding && issue.at.getTime() > (undoable?.at.getTime() ?? 0)}
 			<!-- The status did not change: only the issue is taken back. -->
 			<button class="text-link undo" form="unlink">{t.undo}</button>
-		{:else if undoable && !open && done !== 'undone' && done !== 'asked'}
+		{:else if undoable && !open && !hiding && done !== 'undone' && done !== 'asked'}
 			<form method="POST" action="?/takeBack" use:enhance={act}>
 				<input type="hidden" name="step" value={undoable.id} />
 				<button class="text-link undo">{t.undo}</button>
@@ -465,6 +499,12 @@
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
+	}
+
+	/* A link, among buttons. */
+	.more a {
+		padding-inline: 4px;
+		font-size: 16px;
 	}
 
 	.hint {

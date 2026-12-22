@@ -21,9 +21,10 @@ import {
 } from '../board.ts';
 import { isTeam } from '../roles.ts';
 import { readWritten } from '../writing/written.ts';
-import { hasPost } from './board.ts';
+import { hasPost, isSaid } from './board.ts';
 import type { Database } from './db/index.ts';
 import { comment, person, picture } from './db/schema.ts';
+import { justHidComments } from './hiding.ts';
 import {
 	changePictures,
 	readPictureRows,
@@ -51,15 +52,20 @@ export function readComment(
 	return { body };
 }
 
-/** What its author can still put back, and everyone else does not see. */
-function seenBy(viewer: string | undefined, now: Date): SQL | undefined {
-	const theirsToPutBack = viewer
-		? and(
-				eq(comment.authorId, viewer),
-				gt(comment.removedAt, new Date(now.getTime() - REMOVED_LASTS))
-			)
-		: undefined;
-	return or(isNull(comment.removedAt), theirsToPutBack);
+/**
+ * What everyone sees. Its author also has what they can still put back, and what the team hid, which
+ * the moderators have too.
+ */
+function seenBy(viewer: string | undefined, moderates: boolean, now: Date): SQL | undefined {
+	const kept = or(
+		isNull(comment.removedAt),
+		gt(comment.removedAt, new Date(now.getTime() - REMOVED_LASTS))
+	);
+	return or(
+		isSaid,
+		viewer ? and(eq(comment.authorId, viewer), kept) : undefined,
+		moderates ? isNull(comment.removedAt) : undefined
+	);
 }
 
 /** The most answers of the questions on one page. */
@@ -74,6 +80,7 @@ export async function readComments(
 	postId: number,
 	rows: number,
 	viewer?: string,
+	moderates = false,
 	now = new Date()
 ): Promise<PostComments> {
 	const read = (where: SQL | undefined, most: number) =>
@@ -90,11 +97,12 @@ export async function readComments(
 				helpedAt: comment.helpedAt,
 				createdAt: comment.createdAt,
 				editedAt: comment.editedAt,
-				removedAt: comment.removedAt
+				removedAt: comment.removedAt,
+				hiddenAt: comment.hiddenAt
 			})
 			.from(comment)
 			.leftJoin(person, eq(person.id, comment.authorId))
-			.where(and(eq(comment.postId, postId), seenBy(viewer, now), where))
+			.where(and(eq(comment.postId, postId), seenBy(viewer, moderates, now), where))
 			.orderBy(desc(comment.createdAt), desc(comment.id))
 			.limit(most);
 
@@ -112,7 +120,16 @@ export async function readComments(
 		: [];
 
 	const ids = [...shown, ...answers].map((one) => one.id);
-	const pictures = ids.length ? await readPictureRows(db, inArray(picture.commentId, ids)) : [];
+	const hidden = [...shown, ...answers].filter((one) => moderates && one.hiddenAt);
+	const [pictures, justHid] = await Promise.all([
+		ids.length ? readPictureRows(db, inArray(picture.commentId, ids)) : [],
+		justHidComments(
+			db,
+			viewer,
+			hidden.map((one) => one.id),
+			now
+		)
+	]);
 	const row = (one: (typeof found)[number]): CommentRow => ({
 		id: one.id,
 		author: one.author,
@@ -125,7 +142,9 @@ export async function readComments(
 		edited: one.editedAt !== null,
 		mine: viewer !== undefined && one.authorId === viewer,
 		removed: one.removedAt !== null,
-		helped: one.helpedAt !== null && one.removedAt === null,
+		hidden: one.hiddenAt !== null,
+		justHid: justHid.includes(one.id),
+		helped: one.helpedAt !== null && one.removedAt === null && one.hiddenAt === null,
 		...(questions.includes(one.id) && {
 			answers: answers
 				.filter((each) => each.answerTo === one.id)
@@ -142,7 +161,7 @@ export async function readComments(
 
 /** The questions of the team on a post, and the one that waits for an answer: the newest only. */
 async function readQuestions(db: Database, postId: number) {
-	const here = and(eq(comment.postId, postId), isNull(comment.removedAt));
+	const here = and(eq(comment.postId, postId), isSaid);
 	const [asked, helped] = await Promise.all([
 		db
 			.select({ id: comment.id })
@@ -219,7 +238,7 @@ export async function setHelped(
 				eq(comment.id, id),
 				eq(comment.postId, postId),
 				isNotNull(comment.answerTo),
-				isNull(comment.removedAt),
+				isSaid,
 				or(isNull(comment.authorId), ne(comment.authorId, personId))
 			)
 		)

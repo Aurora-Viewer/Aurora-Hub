@@ -20,12 +20,17 @@
 			case 'update':
 			case 'publish':
 			case 'reject':
+			case 'hide':
+			case 'hide-comment':
+			case 'show-comment':
 				return t[deed.is];
 			case 'merge':
 			case 'separate':
 				return t[deed.is](deed.other.title);
 			case 'role':
 				return t.role(deed.username ?? t.deleted, roles[deed.before], roles[deed.after]);
+			case 'photo':
+				return t.photo(deed.username ?? t.deleted);
 			case 'right':
 				return t.right(roles[deed.role], members.rights[deed.right].title, deed.has);
 			case 'setting': {
