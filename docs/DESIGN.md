@@ -127,6 +127,11 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   side. Every answer is a full-width button, the main one first; the question that creates an issue
   takes the place of the buttons. A picture to decide about is shown whole, across the content zone,
   in place of the text.
+- **Team feed**: one card per post, the post on the left three fifths and its comments on the right,
+  behind a `divider` line; under it on a phone. The box on top is one line that looks like a field
+  and opens where it is. "Pinned" is a `violet-text` fact of the meta line. What one can do with a
+  post or a comment is icons at the end of its first line, never a menu. Up to three names beside
+  "Like", then "4 people", which opens the names.
 - **Team menu**: a shield, the word "Team", and a `warn` dot when work is waiting. Each row has its
   count, dark on `warn`. On a phone the same rows are in the menu, whose button has the dot.
 - **My work**: rows, not cards: the icon of the kind, the title, the status, the issue, and who holds

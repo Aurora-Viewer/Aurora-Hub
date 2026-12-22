@@ -89,10 +89,12 @@ most.
 - Settings: messages in Second Life on or off, let the team contact me about my
   posts, show adult content, linked GitHub account (8.2), AI agents. A setting is on the page only
   once what it changes exists.
-- Download my data (one file, private requests and pull requests included).
+- Download my data (one file, with their private requests, their pull requests, and what they wrote in
+  the Team feed).
 - Delete my hub account: it asks once. Votes, follows, the photo and every session go, and so do the
-  posts nobody else ever saw and the comments the team hid; the other posts and comments stay, signed
-  "deleted account". The only founder cannot: someone else becomes one first.
+  posts nobody else ever saw and the comments the team hid; the other posts and comments stay,
+  signed "deleted account", those of the Team feed too. The only founder cannot: someone else
+  becomes one first.
 
 ## 4. Roles and rights
 
@@ -529,11 +531,23 @@ On problems and ideas today; on tasks, crash groups and epics once they are ther
 
 ### 7.10 Team feed
 
-- A private wall: "What are you working on?", with text, pictures and an optional linked
-  item. Comments, one "Like", nothing else. The project manager and the founders can pin
-  one post and delete any.
+- A private wall: "What are you working on?", with text, pictures and an optional linked problem or
+  idea, by its number or its address. Comments, in words only, and one "Like", with the names of who
+  pressed it. Nothing else.
+- The newest first, 20 at a time, and the pinned one on top. Under each, the first three comments,
+  then "Show all 12 comments". The address says how many posts are there, which one is alone on the
+  page, and what is open.
+- Whoever wrote a post or a comment changes it, and it says "edited", or removes it. The project
+  manager and the founders pin one post at a time and remove any. To remove asks once, and can be
+  undone for an hour by who did it.
+- "@nova.wren", in a post or a comment, is in bold and tells that person when they are of the team.
+  The names are not offered while one types: a line under the box, or the example in it, says how it
+  works.
+- A linked post that not everyone can see any more is not shown. One that was merged leads to where
+  it is now.
 - Internal for good: no resident, tester or visitor opens it, it is not in the search,
   it never goes to GitHub, and the API never reads or writes it.
+- Someone who leaves the team does not open it any more. What they wrote stays, with their name.
 
 ### 7.11 Settings, members, activity log
 
@@ -554,10 +568,11 @@ On problems and ideas today; on tasks, crash groups and epics once they are ther
   - **Roles**: one role at a time, its rights as switches. A switch needs no Undo: it is pressed
     again.
 - **Activity log** (founders): who, what, on which post, and when, the newest first. It has what the
-  team does with posts, who gets them, what it highlights and hides, the photos it removes, the
-  switch of 7.2 and what founders change. A decision that was undone stays, with a mark. A status or
-  an update taken back within the hour leaves no line: it never counted. What moved by itself is
-  there under the name of GitHub.
+  team does with posts, who gets them, what it highlights and hides, the photos it removes, what a
+  project manager or a founder removes from the Team feed when someone else wrote it, never its
+  words, the switch of 7.2 and what founders change. A decision that was undone stays, with a mark.
+  A status or an update taken back within the hour leaves no line: it never counted. What moved by
+  itself is there under the name of GitHub.
 
 ## 8. GitHub connection
 
@@ -680,6 +695,8 @@ Later:
   team: a post assigned to them, a highlight on one they hold, with its reason, tests asked of
   them, failed tests, and a reply in a private request they have. A request has one row too, read
   once it is open.
+- Of the Team feed: a comment on their own post, or their name after "@" in a post or a comment. One
+  row per post too, read once all its comments are on the page. A new post tells nobody.
 - Never: votes, every single comment, AI suggestions, what the person did themselves, and
   what came before they followed.
 - A row is read once its post is open, or with "Mark all as read", which can be undone.
@@ -694,7 +711,7 @@ Later:
     the switch that stops it;
   - no other address: what people wrote is said without its links, because our name is in front;
   - of a private request, only that there is an answer, and its address: not a word of it, nor its
-    subject;
+    subject. Of the Team feed too, only that someone commented or named them, and the address;
   - what could not be said within a day stays in the bell alone.
 
 ## 11. API and agents
@@ -743,6 +760,9 @@ Nothing changes on GitHub or Fider before step 4.
   else.
 - A private request is read again from the database for whoever asks, on every page, every action
   and every picture. An internal note is not even sent to the browser of the resident.
+- The Team feed is checked the same way: its page, its actions, its news and its pictures look at
+  the role each time. Someone who left the team still opens the pictures they sent there themselves,
+  whose addresses are in their data; nothing else.
 - The activity log keeps who did what for every team decision, except in private requests. It never
   has an avatar's key, an address or a session. Once an account is deleted, what it did stays without its name.
 
