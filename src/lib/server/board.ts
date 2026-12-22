@@ -1,7 +1,7 @@
-import { and, count, desc, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { kindOf, otherBoard, type Board, type BoardSearch, type PostRow } from '../board.ts';
 import type { Database } from './db/index.ts';
-import { comment, post, vote } from './db/schema.ts';
+import { comment, follow, person, post, vote } from './db/schema.ts';
 
 export interface BoardPage {
 	posts: PostRow[];
@@ -69,6 +69,7 @@ export async function readBoard(
 	const comments = db
 		.select({ postId: comment.postId, total: count().as('comments') })
 		.from(comment)
+		.where(isNull(comment.removedAt))
 		.groupBy(comment.postId)
 		.as('comments');
 	const voteTotal = sql<number>`coalesce(${votes.total}, 0)`.mapWith(Number);
@@ -105,8 +106,20 @@ export async function readBoard(
 	return { posts, total, notFixedYet, inOtherBoard };
 }
 
-export interface PostPage extends Omit<PostRow, 'excerpt' | 'comments'> {
+/** Will this person be told about the post of the row? A star they pressed, or not, wins. */
+function followedBy(viewer: string | undefined): SQL<boolean> {
+	if (!viewer) return sql<boolean>`false`;
+	const mine = and(eq(follow.postId, post.id), eq(follow.personId, viewer));
+	const chosen = sql`(select ${follow.wanted} from ${follow} where ${mine})`;
+	return sql<boolean>`coalesce(${chosen}, ${post.authorId} = ${viewer} or ${votedBy(viewer)}, false)`;
+}
+
+export interface PostPage extends Omit<PostRow, 'excerpt'> {
 	body: string;
+	/** Their name in Second Life, or nothing once their account is deleted. */
+	author: string | null;
+	createdAt: Date;
+	followed: boolean;
 }
 
 /** One post, or nothing when that number is not in this list. */
@@ -124,15 +137,34 @@ export async function readPost(
 			body: post.body,
 			status: post.status,
 			releasedIn: post.releasedIn,
-			voted: votedBy(viewer)
+			author: person.username,
+			createdAt: post.createdAt,
+			voted: votedBy(viewer),
+			followed: followedBy(viewer)
 		})
 		.from(post)
-		.where(and(eq(post.id, id), eq(post.kind, kindOf(board))));
+		.leftJoin(person, eq(person.id, post.authorId))
+		.where(inBoard(board, id));
 	if (!found) return undefined;
-	return { ...found, votes: await db.$count(vote, eq(vote.postId, id)) };
+	const [votes, comments] = await Promise.all([
+		db.$count(vote, eq(vote.postId, id)),
+		db.$count(comment, and(eq(comment.postId, id), isNull(comment.removedAt)))
+	]);
+	return { ...found, votes, comments };
 }
 
-/** Says "Me too" or "I want this", or takes it back. False when there is no such post. */
+function inBoard(board: Board, id: number): SQL | undefined {
+	return and(eq(post.id, id), eq(post.kind, kindOf(board)));
+}
+
+export async function hasPost(db: Database, board: Board, id: number): Promise<boolean> {
+	return (await db.$count(post, inBoard(board, id))) > 0;
+}
+
+/**
+ * Says "Me too" or "I want this", or takes it back. Who says it is told about the post, even when
+ * they had put its star out. False when there is no such post.
+ */
 export async function setVote(
 	db: Database,
 	board: Board,
@@ -140,12 +172,40 @@ export async function setVote(
 	personId: string,
 	wanted: boolean
 ): Promise<boolean> {
-	const [found] = await db
-		.select({ id: post.id })
-		.from(post)
-		.where(and(eq(post.id, id), eq(post.kind, kindOf(board))));
-	if (!found) return false;
-	if (wanted) await db.insert(vote).values({ postId: id, personId }).onConflictDoNothing();
-	else await db.delete(vote).where(and(eq(vote.postId, id), eq(vote.personId, personId)));
+	if (!(await hasPost(db, board, id))) return false;
+	if (!wanted) {
+		await db.delete(vote).where(and(eq(vote.postId, id), eq(vote.personId, personId)));
+		return true;
+	}
+	await db.transaction(async (step) => {
+		await step.insert(vote).values({ postId: id, personId }).onConflictDoNothing();
+		await step
+			.delete(follow)
+			.where(and(eq(follow.postId, id), eq(follow.personId, personId), eq(follow.wanted, false)));
+	});
 	return true;
+}
+
+/** The star: be told about a post, or not any more. False when there is no such post. */
+export async function setFollow(
+	db: Database,
+	board: Board,
+	id: number,
+	personId: string,
+	wanted: boolean
+): Promise<boolean> {
+	return db.transaction(async (step) => {
+		if (!(await hasPost(step, board, id))) return false;
+		await step.delete(follow).where(and(eq(follow.postId, id), eq(follow.personId, personId)));
+		// What is kept is a choice: a post they wrote or voted for is followed without one.
+		const now = await readPost(step, board, id, personId);
+		if (now?.followed !== wanted) {
+			await step
+				.insert(follow)
+				.values({ postId: id, personId, wanted })
+				// The star pressed twice at once.
+				.onConflictDoUpdate({ target: [follow.postId, follow.personId], set: { wanted } });
+		}
+		return true;
+	});
 }

@@ -1,3 +1,4 @@
+import { agoIn } from './ago.ts';
 import type { Messages } from './en.ts';
 
 // The hub's texts in French. Before « ? », « ! », « : » and inside the quotes, the space is one
@@ -15,6 +16,7 @@ const noun = {
 
 export const fr: Messages = {
 	siteName: 'Aurora Hub',
+	ago: agoIn('fr', 'à l’instant'),
 	testSite: (version) =>
 		`Site de test\u202f: tout peut être effacé à tout moment. Version ${version}`,
 
@@ -106,7 +108,6 @@ export const fr: Messages = {
 
 	post: {
 		comments: (count) => plural(count, 'commentaire', 'commentaires'),
-		back: { problem: 'Tous les problèmes', idea: 'Toutes les idées' },
 		vote: {
 			problem: (count) => `Moi aussi, ${plural(count, 'résident', 'résidents')}`,
 			idea: (count) => `Je le veux, ${plural(count, 'résident', 'résidents')}`
@@ -116,7 +117,79 @@ export const fr: Messages = {
 				`Se connecter pour dire Moi aussi, ${plural(count, 'résident', 'résidents')}`,
 			idea: (count) =>
 				`Se connecter pour dire Je le veux, ${plural(count, 'résident', 'résidents')}`
+		},
+		by: {
+			problem: (name) => `Signalé par ${name}`,
+			idea: (name) => `Proposée par ${name}`
+		},
+		byDeleted: {
+			problem: 'Signalé depuis un compte supprimé',
+			idea: 'Proposée depuis un compte supprimé'
+		},
+		body: { problem: 'Ce qui se passe', idea: 'L’idée' },
+		whyVote: {
+			problem: 'Vous l’avez aussi\u202f? Plus vous êtes nombreux, plus vite l’équipe le corrige.',
+			idea: 'Vous la voulez aussi\u202f? Plus vous êtes nombreux, plus vite l’équipe la réalise.'
+		},
+		stillVote: {
+			problem: '«\u00a0Moi aussi\u00a0» compte toujours\u00a0: l’équipe peut changer d’avis.',
+			idea: '«\u00a0Je le veux\u00a0» compte toujours\u00a0: l’équipe peut changer d’avis.'
+		},
+		signInToVote: {
+			problem: 'Se connecter pour dire «\u00a0Moi aussi\u00a0»',
+			idea: 'Se connecter pour dire «\u00a0Je le veux\u00a0»'
+		},
+		follow: 'Suivre',
+		following: 'Suivi',
+		followThis: { problem: 'Suivre ce problème', idea: 'Suivre cette idée' },
+		followingThis: { problem: 'Suivi\u00a0: ce problème', idea: 'Suivi\u00a0: cette idée' },
+		signInToFollow: {
+			problem: 'Suivre ce problème\u00a0: connectez-vous d’abord',
+			idea: 'Suivre cette idée\u00a0: connectez-vous d’abord'
+		},
+		done: {
+			voted: 'Merci\u202f! Votre vote est compté. On vous prévient quand ça avance.',
+			unvoted: 'Votre vote est retiré.',
+			followed: 'On vous prévient quand ça avance.',
+			unfollowed: 'On ne vous en parlera plus.'
 		}
+	},
+
+	comments: {
+		title: 'Commentaires',
+		none: 'Pas encore de commentaire.',
+		older: 'Voir les commentaires plus anciens',
+		team: 'Équipe Aurora',
+		deleted: 'Compte supprimé',
+		edited: 'modifié',
+		add: 'Ajouter un commentaire',
+		hint: {
+			problem:
+				'Ça vous arrive aussi\u202f? Dites ce qui change chez vous\u00a0: l’ordinateur, le lieu, le moment.',
+			idea: 'Comment l’utiliseriez-vous\u202f? Un petit exemple aide l’équipe.'
+		},
+		example: {
+			problem: 'ex. Pareil sous Linux, avec un dossier de 2\u202f000 objets.',
+			idea: 'ex. Je m’en servirais avant chaque événement.'
+		},
+		send: 'Commenter',
+		sending: 'Envoi…',
+		posted: 'Merci\u202f! Votre commentaire est publié.',
+		signIn: 'Se connecter pour commenter',
+		edit: 'Modifier votre commentaire',
+		save: 'Enregistrer',
+		saving: 'Enregistrement…',
+		cancel: 'Annuler',
+		saved: 'Votre commentaire est modifié.',
+		remove: 'Retirer votre commentaire',
+		removed: 'Vous avez retiré ce commentaire.',
+		undo: 'Le remettre',
+		empty: 'Écrivez d’abord quelque chose.',
+		long: (most) => `C’est trop long\u00a0: ${number.format(most)} caractères au maximum.`,
+		tooMany: (minutes) =>
+			`Ça fait beaucoup de commentaires en peu de temps. Réessayez dans ${plural(minutes, 'minute', 'minutes')}.`,
+		gone: 'Ce commentaire n’est plus là.',
+		failed: 'Ça n’a pas marché. Votre texte est toujours là\u00a0: réessayez dans un instant.'
 	},
 
 	status: (kind, status, version) => {
@@ -146,6 +219,14 @@ export const fr: Messages = {
 		toVote: {
 			problem: 'Connectez-vous pour dire «\u00a0Moi aussi\u00a0» sur ce problème.',
 			idea: 'Connectez-vous pour dire «\u00a0Je le veux\u00a0» sur cette idée.'
+		},
+		toFollow: {
+			problem: 'Connectez-vous pour suivre ce problème.',
+			idea: 'Connectez-vous pour suivre cette idée.'
+		},
+		toComment: {
+			problem: 'Connectez-vous pour commenter ce problème.',
+			idea: 'Connectez-vous pour commenter cette idée.'
 		},
 		intro: 'Ni mot de passe, ni e-mail\u00a0: on vous envoie un code dans Second Life.',
 		name: 'Votre nom d’utilisateur Second Life',

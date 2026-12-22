@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { MOST_ROWS, readSearch, ROWS_PER_PAGE, writeSearch } from './board.ts';
+import {
+	COMMENTS_SHOWN,
+	MOST_COMMENTS,
+	MOST_ROWS,
+	readCommentsShown,
+	readSearch,
+	readTyped,
+	ROWS_PER_PAGE,
+	writeSearch
+} from './board.ts';
 
 const read = (address: string) => readSearch(new URLSearchParams(address));
 
@@ -27,6 +36,11 @@ describe('a list’s address', () => {
 		expect(read('rows=99999999').rows).toBe(MOST_ROWS);
 	});
 
+	it('drops the characters nobody types, which the database refuses', () => {
+		expect(read('q=%00grey%00+screen%07').text).toBe('grey screen');
+		expect(read('q=%00').text).toBe('');
+	});
+
 	it('ignores a sort it does not know', () => {
 		expect(read('sort=drop table').sort).toBe('popular');
 	});
@@ -38,5 +52,22 @@ describe('a list’s address', () => {
 
 	it('leaves out what is already the default', () => {
 		expect(writeSearch({ text: '', sort: 'popular', rows: ROWS_PER_PAGE })).toBe('');
+	});
+});
+
+describe('the text someone typed', () => {
+	it('keeps its lines, whatever the system calls the end of one', () => {
+		expect(readTyped('  one\r\ntwo\rthree\n\n\tfour ')).toBe('one\ntwo\nthree\n\n\tfour');
+	});
+});
+
+describe('the comments an address asks for', () => {
+	const shown = (address: string) => readCommentsShown(new URLSearchParams(address));
+
+	it('are the newest ones, or more, never without end', () => {
+		expect(shown('')).toBe(COMMENTS_SHOWN);
+		expect(shown('comments=60')).toBe(60);
+		expect(shown('comments=99999999')).toBe(MOST_COMMENTS);
+		expect(shown('comments=-1')).toBe(COMMENTS_SHOWN);
 	});
 });

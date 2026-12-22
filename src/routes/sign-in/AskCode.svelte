@@ -90,7 +90,7 @@
 <form class="sent-to" method="POST" action="?/change{rest}" use:enhance onsubmit={onchange}>
 	{t.sentTo} <strong>{sent.username}</strong>
 	<span aria-hidden="true">·</span>
-	<button class="plain" aria-label={t.changeName}>{t.change}</button>
+	<button class="text-link" aria-label={t.changeName}>{t.change}</button>
 </form>
 
 <form
@@ -163,7 +163,7 @@
 	{:else}
 		<div class="again">
 			<button
-				class="plain"
+				class="text-link"
 				type="button"
 				aria-expanded={help}
 				aria-controls="help"
@@ -174,7 +174,7 @@
 			{#if pause > 0}
 				<span class="wait">{t.againIn(clock(pause))}</span>
 			{:else}
-				<button class="plain" aria-disabled={busy === 'again'}>
+				<button class="text-link" aria-disabled={busy === 'again'}>
 					{busy === 'again' ? t.sending : t.again}
 				</button>
 			{/if}
@@ -204,7 +204,7 @@
 		overflow-wrap: anywhere;
 	}
 
-	.sent-to .plain {
+	.sent-to .text-link {
 		margin-block: -9px;
 		font-size: 17px;
 	}

@@ -1,5 +1,6 @@
 import type { Kind, Status } from '../board.ts';
 import type { Role } from '../roles.ts';
+import { agoIn } from './ago.ts';
 
 // The hub's texts in English, the language the others follow. Words: docs/SPEC.md, section 2.
 
@@ -14,6 +15,7 @@ const noun = {
 
 export const en = {
 	siteName: 'Aurora Hub',
+	ago: agoIn('en', 'just now'),
 	testSite: (version: string) =>
 		`Test site: anything here can be erased at any time. Version ${version}`,
 
@@ -92,7 +94,6 @@ export const en = {
 
 	post: {
 		comments: (count: number) => plural(count, 'comment', 'comments'),
-		back: { problem: 'All problems', idea: 'All ideas' },
 		vote: {
 			problem: (count: number) => `Me too, ${plural(count, 'resident', 'residents')}`,
 			idea: (count: number) => `I want this, ${plural(count, 'resident', 'residents')}`
@@ -102,7 +103,79 @@ export const en = {
 				`Sign in to say Me too, ${plural(count, 'resident', 'residents')}`,
 			idea: (count: number) =>
 				`Sign in to say I want this, ${plural(count, 'resident', 'residents')}`
+		},
+		by: {
+			problem: (name: string) => `Reported by ${name}`,
+			idea: (name: string) => `Shared by ${name}`
+		},
+		byDeleted: {
+			problem: 'Reported from a deleted account',
+			idea: 'Shared from a deleted account'
+		},
+		body: { problem: 'What happened', idea: 'The idea' },
+		whyVote: {
+			problem: 'Have it too? The more residents, the sooner the team fixes it.',
+			idea: 'Want it too? The more residents, the sooner the team builds it.'
+		},
+		stillVote: {
+			problem: '“Me too” still counts: the team can change its mind.',
+			idea: '“I want this” still counts: the team can change its mind.'
+		},
+		signInToVote: {
+			problem: 'Sign in to say “Me too”',
+			idea: 'Sign in to say “I want this”'
+		},
+		follow: 'Follow',
+		following: 'Following',
+		followThis: { problem: 'Follow this problem', idea: 'Follow this idea' },
+		followingThis: { problem: 'Following this problem', idea: 'Following this idea' },
+		signInToFollow: {
+			problem: 'Follow this problem: sign in first',
+			idea: 'Follow this idea: sign in first'
+		},
+		done: {
+			voted: 'Thanks! Your vote is counted. We’ll tell you when this changes.',
+			unvoted: 'Your vote is taken back.',
+			followed: 'We’ll tell you when this changes.',
+			unfollowed: 'We won’t tell you about it any more.'
 		}
+	},
+
+	comments: {
+		title: 'Comments',
+		none: 'No comments yet.',
+		older: 'Show older comments',
+		team: 'Aurora team',
+		deleted: 'Deleted account',
+		edited: 'edited',
+		add: 'Add a comment',
+		hint: {
+			problem:
+				'Does it happen to you too? Say what is different for you: your computer, the place, the time.',
+			idea: 'How would you use it? A short example helps the team.'
+		},
+		example: {
+			problem: 'e.g. Same here on Linux, with a folder of 2,000 items.',
+			idea: 'e.g. I would use it before every event.'
+		},
+		send: 'Comment',
+		sending: 'Sending…',
+		posted: 'Thanks! Your comment is posted.',
+		signIn: 'Sign in to comment',
+		edit: 'Edit your comment',
+		save: 'Save',
+		saving: 'Saving…',
+		cancel: 'Cancel',
+		saved: 'Your comment is changed.',
+		remove: 'Remove your comment',
+		removed: 'You removed this comment.',
+		undo: 'Undo',
+		empty: 'Write something first.',
+		long: (most: number) => `That’s too long: ${number.format(most)} characters at most.`,
+		tooMany: (minutes: number) =>
+			`That’s a lot of comments in a short time. Try again in ${plural(minutes, 'minute', 'minutes')}.`,
+		gone: 'This comment is not there any more.',
+		failed: 'That didn’t work. Your text is still here: try again in a moment.'
 	},
 
 	/** A status in a few words. `version` is there once the post is released. */
@@ -133,6 +206,14 @@ export const en = {
 		toVote: {
 			problem: 'Sign in to say “Me too” on this problem.',
 			idea: 'Sign in to say “I want this” on this idea.'
+		},
+		toFollow: {
+			problem: 'Sign in to follow this problem.',
+			idea: 'Sign in to follow this idea.'
+		},
+		toComment: {
+			problem: 'Sign in to comment on this problem.',
+			idea: 'Sign in to comment on this idea.'
 		},
 		intro: 'No password, no e-mail: we send you a code in Second Life.',
 		name: 'Your Second Life username',

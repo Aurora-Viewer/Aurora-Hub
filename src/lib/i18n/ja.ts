@@ -1,3 +1,4 @@
+import { agoIn } from './ago.ts';
 import type { Messages } from './en.ts';
 
 // The hub's texts in Japanese. No plural: the count takes 件.
@@ -7,6 +8,7 @@ const cases = (count: number) => `${number.format(count)}件`;
 
 export const ja: Messages = {
 	siteName: 'Aurora Hub',
+	ago: agoIn('ja', 'たった今'),
 	testSite: (version) =>
 		`テストサイトです。内容は予告なく消えることがあります。バージョン ${version}`,
 
@@ -88,7 +90,6 @@ export const ja: Messages = {
 
 	post: {
 		comments: (count) => `コメント ${cases(count)}`,
-		back: { problem: '不具合の一覧', idea: 'アイデアの一覧' },
 		vote: {
 			problem: (count) => `私も：${number.format(count)} 人`,
 			idea: (count) => `これがほしい：${number.format(count)} 人`
@@ -98,7 +99,76 @@ export const ja: Messages = {
 				`${number.format(count)} 人が「私も」と言っています。サインインして伝える`,
 			idea: (count) =>
 				`${number.format(count)} 人が「これがほしい」と言っています。サインインして伝える`
+		},
+		by: {
+			problem: (name) => `報告者：${name}`,
+			idea: (name) => `提案者：${name}`
+		},
+		byDeleted: { problem: '報告者：削除されたアカウント', idea: '提案者：削除されたアカウント' },
+		body: { problem: '起きたこと', idea: 'アイデアの内容' },
+		whyVote: {
+			problem: '同じことが起きていますか？人数が多いほど、チームは早く修正します。',
+			idea: 'これがほしいですか？人数が多いほど、チームは早く作ります。'
+		},
+		stillVote: {
+			problem: '「私も」は今も数えられます。チームの考えが変わることもあります。',
+			idea: '「これがほしい」は今も数えられます。チームの考えが変わることもあります。'
+		},
+		signInToVote: {
+			problem: 'サインインして「私も」と伝える',
+			idea: 'サインインして「これがほしい」と伝える'
+		},
+		follow: 'フォロー',
+		following: 'フォロー中',
+		followThis: { problem: 'この不具合をフォロー', idea: 'このアイデアをフォロー' },
+		followingThis: { problem: 'この不具合をフォロー中', idea: 'このアイデアをフォロー中' },
+		signInToFollow: {
+			problem: 'この不具合をフォロー（先にサインイン）',
+			idea: 'このアイデアをフォロー（先にサインイン）'
+		},
+		done: {
+			voted: 'ありがとうございます。数に入りました。動きがあったらお知らせします。',
+			unvoted: '取り消しました。',
+			followed: '動きがあったらお知らせします。',
+			unfollowed: '今後はお知らせしません。'
 		}
+	},
+
+	comments: {
+		title: 'コメント',
+		none: 'コメントはまだありません。',
+		older: '前のコメントを見る',
+		team: 'Aurora チーム',
+		deleted: '削除されたアカウント',
+		edited: '編集済み',
+		add: 'コメントする',
+		hint: {
+			problem:
+				'同じことが起きていますか？パソコン、場所、時間など、あなたの場合の違いを教えてください。',
+			idea: 'どのように使いますか？短い例があるとチームの助けになります。'
+		},
+		example: {
+			problem: '例：Linux でも同じです。フォルダーの中身は 2,000 個ほどです。',
+			idea: '例：イベントの前に毎回使うと思います。'
+		},
+		send: 'コメント',
+		sending: '送信しています…',
+		posted: 'ありがとうございます。コメントを投稿しました。',
+		signIn: 'サインインしてコメントする',
+		edit: 'コメントを編集',
+		save: '保存',
+		saving: '保存しています…',
+		cancel: 'キャンセル',
+		saved: 'コメントを変更しました。',
+		remove: 'コメントを削除',
+		removed: 'このコメントを削除しました。',
+		undo: '元に戻す',
+		empty: '先に何か書いてください。',
+		long: (most) => `長すぎます。${number.format(most)} 文字以内で書いてください。`,
+		tooMany: (minutes) =>
+			`短い時間に多くのコメントを送りました。${number.format(minutes)} 分後にもう一度お試しください。`,
+		gone: 'このコメントはもうありません。',
+		failed: 'うまくいきませんでした。書いた文章は残っています。少ししてからもう一度お試しください。'
 	},
 
 	status: (kind, status, version) => {
@@ -128,6 +198,14 @@ export const ja: Messages = {
 		toVote: {
 			problem: 'サインインして、この不具合に「私も」と伝えましょう。',
 			idea: 'サインインして、このアイデアに「これがほしい」と伝えましょう。'
+		},
+		toFollow: {
+			problem: 'サインインして、この不具合をフォローしましょう。',
+			idea: 'サインインして、このアイデアをフォローしましょう。'
+		},
+		toComment: {
+			problem: 'サインインして、この不具合にコメントしましょう。',
+			idea: 'サインインして、このアイデアにコメントしましょう。'
 		},
 		intro: 'パスワードもメールも不要です。Second Life の中でコードをお送りします。',
 		name: 'Second Life のユーザー名',

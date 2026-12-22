@@ -37,6 +37,34 @@ export interface PostRow {
 	comments: number;
 }
 
+/** One comment, as its reader sees it. */
+export interface CommentRow {
+	id: number;
+	/** Their name in Second Life, or nothing once their account is deleted. */
+	author: string | null;
+	fromTeam: boolean;
+	body: string;
+	createdAt: Date;
+	edited: boolean;
+	/** Written by the person who reads this. */
+	mine: boolean;
+	/** Theirs, and removed a moment ago: they can still put it back. Nobody else gets it. */
+	removed: boolean;
+}
+
+/** What a button of a post's page did, for the page to say it. */
+export type Done =
+	'voted' | 'unvoted' | 'followed' | 'unfollowed' | 'posted' | 'saved' | 'removed' | 'back';
+export interface Answer {
+	done: Done;
+}
+
+export const LONGEST_COMMENT = 5000;
+/** The newest comments a post shows, and how many more "Show older comments" adds. */
+export const COMMENTS_SHOWN = 10;
+export const MORE_COMMENTS = 50;
+export const MOST_COMMENTS = 1010;
+
 export const ROWS_PER_PAGE = 20;
 /** The longest list one address can ask for: "Show more" stops there. */
 export const MOST_ROWS = 400;
@@ -61,13 +89,36 @@ export interface BoardSearch {
 	rows: number;
 }
 
+/** What was typed, without the characters nobody types: the database refuses the zero one. */
+export function readTyped(text: string): string {
+	return (
+		text
+			.replace(/\r\n?/g, '\n')
+			// eslint-disable-next-line no-control-regex -- they are what this removes
+			.replace(/[\0-\x08\x0b-\x1f\x7f]/g, '')
+			.trim()
+	);
+}
+
+type Params = Pick<URLSearchParams, 'get'>;
+
+function readRows(asked: string | null, least: number, most: number): number {
+	const rows = Number(asked);
+	return Number.isInteger(rows) && rows > least ? Math.min(rows, most) : least;
+}
+
 /** Reads a list's address. Whatever is odd in it becomes the default, never an error. */
-export function readSearch(params: URLSearchParams): BoardSearch {
-	const sort = SORTS.find((known) => known === params.get('sort')) ?? 'popular';
-	const asked = Number(params.get('rows'));
-	const rows =
-		Number.isInteger(asked) && asked > ROWS_PER_PAGE ? Math.min(asked, MOST_ROWS) : ROWS_PER_PAGE;
-	return { text: (params.get('q') ?? '').trim().slice(0, LONGEST_SEARCH), sort, rows };
+export function readSearch(params: Params): BoardSearch {
+	return {
+		text: readTyped(params.get('q') ?? '').slice(0, LONGEST_SEARCH),
+		sort: SORTS.find((known) => known === params.get('sort')) ?? 'popular',
+		rows: readRows(params.get('rows'), ROWS_PER_PAGE, MOST_ROWS)
+	};
+}
+
+/** How many comments the address of a post asks for. */
+export function readCommentsShown(params: Params): number {
+	return readRows(params.get('comments'), COMMENTS_SHOWN, MOST_COMMENTS);
 }
 
 /** The end of a list's address, without what is already the default. */

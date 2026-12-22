@@ -5,6 +5,7 @@
 	import IconArrow from '@tabler/icons-svelte/icons/arrow-right';
 	import IconLoader from '@tabler/icons-svelte/icons/loader-2';
 	import IconLock from '@tabler/icons-svelte/icons/lock';
+	import type { Reason } from '#lib/address.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { ActionData } from './$types';
 
@@ -12,10 +13,10 @@
 		form: ActionData;
 		rest: string;
 		to: string;
-		vote: boolean;
+		why: Reason | undefined;
 		focus: boolean;
 	}
-	let { form, rest, to, vote, focus }: Props = $props();
+	let { form, rest, to, why, focus }: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.signIn);
 
@@ -46,7 +47,13 @@
 <p class="step">{t.step(1)}</p>
 <h1 id="sign-in-title">{t.title}</h1>
 <p class="intro">
-	{#if vote}<span>{t.toVote[to.startsWith('/ideas/') ? 'idea' : 'problem']}</span>{/if}
+	{#if why}
+		<span>
+			{{ vote: t.toVote, follow: t.toFollow, comment: t.toComment }[why][
+				to.startsWith('/ideas/') ? 'idea' : 'problem'
+			]}
+		</span>
+	{/if}
 	{t.intro}
 </p>
 

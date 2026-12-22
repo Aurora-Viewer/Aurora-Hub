@@ -52,7 +52,7 @@ GitHub runs the same checks, on a real PostgreSQL, and plays the life of the ser
 | `src/lib/server/sign-in` | Codes, sessions, and the talk with the object in Second Life         |
 | `src/lib/roles.ts`       | Who may do what: the table of `docs/SPEC.md`, section 4              |
 | `src/lib/i18n`           | Every text, in English, French and Japanese                          |
-| `src/lib/board.ts`       | Kinds, statuses, and what the address of a list means                |
+| `src/lib/board.ts`       | Kinds, statuses, and what the address of a list or a post means      |
 | `src/app.css`            | The colours, spacing and shared styles of `docs/DESIGN.md`           |
 | `src/env.ts`             | The only place that reads an environment variable of the app         |
 | `drizzle`                | The changes of the database, in order                                |
