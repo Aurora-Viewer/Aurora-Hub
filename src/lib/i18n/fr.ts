@@ -1,4 +1,4 @@
-import { agoIn } from './ago.ts';
+import { agoIn, dayIn } from './ago.ts';
 import type { Messages } from './en.ts';
 
 // The hub's texts in French. Before « ? », « ! », « : » and inside the quotes, the space is one
@@ -18,6 +18,7 @@ const noun = {
 export const fr: Messages = {
 	siteName: 'Aurora Hub',
 	ago: agoIn('fr', 'à l’instant'),
+	day: dayIn('fr'),
 	testSite: (version) =>
 		`Site de test\u202f: tout peut être effacé à tout moment. Version ${version}`,
 
@@ -160,6 +161,113 @@ export const fr: Messages = {
 			created: 'Merci\u202f! C’est publié. On vous prévient quand ça avance.',
 			joined: 'Merci\u202f! Votre vote est compté, et vos détails sont dans les commentaires.'
 		}
+	},
+
+	progress: {
+		title: 'Où ça en est',
+		parts: (kind, status) => {
+			if (status === 'fixed') return kind === 'problem' ? 'Corrigé' : 'Prête';
+			return status === 'released' ? 'Dans une mise à jour' : fr.status(kind, status, null);
+		},
+		all: 'Toutes les étapes',
+		now: 'Maintenant',
+		since: (day) => `depuis le ${day}`,
+		reached: (kind, status, version) => {
+			const problem = kind === 'problem';
+			switch (status) {
+				case 'new':
+					return problem ? 'Signalé ici' : 'Proposée ici';
+				case 'review':
+					return 'L’équipe regarde';
+				case 'planned':
+					return problem ? 'L’équipe va corriger ça' : 'L’équipe va créer ça';
+				case 'working':
+					return problem ? 'Une correction se prépare' : 'C’est en cours de création';
+				case 'fixed':
+					return problem
+						? 'Corrigé\u202f! Ça arrive avec la prochaine mise à jour'
+						: 'C’est prêt\u202f! Ça arrive avec la prochaine mise à jour';
+				case 'released':
+					return version ? `Disponible dans Aurora ${version}` : 'Disponible dans Aurora';
+				case 'declined':
+					return problem ? 'Pas prévu' : 'Pas prévue';
+			}
+		},
+		ahead: (kind, status) => {
+			const problem = kind === 'problem';
+			switch (status) {
+				case 'review':
+					return 'L’équipe regarde';
+				case 'planned':
+					return problem ? 'L’équipe décide de le corriger' : 'L’équipe dit oui à l’idée';
+				case 'working':
+					return problem ? 'Une correction se prépare' : 'L’équipe la crée';
+				case 'fixed':
+					return problem ? 'C’est corrigé' : 'C’est prêt';
+				default:
+					return 'Ça arrive avec une mise à jour d’Aurora';
+			}
+		},
+		howToUpdate: 'Comment mettre à jour'
+	},
+
+	teamHalf: {
+		title: 'Pour l’équipe',
+		change: 'Changer le statut',
+		send: 'Enregistrer',
+		cancel: 'Annuler',
+		undo: 'Revenir en arrière',
+		version: {
+			label: 'Quelle version d’Aurora l’a\u202f?',
+			hint: 'Elle s’affiche sur le sujet, avec comment mettre à jour.',
+			example: 'ex. 0.9.17',
+			wrong: 'Écrivez son numéro, comme 0.9.17.'
+		},
+		notPlanned: {
+			open: 'Pas prévu',
+			label: 'Pourquoi pas\u202f? Tout le monde lit ceci.',
+			example: 'ex. C’est le serveur qui décide, donc aucun viewer ne peut le changer.',
+			send: 'Dire «\u00a0pas prévu\u00a0»'
+		},
+		reopen: 'Rouvrir',
+		reopenHint:
+			'Le sujet revient à «\u00a0On regarde\u00a0», et ceux qui le suivent sont prévenus.',
+		update: {
+			open: 'Donner des nouvelles',
+			label: 'Vos nouvelles, pour tout le monde',
+			hint: 'Une ou deux phrases simples. Ceux qui suivent ce sujet sont prévenus.',
+			example: {
+				problem: 'ex. On a trouvé la cause. La correction arrive cette semaine.',
+				idea: 'ex. Les premières images marchent. On les rend plus rapides.'
+			},
+			send: 'Publier'
+		},
+		question: {
+			open: 'Poser une question',
+			label: {
+				problem: 'Question à tous ceux qui ont ce problème',
+				idea: 'Question à tous ceux qui veulent ça'
+			},
+			hint: 'Elle va au-dessus des commentaires, et ceux qui suivent ce sujet sont prévenus.',
+			again:
+				'Elle remplace la question au-dessus des commentaires. L’ancienne reste dans la liste.',
+			example: {
+				problem: 'ex. Est-ce que ça arrive aussi juste après la connexion\u202f?',
+				idea: 'ex. Une petite image suffirait, ou vous en voulez une grande\u202f?'
+			},
+			send: 'Poser'
+		},
+		empty: 'Écrivez une phrase, pour que les gens comprennent.',
+		did: {
+			moved: 'Le statut est changé.',
+			declined: 'C’est noté\u00a0: pas prévu. Ceux qui suivent savent pourquoi.',
+			updated: 'Vos nouvelles sont publiées.',
+			undone: 'C’est annulé.',
+			asked: 'Votre question est posée.'
+		},
+		changed: 'Quelqu’un d’autre vient de changer le statut. Voici le nouveau.',
+		late: 'C’est trop tard pour annuler.',
+		failed: 'Ça n’a pas marché. Réessayez dans un instant.'
 	},
 
 	posting: {
@@ -324,6 +432,59 @@ export const fr: Messages = {
 			`Ça fait beaucoup de commentaires en peu de temps. Réessayez dans ${plural(minutes, 'minute', 'minutes')}.`,
 		gone: 'Ce commentaire n’est plus là.',
 		failed: 'Ça n’a pas marché. Votre texte est toujours là\u00a0: réessayez dans un instant.'
+	},
+
+	questions: {
+		title: 'Question de l’équipe',
+		hint: {
+			problem: 'Vous avez ce problème\u202f? Votre réponse aide l’équipe à trouver la cause.',
+			idea: 'Vous voulez ça\u202f? Votre réponse aide l’équipe à bien le faire.'
+		},
+		answer: 'Répondre',
+		signIn: 'Se connecter pour répondre',
+		label: 'Votre réponse à l’équipe',
+		answered: 'Merci\u202f! Votre réponse est publiée.',
+		helps: 'Ça aide',
+		helped: 'A aidé l’équipe',
+		notAfterAll: 'Annuler «\u00a0Ça aide\u00a0»',
+		answeredBy: (name) => (name ? `réponse de ${name}` : 'réponse d’un compte supprimé'),
+		answers: (count) => plural(count, 'réponse', 'réponses')
+	},
+
+	bell: {
+		title: 'Notifications',
+		button: (unread) =>
+			unread === 0 ? 'Notifications' : `Notifications, ${plural(unread, 'non lue', 'non lues')}`,
+		readAll: 'Tout marquer comme lu',
+		allRead: 'Tout est marqué comme lu.',
+		undo: 'Annuler',
+		fresh: 'Nouveau',
+		earlier: 'Plus tôt',
+		none: 'Vous êtes à jour.',
+		noneHint: 'Les nouvelles des sujets que vous suivez, soutenez ou avez écrits arrivent ici.',
+		news: (kind, news) => {
+			switch (news.what) {
+				case 'question':
+					return 'L’équipe a une question';
+				case 'helped':
+					return 'Votre réponse a aidé l’équipe';
+				case 'update':
+					return news.text;
+				case 'answer':
+					return news.more === 0
+						? `${news.by ?? 'Quelqu’un'} a répondu à votre question`
+						: `${news.by ?? 'Quelqu’un'} et ${plural(news.more, 'autre', 'autres')} ont répondu à votre question`;
+				case 'status':
+					switch (news.status) {
+						case 'declined':
+							return `${fr.status(kind, 'declined', null)}\u00a0: ${news.why ?? ''}`;
+						case 'released':
+							return `${fr.status(kind, 'released', news.releasedIn)}\u00a0: mettez à jour pour l’avoir`;
+						default:
+							return fr.progress.reached(kind, news.status, null);
+					}
+			}
+		}
 	},
 
 	status: (kind, status, version) => {

@@ -16,6 +16,7 @@
 	import type { ActionData, PageData } from './$types';
 	import CommentBox from './CommentBox.svelte';
 	import CommentLine from './CommentLine.svelte';
+	import Question from './Question.svelte';
 
 	interface Props {
 		post: { id: number; kind: Kind; comments: number };
@@ -29,9 +30,8 @@
 	const t = $derived(i18n.t.comments);
 
 	const shown = $derived(readCommentsShown(page.url.searchParams));
-	const older = $derived(
-		post.comments > data.comments.filter((one) => !one.removed).length && shown < MOST_COMMENTS
-	);
+	const { pinned, rows } = $derived(data.comments);
+	const older = $derived(data.comments.older && shown < MOST_COMMENTS);
 	const gone = $derived(form?.why === 'gone');
 	const refused = $derived(form?.text === undefined ? undefined : form);
 </script>
@@ -45,6 +45,11 @@
 	{#if gone}
 		<p class="gone" role="alert"><IconAlert size={20} aria-hidden="true" />{t.gone}</p>
 	{/if}
+	{#if pinned}
+		{#key pinned.id}
+			<Question {post} question={pinned} waiting role={data.person?.role} now={data.now} {ondone} />
+		{/key}
+	{/if}
 	{#if older}
 		<a
 			class="text-link"
@@ -55,17 +60,25 @@
 			{t.older}
 		</a>
 	{/if}
-	{#if data.comments.length > 0}
+	{#if rows.length > 0}
 		<ol>
-			{#each data.comments as comment (comment.id)}
-				<li><CommentLine {comment} now={data.now} {ondone} /></li>
+			{#each rows as comment (comment.id)}
+				<li id="comment-{comment.id}">
+					{#if comment.answers}
+						<Question {post} question={comment} role={data.person?.role} now={data.now} {ondone} />
+					{:else}
+						<CommentLine {comment} now={data.now} {ondone} />
+					{/if}
+				</li>
 			{/each}
 		</ol>
-	{:else}
+	{:else if !pinned}
 		<p class="none">{t.none}</p>
 	{/if}
 	<!-- Who sees the line sees that it changed. -->
-	<p class="read-out" role="status">{done === 'saved' ? t.saved : ''}</p>
+	<p class="read-out" role="status">
+		{done === 'saved' ? t.saved : done === 'helped' ? i18n.t.questions.helped : ''}
+	</p>
 
 	{#if data.person}
 		<div class="add">

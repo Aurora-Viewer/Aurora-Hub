@@ -1,0 +1,33 @@
+import type { Kind, Status } from './board.ts';
+
+// The bell of the header (docs/SPEC.md, section 10), shared by the pages and the server.
+
+/** What is new on a post, for the person who reads it. */
+export type News =
+	/** The team asks everyone something. */
+	| { what: 'question' }
+	| { what: 'status'; status: Status; releasedIn: string | null; why: string | null }
+	/** The team said that their answer helped. */
+	| { what: 'helped' }
+	/** The team says how it goes. */
+	| { what: 'update'; text: string }
+	/** Someone answered their question. */
+	| { what: 'answer'; by: string | null; more: number };
+
+/** One line of the bell: one post, however much happened to it. */
+export interface BellRow {
+	/** The post. */
+	id: number;
+	kind: Kind;
+	title: string;
+	/** When its newest news came. */
+	at: Date;
+	unread: boolean;
+	/** What changed since they last looked, the most important first. */
+	news: News[];
+}
+
+export const MOST_ROWS_IN_BELL = 30;
+
+/** The name of what the bell shows, to read it again: src/routes/+layout.server.ts. */
+export const BELL = 'hub:bell';

@@ -33,6 +33,8 @@ export interface PostRow {
 	status: Status;
 	/** The version that has it, once released. */
 	releasedIn: string | null;
+	/** Why it is not planned. */
+	whyNot: string | null;
 	votes: number;
 	/** The person who reads this said "Me too" or "I want this". */
 	voted: boolean;
@@ -75,6 +77,20 @@ export interface CommentRow {
 	mine: boolean;
 	/** Theirs, and removed a moment ago: they can still put it back. Nobody else gets it. */
 	removed: boolean;
+	/** The team said that this answer helped. */
+	helped: boolean;
+	/** A question from the team: its answers, the oldest first. */
+	answers?: CommentRow[];
+}
+
+/** What people say under a post. */
+export interface PostComments {
+	/** The question the team waits an answer for. It comes before the others. */
+	pinned: CommentRow | undefined;
+	/** The newest ones, in the order they were written. */
+	rows: CommentRow[];
+	/** There are older ones. */
+	older: boolean;
 }
 
 /** What a button of a post's page did, for the page to say it. */
@@ -89,9 +105,20 @@ export type Done =
 	| 'back'
 	/** They just posted it, or added their details to it. */
 	| 'created'
-	| 'joined';
+	| 'joined'
+	/** The team changed the status, posted an update, or took one back. */
+	| 'moved'
+	| 'updated'
+	| 'undone'
+	/** The team asked, someone answered, the team said that it helps, or no more. */
+	| 'asked'
+	| 'answered'
+	| 'helped'
+	| 'unhelped';
 export interface Answer {
 	done: Done;
+	/** What Undo took back, to write it better. */
+	taken?: { status: Status | null; text: string | null };
 }
 
 export const LONGEST_COMMENT = 5000;

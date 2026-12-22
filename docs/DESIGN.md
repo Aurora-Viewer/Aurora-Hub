@@ -81,8 +81,17 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   `danger` text, and a filled red only on the confirming step.
 - **Post row**: vote box on the left (56 × 64, arrow over the number, violet when voted), then the
   title, one meta line ending with the status, and a one-line excerpt. Nothing on the right.
-- **Post page**: one card with the vote box, the title, who wrote it and when, the status, and the
-  star on the right. Everything under it is on the page background.
+- **Post page**: one card with the vote box, the title, who wrote it and when, the star on the
+  right, then how it is going. Everything under it is on the page background. For the team, the card
+  is a decision card.
+- **How it is going**: six thin bars, `primary` for what is done, `violet` for now, each with its
+  word and its day. The status is there and nowhere else on the page. On a phone the bars keep only
+  the word of the current one. Under them, the team's latest update, and "All steps", folded.
+- **The team's half**: one outlined button, "Change the status", then the quiet actions as text
+  buttons. One box at a time takes their place, with a real example in it. What was done is said
+  there, with Undo.
+- **Question from the team**: a `surface` card on top of the comments, with a violet chip and one
+  button, "Answer". The answers are inside, set to the right.
 - **Comment**: a 40 px square with the first letter of the name, violet for one's own; the name, the
   "Aurora team" chip, the age; then the text. A line between two comments, no boxes. Pencil and trash
   on one's own only. The comment is changed in its place.
@@ -105,7 +114,9 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 - **Pictures**: two side by side under the text, one under the other on a phone; a press opens them in
   full. An adult one is blurred, with "Adult content" and "Show" on it.
 - **Inputs**: 52 px high, label above, hint below, a real example as placeholder.
-- **Notifications panel**: 400 px, anchored under the bell; a full-width sheet on a phone.
+- **Notifications panel**: 400 px, anchored under the bell; a full-width sheet on a phone. One row
+  per post: the icon and colour of what happened, the title on one line, the age, then what changed.
+  Unread titles are bold. The count on the bell stops at "9+".
 - **AI**: a small "Suggested by AI" label with the sparkles icon in `violet-text`. Never a robot,
   never its own colour scheme.
 

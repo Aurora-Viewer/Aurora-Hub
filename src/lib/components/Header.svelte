@@ -9,19 +9,22 @@
 	import IconPlus from '@tabler/icons-svelte/icons/plus';
 	import { postingAddress, signInAddress } from '#lib/address.ts';
 	import logo from '#lib/assets/aurora-logo.svg';
+	import type { BellRow } from '#lib/bell.ts';
 	import { kindOf, type Board } from '#lib/board.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { Locale } from '#lib/i18n/index.ts';
 	import type { Role } from '#lib/roles.ts';
 	import AccountMenu from './AccountMenu.svelte';
+	import Bell from './Bell.svelte';
 	import LanguageMenu from './LanguageMenu.svelte';
 	import SignOut from './SignOut.svelte';
 
 	interface Props {
 		locale: Locale;
 		person: { username: string; role: Role } | undefined;
+		bell: { rows: BellRow[]; at: Date } | undefined;
 	}
-	let { locale, person }: Props = $props();
+	let { locale, person, bell }: Props = $props();
 	const i18n = getI18n();
 
 	const sections: { board: Board; icon: typeof IconBug }[] = [
@@ -63,7 +66,7 @@
 	<div class="row" onkeydown={closeOnEscape}>
 		<a class="logo" href={resolve('/[board=board]', { board: 'problems' })}>
 			<img src={logo} alt="" width="36" height="36" />
-			<span>{i18n.t.siteName}</span>
+			<span class:short={person}>{i18n.t.siteName}</span>
 		</a>
 		<nav class="wide" aria-label={i18n.t.header.sections}>{@render links()}</nav>
 		<div class="right">
@@ -74,6 +77,7 @@
 				</a>
 			{/if}
 			{#if person}
+				{#if bell}<Bell {...bell} />{/if}
 				<div class="account"><AccountMenu {...person} /></div>
 			{:else if page.route.id !== '/sign-in'}
 				<a class="button sign-in" href={signInAddress(page.url.pathname + page.url.search)}>
@@ -274,6 +278,15 @@
 	@media (max-width: 479.98px) {
 		.row {
 			gap: 12px;
+		}
+
+		/* Nor for the name beside the logo, with Post and the bell. */
+		.short {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
 		}
 
 		.sign-in {

@@ -1,6 +1,7 @@
 import type { Kind, Status } from '../board.ts';
 import type { Role } from '../roles.ts';
-import { agoIn } from './ago.ts';
+import type { News } from '../bell.ts';
+import { agoIn, dayIn } from './ago.ts';
 
 // The hub's texts in English, the language the others follow. Words: docs/SPEC.md, section 2.
 
@@ -17,6 +18,7 @@ const noun = {
 export const en = {
 	siteName: 'Aurora Hub',
 	ago: agoIn('en', 'just now'),
+	day: dayIn('en'),
 	testSite: (version: string) =>
 		`Test site: anything here can be erased at any time. Version ${version}`,
 
@@ -146,6 +148,117 @@ export const en = {
 			created: 'Thank you! It’s posted. We’ll tell you when something changes.',
 			joined: 'Thanks! Your vote is counted, and your details are in the comments.'
 		}
+	},
+
+	/** How a post goes forward. */
+	progress: {
+		title: 'How it’s going',
+		/** The parts of the way. */
+		parts: (kind: Kind, status: Status): string => {
+			if (status === 'fixed') return kind === 'problem' ? 'Fixed' : 'Built';
+			return status === 'released' ? 'In an update' : en.status(kind, status, null);
+		},
+		all: 'All steps',
+		now: 'Now',
+		since: (day: string) => `since ${day}`,
+		/** Reached. */
+		reached: (kind: Kind, status: Status, version: string | null): string => {
+			const problem = kind === 'problem';
+			switch (status) {
+				case 'new':
+					return 'Posted here';
+				case 'review':
+					return 'The team is looking into it';
+				case 'planned':
+					return problem ? 'The team will fix this' : 'The team will build this';
+				case 'working':
+					return problem ? 'A fix is being prepared' : 'It’s being built';
+				case 'fixed':
+					return problem
+						? 'Fixed! It comes with the next update'
+						: 'Built! It comes with the next update';
+				case 'released':
+					return version ? `Available in Aurora ${version}` : 'Available in Aurora';
+				case 'declined':
+					return 'Not planned';
+			}
+		},
+		/** Still to come. */
+		ahead: (kind: Kind, status: Status): string => {
+			const problem = kind === 'problem';
+			switch (status) {
+				case 'review':
+					return 'The team looks at it';
+				case 'planned':
+					return problem ? 'The team decides to fix it' : 'The team says yes to the idea';
+				case 'working':
+					return problem ? 'A fix gets prepared' : 'It gets built';
+				case 'fixed':
+					return problem ? 'It’s fixed' : 'It’s built';
+				default:
+					return 'It comes with an update of Aurora';
+			}
+		},
+		howToUpdate: 'How to update'
+	},
+
+	/** The part of a post only the team sees. */
+	teamHalf: {
+		title: 'For the team',
+		change: 'Change the status',
+		send: 'Save',
+		cancel: 'Cancel',
+		undo: 'Undo',
+		version: {
+			label: 'Which version of Aurora has it?',
+			hint: 'It shows on the post, with how to update.',
+			example: 'e.g. 0.9.17',
+			wrong: 'Write its number, like 0.9.17.'
+		},
+		notPlanned: {
+			open: 'Not planned',
+			label: 'Why not? Everyone reads this.',
+			example: 'e.g. The server decides this, so no viewer can change it.',
+			send: 'Say not planned'
+		},
+		reopen: 'Reopen',
+		reopenHint: 'It goes back to “Looking into it”, and whoever follows it is told.',
+		update: {
+			open: 'Post an update',
+			label: 'Your update, for everyone',
+			hint: 'One or two plain sentences. Whoever follows this post is told.',
+			example: {
+				problem: 'e.g. We found the cause. The fix is coming this week.',
+				idea: 'e.g. The first pictures work. We’re making them faster.'
+			},
+			send: 'Post it'
+		},
+		question: {
+			open: 'Ask a question',
+			label: {
+				problem: 'Question for everyone who has this problem',
+				idea: 'Question for everyone who wants this'
+			},
+			hint: 'It goes above the comments, and whoever follows this post is told.',
+			again:
+				'It takes the place of the question above the comments. The old one stays in the list.',
+			example: {
+				problem: 'e.g. Does it also happen right after you log in?',
+				idea: 'e.g. Would a small picture be enough, or do you want a big one?'
+			},
+			send: 'Ask it'
+		},
+		empty: 'Write a sentence, so people understand.',
+		did: {
+			moved: 'The status is changed.',
+			declined: 'Marked as not planned. Whoever follows it is told why.',
+			updated: 'Your update is posted.',
+			undone: 'Undone.',
+			asked: 'Your question is posted.'
+		},
+		changed: 'Someone else just changed the status. This is the new one.',
+		late: 'It’s too late to undo that.',
+		failed: 'That didn’t work. Try again in a moment.'
 	},
 
 	/** Report a problem or suggest an idea: src/routes/post. */
@@ -308,6 +421,62 @@ export const en = {
 			`That’s a lot of comments in a short time. Try again in ${plural(minutes, 'minute', 'minutes')}.`,
 		gone: 'This comment is not there any more.',
 		failed: 'That didn’t work. Your text is still here: try again in a moment.'
+	},
+
+	questions: {
+		title: 'Question from the team',
+		hint: {
+			problem: 'Do you have this problem? Your answer helps the team find the cause.',
+			idea: 'Do you want this? Your answer helps the team build the right thing.'
+		},
+		answer: 'Answer',
+		signIn: 'Sign in to answer',
+		label: 'Your answer to the team',
+		answered: 'Thanks! Your answer is posted.',
+		helps: 'This helps',
+		helped: 'Helped the team',
+		notAfterAll: 'Undo “This helps”',
+		answeredBy: (name: string | null) => `answered by ${name ?? 'a deleted account'}`,
+		answers: (count: number) => plural(count, 'answer', 'answers')
+	},
+
+	/** The notifications, in the header. */
+	bell: {
+		title: 'Notifications',
+		button: (unread: number) =>
+			unread === 0 ? 'Notifications' : `Notifications, ${number.format(unread)} unread`,
+		readAll: 'Mark all as read',
+		allRead: 'All marked as read.',
+		undo: 'Undo',
+		fresh: 'New',
+		earlier: 'Earlier',
+		none: 'You’re up to date.',
+		noneHint: 'News of the posts you follow, voted for or wrote comes here.',
+		news: (kind: Kind, news: News): string => {
+			switch (news.what) {
+				case 'question':
+					return 'The team has a question';
+				case 'helped':
+					return 'Your answer helped the team';
+				case 'update':
+					return news.text;
+				case 'answer':
+					return news.more === 0
+						? `${news.by ?? 'Someone'} answered your question`
+						: `${news.by ?? 'Someone'} and ${plural(news.more, 'other', 'others')} answered your question`;
+				case 'status':
+					switch (news.status) {
+						case 'declined':
+							return `Not planned: ${news.why ?? ''}`;
+						case 'working':
+							return kind === 'problem' ? 'Now being fixed' : 'Now being built';
+						case 'released':
+							return `${en.status(kind, 'released', news.releasedIn)}: update to get it`;
+						default:
+							return en.progress.reached(kind, news.status, null);
+					}
+			}
+		}
 	},
 
 	/** A status in a few words. `version` is there once the post is released. */

@@ -1,0 +1,226 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { invalidate } from '$app/navigation';
+	import IconBell from '@tabler/icons-svelte/icons/bell';
+	import IconHelp from '@tabler/icons-svelte/icons/help-circle';
+	import IconMessage from '@tabler/icons-svelte/icons/message';
+	import IconThumb from '@tabler/icons-svelte/icons/thumb-up';
+	import { postAddress } from '#lib/address.ts';
+	import { BELL, type BellRow, type News } from '#lib/bell.ts';
+	import { getI18n } from '#lib/i18n/context.ts';
+	import { tellRead } from '#lib/read.ts';
+	import { LOOKS, type Look } from './looks.ts';
+	import Popup from './Popup.svelte';
+
+	// What happened to the posts someone follows: one line for each post (docs/SPEC.md, section 10).
+	let { rows, at }: { rows: BellRow[]; at: Date } = $props();
+	const i18n = getI18n();
+	const t = $derived(i18n.t.bell);
+
+	const fresh = $derived(rows.filter((row) => row.unread));
+	const groups = $derived(
+		[
+			{ title: t.fresh, rows: fresh },
+			{ title: t.earlier, rows: rows.filter((row) => !row.unread) }
+		].filter((group) => group.rows.length > 0)
+	);
+
+	/** Everything was read a moment ago, and since when before that. */
+	let undo = $state<{ before: Date | null }>();
+	async function readAll() {
+		undo = await tellRead({ at });
+	}
+	async function takeBack() {
+		if (undo) await tellRead({ at: undo.before });
+		undo = undefined;
+	}
+
+	const LOOKS_LIKE: Record<Exclude<News['what'], 'status'>, Look> = {
+		question: { icon: IconHelp, color: 'var(--violet-text)' },
+		helped: { icon: IconThumb, color: 'var(--success)' },
+		update: { icon: IconMessage, color: 'var(--text-2)' },
+		answer: { icon: IconMessage, color: 'var(--text-2)' }
+	};
+	const lookOf = (news: News | undefined) =>
+		news?.what === 'status' ? LOOKS[news.status] : LOOKS_LIKE[news?.what ?? 'update'];
+
+	// Something may have happened while they were elsewhere.
+	const EVERY = 60_000;
+	onMount(() => {
+		const look = () => {
+			if (document.visibilityState === 'visible') void invalidate(BELL);
+		};
+		const timer = setInterval(look, EVERY);
+		document.addEventListener('visibilitychange', look);
+		return () => {
+			clearInterval(timer);
+			document.removeEventListener('visibilitychange', look);
+		};
+	});
+</script>
+
+<Popup id="bell" label={t.button(fresh.length)} width={400} sheet>
+	{#snippet face()}
+		<IconBell size={22} aria-hidden="true" />
+		{#if fresh.length > 0}
+			<span class="count" aria-hidden="true">{fresh.length > 9 ? '9+' : fresh.length}</span>
+		{/if}
+	{/snippet}
+
+	<div class="top">
+		<h2>{t.title}</h2>
+		<div class="read">
+			<p role="status">{undo && fresh.length === 0 ? t.allRead : ''}</p>
+			{#if fresh.length > 0}
+				<button class="text-link" type="button" onclick={readAll}>{t.readAll}</button>
+			{:else if undo}
+				<button class="text-link" type="button" onclick={takeBack}>{t.undo}</button>
+			{/if}
+		</div>
+	</div>
+	{#each groups as group (group.title)}
+		<h3>{group.title}</h3>
+		<ul>
+			{#each group.rows as row (row.id)}
+				{@const look = lookOf(row.news[0])}
+				{@const Icon = look.icon}
+				<li>
+					<a href={postAddress(row)} class:unread={row.unread}>
+						<span class="icon" style:color={look.color}>
+							<Icon size={20} aria-hidden="true" />
+						</span>
+						<span class="text">
+							<span class="title">{row.title}</span>
+							<span class="news">
+								{row.news.map((one) => t.news(row.kind, one)).join(' · ')}
+							</span>
+							<time datetime={row.at.toISOString()}>{i18n.t.ago(row.at, at)}</time>
+						</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
+	{:else}
+		<p class="none"><strong>{t.none}</strong> {t.noneHint}</p>
+	{/each}
+</Popup>
+
+<style>
+	.count {
+		position: absolute;
+		top: 2px;
+		right: 0;
+		min-width: 22px;
+		padding-inline: 5px;
+		border: 2px solid var(--bg);
+		border-radius: 999px;
+		background: var(--primary);
+		color: var(--on-primary);
+		font-size: 14px;
+		line-height: 18px;
+		font-weight: 700;
+		text-align: center;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0 16px;
+		padding-inline: 12px;
+	}
+
+	h2 {
+		font-size: 17px;
+		line-height: 44px;
+	}
+
+	.read {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		color: var(--text-2);
+		font-size: 15px;
+	}
+
+	.read .text-link {
+		font-size: 15px;
+	}
+
+	h3 {
+		padding: 12px 12px 4px;
+		color: var(--text-3);
+		font-size: 14px;
+		line-height: 20px;
+	}
+
+	a {
+		display: flex;
+		gap: 12px;
+		padding: 10px 12px;
+		border-radius: var(--radius);
+		color: var(--text-2);
+		white-space: normal;
+	}
+
+	a:hover {
+		background: var(--surface-2);
+		text-decoration: none;
+	}
+
+	.icon {
+		flex: none;
+		margin-top: 1px;
+	}
+
+	.text {
+		min-width: 0;
+		flex: 1;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 0 12px;
+		font-size: 15px;
+		line-height: 22px;
+	}
+
+	.title {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.unread .title {
+		color: var(--text);
+		font-weight: 600;
+	}
+
+	.news {
+		grid-row: 2;
+		grid-column: 1 / -1;
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+	}
+
+	time {
+		color: var(--text-3);
+		font-size: 14px;
+	}
+
+	.none {
+		padding: 8px 12px 16px;
+		color: var(--text-2);
+		font-size: 15px;
+		line-height: 22px;
+		white-space: normal;
+	}
+
+	.none strong {
+		color: var(--text);
+		font-weight: 600;
+	}
+</style>

@@ -16,3 +16,12 @@ export function agoIn(locale: string, justNow: string): (then: Date, now: Date) 
 		return unit && lasts ? words.format(-Math.floor(seconds / lasts), unit) : justNow;
 	};
 }
+
+/** "22 Dec", with the year when it is another one. The same day for everyone, on the server too. */
+export function dayIn(locale: string): (then: Date, now: Date) => string {
+	const short = { day: 'numeric', month: 'short', timeZone: 'UTC' } as const;
+	const words = new Intl.DateTimeFormat(locale, short);
+	const withYear = new Intl.DateTimeFormat(locale, { ...short, year: 'numeric' });
+	return (then, now) =>
+		(then.getUTCFullYear() === now.getUTCFullYear() ? words : withYear).format(then);
+}

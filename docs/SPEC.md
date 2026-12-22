@@ -206,7 +206,13 @@ ones greyed.
 | A beta has it | "Testers can try it now in the beta" |
 | A release has it | "Available in Aurora 0.9.x", with how to update |
 
-- Progress moves by itself, live.
+- Progress moves by itself, live. Whoever may change statuses (section 4) can also move a
+  post by hand, to any step but New. "Planned" is where the team says yes: only whoever may
+  approve moves a post across it, either way. "In an update" asks which version.
+- A step the post went past without stopping has no date.
+- What was just done by hand can be taken back by the same person, for an hour and as long
+  as nothing came after it. Its news leaves the bell too. The words of an update or of a
+  "Not planned" come back in their box, to be written better.
 - "Post an update" lets anyone in the team who sees the team half of a post add one or
   two plain sentences to its progress. Followers are told.
 - GitHub numbers appear once, in a small line for developers, never in the main text.
@@ -242,9 +248,11 @@ ones greyed.
 ### 5.8 Questions from the team
 
 - A team member can post a "Question from the team": a marked comment, pinned at the
-  top of the comments while it has no helpful answer. One open question per post.
+  top of the comments while it has no helpful answer. One open question per post: a new one
+  takes the place of the one that waited, which goes back among the comments.
 - Everyone who follows the post or said "Me too" is told. Anyone signed in can answer.
-- "This helps" on an answer marks it, and unpins the question. The post's status never
+- The answers are under their question. "This helps" on an answer marks it, tells its author,
+  and unpins the question: it folds into one line among the comments. The post's status never
   changes because of a question.
 
 ### 5.9 Comments and following
@@ -440,7 +448,12 @@ partnership or press, something else.
   question, an answer marked helpful, a reply to their comment, a merge, a release. Also
   answers to their requests and reviews. For the team: work assigned or highlighted, tests
   asked of them, failed tests.
-- Never: votes, every single comment, AI suggestions.
+- Never: votes, every single comment, AI suggestions, what the person did themselves, and
+  what came before they followed.
+- A row is read once its post is open, or with "Mark all as read", which can be undone.
+  Read rows stay under "Earlier".
+- The news is not stored: it is read from the steps and the comments. What is taken back
+  leaves no news behind.
 - The same news also goes to local chat in Second Life when the person left that on.
   Never by e-mail.
 

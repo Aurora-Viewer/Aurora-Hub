@@ -1,0 +1,152 @@
+<script lang="ts">
+	import { onMount, type Snippet } from 'svelte';
+	import { enhance, type SubmitFunction } from '$app/forms';
+	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
+	import { LONGEST_SENTENCES } from '#lib/progress.ts';
+	import { getI18n } from '#lib/i18n/context.ts';
+
+	// One question to the team member, in the place of the buttons, and what sends the answer.
+	interface Props {
+		action: string;
+		label: string;
+		hint?: string | undefined;
+		example: string;
+		send: string;
+		/** One word: a line instead of a box. */
+		short?: boolean;
+		text?: string;
+		wrong: string | undefined;
+		onsend: SubmitFunction;
+		oncancel: () => void;
+		/** What goes with it. */
+		children?: Snippet;
+	}
+	let {
+		action,
+		label,
+		hint,
+		example,
+		send,
+		short = false,
+		text = $bindable(''),
+		wrong,
+		onsend,
+		oncancel,
+		children
+	}: Props = $props();
+	const i18n = getI18n();
+
+	let field = $state<HTMLElement>();
+	onMount(() => field?.focus());
+	const described = $derived(
+		[wrong && 'team-error', hint && 'team-hint'].filter(Boolean).join(' ') || undefined
+	);
+</script>
+
+<form method="POST" {action} use:enhance={onsend}>
+	{@render children?.()}
+	<label for="team-text">{label}</label>
+	{#if short}
+		<input
+			bind:this={field}
+			bind:value={text}
+			id="team-text"
+			name="text"
+			autocomplete="off"
+			maxlength="40"
+			placeholder={example}
+			aria-invalid={!!wrong}
+			aria-describedby={described}
+		/>
+	{:else}
+		<textarea
+			bind:this={field}
+			bind:value={text}
+			id="team-text"
+			name="text"
+			rows="4"
+			maxlength={LONGEST_SENTENCES}
+			placeholder={example}
+			aria-invalid={!!wrong}
+			aria-describedby={described}></textarea>
+	{/if}
+	{#if wrong}
+		<p id="team-error" class="error" role="alert">
+			<IconAlert size={20} aria-hidden="true" />{wrong}
+		</p>
+	{/if}
+	{#if hint}<p id="team-hint" class="hint">{hint}</p>{/if}
+	<div class="buttons">
+		<button class="button">{send}</button>
+		<button type="button" class="text-link" onclick={oncancel}>{i18n.t.teamHalf.cancel}</button>
+	</div>
+</form>
+
+<style>
+	form {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	label {
+		font-weight: 600;
+	}
+
+	input,
+	textarea {
+		width: 100%;
+		padding: 12px 14px;
+		border: 1px solid var(--field-border);
+		border-radius: var(--radius);
+		background: var(--field);
+		font-size: 16px;
+		line-height: 24px;
+	}
+
+	textarea {
+		resize: vertical;
+		/* It grows with the text, where the browser can. */
+		field-sizing: content;
+		min-height: 98px;
+	}
+
+	::placeholder {
+		color: var(--text-3);
+		opacity: 1;
+	}
+
+	[aria-invalid='true'] {
+		border-color: var(--danger);
+	}
+
+	.hint {
+		color: var(--text-2);
+		font-size: 15px;
+		line-height: 22px;
+	}
+
+	.error {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+		color: var(--danger);
+		font-size: 15px;
+		line-height: 22px;
+		font-weight: 600;
+	}
+
+	.buttons {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 16px;
+		margin-top: 4px;
+	}
+
+	.button {
+		min-height: 48px;
+		padding-inline: 20px;
+		font-size: 16px;
+	}
+</style>

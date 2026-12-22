@@ -25,7 +25,7 @@
 		{#if post.voted}
 			<p class="counted"><IconCheck size={20} aria-hidden="true" />{t.counted}</p>
 		{:else}
-			<p>{t.shared(post.shared)}</p>
+			<p>{post.whyNot ?? t.shared(post.shared)}</p>
 		{/if}
 	</div>
 </article>
