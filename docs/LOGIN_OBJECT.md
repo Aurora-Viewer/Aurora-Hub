@@ -1,6 +1,6 @@
 # The object "Aurora Hub Login"
 
-A prim in Second Life that says the 6-digit codes of the hub. Its script is
+A prim in Second Life that says the 6-digit codes of the hub, and its news. Its script is
 [in-world/aurora-hub-login.lsl](../in-world/aurora-hub-login.lsl). A person sets it up: an AI agent
 never goes on the grid and never handles its key.
 
@@ -14,6 +14,10 @@ never goes on the grid and never handles its key.
    first posts of new accounts are read before they show ([SPEC.md](SPEC.md), section 5.2).
 3. The object is given the code, and says it to that avatar. It shows in their local chat, wherever
    they are in Second Life.
+
+The news of the posts someone follows goes the same way ([SPEC.md](SPEC.md), section 10). It leaves
+when nobody waits for a name or a code, and one message at a time: each one stops the script for two
+seconds, so a code never waits behind more than one of them.
 
 **The object has no address.** The one Second Life can give to an object changes each time the
 region or the script restarts. Here the object calls the hub, never the other way round, so a
@@ -72,4 +76,15 @@ nobody waiting.
 | Wrong codes | 5, then the account waits until the code is over |
 | Codes for one avatar | 3 an hour, 10 a day; those that served do not count |
 | Names looked up from one address | 20 an hour |
-| Messages, by Second Life | 2,500 every 30 minutes for one owner in one region |
+| News for one person | one message an hour |
+
+Those of Second Life, and what the hub does to stay far below:
+
+| What | Second Life | Here |
+|---|---|---|
+| Calls of one object ([llHTTPRequest](https://wiki.secondlife.com/wiki/LlHTTPRequest)) | 25 in 20 seconds, then none for as long as it keeps trying | one at a time, and the hub lets an object leave once a second at most |
+| Time for an answer | 60 seconds | 26 at most |
+| Errors 500 and above | 5 in 60 seconds | the script waits 15 seconds after each |
+| Size of an answer | 16 KB for a Mono script that asks for it, 2 KB otherwise | ten short tasks, or one piece of news |
+| One message ([llInstantMessage](https://wiki.secondlife.com/wiki/LlInstantMessage)) | 1,023 bytes, cut beyond. An accent is 2 of them, a Japanese letter 3 | cut by the hub before that, never in the middle of an address |
+| Messages for one owner in one region | 2,500 every 30 minutes | news: one every 5 seconds at most, so 360 |

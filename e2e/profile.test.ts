@@ -144,6 +144,22 @@ test('adult pictures show at once for who asked for it', async ({ page }) => {
 	await expect(mine.getByRole('link', { name: 'Show' })).toBeVisible();
 });
 
+test('the news in Second Life is turned off, and stays off', async ({ page }) => {
+	await signIn(page, nameFor(page, 'quiet'));
+	await settings(page);
+	const wanted = main(page).getByRole('switch', { name: 'Messages in Second Life' });
+	await expect(wanted).toHaveAttribute('aria-checked', 'true');
+	await wanted.click();
+	await expect(wanted).toHaveAttribute('aria-checked', 'false');
+	await expect(wanted).toBeFocused();
+	await page.reload();
+	await expect(wanted).toHaveAttribute('aria-checked', 'false');
+	await expect(main(page).getByRole('switch', { name: 'Show adult pictures' })).toHaveAttribute(
+		'aria-checked',
+		'false'
+	);
+});
+
 test('another device is signed out from here', async ({ page, browser }) => {
 	const second = await another(browser, page, 'traveller');
 	const third = await another(browser, page, 'traveller');
@@ -263,8 +279,9 @@ test.describe('without JavaScript', () => {
 		await page.getByLabel('Your 6-digit code').fill(CODE);
 		await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 		await expect(page).toHaveURL('/profile/settings');
-		await main(page).getByRole('switch').click();
-		await expect(main(page).getByRole('switch')).toHaveAttribute('aria-checked', 'true');
+		const adult = main(page).getByRole('switch', { name: 'Show adult pictures' });
+		await adult.click();
+		await expect(adult).toHaveAttribute('aria-checked', 'true');
 		await main(page).getByRole('link', { name: 'Delete…' }).click();
 		await main(page).getByRole('button', { name: 'Yes, delete it' }).click();
 		await expect(page).toHaveURL('/goodbye');

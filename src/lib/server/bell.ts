@@ -1,4 +1,4 @@
-import { and, eq, or, sql } from 'drizzle-orm';
+import { and, eq, or, sql, type SQL } from 'drizzle-orm';
 import { MOST_ROWS_IN_BELL, type BellRow, type News } from '../bell.ts';
 import type { Status } from '../board.ts';
 import { isShown } from './board.ts';
@@ -80,8 +80,10 @@ const newsFor = (me: string) => sql`(
 		)
 ) as news`;
 
-/** The posts with news for this person, the newest news first. */
-export async function readBell(db: Database, me: string): Promise<BellRow[]> {
+const unread = sql<boolean>`news.at > greatest(${lastRead.at}, ${person.allReadAt}, '-infinity')`;
+
+/** The newest first. */
+async function findNews(db: Database, me: string, only?: SQL) {
 	const at = sql`news.at`.mapWith(lastRead.at);
 	const found = await db
 		.select({
@@ -94,25 +96,43 @@ export async function readBell(db: Database, me: string): Promise<BellRow[]> {
 			releasedIn: sql<string | null>`news.released_in`,
 			text: sql<string | null>`news.text`,
 			by: sql<string | null>`news.by`,
-			unread: sql<boolean>`news.at > greatest(${lastRead.at}, ${person.allReadAt}, '-infinity')`
+			unread
 		})
 		.from(newsFor(me))
 		.innerJoin(post, eq(post.id, sql`news.post_id`))
 		.innerJoin(person, eq(person.id, me))
 		.leftJoin(lastRead, and(eq(lastRead.postId, post.id), eq(lastRead.personId, me)))
 		// One that was merged is told about where it is now.
-		.where(or(isShown, and(eq(post.hidden, 'rejected'), eq(post.authorId, me))))
+		.where(and(or(isShown, and(eq(post.hidden, 'rejected'), eq(post.authorId, me))), only))
 		.orderBy(sql`news.at desc`)
 		.limit(MOST_NEWS);
 
-	const posts = Map.groupBy(found, (one) => one.id);
-	return [...posts.values()].slice(0, MOST_ROWS_IN_BELL).flatMap((all) => {
+	return [...Map.groupBy(found, (one) => one.id).values()];
+}
+
+/** The posts with news for this person, the newest news first. */
+export async function readBell(db: Database, me: string): Promise<BellRow[]> {
+	return (await findNews(db, me)).slice(0, MOST_ROWS_IN_BELL).flatMap((all) => {
 		const [newest] = all;
 		if (!newest) return [];
 		const { id, kind, title, unread } = newest;
 		// Once read, the newest thing is enough.
 		const news = tell(unread ? all.filter((one) => one.unread) : [newest]);
 		return { id, kind, title, at: newest.at, unread, news };
+	});
+}
+
+/** The same news, for local chat: what came between two moments, and they did not read since. */
+export async function readFresh(
+	db: Database,
+	me: string,
+	after: Date,
+	until: Date
+): Promise<Omit<BellRow, 'at' | 'unread'>[]> {
+	const between = sql`news.at > ${after.toISOString()} and news.at <= ${until.toISOString()}`;
+	return (await findNews(db, me, and(unread, between))).flatMap((all) => {
+		const [newest] = all;
+		return newest ? { id: newest.id, kind: newest.kind, title: newest.title, news: tell(all) } : [];
 	});
 }
 

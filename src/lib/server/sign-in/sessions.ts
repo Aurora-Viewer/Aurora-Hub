@@ -1,4 +1,5 @@
 import { and, desc, eq, gt, lte, ne } from 'drizzle-orm';
+import type { Locale } from '../../i18n/index.ts';
 import type { Role } from '../../roles.ts';
 import type { Database } from '../db/index.ts';
 import type { DeviceName } from '../../profile.ts';
@@ -16,6 +17,8 @@ export interface Person {
 	photo: string | null;
 	/** Pictures with adult content are not blurred for them. */
 	showAdult: boolean;
+	/** The news is said to them in Second Life too. */
+	chatNews: boolean;
 }
 
 const HOUR = 3_600_000;
@@ -73,7 +76,7 @@ export async function readSession(
 	token: string,
 	now = new Date(),
 	userAgent?: string | null
-): Promise<{ person: Person; longer: boolean } | undefined> {
+): Promise<{ person: Person; locale: Locale | null; longer: boolean } | undefined> {
 	const mine = eq(session.tokenHash, fingerprint(token));
 	const [found] = await db
 		.select({
@@ -82,13 +85,15 @@ export async function readSession(
 			role: person.role,
 			photo: person.photoId,
 			showAdult: person.showAdult,
+			chatNews: person.chatNews,
+			locale: person.locale,
 			lastSeenAt: session.lastSeenAt
 		})
 		.from(session)
 		.innerJoin(person, eq(person.id, session.personId))
 		.where(and(mine, gt(session.lastSeenAt, new Date(now.getTime() - SESSION_LASTS))));
 	if (!found) return undefined;
-	const { lastSeenAt, ...who } = found;
+	const { lastSeenAt, locale, ...who } = found;
 	// Once an hour is enough to know that someone still comes.
 	const longer = now.getTime() - lastSeenAt.getTime() > HOUR;
 	if (longer) {
@@ -98,7 +103,12 @@ export async function readSession(
 			.set({ lastSeenAt: now, ...says })
 			.where(mine);
 	}
-	return { person: who, longer };
+	return { person: who, locale, longer };
+}
+
+/** The language someone reads the hub in: Second Life hears it too. */
+export async function keepLocale(db: Database, personId: string, locale: Locale): Promise<void> {
+	await db.update(person).set({ locale }).where(eq(person.id, personId));
 }
 
 export async function closeSession(db: Database, token: string): Promise<void> {

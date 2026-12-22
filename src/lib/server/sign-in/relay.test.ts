@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HOLD, ObjectAway, PATIENCE, Relay, SILENCE, type Task } from './relay.ts';
+import {
+	HOLD,
+	NEWS_PATIENCE,
+	ObjectAway,
+	PACE,
+	PATIENCE,
+	Relay,
+	SILENCE,
+	type Task
+} from './relay.ts';
 
 const NOVA = { key: 'a0000000-0000-4000-8000-000000000001', username: 'nova.wren' };
 const here = new AbortController().signal;
@@ -59,7 +68,7 @@ describe('the object in Second Life', () => {
 		expect(only(await relay.next(here))).toMatchObject({ tell: NOVA.key, text: 'Hello' });
 		await told;
 		const next = relay.next(here);
-		await vi.advanceTimersByTimeAsync(HOLD);
+		await vi.advanceTimersByTimeAsync(PACE + HOLD);
 		expect(await next).toEqual([]);
 	});
 
@@ -69,8 +78,69 @@ describe('the object in Second Life', () => {
 		cut.abort();
 		expect(await lost).toEqual([]);
 		const told = relay.tell(NOVA.key, 'Hello');
-		only(await relay.next(here));
+		const next = relay.next(here);
+		await vi.advanceTimersByTimeAsync(PACE);
+		only(await next);
 		await expect(told).resolves.toBeUndefined();
+	});
+});
+
+describe('the news', () => {
+	it('lets the names and the codes go first, then leaves one at a time', async () => {
+		const news = [relay.tellLater(NOVA.key, 'One'), relay.tellLater(NOVA.key, 'Two')];
+		const code = relay.tell(NOVA.key, 'Your code');
+		expect(only(await relay.next(here, 'a'))).toMatchObject({ text: 'Your code' });
+		await code;
+		expect(only(await relay.next(here, 'b'))).toMatchObject({ text: 'One' });
+		expect(only(await relay.next(here, 'c'))).toMatchObject({ text: 'Two' });
+		await Promise.all(news);
+	});
+
+	it('leaves at once with an object that was waiting', async () => {
+		const call = relay.next(here);
+		const told = relay.tellLater(NOVA.key, 'News');
+		expect(only(await call)).toMatchObject({ tell: NOVA.key, text: 'News' });
+		await told;
+	});
+
+	it('is not said when no object comes, and the hub hears it', async () => {
+		const told = expect(relay.tellLater(NOVA.key, 'News')).rejects.toBeInstanceOf(ObjectAway);
+		await vi.advanceTimersByTimeAsync(NEWS_PATIENCE);
+		await told;
+		const call = relay.next(here);
+		await vi.advanceTimersByTimeAsync(HOLD);
+		expect(await call).toEqual([]);
+	});
+});
+
+// https://wiki.secondlife.com/wiki/LlHTTPRequest: 25 calls in 20 seconds for one object, and an
+// answer within 60 seconds.
+describe('the limits of Second Life', () => {
+	it('an object that finds work each time still calls 20 times in 20 seconds at most', async () => {
+		let calls = 0;
+		const until = Date.now() + 20_000;
+		const object = (async () => {
+			while (Date.now() < until) {
+				void relay.who('nova.wren').catch(() => {});
+				calls += 1;
+				for (const task of await relay.next(here, 'one')) relay.answer(task.id, NOVA);
+			}
+		})();
+		await vi.advanceTimersByTimeAsync(21_000);
+		await object;
+		expect(calls).toBeLessThanOrEqual(21);
+		expect(calls).toBeGreaterThan(15);
+	});
+
+	it('another object does not wait for the first one', async () => {
+		void relay.tell(NOVA.key, 'One');
+		only(await relay.next(here, 'one'));
+		void relay.tell(NOVA.key, 'Two');
+		only(await relay.next(here, 'two'));
+	});
+
+	it('never keeps a call as long as Second Life does', () => {
+		expect(HOLD + PACE).toBeLessThan(60_000 / 2);
 	});
 });
 
@@ -95,8 +165,10 @@ it('a hub that stops lets the object and the people go', async () => {
 	const given = expect(relay.who('nova.wren')).rejects.toBeInstanceOf(ObjectAway);
 	only(await relay.next(here));
 	const call = relay.next(here);
+	const early = relay.next(here);
+	const news = expect(relay.tellLater(NOVA.key, 'News')).rejects.toBeInstanceOf(ObjectAway);
 	relay.close();
-	await given;
-	expect(await call).toEqual([]);
+	await Promise.all([given, news]);
+	expect(await Promise.all([call, early])).toEqual([[], []]);
 	await expect(relay.who('nova.wren')).rejects.toBeInstanceOf(ObjectAway);
 });

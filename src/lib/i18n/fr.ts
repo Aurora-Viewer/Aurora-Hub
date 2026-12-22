@@ -576,6 +576,13 @@ export const fr: Messages = {
 		}
 	},
 
+	chat: {
+		news: 'Des nouvelles du hub',
+		post: (title) => `«\u00a0${title}\u00a0»\u00a0:`,
+		more: (count) => `Et ${plural(count, 'autre sujet', 'autres sujets')}, dans la cloche du hub.`,
+		stop: 'Pour ne plus recevoir ces messages\u00a0:'
+	},
+
 	status: (kind, status, version) => {
 		const problem = kind === 'problem';
 		switch (status) {
@@ -632,6 +639,12 @@ export const fr: Messages = {
 		adult: {
 			title: 'Afficher les images adultes',
 			hint: 'Sinon, elles restent floues tant que vous ne demandez pas à les voir.'
+		},
+
+		news: 'Nouvelles',
+		chatNews: {
+			title: 'Messages dans Second Life',
+			hint: 'Dans votre chat local, quand un sujet suivi change. Un par heure au plus.'
 		},
 
 		devices: {

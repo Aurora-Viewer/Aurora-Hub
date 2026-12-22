@@ -16,7 +16,9 @@ export const POST: RequestHandler = async ({ request }) => {
 	// Without the charset, Second Life would read the accents and the Japanese wrong. And a connection
 	// kept after the answer would make a hub that stops wait for it.
 	return json(
-		{ tasks: await relay.next(request.signal) },
+		{
+			tasks: await relay.next(request.signal, request.headers.get('x-secondlife-object-key') ?? '')
+		},
 		{ headers: { 'content-type': 'application/json; charset=utf-8', connection: 'close' } }
 	);
 };

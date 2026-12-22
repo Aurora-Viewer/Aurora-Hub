@@ -155,7 +155,11 @@ export async function collectData(db: Database, me: string, site: string) {
 			paymentInfoOnFile: who.paymentInfo,
 			photo: who.photoId && `${site}/photos/${who.photoId}`
 		},
-		settings: { showAdultContent: who.showAdult },
+		settings: {
+			showAdultContent: who.showAdult,
+			messagesInSecondLife: who.chatNews,
+			language: who.locale
+		},
 		signedIn: sessions.map(({ device, browser, system, country, createdAt, lastSeenAt }) => ({
 			device,
 			browser,

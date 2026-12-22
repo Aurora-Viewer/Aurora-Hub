@@ -1,7 +1,7 @@
 <script lang="ts">
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
 	import IconDownload from '@tabler/icons-svelte/icons/download';
-	import { enhance, type SubmitFunction } from '$app/forms';
+	import type { SubmitFunction } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { profileAddress } from '#lib/address.ts';
@@ -12,6 +12,7 @@
 	import Devices from './Devices.svelte';
 	import PhotoSetting from './PhotoSetting.svelte';
 	import SettingRow from './SettingRow.svelte';
+	import SwitchSetting from './SwitchSetting.svelte';
 
 	let { data, form }: PageProps = $props();
 	const i18n = getI18n();
@@ -58,22 +59,18 @@
 	<section aria-labelledby="pictures-title">
 		<h2 id="pictures-title">{t.pictures}</h2>
 		<PhotoSetting photo={data.person?.photo ?? null} {answer} {send} />
-		<SettingRow id="adult" title={t.adult.title} hint={t.adult.hint}>
-			{#snippet control()}
-				<form method="POST" action="?/adult" use:enhance={send()}>
-					<input type="hidden" name="wanted" value={showAdult ? 'no' : 'yes'} />
-					<button
-						class="switch"
-						role="switch"
-						aria-checked={showAdult}
-						aria-labelledby="adult-title"
-						aria-describedby="adult-hint"
-					>
-						<span></span>
-					</button>
-				</form>
-			{/snippet}
-		</SettingRow>
+		<SwitchSetting id="adult" {...t.adult} on={showAdult} action="?/adult" send={send()} />
+	</section>
+
+	<section aria-labelledby="news-title">
+		<h2 id="news-title">{t.news}</h2>
+		<SwitchSetting
+			id="chat-news"
+			{...t.chatNews}
+			on={data.chatNews}
+			action="?/chatNews"
+			send={send()}
+		/>
 	</section>
 
 	<div class="side">
@@ -183,63 +180,17 @@
 		color: var(--danger);
 	}
 
-	.switch {
-		width: 52px;
-		height: 44px;
-		display: grid;
-		align-items: center;
-		padding: 0;
-		border: 0;
-		background: transparent;
-		cursor: pointer;
-	}
-
-	.switch span {
-		position: relative;
-		height: 30px;
-		border: 1px solid var(--border-hover);
-		border-radius: var(--radius);
-		background: var(--field);
-		transition: background-color 0.12s;
-	}
-
-	.switch span::after {
-		content: '';
-		position: absolute;
-		top: 4px;
-		left: 4px;
-		width: 20px;
-		height: 20px;
-		border-radius: 4px;
-		background: var(--text-2);
-		transition: transform 0.12s;
-	}
-
-	.switch:hover span {
-		background: var(--surface-2);
-	}
-
-	.switch[aria-checked='true'] span {
-		border-color: var(--primary);
-		background: var(--primary);
-	}
-
-	.switch[aria-checked='true'] span::after {
-		background: var(--on-primary);
-		transform: translateX(22px);
-	}
-
 	@media (min-width: 1000px) {
 		.columns {
 			display: grid;
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			grid-template-rows: auto 1fr;
+			grid-template-rows: auto auto 1fr;
 			gap: 48px 64px;
 			align-items: start;
 		}
 
 		.side {
-			grid-area: 1 / 2 / 3;
+			grid-area: 1 / 2 / 4;
 		}
 	}
 </style>

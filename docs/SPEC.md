@@ -484,7 +484,13 @@ partnership or press, something else.
 - The news is not stored: it is read from the steps and the comments. What is taken back
   leaves no news behind.
 - The same news also goes to local chat in Second Life when the person left that on.
-  Never by e-mail.
+  Never by e-mail. There:
+  - it waits 10 minutes, and says nothing of what was taken back or read on the hub meanwhile;
+  - one message an hour at most for one person, whatever happens: three posts, then how many more;
+  - it is in the language they last read the hub in, with the address of each post and the one of
+    the switch that stops it;
+  - no other address: what people wrote is said without its links, because our name is in front;
+  - what could not be said within a day stays in the bell alone.
 
 ## 11. API and agents
 

@@ -544,6 +544,13 @@ export const ja: Messages = {
 		}
 	},
 
+	chat: {
+		news: 'ハブからのお知らせ',
+		post: (title) => `「${title}」`,
+		more: (count) => `ほか ${cases(count)}は、ハブのベルにあります。`,
+		stop: 'このメッセージを止める：'
+	},
+
 	status: (kind, status, version) => {
 		const problem = kind === 'problem';
 		switch (status) {
@@ -600,6 +607,12 @@ export const ja: Messages = {
 		adult: {
 			title: 'アダルト画像を表示する',
 			hint: 'オフのときは、表示を選ぶまでぼかしたままになります。'
+		},
+
+		news: 'お知らせ',
+		chatNews: {
+			title: 'Second Life でのメッセージ',
+			hint: 'フォロー中の投稿に動きがあると、ローカルチャットに届きます。1時間に1通までです。'
 		},
 
 		devices: {
