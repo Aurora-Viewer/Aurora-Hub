@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+	bigint,
 	boolean,
 	check,
 	customType,
@@ -135,6 +136,14 @@ export const setting = pgTable('setting', {
 	name: text('name').primaryKey(),
 	value: text('value').notNull(),
 	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+});
+
+/** What the AI cost in a month, in millionths of a dollar: src/lib/server/ai/connection.ts. */
+export const aiMonth = pgTable('ai_month', {
+	/** "2026-12", by the clock of Greenwich. */
+	month: text('month').primaryKey(),
+	spent: bigint('spent', { mode: 'number' }).notNull(),
+	asked: integer('asked').notNull()
 });
 
 /** A right a founder switched on or off for a role: src/lib/roles.ts has the others. */

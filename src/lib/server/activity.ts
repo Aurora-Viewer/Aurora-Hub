@@ -98,6 +98,7 @@ function readChange(
 	if (what === 'github') {
 		return { is: 'github', project: after || before, connected: after !== '' };
 	}
+	if (what === 'ai') return { is: 'ai', connected: after !== '' };
 	const setting = known(SETTING_NAMES, name);
 	return setting && { is: 'setting', name: setting, before: Number(before), after: Number(after) };
 }

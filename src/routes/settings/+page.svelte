@@ -8,8 +8,9 @@
 	import Online from '#lib/components/Online.svelte';
 	import SettingRow from '#lib/components/SettingRow.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
-	import { SETTING_NAMES, SETTINGS, type HubAnswer } from '#lib/settings.ts';
+	import { POST_SETTINGS, SETTINGS, type HubAnswer, type SettingName } from '#lib/settings.ts';
 	import type { PageProps } from './$types';
+	import AiSetting from './AiSetting.svelte';
 	import GitHubSetting from './GitHubSetting.svelte';
 
 	let { data, form }: PageProps = $props();
@@ -21,7 +22,8 @@
 	const answer = $derived<HubAnswer | undefined>(latest ?? form ?? undefined);
 	const saved = $derived(answer && 'saved' in answer ? answer : undefined);
 	const test = $derived(answer && 'test' in answer ? answer.test : undefined);
-	const asking = $derived(!!answer && 'ask' in answer);
+	const asking = $derived(answer && 'ask' in answer ? answer.ask : undefined);
+	const ai = $derived(answer && 'ai' in answer ? answer.ai : undefined);
 	const came = $derived(answer ? ('github' in answer ? answer.github : undefined) : data.came);
 	let busy = $state(false);
 
@@ -29,20 +31,22 @@
 		({ submitter }) =>
 		async ({ result, update }) => {
 			if (result.type === 'redirect') return update();
-			latest = result.type === 'error' ? { why: 'failed' } : (result.data as HubAnswer);
+			const said: HubAnswer =
+				result.type === 'error' ? { why: 'failed' } : (result.data as HubAnswer);
+			latest = said;
 			await refreshAll();
-			if (submitter && 'saved' in latest) {
+			if (submitter && 'saved' in said) {
 				// "Undo" is gone.
 				await tick();
-				document.getElementById(latest.saved.name)?.focus();
+				document.getElementById(said.saved.name)?.focus();
 			}
 		};
 
 	/** "Cancel": the button that asked is back. */
-	async function keep() {
+	async function keep(button: string) {
 		latest = undefined;
 		await tick();
-		document.getElementById('ask-disconnect')?.focus();
+		document.getElementById(button)?.focus();
 	}
 
 	const sendTest: SubmitFunction = (input) => {
@@ -62,6 +66,48 @@
 	<title>{i18n.t.teamPages.settings} · {i18n.t.siteName}</title>
 </svelte:head>
 
+{#snippet value(name: SettingName)}
+	{@const { title, hint, choice } = t.values[name]}
+	{@const here = saved?.saved.name === name ? saved : undefined}
+	<SettingRow id={name} {title} {hint}>
+		{#snippet control()}
+			<div class="menu">
+				<ChoiceMenu
+					id={name}
+					name="value"
+					value={String(data.values[name])}
+					choices={SETTINGS[name].choices.map((one) => ({
+						value: String(one),
+						label: choice(one)
+					}))}
+					labelledby="{name}-title"
+					describedby="{name}-hint"
+					save={t.save}
+					action="?/set"
+					{send}
+				>
+					<input type="hidden" name="name" value={name} />
+				</ChoiceMenu>
+			</div>
+		{/snippet}
+		<div class="result" role="status">
+			{#if here}
+				<p>
+					<IconDone size={20} aria-hidden="true" />{here.undone ? t.undone : t.saved}
+				</p>
+				{#if !here.undone && here.saved.before !== here.saved.after}
+					<form method="POST" action="?/set" use:enhance={send}>
+						<input type="hidden" name="name" value={name} />
+						<input type="hidden" name="value" value={here.saved.before} />
+						<input type="hidden" name="undo" value="yes" />
+						<button class="text-link">{t.undo}</button>
+					</form>
+				{/if}
+			{/if}
+		</div>
+	</SettingRow>
+{/snippet}
+
 <p class="intro">{t.intro}</p>
 {#if answer && 'why' in answer}
 	<p class="result wrong" role="alert">
@@ -72,47 +118,7 @@
 <div class="columns">
 	<section aria-labelledby="posts-title">
 		<h2 id="posts-title">{t.posts}</h2>
-		{#each SETTING_NAMES as name (name)}
-			{@const { title, hint, choice } = t.values[name]}
-			{@const here = saved?.saved.name === name ? saved : undefined}
-			<SettingRow id={name} {title} {hint}>
-				{#snippet control()}
-					<div class="menu">
-						<ChoiceMenu
-							id={name}
-							name="value"
-							value={String(data.values[name])}
-							choices={SETTINGS[name].choices.map((one) => ({
-								value: String(one),
-								label: choice(one)
-							}))}
-							labelledby="{name}-title"
-							describedby="{name}-hint"
-							save={t.save}
-							action="?/set"
-							{send}
-						>
-							<input type="hidden" name="name" value={name} />
-						</ChoiceMenu>
-					</div>
-				{/snippet}
-				<div class="result" role="status">
-					{#if here}
-						<p>
-							<IconDone size={20} aria-hidden="true" />{here.undone ? t.undone : t.saved}
-						</p>
-						{#if !here.undone && here.saved.before !== here.saved.after}
-							<form method="POST" action="?/set" use:enhance={send}>
-								<input type="hidden" name="name" value={name} />
-								<input type="hidden" name="value" value={here.saved.before} />
-								<input type="hidden" name="undo" value="yes" />
-								<button class="text-link">{t.undo}</button>
-							</form>
-						{/if}
-					{/if}
-				</div>
-			</SettingRow>
-		{/each}
+		{#each POST_SETTINGS as name (name)}{@render value(name)}{/each}
 	</section>
 
 	<section aria-labelledby="around-title">
@@ -147,10 +153,20 @@
 			github={data.github}
 			now={data.now}
 			{came}
-			{asking}
+			asking={asking === 'github'}
 			{send}
-			oncancel={() => void keep()}
+			oncancel={() => void keep('ask-disconnect')}
 		/>
+		<AiSetting
+			ai={data.ai}
+			most={data.values['ai-dollars']}
+			typed={data.aiKey}
+			came={ai}
+			asking={asking === 'ai'}
+			{send}
+			oncancel={() => void keep('ask-disconnect-ai')}
+		/>
+		{#if data.ai.is === 'connected'}{@render value('ai-dollars')}{/if}
 	</section>
 </div>
 
@@ -161,6 +177,8 @@
 
 	.columns {
 		display: grid;
+		/* A long field does not make the page wider. */
+		grid-template-columns: minmax(0, 1fr);
 		gap: 48px 64px;
 		align-items: start;
 		margin-top: 32px;

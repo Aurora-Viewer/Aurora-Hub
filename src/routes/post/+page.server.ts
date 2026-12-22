@@ -1,8 +1,11 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { readNumbers, readPosting, type Posting } from '#lib/address.ts';
+import { saysEnough } from '#lib/ai.ts';
 import { boardOf } from '#lib/board.ts';
 import { typed } from '#lib/form.ts';
 import { loadMessages } from '#lib/i18n/index.ts';
+import { hasAi, readAiMeans } from '#lib/server/ai/connection.ts';
+import { addSame, findSame, knownSame } from '#lib/server/ai/same.ts';
 import { database, type Database } from '#lib/server/db/index.ts';
 import { can } from '#lib/roles.ts';
 import { signedIn } from '#lib/server/guard.ts';
@@ -21,6 +24,8 @@ import type { Actions, PageServerLoad } from './$types';
 
 /** Posts one person writes. */
 const written = new HourlyLimit(SETTINGS['posts-an-hour'].usual);
+/** Someone waits for their post to go. The AI that takes longer than this is not waited for. */
+const LAST_LOOK = 12_000;
 /** Moderators and up have no limit. */
 async function take(db: Database, person: Person) {
 	if (can(person, 'moderation')) return undefined;
@@ -31,10 +36,13 @@ export const load: PageServerLoad = async (event) => {
 	const person = signedIn(event, 'post');
 	const posting = readPosting(event.url.searchParams);
 	const db = await database();
-	const [similar, hold] = await Promise.all([
+	const same = knownSame({ ...posting, locale: event.locals.locale });
+	const [byWords, hold, ai] = await Promise.all([
 		findSimilar(db, posting, person.id),
-		readHold(db, person.id)
+		readHold(db, person.id),
+		hasAi(db)
 	]);
+	const similar = await addSame(db, byWords, same, posting.not, person.id);
 	// One that says the same thing is asked about before the second step. With their vote on it, there
 	// is only something to ask once they have written more.
 	const asked = posting.step === 2 ? similar.find((one) => one.very && !one.voted) : undefined;
@@ -43,6 +51,8 @@ export const load: PageServerLoad = async (event) => {
 		posting,
 		similar,
 		asked,
+		// The page asks the AI by itself, a moment later.
+		look: ai && !same && posting.step === 1 && saysEnough(posting.title),
 		step: posting.step === 2 && posting.title !== '' && !asked ? (2 as const) : (1 as const),
 		untitled: posting.step === 2 && posting.title === ''
 	};
@@ -81,11 +91,13 @@ export const actions: Actions = {
 		const { held, full } = await readHold(db, person.id);
 		if (full) return refuse(429, { full });
 		const not = [...posting.not, ...different];
-		const similar = await findSimilar(
-			db,
-			{ ...posting, text: everything(details), not },
-			person.id
-		);
+		const text = everything(details);
+		let similar = await findSimilar(db, { ...posting, text, not }, person.id);
+		if (!similar.some((one) => one.very)) {
+			const writing = { ...posting, text, locale: event.locals.locale };
+			const found = await findSame(db, await readAiMeans(), person.id, writing, LAST_LOOK);
+			similar = await addSame(db, similar, found, not, person.id);
+		}
 		const same = similar.find((one) => one.very);
 		if (same) return refuse(409, { same });
 

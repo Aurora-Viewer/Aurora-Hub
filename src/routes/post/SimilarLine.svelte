@@ -2,6 +2,7 @@
 	import IconCheck from '@tabler/icons-svelte/icons/circle-check';
 	import { postAddress } from '#lib/address.ts';
 	import type { SimilarPost } from '#lib/board.ts';
+	import ByAi from '#lib/components/ByAi.svelte';
 	import MetaLine from '#lib/components/MetaLine.svelte';
 	import StatusLabel from '#lib/components/StatusLabel.svelte';
 	import VoteBox from '#lib/components/VoteBox.svelte';
@@ -21,11 +22,12 @@
 		<MetaLine>
 			<span>{post.very ? t.very : t.maybe}</span>
 			<StatusLabel {post} />
+			{#if post.why}<ByAi />{/if}
 		</MetaLine>
 		{#if post.voted}
 			<p class="counted"><IconCheck size={20} aria-hidden="true" />{t.counted}</p>
 		{:else}
-			<p>{post.whyNot ?? t.shared(post.shared)}</p>
+			<p>{post.whyNot ?? post.why ?? t.shared(post.shared)}</p>
 		{/if}
 	</div>
 </article>

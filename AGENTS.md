@@ -53,6 +53,7 @@ GitHub runs the same checks, on a real PostgreSQL, and plays the life of the ser
 | `src/lib/server/sign-in`      | Codes, sessions, and the talk with the object in Second Life             |
 | `src/lib/server/chat-news.ts` | The news said in local chat                                              |
 | `src/lib/server/github`       | The talk with GitHub, and a made-up GitHub for a PC                      |
+| `src/lib/server/ai`           | What the AI is asked, and a made-up AI for a PC                          |
 | `src/lib/server/way-out.ts`   | The only way to another site. The hub has no network: `docs/SERVER.md`   |
 | `src/lib/server/sealed.ts`    | The secrets the hub keeps, locked                                        |
 | `src/lib/roles.ts`            | Who may do what: the table of `docs/SPEC.md`, section 4                  |

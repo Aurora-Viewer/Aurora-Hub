@@ -23,7 +23,7 @@ beforeEach(async () => {
 	await db.delete(setting);
 });
 
-const usual = { 'hold-days': 7, 'most-waiting': 3, 'posts-an-hour': 10 };
+const usual = { 'hold-days': 7, 'most-waiting': 3, 'posts-an-hour': 10, 'ai-dollars': 20 };
 
 it('is the usual value until a founder changes it', async () => {
 	expect(await readSettings(db)).toEqual(usual);

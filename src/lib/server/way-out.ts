@@ -11,6 +11,8 @@ export interface Asked {
 	path: string;
 	headers?: Record<string, string>;
 	body?: string;
+	/** How long the hub waits for the answer, in milliseconds. */
+	patience?: number;
 }
 
 export interface Answered {
@@ -30,7 +32,7 @@ const LONGEST = 8 * 1024 * 1024;
 
 /** The ways out of a folder. Always https: only the tests speak without it. */
 export function throughFiles(folder: string, request = speakHttps): WayOut {
-	return (host, { method, path, headers, body }) =>
+	return (host, { method, path, headers, body, patience = PATIENCE }) =>
 		new Promise((resolve, reject) => {
 			const away = (reason: unknown) => {
 				reject(new SiteAway(`${host} did not answer`, { cause: reason }));
@@ -48,7 +50,7 @@ export function throughFiles(folder: string, request = speakHttps): WayOut {
 						...(body !== undefined && { 'content-length': String(Buffer.byteLength(body)) }),
 						...headers
 					},
-					signal: AbortSignal.timeout(PATIENCE)
+					signal: AbortSignal.timeout(patience)
 				},
 				(answer) => {
 					const parts: Buffer[] = [];

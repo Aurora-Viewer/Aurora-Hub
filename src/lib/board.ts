@@ -58,6 +58,8 @@ export interface SimilarPost extends PostRow {
 	very: boolean;
 	/** The words both have, as this person typed them. */
 	shared: string[];
+	/** What both say, when the AI found it. */
+	why?: string;
 }
 
 /** A picture, without the picture: /pictures/[id]/[size] has it. */

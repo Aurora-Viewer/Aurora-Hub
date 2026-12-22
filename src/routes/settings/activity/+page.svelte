@@ -36,6 +36,8 @@
 				return t.issue(deed.number, deed.made);
 			case 'github':
 				return t.github(deed.project, deed.connected);
+			case 'ai':
+				return t.ai(deed.connected);
 		}
 	}
 </script>
