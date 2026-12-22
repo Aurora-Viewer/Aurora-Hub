@@ -32,6 +32,8 @@
 				const { title, choice } = settings.values[deed.name];
 				return t.setting(title, choice(deed.before), choice(deed.after));
 			}
+			case 'github':
+				return t.github(deed.project, deed.connected);
 		}
 	}
 </script>
@@ -46,7 +48,7 @@
 	<ul>
 		{#each data.rows as { key, who, at, deed } (key)}
 			<li>
-				<p class="who">{who ?? t.deleted}</p>
+				<p class="who">{who ?? (deed.is === 'github' ? 'GitHub' : t.deleted)}</p>
 				<div class="what">
 					<p>
 						{say(deed)}

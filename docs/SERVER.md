@@ -32,13 +32,23 @@ later version.
 | The backups, two weeks of them              | `/var/backups/aurora-hub/test`                     |
 | The database                                | PostgreSQL, `aurora-hub-test`, open to this server |
 | Which version runs, and the one before      | `/var/lib/aurora-hub/test`                         |
+| What locks the secrets kept in the database | `/var/lib/aurora-hub/test/key`                     |
+| The way out to GitHub                       | `aurora-hub-out@api.github.com.socket`             |
 
 The hub has no port. Caddy talks to it by a file, `/run/aurora-hub/test/hub.sock`, which is there
 only while the hub listens. With a port, a visitor who arrived in the instant before the hub was
 ready waited for nothing: the container tool opens the port a little too early.
 
+It has no network either. To speak to GitHub, it knocks on a file, `/run/aurora-hub-out/api.github.com`,
+which leads to that address and nowhere else. The two speak https through it. To reach one more site,
+add a socket of that name in `install.sh`: `aurora-hub-out@<its address>.socket`.
+
 There is no password to keep. The hub runs under an account of its own, `aurora-hub-test`, which
 cannot sign in, and PostgreSQL recognises that account.
+
+What GitHub gives the hub, the key of its app for example, is in the database, locked by the file
+`key` that the installation makes. Whoever finds a backup opens none of it. On another server, that
+key is new: a founder connects GitHub again, in Settings.
 
 These programs do not update themselves. When the `server` folder changes, a person looks at what
 changed, then installs again.

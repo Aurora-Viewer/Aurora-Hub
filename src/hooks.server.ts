@@ -4,6 +4,7 @@ import { LOCALE_COOKIE, pickLocale } from '#lib/i18n/index.ts';
 import { startChatNews } from '#lib/server/chat-news.ts';
 import { sessionCookie } from '#lib/server/cookies.ts';
 import { database } from '#lib/server/db/index.ts';
+import { startGitHub } from '#lib/server/github/watch.ts';
 import { checkPictures } from '#lib/server/pictures.ts';
 import { secondLife } from '#lib/server/sign-in/in-world.ts';
 import { keepLocale, readSession } from '#lib/server/sign-in/sessions.ts';
@@ -14,7 +15,11 @@ import { isSmall } from '#lib/server/size.ts';
 export const init: ServerInit = async () => {
 	const [db, world] = await Promise.all([database(), secondLife(), checkPictures()]);
 	if (ORIGIN) startChatNews(db, world, ORIGIN);
+	startGitHub(db);
 };
+
+/** The login object and GitHub: they say who they are first, and what they send is measured there. */
+const READ_THEIR_SIZE = ['/in-world', '/github'];
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const locale = pickLocale(
@@ -35,8 +40,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (token && !session) sessionCookie.forget(event.cookies);
 	else if (token && session?.longer) sessionCookie.keep(event.cookies, token);
 
-	// The login object is asked for its key first, and reads its size itself.
-	if (!session && !isSmall(event.request) && event.url.pathname !== '/in-world') {
+	if (!session && !isSmall(event.request) && !READ_THEIR_SIZE.includes(event.url.pathname)) {
 		return new Response('Too large', { status: 413 });
 	}
 

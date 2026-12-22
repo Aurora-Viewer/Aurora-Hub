@@ -24,7 +24,8 @@ export default defineConfig({
 					'img-src': ['self', 'data:', 'blob:'],
 					'object-src': ['none'],
 					'base-uri': ['self'],
-					'form-action': ['self'],
+					// The button that makes the app of the hub on GitHub: src/lib/server/github/app.ts.
+					'form-action': ['self', 'https://github.com'],
 					'frame-ancestors': ['none']
 				}
 			}

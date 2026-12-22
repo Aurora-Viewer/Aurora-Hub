@@ -399,6 +399,25 @@ export const ja: Messages = {
 		undo: '元に戻す',
 		undone: '元に戻しました。',
 
+		around: '接続',
+
+		github: {
+			title: 'GitHub',
+			hint: 'チームが Aurora の開発をしている場所です。ハブはそのプロジェクトを追います。',
+			connect: 'GitHub に接続',
+			choose: 'プロジェクトを選ぶ',
+			noProject: 'あと少しです：プロジェクトを選んでください',
+			unreachable: 'このサーバーはまだ GitHub に接続できません',
+			connected: (project: string) => `${project} に接続中`,
+			silent: '応答なし',
+			disconnect: '接続を解除',
+			ask: 'GitHub との接続を解除しますか？ハブはプロジェクトを追わなくなります。GitHub 側は何も変わりません。',
+			yes: 'はい、解除します',
+			gone: '接続を解除しました。アプリは GitHub で削除するまで残ります。',
+			failed: 'うまくいきませんでした。もう一度お試しください。',
+			several: 'プロジェクトを1つだけ選んでから、戻ってきてください。'
+		},
+
 		object: {
 			title: 'サインイン用オブジェクト',
 			hint: 'サインインのコードとお知らせをローカルチャットで伝えます。これがないと、だれもサインインできません。',
@@ -425,7 +444,9 @@ export const ja: Messages = {
 			separate: (other) => `「${other}」とは別々に残す`,
 			role: (name, before, after) => `${name} の役割：${before} → ${after}`,
 			right: (role, right, has) => `${role}：「${right}」を${has ? 'オン' : 'オフ'}`,
-			setting: (title, before, after) => `${title}：${before} → ${after}`
+			setting: (title, before, after) => `${title}：${before} → ${after}`,
+			github: (project: string, connected: boolean) =>
+				`GitHub を${connected ? '接続' : '接続解除'}：${project}`
 		}
 	},
 

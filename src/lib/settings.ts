@@ -1,3 +1,5 @@
+import type { GitHubCame } from './github.ts';
+
 // What founders set for the whole hub (docs/SPEC.md, section 7.11), shared by the pages and the
 // server. A setting is here once what it changes exists.
 
@@ -20,6 +22,9 @@ export type HubAnswer =
 	| { saved: { name: SettingName; before: number; after: number }; undone: boolean }
 	/** The message that tries the login object. */
 	| { test: 'sent' | 'silent' }
+	/** GitHub, or the question "Disconnect" asks first. */
+	| { github: GitHubCame }
+	| { ask: 'disconnect' }
 	| { why: 'failed' };
 
 /** One of the choices of a setting, as a form or the database has it. */

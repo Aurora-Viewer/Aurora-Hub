@@ -148,6 +148,41 @@ test('a setting is saved at once, and the login object answers', async ({ page }
 	await expect(main(page)).toContainText(`${title}: ${before} → ${after}`);
 });
 
+test('a founder connects the hub to GitHub, and disconnects it', async ({ page }) => {
+	test.skip(isPhone(page), 'there is one connection for the whole hub');
+	await signIn(page, nameFor(page, 'founder'));
+	// With a word that is not theirs, someone else's app is not taken.
+	await open(page, '/settings/github/made?code=any&state=other');
+	await expect(main(page).getByRole('alert')).toHaveText('It didn’t work. Try again.');
+
+	await main(page).getByRole('button', { name: 'Connect GitHub' }).click();
+	await page.waitForURL(/github=connected/);
+	await page.waitForLoadState('networkidle');
+	await expect(main(page)).toContainText('Connected to Aurora-Viewer/Made-Up');
+	const button = main(page).getByRole('button', { name: 'Disconnect', exact: true });
+	await button.click();
+	const asking = main(page).getByRole('group', { name: /^Disconnect GitHub\?/ });
+	await expect(asking).toBeFocused();
+	await isReadable(page, 'asking before GitHub is disconnected');
+	await page.keyboard.press('Escape');
+	await expect(button).toBeFocused();
+
+	await button.click();
+	await asking.getByRole('button', { name: 'Yes, disconnect' }).click();
+	await expect(main(page)).toContainText('Disconnected.');
+	await expect(main(page).getByRole('button', { name: 'Connect GitHub' })).toBeVisible();
+	await main(page).getByRole('link', { name: 'Activity log' }).click();
+	await expect(main(page)).toContainText('Connected GitHub: Aurora-Viewer/Made-Up');
+	await expect(main(page)).toContainText('Disconnected GitHub: Aurora-Viewer/Made-Up');
+});
+
+test('a call that GitHub did not sign is refused', async ({ request }) => {
+	const headers = { 'x-github-event': 'issues' };
+	expect((await request.post('/github', { data: {}, headers })).status()).toBe(401);
+	const signed = { ...headers, 'x-hub-signature-256': 'sha256=made-up' };
+	expect((await request.post('/github', { data: {}, headers: signed })).status()).toBe(401);
+});
+
 test('only founders open these pages', async ({ page }) => {
 	await open(page, '/members');
 	await expect(page).toHaveURL('/sign-in?to=%2Fmembers');
@@ -155,13 +190,18 @@ test('only founders open these pages', async ({ page }) => {
 	for (const address of ['/members', '/members/roles', '/settings', '/settings/activity']) {
 		expect((await page.goto(address))?.status(), address).toBe(403);
 	}
+	// Nor where GitHub sends a founder back.
+	for (const address of ['/settings/github/made?code=any', '/settings/github/chosen']) {
+		expect((await page.request.get(address)).status(), address).toBe(403);
+	}
 	// Not by sending what a founder's page sends either.
 	const origin = new URL(page.url()).origin;
 	for (const [address, form] of [
 		['/members?/role', { id: 'a0000000-0000-4000-8000-000000000001', to: 'founder', sure: 'yes' }],
 		['/members/roles?/right&role=manager&right=approve-posts', { wanted: 'no' }],
 		['/settings?/set', { name: 'hold-days', value: '0' }],
-		['/settings?/test', { any: '' }]
+		['/settings?/test', { any: '' }],
+		['/settings?/disconnect', { sure: 'yes' }]
 	] as const) {
 		const answer = await page.request.post(address, { form, headers: { origin } });
 		expect(answer.status(), address).toBe(403);
