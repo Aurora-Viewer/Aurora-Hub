@@ -13,7 +13,7 @@
 	const t = $derived(i18n.t.settings.log);
 
 	function say(deed: Deed): string {
-		const { roles, members, settings, status } = i18n.t;
+		const { roles, members, settings, status, work } = i18n.t;
 		switch (deed.is) {
 			case 'status':
 				return t.status(status(deed.post.kind, deed.status, deed.releasedIn));
@@ -48,6 +48,16 @@
 				return t.freeze(deed.on, deed.until);
 			case 'label':
 				return t.label[deed.did](deed.name);
+			case 'assigned':
+			case 'taken':
+			case 'let-go':
+			case 'unassigned':
+				return work.log[deed.is](deed.username ?? t.deleted);
+			case 'highlighted':
+			case 'unhighlighted':
+				return work.log[deed.is];
+			case 'take-work':
+				return work.log.taking(deed.on);
 		}
 	}
 </script>

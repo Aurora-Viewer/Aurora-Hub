@@ -2,12 +2,14 @@ import { and, asc, desc, eq, isNotNull } from 'drizzle-orm';
 import type { Board, Status } from '../board.ts';
 import { canUndo, isApproved, isOver, mayMove, type Step } from '../progress.ts';
 import { can } from '../roles.ts';
+import { onceHeld } from '../work.ts';
 import { inBoard } from './board.ts';
 import type { Database } from './db/index.ts';
 import { post, postStep } from './db/schema.ts';
 import { isFrozen } from './freeze.ts';
 import { giveIssue, issueFollows, type Given } from './github/issues.ts';
 import type { Person } from './sign-in/sessions.ts';
+import { readHolder } from './work.ts';
 
 // What the team does with a post: its status, and how it goes in plain words.
 
@@ -121,7 +123,9 @@ export async function startWork(
 			return { refused: 'changed' };
 		}
 		if (!says) return { started: true };
-		const made = { status: 'planned', personId: person.id, createdAt: now } as const;
+		// Someone who looked into it goes on with it.
+		const next = (await readHolder(step, id)) ? onceHeld('planned') : 'planned';
+		const made = { status: next, personId: person.id, createdAt: now };
 		return { started: true, ...(await addStep(step, id, made)) };
 	});
 }

@@ -34,6 +34,9 @@ export interface Given {
 	anyway?: boolean;
 }
 
+export const issueAddress = (project: string, number: number): string =>
+	`https://github.com/${project}/issues/${String(number)}`;
+
 /** Gives a post its issue. False when it already has one that is open. */
 export async function giveIssue(
 	step: Database,
@@ -141,7 +144,7 @@ export async function readIssue(
 	if (number === null && !willBeOpen(had)) return undefined;
 	return {
 		number,
-		address: number === null ? null : `https://github.com/${project}/issues/${String(number)}`,
+		address: number === null ? null : issueAddress(project, number),
 		is: refused ? 'refused' : wanted ? 'waiting' : had.open ? 'open' : 'closed',
 		open: willBeOpen(had),
 		made,

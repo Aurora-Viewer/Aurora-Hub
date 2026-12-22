@@ -18,6 +18,7 @@ import type { Database } from './db/index.ts';
 import { comment, decision, follow, lookAlike, person, picture, post, vote } from './db/schema.ts';
 import { isFrozen } from './freeze.ts';
 import { issueFollows, readIssue } from './github/issues.ts';
+import { moveWork, moveWorkBack } from './giving.ts';
 import { aboutPost } from './hiding.ts';
 import { readLabels, readLabelsOf } from './labels.ts';
 import { asComment, asTyped } from './posting.ts';
@@ -332,6 +333,7 @@ export async function mergePosts(
 		const both = await holdBoth(step, id, into);
 		if (!both) return undefined;
 		const { a: goes, b: stays } = both;
+		await moveWork(step, id, into, by, now);
 		await step.update(post).set({ hidden: 'merged', mergedInto: into }).where(eq(post.id, id));
 
 		// Who had put the star out here hears nothing from there either, unless they already do.
@@ -418,6 +420,7 @@ async function unmerge(
 		.where(eq(post.id, id))
 		.returning({ status: post.status });
 	if (back) await issueFollows(step, id, back.status, createdAt);
+	await moveWorkBack(step, id, from);
 	// Someone who had also voted for another post merged there keeps a vote there, through that one.
 	const others = sql`(select id from ${post} where merged_into = ${from})`;
 	const voters = await step

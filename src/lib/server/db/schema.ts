@@ -22,6 +22,7 @@ import { LABEL_COLOURS } from '../../labels.ts';
 import { DECISIONS } from '../../moderation.ts';
 import { MARKS } from '../../progress.ts';
 import { ROLES } from '../../roles.ts';
+import { WORK } from '../../work.ts';
 import { LOCALES } from '../../i18n/index.ts';
 import { DEVICES } from '../sign-in/device.ts';
 
@@ -517,6 +518,44 @@ export const decision = pgTable(
 		check(
 			'decision_about_two_posts',
 			sql`(${table.what} in ('merge', 'separate')) = (${table.otherId} is not null)`
+		)
+	]
+);
+
+/**
+ * Who works on a post, and what matters most, the oldest first: src/lib/server/work.ts reads who holds
+ * what from it. One that was taken back stays, for the activity log.
+ */
+export const work = pgTable(
+	'work',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		postId: integer('post_id')
+			.notNull()
+			.references(() => post.id, { onDelete: 'cascade' }),
+		what: text('what', { enum: WORK }).notNull(),
+		/** Who holds it from then on, or does not any more. */
+		aboutId: uuid('about_id').references(() => person.id, { onDelete: 'set null' }),
+		/** Why it matters: for the team only. */
+		why: text('why'),
+		/** The post it came with, when that one was merged into this one. */
+		cameFrom: integer('came_from').references(() => post.id, { onDelete: 'cascade' }),
+		/** The status that came with it. */
+		stepId: integer('step_id').references(() => postStep.id, { onDelete: 'set null' }),
+		// Who did it. Residents never see it.
+		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
+		createdAt,
+		undoneAt: timestamp('undone_at', { withTimezone: true })
+	},
+	(table) => [
+		index('work_post_idx').on(table.postId),
+		index('work_about_idx').on(table.aboutId),
+		index('work_came_from_idx').on(table.cameFrom),
+		index('work_step_idx').on(table.stepId),
+		index('work_person_idx').on(table.personId),
+		check(
+			'work_why_only_when_highlighted',
+			sql`${table.why} is null or ${table.what} = 'highlighted'`
 		)
 	]
 );

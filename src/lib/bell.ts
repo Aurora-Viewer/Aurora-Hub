@@ -8,6 +8,10 @@ export type News =
 	| { what: 'rejected' }
 	/** The team hid their post: nobody else sees it any more. */
 	| { what: 'hidden' }
+	/** Someone gave them the post to work on. */
+	| { what: 'assigned' }
+	/** What they work on matters most, and why when someone said it. */
+	| { what: 'highlighted'; why: string | null }
 	/** The team asks everyone something. */
 	| { what: 'question' }
 	| { what: 'status'; status: Status; releasedIn: string | null; why: string | null }

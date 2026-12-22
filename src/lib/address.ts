@@ -30,11 +30,15 @@ interface PostId {
 /** What a moderator is asked about before it is hidden: the post, or one of its comments. */
 export type Hiding = 'post' | number;
 
+/** What the page of a post asks: that, or why it matters most. */
+export type Asked = Hiding | 'highlight';
+
 /** The page of a post, with that many comments, and that question. */
-export function postAddress(post: PostId, comments?: number, hide?: Hiding): ResolvedPathname {
+export function postAddress(post: PostId, comments?: number, asked?: Asked): ResolvedPathname {
 	const params = new URLSearchParams();
 	if (comments && comments !== COMMENTS_SHOWN) params.set('comments', String(comments));
-	if (hide) params.set('hide', String(hide));
+	if (asked === 'highlight') params.set('highlight', 'yes');
+	else if (asked) params.set('hide', String(asked));
 	const text = params.toString();
 	return resolve(`${boardOf(post.kind)}/${String(post.id)}${text && (`?${text}` as const)}`);
 }
@@ -156,6 +160,11 @@ export function profileAddress(
 	if (ask) params.set('ask', ask);
 	const text = params.toString();
 	return resolve(text ? `${PROFILE[page]}?${text}` : PROFILE[page]);
+}
+
+/** "My work". */
+export function workAddress(rows = 0): ResolvedPathname {
+	return resolve(rows > ROWS_PER_PAGE ? `/work?rows=${String(rows)}` : '/work');
 }
 
 /** The founders' pages. */

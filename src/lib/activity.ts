@@ -1,10 +1,11 @@
 import type { Kind, Status } from './board.ts';
 import type { Role, Switched } from './roles.ts';
 import type { SettingName } from './settings.ts';
+import type { Work } from './work.ts';
 
 // The activity log: who did what in the team (docs/SPEC.md, section 7.11).
 
-/** What is about the hub or about someone, and not about a post. */
+/** What is changed for the whole hub, and what is about someone and not about a post. */
 export const CHANGES = [
 	'role',
 	'right',
@@ -12,6 +13,7 @@ export const CHANGES = [
 	'github',
 	'ai',
 	'photo',
+	'take-work',
 	'freeze',
 	'label'
 ] as const;
@@ -57,7 +59,17 @@ export type Deed =
 	| { is: 'ai'; connected: boolean }
 	/** Until a day, or until a founder turns it off. */
 	| { is: 'freeze'; on: boolean; until: Date | null }
-	| { is: 'label'; name: string; did: LabelChange };
+	| { is: 'label'; name: string; did: LabelChange }
+	/** Who works on a post, and whose work it was about. */
+	| {
+			is: Exclude<Work, 'highlighted' | 'unhighlighted'>;
+			post: PostNamed;
+			username: string | null;
+			undone: boolean;
+	  }
+	| { is: 'highlighted' | 'unhighlighted'; post: PostNamed; undone: boolean }
+	/** Developers can take work themselves, or not any more. */
+	| { is: 'take-work'; on: boolean };
 
 export interface ActivityRow {
 	/** It tells the rows apart. */

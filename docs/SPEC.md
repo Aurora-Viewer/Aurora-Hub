@@ -222,7 +222,7 @@ ones greyed.
 | What happens on GitHub | What the hub says |
 |---|---|
 | The issue is created | "The team will fix this" / "The team will build this" |
-| The issue is assigned | "A fix is being prepared" / "It's being built"; with the name once who does it is on the hub (7.2) |
+| The issue is assigned | "A fix is being prepared" / "It's being built"; with a name once someone holds the post on the hub (7.2) |
 | A linked pull request opens | "A fix is being prepared" / "It's being built" |
 | It is checked and approved | "The fix is checked and approved" |
 | It is merged and the issue closes | "Fixed! It comes with the next update" |
@@ -251,8 +251,8 @@ ones greyed.
 
 - "Start fixing" (problem) and "Accept idea" (idea) ask in place "Create the GitHub
   issue now?" with "Create issue" and "Cancel". The hub then creates the issue, with
-  the post, its votes and a link back. The post is "Planned" from then on, unless the team
-  already works on it. An Undo follows: it closes the issue too.
+  the post, its votes and a link back. The post is "Planned" from then on, or "Being fixed" when
+  someone already holds it. An Undo follows: it closes the issue too.
 - "It's already on GitHub" links the post to an issue that is open there, by its number or its
   address. A post has one issue, an issue one post: two posts with the same issue are merged.
 - The issue has what the author wrote, never their name. A name after "@" or a number after "#"
@@ -383,13 +383,30 @@ What is already published is hidden from the page of the post, by who has this r
 
 ### 7.2 Giving and taking work
 
-- **"Assign to…"** (project manager, founders): on tasks, problems, ideas, crash groups
-  and epics. The menu lists the developers and founders with how many open items each
-  one holds. The GitHub issue's assignee follows. An Undo follows each change.
+On problems and ideas today; on tasks, crash groups and epics once they are there.
+
+- **"Assign to…"** (project manager, founders) is a menu on the post and on "My work" (7.4). It
+  lists the developers, project managers and founders with how many open posts each one holds,
+  whoever uses it first. One person holds a post, and "Nobody" takes it away. An Undo follows each
+  change, for an hour, by who made it.
 - **"I'll take it"** (developers, for themselves) exists only while **"Developers can
   take work themselves"** is on. The project manager and the founders flip that switch
-  on the Tasks page. It is **off by default**. "Let go" is always there.
-- Residents see who works on their post, never who assigned it.
+  on "My work". It is **off by default**. "Let go" is always there for who holds the post. Whoever
+  may assign does both with the menu.
+- **The status follows**, one step, as when an issue is assigned on GitHub: "New" becomes "Looking
+  into it", "Planned" becomes "Being fixed". Giving a post never says yes in the place of who
+  approves. Undo takes this status back too. Nothing else moves it: "Let go" does not, and a status
+  chosen by hand stays.
+- **What ends it by itself**: the post is hidden, not planned or merged into another one, or the
+  person gets a role that does not work on posts, or deletes their account. An Undo of the first
+  ones, or their role given back within the hour, gives the work back. A post that is fixed is
+  nobody's work any more, and theirs again if it is opened again.
+- **A merge**: the post that stays keeps who holds it. With nobody, it gets who held the other one,
+  and Undo gives them back.
+- Residents read "nova.wren is working on it" under the progress of the post, or "is looking into
+  it" before the team said yes. They never see who assigned it.
+- The assignee of the GitHub issue will follow once developers can link their GitHub account. Until
+  then, the hub leaves it alone.
 
 ### 7.3 Labels, epics, highlight
 
@@ -406,16 +423,22 @@ What is already published is hidden from the page of the post, by who has this r
   is a GitHub issue of type Epic, and its items' issues are its sub-issues. Closing an
   epic with open items asks first; the items stay open and leave it. Residents never see
   epics.
-- **Highlight**: marks what matters most for its developers, with an optional "Why it
-  matters". Highlighted items come first in their lists, in a yellow frame. It ends when
-  the item is done. Residents never see it, and it stays on the hub.
+- **Highlight** (who may assign): marks what matters most for its developers, with an optional
+  "Why it matters" in one sentence. On problems and ideas today. Highlighted items come first in
+  their lists, in a yellow frame. It ends when the item is done: fixed, released or not planned. A
+  merge brings it along, as it does who holds the post. Residents never see it, in the data of the
+  page either, and it stays on the hub.
 
 ### 7.4 Tasks
 
 - Tabs: Tasks, Epics, Archive. Columns: Backlog, To do, In progress, Grid check, Done,
   Cancelled. A board or a list.
-- **"My work"** gathers everything a person holds: tasks, problems, ideas and crash
-  groups. On by default for developers.
+- **"My work"**, in the Team menu, gathers everything a person holds: problems and ideas today,
+  tasks and crash groups later. It is a list, the highlighted first, then what the team works on, each
+  with its status and its GitHub issue. It is there for who can hold work or give it.
+- Whoever may assign also finds there what nobody holds among the posts the team said yes to, and
+  gives it from the list. Developers find it too, while they can take work themselves (7.2). A post
+  that was just given stays in its place until the page is opened again.
 - A task has no GitHub issue until the project manager or a founder creates it. Some
   never need one.
 - The old It's a Plan list is imported once into the Archive, read only. The new list
@@ -504,9 +527,10 @@ What is already published is hidden from the page of the post, by who has this r
   - **Roles**: one role at a time, its rights as switches. A switch needs no Undo: it is pressed
     again.
 - **Activity log** (founders): who, what, on which post, and when, the newest first. It has what the
-  team does with posts, what it hides, the photos it removes, and what founders change. A decision
-  that was undone stays, with a mark. A status or an update taken back within the hour leaves no
-  line: it never counted. What moved by itself is there under the name of GitHub.
+  team does with posts, who gets them, what it highlights and hides, the photos it removes, the
+  switch of 7.2 and what founders change. A decision that was undone stays, with a mark. A status or
+  an update taken back within the hour leaves no line: it never counted. What moved by itself is
+  there under the name of GitHub.
 
 ## 8. GitHub connection
 
@@ -528,7 +552,8 @@ What is already published is hidden from the page of the post, by who has this r
 
 ### 8.2 Both ways
 
-- From the hub to the issue: assignee, labels, epic, closed or reopened.
+- From the hub to the issue: assignee (once accounts are linked, 7.2), labels, epic, closed or
+  reopened.
 - **Labels** follow both ways. What changed on one side since the last look goes to the other, so two
   changes made at the same time are both kept. A label that the hub does not have stays on GitHub
   alone, and the hub never takes it off.
@@ -571,13 +596,14 @@ partnership or press, something else.
   question, an answer marked helpful, a reply to their comment, a merge, a release. Whoever
   wrote a held post also hears that it is published, or not, and whoever wrote a post that the team
   hid hears that, and nothing else about it. Also answers to their requests and reviews. For the
-  team: work assigned or highlighted, tests asked of them, failed tests.
+  team: a post assigned to them, a highlight on one they hold, with its reason, tests asked of
+  them, failed tests.
 - Never: votes, every single comment, AI suggestions, what the person did themselves, and
   what came before they followed.
 - A row is read once its post is open, or with "Mark all as read", which can be undone.
   Read rows stay under "Earlier".
-- The news is not stored: it is read from the steps and the comments. What is taken back
-  leaves no news behind.
+- The news is not stored: it is read from the steps, the comments and who holds what. What is taken
+  back leaves no news behind.
 - The same news also goes to local chat in Second Life when the person left that on.
   Never by e-mail. There:
   - it waits 10 minutes, and says nothing of what was taken back or read on the hub meanwhile;

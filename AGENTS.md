@@ -64,6 +64,8 @@ GitHub runs the same checks, on a real PostgreSQL, and plays the life of the ser
 | `src/lib/progress.ts`         | The steps of a post, and who may move it from one to another             |
 | `src/lib/labels.ts`           | The labels of the team's work, and the bugfix freeze                     |
 | `src/lib/moderation.ts`       | What moderators decide, and for how long it can be undone                |
+| `src/lib/work.ts`             | Who can hold a post, and what giving it changes                          |
+| `src/lib/server/work.ts`      | Who holds what, and what ends it. `giving.ts` beside it changes it       |
 | `src/app.css`                 | The colours, spacing and shared styles of `docs/DESIGN.md`               |
 | `src/env.ts`                  | The only place that reads an environment variable of the app             |
 | `drizzle`                     | The changes of the database, in order                                    |

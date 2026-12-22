@@ -34,6 +34,7 @@ import {
 	setPostHidden,
 	type Outcome
 } from '#lib/server/hiding.ts';
+import { giveTo, highlight, readGiving, undoWork, type Given } from '#lib/server/giving.ts';
 import { readPictures } from '#lib/server/pictures.ts';
 import { addLabel, readLabels, readLabelsOf, removeLabel, setLabel } from '#lib/server/labels.ts';
 import { HourlyLimit } from '#lib/server/limit.ts';
@@ -41,6 +42,7 @@ import { readMerged, readPair, undoDecision, whereIsNow } from '#lib/server/mode
 import { hurry } from '#lib/server/github/watch.ts';
 import { moveTo, postUpdate, readSteps, startWork, takeBack } from '#lib/server/steps.ts';
 import { SiteAway } from '#lib/server/way-out.ts';
+import { readHolder, readPostWork } from '#lib/server/work.ts';
 import type { Actions, PageServerLoad, PageServerLoadEvent } from './$types';
 
 type Event = RequestEvent<PageServerLoadEvent['params']>;
@@ -62,15 +64,26 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		if (there) redirect(302, `/${boardOf(there.kind)}/${String(there.id)}`);
 		error(404, 'No such post');
 	}
-	const [progress, comments, merged, github, labels, justHid] = await Promise.all([
+	const [progress, comments, merged, github, labels, holder, work, justHid] = await Promise.all([
 		readSteps(db, post.id, viewer),
 		readComments(db, post.id, readCommentsShown(url.searchParams), viewer, moderates),
 		readMerged(db, post.id, person, now),
 		readGitHub(db, post.id, person, now),
 		person && isTeam(person.role) ? readItsLabels(db, post.id, now) : undefined,
+		readHolder(db, post.id),
+		// What matters most, and who may give it, stay in the team.
+		person && isTeam(person.role) ? readPostWork(db, post.id, person, now) : undefined,
 		moderates && post.hidden === 'rejected' && justHidPost(db, viewer, post.id)
 	]);
-	return { post: { ...post, progress, justHid }, comments, merged, github, labels, now };
+	return {
+		post: { ...post, progress, justHid, holder: holder?.username },
+		comments,
+		merged,
+		github,
+		labels,
+		work,
+		now
+	};
 };
 
 /** What the page says of GitHub, to who works with it: is it connected, and the issue of the post. */
@@ -110,6 +123,12 @@ async function aboutComment({ request }: RequestEvent) {
 function refuse(why: 'gone' | 'changed' | 'not-theirs' | 'frozen') {
 	if (why === 'changed' || why === 'frozen') return fail(409, { team: why });
 	error(why === 'gone' ? 404 : 403, 'Not possible');
+}
+
+/** What was done with the work on the post. */
+function worked(done: Given) {
+	if (done === 'changed') return fail(409, { team: 'held' as const });
+	return done === 'done' ? did('worked') : refuse(done);
 }
 
 const gone = (id: number) => fail(404, { comment: id, why: 'gone' as const });
@@ -331,6 +350,35 @@ export const actions: Actions = {
 		const pair = await readPair(await database(), event.params.id, other, person.id);
 		if (!pair) return fail(400, { team: 'number' as const });
 		redirect(303, `/moderation?pair=${String(event.params.id)}.${String(other)}`);
+	},
+
+	/** "Assign to…", "I'll take it" and "Let go". */
+	assign: async (event) => {
+		const person = inTeam(event);
+		const giving = readGiving(await event.request.formData(), person.id);
+		const db = await database();
+		const done = await giveTo(db, person, event.params.id, giving);
+		await tellGitHubNow(db, await readMeans());
+		return worked(done);
+	},
+
+	highlight: async (event) => {
+		const person = allowed(event, 'assign');
+		const form = await event.request.formData();
+		const wanted = typed(form, 'wanted') === 'yes';
+		const why = readSentences(typed(form, 'text'));
+		if ('why' in why && why.why === 'long') return fail(400, { team: why.why });
+		const said = 'text' in why ? why.text : undefined;
+		return worked(await highlight(await database(), person, event.params.id, wanted, said));
+	},
+
+	undoWork: async (event) => {
+		const person = inTeam(event);
+		const id = readId(await event.request.formData(), 'work');
+		const db = await database();
+		if (!(await undoWork(db, person, id))) return fail(409, { team: 'late' as const });
+		await tellGitHubNow(db, await readMeans());
+		return did('undone');
 	},
 
 	unmerge: async (event) => {

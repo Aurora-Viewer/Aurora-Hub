@@ -34,7 +34,7 @@
 		children
 	}: Props = $props();
 
-	let form: HTMLFormElement;
+	let form: HTMLFormElement | undefined;
 	let chosen = $derived(value);
 	let sent: string | undefined;
 	let byKey = false;
@@ -44,7 +44,7 @@
 	function submit() {
 		clearTimeout(waiting);
 		waiting = undefined;
-		if (sent === undefined && chosen !== value) form.requestSubmit();
+		if (sent === undefined && chosen !== value) form?.requestSubmit();
 	}
 
 	/** On a closed menu, each press of an arrow chooses: only the last one counts. */
@@ -61,6 +61,8 @@
 			await (
 				await done
 			)?.(answered);
+			// The page may show something else in its place by now.
+			if (!form) return;
 			const changedMeanwhile = chosen !== sent;
 			sent = undefined;
 			if (changedMeanwhile) submit();

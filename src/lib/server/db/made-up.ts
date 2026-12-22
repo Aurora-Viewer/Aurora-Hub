@@ -5,13 +5,13 @@ import { mergePosts } from '../moderation.ts';
 import { addPost } from '../posting.ts';
 import { wordsToKeep } from '../words.ts';
 import type { Database } from './index.ts';
-import { comment, person, post, postStep, setting, vote } from './schema.ts';
+import { comment, person, post, postStep, setting, vote, work } from './schema.ts';
 
 // Made-up posts, so that the hub looks alive on a PC and in the tests. Nobody here exists, and
 // nothing was really reported: never copy a real post, name or place into this file.
 
 /** Change it with what is below: a PC and the test site then get the new posts for the old ones. */
-const EDITION = '5';
+const EDITION = '6';
 
 interface MadeUpPost {
 	kind: Kind;
@@ -29,6 +29,10 @@ interface MadeUpPost {
 	beta?: boolean;
 	/** What the team asks everyone, with the answers. */
 	question?: { asked: string; answers: string[]; helped?: boolean };
+	/** Someone of the team works on it. */
+	held?: boolean;
+	/** The team highlighted it, and why. */
+	matters?: string;
 }
 
 // The oldest first: the last one gets the highest number.
@@ -86,7 +90,8 @@ const POSTS: MadeUpPost[] = [
 		votes: 54,
 		comments: 8,
 		status: 'working',
-		updates: ['The first pictures work. We are making them sharper before you can try them.']
+		updates: ['The first pictures work. We are making them sharper before you can try them.'],
+		held: true
 	},
 	{
 		kind: 'problem',
@@ -140,6 +145,7 @@ const POSTS: MadeUpPost[] = [
 		votes: 96,
 		comments: 31,
 		status: 'working',
+		matters: 'It cuts people off from their friends.',
 		updates: [
 			'We can make it happen here now, about one teleport in thirty.',
 			'We found the cause. The fix is being tested in busy places this week.'
@@ -249,7 +255,8 @@ const POSTS: MadeUpPost[] = [
 		body: 'The left shoe of the outfit before stays on, about one time in five.',
 		votes: 41,
 		comments: 12,
-		status: 'working'
+		status: 'working',
+		held: true
 	},
 	{
 		kind: 'idea',
@@ -538,6 +545,16 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 					personId: team?.id,
 					createdAt: new Date(postedAt(index) + (turn + 1) * between)
 				}));
+			})
+		);
+		const lately = { personId: team?.id, createdAt: new Date(now - 30 * HOUR) };
+		await step.insert(work).values(
+			posts.flatMap(({ id: postId }, index): (typeof work.$inferInsert)[] => {
+				const { held, matters: why } = POSTS[index] ?? {};
+				return [
+					...(held ? [{ ...lately, postId, what: 'taken' as const, aboutId: team?.id }] : []),
+					...(why ? [{ ...lately, postId, what: 'highlighted' as const, why }] : [])
+				];
 			})
 		);
 		await step.insert(comment).values(

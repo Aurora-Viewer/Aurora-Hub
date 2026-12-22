@@ -4,6 +4,7 @@ import type { Status } from '../board.ts';
 import { isShown } from './board.ts';
 import type { Database } from './db/index.ts';
 import { comment, decision, follow, lastRead, person, post, postStep, vote } from './db/schema.ts';
+import { highlighted, holding } from './work.ts';
 
 // What the bell says (docs/SPEC.md, section 10). Nothing is written when something happens: the news
 // is read from what is there. So whoever takes something back takes its news back, and a post that
@@ -88,6 +89,17 @@ const newsFor = (me: string) => sql`(
 			select 1 from ${follow}
 			where person_id = ${me} and not wanted and post_id in (gone.id, made.other_id)
 		)
+	union all
+	select held.post_id, held.at,
+		case when held.came_from is null then 'assigned' else 'merged' end,
+		null, null, (select title from ${post} where id = held.came_from), null
+	from ${holding} as held
+	where held.person_id = ${me} and held.given_by is distinct from ${me}
+	union all
+	select marked.post_id, greatest(marked.at, held.at), 'highlighted', null, null, marked.why, null
+	from ${highlighted} as marked join ${holding} as held using (post_id)
+	where held.person_id = ${me} and marked.given_by is distinct from ${me}
+		and (held.given_by is distinct from ${me} or marked.at > held.at)
 ) as news`;
 
 const unread = sql<boolean>`news.at > greatest(${lastRead.at}, ${person.allReadAt}, '-infinity')`;
@@ -173,9 +185,12 @@ function tell(happened: Happened[]): News[] {
 	const [asked, moved, beta, merged, published, helped, updated, answered] = (
 		['question', 'status', 'beta', 'merged', 'published', 'helped', 'update', 'answer'] as const
 	).map(last);
+	const important = last('highlighted');
 	const news: (News | false | undefined)[] = [
 		last('rejected') && { what: 'rejected' },
 		last('hidden') && { what: 'hidden' },
+		last('assigned') && { what: 'assigned' },
+		important && { what: 'highlighted', why: important.text },
 		asked && { what: 'question' },
 		moved && {
 			what: 'status',

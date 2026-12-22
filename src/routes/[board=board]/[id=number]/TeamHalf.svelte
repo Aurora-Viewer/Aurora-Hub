@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { refreshAll } from '$app/navigation';
+	import { goto, refreshAll } from '$app/navigation';
+	import { page } from '$app/state';
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
 	import IconChevron from '@tabler/icons-svelte/icons/chevron-down';
 	import IconCheck from '@tabler/icons-svelte/icons/circle-check';
@@ -9,13 +10,16 @@
 	import IconMinus from '@tabler/icons-svelte/icons/circle-minus';
 	import IconHide from '@tabler/icons-svelte/icons/eye-off';
 	import IconHelp from '@tabler/icons-svelte/icons/help-circle';
+	import IconHighlight from '@tabler/icons-svelte/icons/highlight';
 	import IconLink from '@tabler/icons-svelte/icons/link';
 	import IconUnlink from '@tabler/icons-svelte/icons/unlink';
 	import IconMerge from '@tabler/icons-svelte/icons/git-merge';
 	import IconMessage from '@tabler/icons-svelte/icons/message';
 	import { STATUSES, type Answer, type Done, type Kind, type Status } from '#lib/board.ts';
 	import Asking from '#lib/components/Asking.svelte';
+	import HolderMenu from '#lib/components/HolderMenu.svelte';
 	import StatusLabel from '#lib/components/StatusLabel.svelte';
+	import TakeButton from '#lib/components/TakeButton.svelte';
 	import TeamBox from '#lib/components/TeamBox.svelte';
 	import type { IssueLine } from '#lib/github.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
@@ -24,6 +28,7 @@
 	import { canUndo, isOver, mayMove, type Step } from '#lib/progress.ts';
 	import { can } from '#lib/roles.ts';
 	import { readAnswer, stay } from '#lib/stay.ts';
+	import { isToDo, type PostWork } from '#lib/work.ts';
 	import { askAddress, bring, focusOn as focusOnId, leave, readAsked } from './hiding.ts';
 	import Labels from './PostLabels.svelte';
 
@@ -45,12 +50,13 @@
 		github: { connected: boolean; issue: IssueLine | undefined } | undefined;
 		labels: PostLabels | undefined;
 		freeze: Freeze | undefined;
+		work: PostWork;
 		/** A question already waits for an answer. */
 		asking: boolean;
 		done: Done | undefined;
 		ondone: (answer: Answer | undefined) => void;
 	}
-	let { post, now, who, github, labels, freeze, asking, done, ondone }: Props = $props();
+	let { post, now, who, github, labels, freeze, work, asking, done, ondone }: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.teamHalf);
 
@@ -71,20 +77,38 @@
 	const mayHideIt = $derived(mayHide(who, post));
 	const hiding = $derived(mayHideIt && readAsked() === 'post');
 
+	// Who gives work says who does it and what matters most. The others can only take it.
+	const mayHighlight = $derived(can(who, 'assign') && isToDo(post.status));
+	const highlighting = $derived(mayHighlight && page.url.searchParams.has('highlight'));
+
 	type Open =
 		'start' | 'link' | 'status' | 'version' | 'notPlanned' | 'update' | 'question' | 'merge';
 	let open = $state<Open>();
 	let text = $state('');
 	let wrong = $state<string>();
 	let whole = $state<HTMLElement>();
+	/** Nothing is asked. */
+	const quiet = $derived(!open && !hiding && !highlighting);
 
 	// The last thing done can be taken back, for a while.
 	const newest = $derived(post.progress.at(-1));
 	const undoable = $derived(newest?.mine && canUndo(newest.at, now) ? newest : undefined);
+	const last = $derived(
+		// A status that came with something else goes with it.
+		[
+			{ is: 'work', at: work.done?.at },
+			{ is: 'step', at: undoable?.at },
+			{ is: 'issue', at: issue?.undoable ? issue.at : undefined }
+		]
+			.filter(({ at }) => at)
+			.toSorted((a, b) => Number(b.at) - Number(a.at))[0]?.is
+	);
 	const said = $derived.by(() => {
 		if (done === 'undone' || done === 'asked' || done === 'unlinked') return t.did[done];
 		// When GitHub does not answer, it is said beside the title.
 		if (done === 'started' && issue?.number) return t.did.started;
+		if (last === 'work' && work.done)
+			return i18n.t.work.did[work.done.what](work.done.username ?? '');
 		if (!undoable) return undefined;
 		if (undoable.status === null) return t.did.updated;
 		return undoable.status === 'declined' ? t.did.declined : t.did.moved;
@@ -122,11 +146,13 @@
 		empty: t.empty,
 		changed: t.changed,
 		late: t.late,
-		frozen: i18n.t.freeze.stopped(freeze?.labels ?? [])
+		frozen: i18n.t.freeze.stopped(freeze?.labels ?? []),
+		held: i18n.t.work.changed
 	});
 
-	const act: SubmitFunction =
-		() =>
+	const send =
+		(renew: () => Promise<void>): SubmitFunction =>
+		({ submitter }) =>
 		async ({ result, update }) => {
 			if (result.type === 'redirect') return update();
 			if (result.type !== 'success') {
@@ -134,13 +160,13 @@
 				const taken = result.type === 'failure' ? Number(result.data?.['post']) : 0;
 				wrong = why === 'taken' ? t.link.taken(taken) : (reasons[why] ?? t.failed);
 				// What the page showed is old.
-				if (why === 'changed' || why === 'late' || why === 'frozen') {
+				if (why === 'changed' || why === 'late' || why === 'frozen' || why === 'held') {
 					open = undefined;
 					await refreshAll();
 				}
 				return;
 			}
-			await refreshAll();
+			await renew();
 			const answer = readAnswer(result.data);
 			ondone(answer);
 			open = undefined;
@@ -148,8 +174,16 @@
 			const { taken } = answer ?? {};
 			// Taken back to write it better, most of the time.
 			if (taken?.text) show(taken.status === 'declined' ? 'notPlanned' : 'update', taken.text);
-			else await focusOn('.undo', '[data-opens]');
+			// A menu saves by itself, and it is still there.
+			else if (submitter) await focusOn('.undo', '[data-opens]');
 		};
+	const act = send(refreshAll);
+
+	async function closeHighlight() {
+		wrong = undefined;
+		await goto(askAddress(post), { replace: true, reset: false });
+		await focusOnId('highlight-post');
+	}
 	function hidden(answer: Answer | undefined) {
 		ondone(answer);
 		void focusOnId('not-shown');
@@ -184,6 +218,13 @@
 		<p class="hint">{t.issue[issue.is]}</p>
 	{/if}
 
+	{#if work.highlight}
+		<p class="important">
+			<IconHighlight size={20} aria-hidden="true" />
+			<span><strong>{i18n.t.work.highlight.tag}</strong> {work.highlight.why}</span>
+		</p>
+	{/if}
+
 	{#if hiding}
 		<Asking
 			question={i18n.t.hiding.askPost}
@@ -193,6 +234,21 @@
 			cancel={askAddress(post)}
 			oncancel={() => void leave(post, 'post')}
 		/>
+	{:else if highlighting}
+		<TeamBox
+			action="?/highlight"
+			label={i18n.t.work.highlight.label}
+			hint={i18n.t.work.highlight.hint}
+			example={i18n.t.work.highlight.example}
+			send={i18n.t.work.highlight.open}
+			bind:text
+			{wrong}
+			onsend={send(() => bring(post))}
+			cancel={askAddress(post)}
+			oncancel={() => void closeHighlight()}
+		>
+			<input type="hidden" name="wanted" value="yes" />
+		</TeamBox>
 	{:else if open === 'start'}
 		<form method="POST" action="?/start" class="start" use:enhance={act}>
 			<p class="ask" id="start-ask">{needs ? i18n.t.freeze.ask(needs) : t.start.ask}</p>
@@ -304,7 +360,7 @@
 				</form>
 				<p id="reopen-hint" class="hint">{t.reopenHint}</p>
 			{/if}
-		{:else if moves.length > 0}
+		{:else}
 			{#if mayStart}
 				<button
 					type="button"
@@ -320,6 +376,20 @@
 					<p id="start-stopped" class="hint">{i18n.t.freeze.stopped(needs)}</p>
 				{/if}
 			{/if}
+			{#if work.workers && isToDo(post.status)}
+				<HolderMenu
+					post={post.id}
+					holder={work.holder}
+					workers={work.workers}
+					label={i18n.t.work.who}
+					action="?/assign"
+					send={act}
+				/>
+			{:else if work.mayTake && !work.holder && isToDo(post.status)}
+				<TakeButton post={post.id} mine={false} main={!mayStart} action="?/assign" send={act} />
+			{/if}
+		{/if}
+		{#if post.status !== 'declined' && moves.length > 0}
 			<div class="status">
 				<button
 					type="button"
@@ -357,9 +427,30 @@
 		{/if}
 		{#if open !== 'status'}
 			<div class="more">
+				{#if work.mine && !work.workers}
+					<TakeButton post={post.id} mine action="?/assign" send={act} />
+				{/if}
 				{@render opener('update', IconMessage, t.update.open)}
 				{#if post.status !== 'declined'}
 					{@render opener('question', IconHelp, t.question.open)}
+				{/if}
+				{#if mayHighlight && work.highlight}
+					<form method="POST" action="?/highlight" use:enhance={act}>
+						<button class="text-link">
+							<IconHighlight size={20} aria-hidden="true" />{i18n.t.work.highlight.remove}
+						</button>
+					</form>
+				{:else if mayHighlight}
+					<a
+						class="text-link"
+						id="highlight-post"
+						href={askAddress(post, 'highlight')}
+						data-sveltekit-reset="false"
+						data-sveltekit-replacestate
+						onclick={() => (text = '')}
+					>
+						<IconHighlight size={20} aria-hidden="true" />{i18n.t.work.highlight.open}
+					</a>
 				{/if}
 				{#if can(who, 'merge-duplicates')}
 					{@render opener('merge', IconMerge, t.merge.open)}
@@ -383,12 +474,17 @@
 
 	<div class="said">
 		<p role="status">
-			{#if said && !open && !hiding}<IconCheck size={20} aria-hidden="true" />{said}{/if}
+			{#if said && quiet}<IconCheck size={20} aria-hidden="true" />{said}{/if}
 		</p>
-		{#if issue?.undoable && !open && !hiding && issue.at.getTime() > (undoable?.at.getTime() ?? 0)}
+		{#if last === 'issue' && quiet}
 			<!-- The status did not change: only the issue is taken back. -->
 			<button class="text-link undo" form="unlink">{t.undo}</button>
-		{:else if undoable && !open && !hiding && done !== 'undone' && done !== 'asked'}
+		{:else if last === 'work' && work.done && quiet && done !== 'undone' && done !== 'asked'}
+			<form method="POST" action="?/undoWork" use:enhance={act}>
+				<input type="hidden" name="work" value={work.done.id} />
+				<button class="text-link undo">{t.undo}</button>
+			</form>
+		{:else if undoable && quiet && done !== 'undone' && done !== 'asked'}
 			<form method="POST" action="?/takeBack" use:enhance={act}>
 				<input type="hidden" name="step" value={undoable.id} />
 				<button class="text-link undo">{t.undo}</button>
@@ -529,6 +625,22 @@
 	.more a {
 		padding-inline: 4px;
 		font-size: 16px;
+	}
+
+	.important {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+		overflow-wrap: anywhere;
+	}
+
+	.important > :global(svg) {
+		margin-top: 3px;
+	}
+
+	.important > :global(svg),
+	.important strong {
+		color: var(--highlight);
 	}
 
 	.hint {

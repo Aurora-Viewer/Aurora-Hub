@@ -1,10 +1,14 @@
 import IconSettings from '@tabler/icons-svelte/icons/adjustments-horizontal';
 import IconModeration from '@tabler/icons-svelte/icons/clipboard-check';
+import IconWork from '@tabler/icons-svelte/icons/list-check';
 import IconMembers from '@tabler/icons-svelte/icons/users';
-import { can, type Holder, type Right } from '#lib/roles.ts';
+import type { Reader } from '#lib/moderation.ts';
+import { can, type Right } from '#lib/roles.ts';
+import { seesWork } from '#lib/work.ts';
 
 /** The pages of the team, in the order of the header's menu. */
 const PAGES = [
+	{ name: 'work', address: '/work', right: 'assign', icon: IconWork },
 	{ name: 'moderation', address: '/moderation', right: 'moderation', icon: IconModeration },
 	{ name: 'members', address: '/members', right: 'members', icon: IconMembers },
 	{ name: 'settings', address: '/settings', right: 'settings', icon: IconSettings }
@@ -15,9 +19,9 @@ export type TeamPage = (typeof PAGES)[number];
 /** How much waits on each page, for the person who looks. */
 export type Waiting = Partial<Record<TeamPage['name'], number>>;
 
-/** Those that this person's role opens. */
-export const teamPagesFor = (who: Holder | undefined): TeamPage[] =>
-	PAGES.filter((page) => can(who, page.right));
+/** Those that this person's role opens. Who holds work has a page of it without giving any. */
+export const teamPagesFor = (who: Reader | undefined): TeamPage[] =>
+	PAGES.filter((page) => (page.name === 'work' ? seesWork(who) : can(who, page.right)));
 
 export const isTeamPage = (route: string | null): boolean =>
 	PAGES.some((page) => route?.startsWith(page.address));
