@@ -34,6 +34,9 @@ export type HubAnswer =
 	/** The AI, and its question. */
 	| { ai: AiCame }
 	| { ask: 'github' | 'ai' }
+	/** The bugfix freeze, as src/lib/labels.ts writes it, and what goes on meanwhile. */
+	| { freeze: { before: string; after: string }; undone: boolean }
+	| { allowed: number }
 	| { why: 'failed' };
 
 /** One of the choices of a setting, as a form or the database has it. */

@@ -35,6 +35,8 @@ const RIGHTS = {
 	'answer-reviews': ['manager'],
 	blog: ['community', 'manager'],
 	'write-api': ['developer', 'manager'],
+	// To turn the bugfix freeze on or off, and to start something in spite of it.
+	freeze: [],
 	settings: [],
 	members: []
 } as const satisfies Record<string, readonly Role[]>;
@@ -46,13 +48,15 @@ export const NEEDS: Partial<Record<Right, Right>> = {
 	// Two posts are compared in the queue.
 	'merge-duplicates': 'moderation',
 	// To decide is to give a post another status.
-	'approve-posts': 'change-posts'
+	'approve-posts': 'change-posts',
+	// The list is behind the labels of a post.
+	'labels-and-epics': 'change-posts'
 };
 
 /** What founders can switch, role by role. A right is here once what it opens exists. */
 export const SWITCHES = {
 	moderating: ['moderation', 'merge-duplicates'],
-	posts: ['change-posts', 'approve-posts', 'link-github']
+	posts: ['change-posts', 'approve-posts', 'link-github', 'labels-and-epics']
 } as const satisfies Record<string, readonly Right[]>;
 export type Switched = (typeof SWITCHES)[keyof typeof SWITCHES][number];
 

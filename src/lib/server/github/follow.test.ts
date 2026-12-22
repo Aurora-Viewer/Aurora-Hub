@@ -227,7 +227,11 @@ describe('an issue closed without being done', () => {
 	});
 
 	it('is not one that is closed as done', () => {
-		const seen = { assignees: { totalCount: 0 }, closedByPullRequestsReferences: { nodes: [] } };
+		const seen = {
+			assignees: { totalCount: 0 },
+			labels: { nodes: [] },
+			closedByPullRequestsReferences: { nodes: [] }
+		};
 		const stage = (stateReason: string | null) =>
 			stageOf({ ...seen, state: 'CLOSED', stateReason });
 		expect([null, 'COMPLETED', 'NOT_PLANNED', 'DUPLICATE'].map(stage)).toEqual([

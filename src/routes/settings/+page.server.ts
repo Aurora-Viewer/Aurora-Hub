@@ -1,12 +1,15 @@
 import { fail } from '@sveltejs/kit';
 import { typed } from '#lib/form.ts';
 import { GITHUB_CAME } from '#lib/github.ts';
+import { readFreezeUntil, releaseDays, writeFreeze } from '#lib/labels.ts';
 import { loadMessages } from '#lib/i18n/index.ts';
 import { database } from '#lib/server/db/index.ts';
 import { disconnect, readMeans, readState } from '#lib/server/github/connection.ts';
 import { wordOf } from '#lib/server/github/state.ts';
 import { connectAi, disconnectAi, readAiMeans, readAiState } from '#lib/server/ai/connection.ts';
+import { readFreeze, setFreeze } from '#lib/server/freeze.ts';
 import { allowed } from '#lib/server/guard.ts';
+import { allowLabel, readLabels } from '#lib/server/labels.ts';
 import { readAvatarKey } from '#lib/server/members.ts';
 import { readSettings, setSetting } from '#lib/server/settings.ts';
 import { secondLife } from '#lib/server/sign-in/in-world.ts';
@@ -27,21 +30,26 @@ export const load: PageServerLoad = async (event) => {
 		readMeans(),
 		readAiMeans()
 	]);
-	const [values, github, ai] = await Promise.all([
+	const now = new Date();
+	const [values, freeze, labels, github, ai] = await Promise.all([
 		readSettings(db),
+		readFreeze(db, now),
+		readLabels(db),
 		readState(db, means, wordOf(event)),
 		readAiState(db, aiMeans)
 	]);
 	const came = GITHUB_CAME.find((one) => one === event.url.searchParams.get('github'));
 	return {
 		values,
+		freeze: { value: writeFreeze(freeze), days: releaseDays(now) },
+		kinds: labels.filter(({ isKind }) => isKind),
 		object: world.presence(),
 		github,
 		came,
 		ai,
 		// On a PC, any key opens the made-up AI.
 		aiKey: import.meta.env.DEV ? 'sk-ant-made-up-key' : '',
-		now: new Date()
+		now
 	};
 };
 
@@ -54,6 +62,28 @@ export const actions: Actions = {
 		if (!name || after === undefined) return refuse(400, { why: 'failed' });
 		const before = await setSetting(await database(), founder, name, after);
 		return say({ saved: { name, before, after }, undone: typed(form, 'undo') === 'yes' });
+	},
+
+	freeze: async (event) => {
+		const founder = allowed(event, 'freeze');
+		const form = await event.request.formData();
+		const after = typed(form, 'value');
+		const now = new Date();
+		const until = readFreezeUntil(after, now);
+		// One of the days of the menu, and nothing further away.
+		const known = releaseDays(now).some((day) => day.getTime() === until?.until?.getTime());
+		if (after !== 'off' && after !== 'on' && !known) return refuse(400, { why: 'failed' });
+		const before = await setFreeze(await database(), founder, until, now);
+		return say({ freeze: { before, after }, undone: typed(form, 'undo') === 'yes' });
+	},
+
+	allow: async (event) => {
+		const founder = allowed(event, 'freeze');
+		const form = await event.request.formData();
+		const wanted = typed(form, 'put-on') !== '';
+		const id = Number(typed(form, wanted ? 'put-on' : 'take-off'));
+		const done = Number.isInteger(id) && (await allowLabel(await database(), founder, id, wanted));
+		return done ? say({ allowed: id }) : refuse(400, { why: 'failed' });
 	},
 
 	test: async (event) => {

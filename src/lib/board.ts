@@ -132,6 +132,8 @@ export type Done =
 	/** The post has an issue on GitHub, or no more. */
 	| 'started'
 	| 'unlinked'
+	/** The team put a label on it, or took one off. */
+	| 'labelled'
 	/** The team asked, someone answered, the team said that it helps, or no more. */
 	| 'asked'
 	| 'answered'

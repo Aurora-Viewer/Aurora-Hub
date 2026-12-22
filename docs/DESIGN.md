@@ -46,7 +46,8 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 | `violet-soft` | `rgba(139,92,246,.16)` | selected backgrounds |
 | `teal` | `#5EEAD4` | links, "live" |
 | `success` | `#4ADE80` on `rgba(74,222,128,.12)` | done |
-| `amber` | `#FCD34D` on `rgba(252,211,77,.12)` | looking into it, freeze |
+| `amber` | `#FCD34D` | looking into it, freeze |
+| `amber-soft` | `#2A210F` | under the freeze line: opaque, because amber over the blue page turns grey |
 | `indigo` | `#A5B4FC` on `rgba(129,140,248,.16)` | planned |
 | `danger` | `#F87171` on `rgba(248,113,113,.12)` | errors, destructive |
 | `warn` | `#FB923C` | team counts |
@@ -120,6 +121,11 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   Someone who gets another role stays where they are in the list until it is opened again.
 - **Chips**: 44 px high, outlined; the chosen one is `violet-soft` with a violet border. For a short
   choice under tabs.
+- **Labels**: a dot of its colour and its name, never a coloured chip: colours stay for the statuses.
+  To choose, they are chips of 36 px, the chosen ones as above. One that is not for this person has a
+  lock in place of its dot, and a line under them says why.
+- **A button that waits**: outlined, its words in `text-3`, still in its place, with why under it. It
+  can be focused and read out, and does nothing.
 - **Activity log**: who, what with the link of the post under it, and when. No heading over the
   columns: each says what it is.
 - **Photo**: a square with the radius of a button, 40 px in the header and beside a comment, 88 px on

@@ -43,6 +43,17 @@ export function countryIn(locale: string): (code: string) => string {
 	return (code) => words.of(code) ?? code;
 }
 
+/** "Thu, Dec 24", the same day for everyone, on the server too. */
+export function weekdayIn(locale: string): (then: Date) => string {
+	const words = new Intl.DateTimeFormat(locale, {
+		weekday: 'short',
+		day: 'numeric',
+		month: 'short',
+		timeZone: 'UTC'
+	});
+	return (then) => words.format(then);
+}
+
 /** "22 Dec", with the year when it is another one. The same day for everyone, on the server too. */
 export function dayIn(locale: string): (then: Date, now: Date) => string {
 	const short = { day: 'numeric', month: 'short', timeZone: 'UTC' } as const;

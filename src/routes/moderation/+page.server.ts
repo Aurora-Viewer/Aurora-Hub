@@ -69,8 +69,12 @@ async function start(event: RequestEvent, what: 'started' | 'opened-again') {
 	const [about, place] = await Promise.all([readNamed(db, id), readPlace(db)]);
 	if (!about) return changed();
 	if (!place) return fail(409, { why: 'failed' as const });
-	const done = await startWork(db, boardOf(about.kind), id, person, { project: place.project });
-	if ('refused' in done) return changed();
+	const anyway = typed(form, 'anyway') === 'yes';
+	const given = { project: place.project, anyway };
+	const done = await startWork(db, boardOf(about.kind), id, person, given);
+	if ('refused' in done) {
+		return done.refused === 'frozen' ? fail(409, { why: done.refused }) : changed();
+	}
 	await tellGitHubNow(db, means);
 	const step = what === 'started' ? done.step : undefined;
 	const answered: Answered = { what, post: about, step };

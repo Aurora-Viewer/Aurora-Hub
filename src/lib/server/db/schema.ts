@@ -18,6 +18,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { CHANGES } from '../../activity.ts';
 import { HIDDEN, KINDS, STATUSES } from '../../board.ts';
+import { LABEL_COLOURS } from '../../labels.ts';
 import { DECISIONS } from '../../moderation.ts';
 import { MARKS } from '../../progress.ts';
 import { ROLES } from '../../roles.ts';
@@ -162,13 +163,13 @@ export const change = pgTable(
 	'change',
 	{
 		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-		/** Someone's role, a right of a role, a setting of the hub, or someone's photo. */
+		/** Someone's role, a right of a role, a setting of the hub, someone's photo, or a label. */
 		what: text('what', { enum: CHANGES }).notNull(),
 		// Whose role or photo it was. Empty once their account is deleted.
 		aboutId: uuid('about_id').references(() => person.id, { onDelete: 'set null' }),
 		/** The role that has the right. */
 		role: personRole('role'),
-		/** The right, or the setting. */
+		/** The right, the setting, or the label. */
 		name: text('name'),
 		before: text('before').notNull(),
 		after: text('after').notNull(),
@@ -300,6 +301,10 @@ export const issue = pgTable(
 		/** Empty when GitHub knows it all. */
 		wanted: text('wanted', { enum: WANTED }),
 		triedAt: timestamp('tried_at', { withTimezone: true }),
+		/** The labels it had when GitHub last said it, of those the hub knows, in the order of A to Z. */
+		labels: words('labels'),
+		/** A founder started it during a bugfix freeze, without one of its labels. */
+		anyway: boolean('anyway').notNull().default(false),
 		/** GitHub said no, the last time. */
 		refused: boolean('refused').notNull().default(false),
 		// Who asked for it, or linked it.
@@ -312,6 +317,35 @@ export const issue = pgTable(
 			.on(table.createdAt)
 			.where(sql`${table.wanted} is not null`),
 		index('issue_person_idx').on(table.personId)
+	]
+);
+
+/** The labels of the team's work: src/lib/labels.ts. The first ones come with the hub, in drizzle/. */
+export const label = pgTable('label', {
+	id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+	/** The same as on GitHub. */
+	name: text('name').notNull().unique(),
+	colour: text('colour', { enum: LABEL_COLOURS }).notNull(),
+	/** What kind of work it is, and not what part of Aurora it is about. */
+	isKind: boolean('is_kind').notNull().default(false),
+	/** The posts that have it can start during a bugfix freeze. */
+	inFreeze: boolean('in_freeze').notNull().default(false),
+	createdAt
+});
+
+export const postLabel = pgTable(
+	'post_label',
+	{
+		postId: integer('post_id')
+			.notNull()
+			.references(() => post.id, { onDelete: 'cascade' }),
+		labelId: integer('label_id')
+			.notNull()
+			.references(() => label.id, { onDelete: 'cascade' })
+	},
+	(table) => [
+		primaryKey({ columns: [table.postId, table.labelId] }),
+		index('post_label_label_idx').on(table.labelId)
 	]
 );
 

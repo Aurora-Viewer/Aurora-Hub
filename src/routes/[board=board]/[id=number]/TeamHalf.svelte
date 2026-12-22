@@ -19,11 +19,13 @@
 	import TeamBox from '#lib/components/TeamBox.svelte';
 	import type { IssueLine } from '#lib/github.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
+	import type { Freeze, PostLabels } from '#lib/labels.ts';
 	import { mayHide, type Reader } from '#lib/moderation.ts';
 	import { canUndo, isOver, mayMove, type Step } from '#lib/progress.ts';
 	import { can } from '#lib/roles.ts';
 	import { readAnswer, stay } from '#lib/stay.ts';
 	import { askAddress, bring, focusOn as focusOnId, leave, readAsked } from './hiding.ts';
+	import Labels from './PostLabels.svelte';
 
 	// What the team can do with a post, beside what everyone reads. The server asks for the rights
 	// again: +page.server.ts.
@@ -41,12 +43,14 @@
 		who: Reader;
 		/** For who works with GitHub. */
 		github: { connected: boolean; issue: IssueLine | undefined } | undefined;
+		labels: PostLabels | undefined;
+		freeze: Freeze | undefined;
 		/** A question already waits for an answer. */
 		asking: boolean;
 		done: Done | undefined;
 		ondone: (answer: Answer | undefined) => void;
 	}
-	let { post, now, who, github, asking, done, ondone }: Props = $props();
+	let { post, now, who, github, labels, freeze, asking, done, ondone }: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.teamHalf);
 
@@ -60,6 +64,9 @@
 	const mayGive = $derived(!!github?.connected && !issue?.open && post.status !== 'declined');
 	const mayStart = $derived(mayGive && !isOver(post.status) && can(who, 'approve-posts'));
 	const mayLink = $derived(mayGive && can(who, 'link-github'));
+	/** The labels it takes to start during the freeze, when it has none of them. */
+	const needs = $derived(labels?.frozen ? freeze?.labels : undefined);
+	const stopped = $derived(!!needs && !can(who, 'freeze'));
 
 	const mayHideIt = $derived(mayHide(who, post));
 	const hiding = $derived(mayHideIt && readAsked() === 'post');
@@ -95,6 +102,7 @@
 		wrong = undefined;
 	}
 	async function begin() {
+		if (stopped) return;
 		show('start');
 		await focusOn('.start .button');
 	}
@@ -113,7 +121,8 @@
 		away: t.link.away,
 		empty: t.empty,
 		changed: t.changed,
-		late: t.late
+		late: t.late,
+		frozen: i18n.t.freeze.stopped(freeze?.labels ?? [])
 	});
 
 	const act: SubmitFunction =
@@ -125,7 +134,7 @@
 				const taken = result.type === 'failure' ? Number(result.data?.['post']) : 0;
 				wrong = why === 'taken' ? t.link.taken(taken) : (reasons[why] ?? t.failed);
 				// What the page showed is old.
-				if (why === 'changed' || why === 'late') {
+				if (why === 'changed' || why === 'late' || why === 'frozen') {
 					open = undefined;
 					await refreshAll();
 				}
@@ -186,13 +195,16 @@
 		/>
 	{:else if open === 'start'}
 		<form method="POST" action="?/start" class="start" use:enhance={act}>
-			<p class="ask" id="start-ask">{t.start.ask}</p>
+			<p class="ask" id="start-ask">{needs ? i18n.t.freeze.ask(needs) : t.start.ask}</p>
+			{#if needs}<input type="hidden" name="anyway" value="yes" />{/if}
 			<p class="hint">{t.start.hint}</p>
 			{#if wrong}
 				<p class="wrong" role="alert"><IconAlert size={20} aria-hidden="true" />{wrong}</p>
 			{/if}
 			<div class="buttons">
-				<button class="button" aria-describedby="start-ask">{t.start.yes}</button>
+				<button class="button" aria-describedby="start-ask">
+					{needs ? i18n.t.freeze.yes : t.start.yes}
+				</button>
 				<button type="button" class="text-link" onclick={close}>{t.cancel}</button>
 			</div>
 			{#if mayLink}
@@ -294,9 +306,19 @@
 			{/if}
 		{:else if moves.length > 0}
 			{#if mayStart}
-				<button type="button" class="button" data-opens="start" onclick={() => void begin()}>
+				<button
+					type="button"
+					class={['button', { stopped }]}
+					data-opens="start"
+					aria-disabled={stopped}
+					aria-describedby={stopped ? 'start-stopped' : undefined}
+					onclick={() => void begin()}
+				>
 					{t.start.open[post.kind]}
 				</button>
+				{#if stopped && needs}
+					<p id="start-stopped" class="hint">{i18n.t.freeze.stopped(needs)}</p>
+				{/if}
 			{/if}
 			<div class="status">
 				<button
@@ -342,7 +364,7 @@
 				{#if can(who, 'merge-duplicates')}
 					{@render opener('merge', IconMerge, t.merge.open)}
 				{/if}
-				{#if mayLink && !mayStart}{@render opener('link', IconLink, t.link.open)}{/if}
+				{#if mayLink && (!mayStart || stopped)}{@render opener('link', IconLink, t.link.open)}{/if}
 				{#if mayDecline}{@render opener('notPlanned', IconMinus, t.notPlanned.open)}{/if}
 				{#if mayHideIt}
 					<a
@@ -373,6 +395,8 @@
 			</form>
 		{/if}
 	</div>
+
+	{#if labels}<Labels {labels} {who} {freeze} />{/if}
 </section>
 
 <style>

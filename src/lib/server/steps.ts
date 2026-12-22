@@ -5,6 +5,7 @@ import { can } from '../roles.ts';
 import { inBoard } from './board.ts';
 import type { Database } from './db/index.ts';
 import { post, postStep } from './db/schema.ts';
+import { isFrozen } from './freeze.ts';
 import { giveIssue, issueFollows, type Given } from './github/issues.ts';
 import type { Person } from './sign-in/sessions.ts';
 
@@ -99,7 +100,9 @@ export async function startWork(
 	person: Pick<Person, 'id' | 'rights'>,
 	given: Given,
 	now = new Date()
-): Promise<{ started: true; step?: number } | { refused: 'gone' | 'changed' | 'not-theirs' }> {
+): Promise<
+	{ started: true; step?: number } | { refused: 'gone' | 'changed' | 'not-theirs' | 'frozen' }
+> {
 	return db.transaction(async (step) => {
 		const found = await hold(step, board, id);
 		if (!found) return { refused: 'gone' };
@@ -110,7 +113,13 @@ export async function startWork(
 		if (!given.number && (isOver(status) || !can(person, 'approve-posts'))) {
 			return { refused: isOver(status) ? 'changed' : 'not-theirs' };
 		}
-		if (!(await giveIssue(step, id, person, given, now))) return { refused: 'changed' };
+		// An issue that is there already starts nothing new.
+		const frozen = !given.number && (await isFrozen(step, id, now));
+		const anyway = frozen && !!given.anyway && can(person, 'freeze');
+		if (frozen && !anyway) return { refused: 'frozen' };
+		if (!(await giveIssue(step, id, person, { ...given, anyway }, now))) {
+			return { refused: 'changed' };
+		}
 		if (!says) return { started: true };
 		const made = { status: 'planned', personId: person.id, createdAt: now } as const;
 		return { started: true, ...(await addStep(step, id, made)) };

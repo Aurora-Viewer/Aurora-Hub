@@ -9,11 +9,13 @@
 	import IconNew from '@tabler/icons-svelte/icons/user-plus';
 	import IconMany from '@tabler/icons-svelte/icons/users';
 	import { moderationAddress, postAddress } from '#lib/address.ts';
+	import LabelList from '#lib/components/LabelList.svelte';
 	import MetaLine from '#lib/components/MetaLine.svelte';
 	import PostText from '#lib/components/PostText.svelte';
 	import TeamBox from '#lib/components/TeamBox.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { LONGEST_SENTENCES } from '#lib/progress.ts';
+	import { can } from '#lib/roles.ts';
 	import type { ActionData, PageProps } from './$types';
 	import OneOfTwo from './OneOfTwo.svelte';
 
@@ -52,6 +54,7 @@
 	const wrong = $derived.by(() => {
 		if (!why || noReason) return undefined;
 		if (why === 'failed') return i18n.t.teamHalf.failed;
+		if (why === 'frozen') return i18n.t.freeze.stopped(data.freeze?.labels ?? []);
 		return why === 'late' ? i18n.t.teamHalf.late : t.changed;
 	});
 	const said = $derived.by(() => {
@@ -63,7 +66,7 @@
 	const sure = $derived(!!answer && 'sure' in answer && answer.sure === now?.id);
 	let reason = $state('');
 	/** Not done, but it can be tried again: the same post stays there, with what was written. */
-	const KEPT: string[] = ['empty', 'long', 'failed'];
+	const KEPT: string[] = ['empty', 'long', 'failed', 'frozen'];
 
 	let heading = $state<HTMLElement>();
 	let busy = $state(false);
@@ -189,6 +192,9 @@
 					<span>{i18n.t.post.comments(post.comments)}</span>
 				{/if}
 			</MetaLine>
+			{#if one.is === 'ready' && one.labels.length > 0}
+				<div class="labels"><LabelList labels={one.labels} name={i18n.t.labels.title} /></div>
+			{/if}
 			<div class="text"><PostText {post} /></div>
 		</div>
 		{#if one.is === 'closed'}
@@ -239,9 +245,12 @@
 					{@render skip()}
 				{:else}
 					{@const start = i18n.t.teamHalf.start}
+					{@const needs = one.frozen ? data.freeze?.labels : undefined}
+					{@const stopped = !!needs && !can(data.person, 'freeze')}
 					<p class="label"><IconMany size={20} aria-hidden="true" />{t.ready}</p>
-					{#if sure}
-						<p class="why" id="start-ask">{start.ask}</p>
+					{#if sure && !stopped}
+						<p class="why" id="start-ask">{needs ? i18n.t.freeze.ask(needs) : start.ask}</p>
+						{#if needs}<input type="hidden" name="anyway" value="yes" />{/if}
 						<p class="hint">{start.hint}</p>
 						<input type="hidden" name="sure" value="yes" />
 						<div class="buttons">
@@ -252,18 +261,30 @@
 								aria-describedby="start-ask"
 								aria-disabled={busy}
 							>
-								{start.yes}
+								{needs ? i18n.t.freeze.yes : start.yes}
 							</button>
 						</div>
 						<a class="text-link" href={moderationAddress({ skipped: data.skipped })} onclick={keep}>
 							{i18n.t.teamHalf.cancel}
 						</a>
 					{:else}
-						<p class="why">{t.readyAsk}</p>
+						<p class="why" id="ready-ask">{t.readyAsk}</p>
 						<div class="buttons">
-							<button class="button" id="start" formaction="?/start{kept}" aria-disabled={busy}>
+							<button
+								class={['button', { stopped }]}
+								id="start"
+								formaction="?/start{kept}"
+								aria-disabled={busy || stopped}
+								aria-describedby={stopped ? 'start-stopped' : 'ready-ask'}
+								onclick={(event) => {
+									if (stopped) event.preventDefault();
+								}}
+							>
 								{start.open[post.kind]}
 							</button>
+							{#if stopped && needs}
+								<p class="hint" id="start-stopped">{i18n.t.freeze.stopped(needs)}</p>
+							{/if}
 							{@render button('notYet', t.notYet, 'quiet')}
 						</div>
 						<p class="hint">{t.notYetHint}</p>
@@ -351,6 +372,10 @@
 
 	h2:focus-visible {
 		outline: none;
+	}
+
+	.labels {
+		margin-top: 8px;
 	}
 
 	.text {

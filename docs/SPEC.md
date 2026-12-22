@@ -283,7 +283,7 @@ ones greyed.
   holder is freed. An issue closed as not planned on GitHub puts the post in the
   moderation queue with "Closed on GitHub. Why not?"; residents see nothing until a
   reason is written.
-- It is allowed during a bugfix freeze.
+- It is allowed during a bugfix freeze: nothing new starts.
 
 ### 5.8 Questions from the team
 
@@ -393,9 +393,14 @@ What is already published is hidden from the page of the post, by who has this r
 
 ### 7.3 Labels, epics, highlight
 
-- **Labels**: one set for tasks, problems and ideas: the repository's areas (`render`,
-  `avatar`, `world`…) and kinds (`fix`, `perf`, `feature`, `docs`). Residents never see
-  them.
+- **Labels**: one set for tasks, problems and ideas, with the names they have on GitHub. Four say
+  what kind of work it is (`fix`, `performance`, `feature`, `docs`): the hub needs them, so nobody
+  removes them. The others say what part of Aurora it is about (`render`, `avatar`, `world`…).
+  Residents never see any of them.
+  - Whoever changes the status of a post gives it labels, on its page, one press each.
+  - The project manager and the founders edit the list, from there too: a new label, or one less.
+    It asks once before it removes one, because every post loses it. It is never removed on GitHub,
+    where pull requests can have it. A label has no second name: a new one is made instead.
 - **Epics**: a big piece of work that groups tasks, problems and ideas, one epic at most
   per item. It has a goal, an owner, a target release, labels and a progress count. It
   is a GitHub issue of type Epic, and its items' issues are its sub-issues. Closing an
@@ -420,11 +425,15 @@ What is already published is hidden from the page of the post, by who has this r
 
 - A founder turns it on, until a date or until they turn it off. It can also start by
   itself every release-candidate week (off by default).
-- While it is on, only items with an allowed label (`fix`, `perf` by default) can get a
-  GitHub issue: posts, tasks, epics and crash groups. A crash group carries `fix`.
+- Its date is one of the next three release days: a Thursday, at 21:00 in Paris. It ends by itself.
+- While it is on, only items with an allowed label (`fix` and `performance` by default) can get a
+  GitHub issue: posts, tasks, epics and crash groups. A crash group carries `fix`. The founders
+  choose which kinds of work are allowed, one at least.
+- What has an issue already goes on: a link to one that is there, or one that is opened again.
 - Only a founder can add an allowed label during the freeze, or start something without
-  one. Each such start is written to the activity log.
-- The team sees a thin strip under the header. Residents see nothing.
+  one. The question then says that there is a freeze. Each such start is written to the activity log.
+- The team sees a thin strip under the header, where a founder can end it, with Undo. Residents see
+  nothing.
 
 ### 7.6 Test bench
 
@@ -520,6 +529,9 @@ What is already published is hidden from the page of the post, by who has this r
 ### 8.2 Both ways
 
 - From the hub to the issue: assignee, labels, epic, closed or reopened.
+- **Labels** follow both ways. What changed on one side since the last look goes to the other, so two
+  changes made at the same time are both kept. A label that the hub does not have stays on GitHub
+  alone, and the hub never takes it off.
 - From GitHub to the hub, within seconds: assignee, labels, closed or reopened, the
   linked pull requests and their state.
 - Someone with no linked GitHub account can still hold work on the hub; the project

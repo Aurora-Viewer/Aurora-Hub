@@ -39,11 +39,15 @@
 				return t.setting(title, choice(deed.before), choice(deed.after));
 			}
 			case 'issue':
-				return t.issue(deed.number, deed.made);
+				return t.issue(deed.number, deed.made, deed.anyway);
 			case 'github':
 				return t.github(deed.project, deed.connected);
 			case 'ai':
 				return t.ai(deed.connected);
+			case 'freeze':
+				return t.freeze(deed.on, deed.until);
+			case 'label':
+				return t.label[deed.did](deed.name);
 		}
 	}
 </script>

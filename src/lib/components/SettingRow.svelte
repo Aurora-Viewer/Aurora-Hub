@@ -54,6 +54,7 @@
 
 	.control {
 		flex: none;
+		max-width: 100%;
 		display: flex;
 		align-items: center;
 		gap: 4px 12px;

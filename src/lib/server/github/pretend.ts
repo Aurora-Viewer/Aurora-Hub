@@ -14,6 +14,7 @@ interface Issue {
 	state: string;
 	state_reason?: string;
 	comments: string[];
+	labels?: string[];
 	/** Why it is closed the next time that the hub looks. */
 	soon?: string;
 	/** How many people hold it. */
@@ -97,6 +98,7 @@ const ANSWERS: [asked: RegExp, answer: (found: string[], body: unknown) => Answe
 					state: one.state.toUpperCase(),
 					stateReason: one.state_reason?.toUpperCase() ?? null,
 					assignees: { totalCount: one.assigned ?? 0 },
+					labels: { nodes: (one.labels ?? []).map((name) => ({ name })) },
 					closedByPullRequestsReferences: { nodes: one.pulls ?? [] }
 				};
 				return [name, read ?? null] as const;
@@ -138,6 +140,25 @@ const ANSWERS: [asked: RegExp, answer: (found: string[], body: unknown) => Answe
 			if (!found) return answer(404, { message: 'Not Found' });
 			Object.assign(found, body);
 			return answer(200, found);
+		}
+	],
+	[
+		/^POST \/repos\/Aurora-Viewer\/Made-Up\/issues\/(\d+)\/labels$/,
+		([, number], body) => {
+			const found = pretendIssues.get(Number(number));
+			if (!found) return answer(404, { message: 'Not Found' });
+			const { labels } = body as { labels: string[] };
+			found.labels = [...new Set([...(found.labels ?? []), ...labels])];
+			return answer(200, found.labels);
+		}
+	],
+	[
+		/^DELETE \/repos\/Aurora-Viewer\/Made-Up\/issues\/(\d+)\/labels\/(.+)$/,
+		([, number, name]) => {
+			const found = pretendIssues.get(Number(number));
+			if (!found?.labels?.includes(name ?? '')) return answer(404, { message: 'Not Found' });
+			found.labels = found.labels.filter((one) => one !== name);
+			return answer(200, found.labels);
 		}
 	],
 	[
