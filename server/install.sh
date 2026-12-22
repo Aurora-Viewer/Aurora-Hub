@@ -6,12 +6,7 @@ set -euo pipefail
 
 site=${1:-}
 address=${2:-}
-case $site in
-test) port=3001 ;;
-real) port=3000 ;;
-*) site= ;;
-esac
-if [[ -z $site || ! $address =~ ^[a-z0-9.-]+$ ]]; then
+if [[ ! $site =~ ^(test|real)$ || ! $address =~ ^[a-z0-9.-]+$ ]]; then
 	echo "usage: sudo $0 <test|real> <address>" >&2
 	exit 1
 fi
@@ -60,7 +55,6 @@ asked() { as_postgres psql --tuples-only --no-align --command="$1"; }
 
 echo "Service…"
 sed --expression="s/@SITE@/$site/g" --expression="s/@ADDRESS@/$address/g" \
-	--expression="s/@PORT@/$port/g" \
 	--expression="s/@UID@/$(id --user "$name")/g" --expression="s/@GID@/$(id --group "$name")/g" \
 	"$from/units/aurora-hub.container" >"/etc/containers/systemd/$name.container"
 systemctl daemon-reload
@@ -70,7 +64,7 @@ systemctl enable --quiet --now "aurora-hub-update@$site.timer" "aurora-hub-backu
 
 echo "Version…"
 if systemctl start "aurora-hub-update@$site.service" && systemctl start "$name.service"; then
-	echo "Ready: the hub answers on this server, port $port."
+	echo "Ready: the hub answers. Caddy can show it."
 else
 	journalctl --unit="aurora-hub-update@$site.service" --lines=8 --no-pager --output=cat >&2
 	echo "Installed, but the hub does not run yet. It tries again every two minutes." >&2

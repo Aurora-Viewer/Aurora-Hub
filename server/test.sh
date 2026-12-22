@@ -11,7 +11,6 @@ set -euo pipefail
 }
 
 built=${1:?usage: test.sh <image>}
-hub=http://127.0.0.1:3001
 name=aurora-hub-test
 tools=/usr/local/lib/aurora-hub
 registry=localhost:5000/aurora-viewer/aurora-hub
@@ -33,8 +32,10 @@ trap report EXIT
 
 # Seconds since the last call, to notice what gets slow.
 took() { echo "    ($SECONDS s)" && SECONDS=0; }
-answers() { curl --silent --show-error --fail --max-time 5 "$hub/problems" >/dev/null; }
-shows() { [[ $(curl --silent --show-error --fail --max-time 5 --include "$hub/problems") == *"$1"* ]]; }
+# Straight to the hub, from an account that is neither its own nor root, like Caddy's.
+visit() { curl --unix-socket /run/aurora-hub/test/hub.sock --silent --show-error --fail "$@"; }
+answers() { visit --max-time 5 http://hub/problems >/dev/null; }
+shows() { [[ $(visit --max-time 5 --include http://hub/problems) == *"$1"* ]]; }
 posts() { sudo -u postgres psql --tuples-only --no-align --dbname="$name" --command='select count(*) from post'; }
 runs() { sudo podman inspect --format '{{index .Config.Labels "made-for"}}' "$name"; }
 update() { sudo systemctl start aurora-hub-update@test.service; }
@@ -93,12 +94,12 @@ shows 'x-robots-tag: noindex' || fail "Search engines are not asked to stay away
 [[ $(runs) == one ]] || fail "Not the version expected"
 took
 
-step "It has no right on the server, and only the server can talk to it"
+step "It has no right on the server, and no network"
 [[ $(sudo podman exec "$name" id -u) == $(id -u "$name") ]] || fail "Not its own account"
 if sudo podman exec "$name" touch /app/x 2>/dev/null; then fail "It can write its own files"; fi
 [[ $(sudo podman inspect --format '{{len .EffectiveCaps}}' "$name") == 0 ]] || fail "It has rights left"
-[[ $(sudo ss -Hltn 'sport = :3001' | awk '{print $4}') == 127.0.0.1:3001 ]] ||
-	fail "The port is open to others"
+[[ $(sudo podman inspect --format '{{.HostConfig.NetworkMode}}' "$name") == none ]] ||
+	fail "It can reach the network"
 took
 
 step "Nothing new: nothing moves"
@@ -108,27 +109,31 @@ update
 took
 
 step "A new version is taken, after a backup, and visitors behind Caddy see no error"
-printf 'import %s/hub.caddy\n:8080 {\n\timport aurora-hub 3001\n}\n' "$tools" >/tmp/Caddyfile
+printf 'import %s/hub.caddy\n:8080 {\n\timport aurora-hub test\n}\n' "$tools" >/tmp/Caddyfile
 podman run --detach --quiet --name caddy --network=host --volume "$tools:$tools:ro" \
+	--volume /run/aurora-hub:/run/aurora-hub:ro \
 	--volume /tmp/Caddyfile:/etc/caddy/Caddyfile:ro docker.io/library/caddy:2-alpine >/dev/null
 curl --silent --retry 20 --retry-delay 1 --retry-all-errors --fail --output /dev/null http://localhost:8080/problems
 publish two
-# Someone arrives every fifth of a second, before, during and after the change.
+# Many visitors a second, while the version changes, then while the hub restarts.
 {
-	for _ in {1..50}; do
+	until [[ -e /tmp/enough ]]; do
 		curl --silent --max-time 25 --output /dev/null --write-out '%{http_code} %{time_total}\n' \
 			http://localhost:8080/problems >>/tmp/visits &
-		sleep 0.2
+		sleep 0.05
 	done
 	wait
 } &
 visitors=$!
 update
+for _ in {1..4}; do sudo systemctl restart "$name.service"; done
+touch /tmp/enough
 wait "$visitors"
 [[ $(runs) == two ]] || fail "The new version was not taken"
 sudo sh -c 'ls /var/backups/aurora-hub/test/*.dump' || fail "No backup before the update"
+echo "$(wc --lines </tmp/visits) visits, the longest:"
 sort --numeric-sort --key=2 /tmp/visits | tail --lines=3
-[[ $(wc --lines </tmp/visits) == 50 ]] || fail "Some visits are missing"
+(($(wc --lines </tmp/visits) > 100)) || fail "Too few visits to say anything"
 awk '$2 > 10 { late = 1 } END { exit late }' /tmp/visits || fail "A visitor waited too long"
 if grep --invert-match '^200 ' /tmp/visits; then fail "A visitor saw an error"; fi
 took
@@ -203,7 +208,7 @@ took
 
 step "PostgreSQL restarts: the hub is still there"
 sudo systemctl restart postgresql
-curl --silent --retry 30 --retry-delay 1 --retry-all-errors --fail --output /dev/null "$hub/health" ||
+visit --retry 30 --retry-delay 1 --retry-all-errors --output /dev/null http://hub/health ||
 	fail "It did not come back"
 took
 
