@@ -251,6 +251,30 @@ export const en = {
 	/** The part of a post only the team sees. */
 	teamHalf: {
 		title: 'For the team',
+		start: {
+			open: { problem: 'Start fixing', idea: 'Accept idea' },
+			ask: 'Create the GitHub issue now?',
+			hint: 'Whoever follows this post is told that the team will do it.',
+			yes: 'Create issue',
+			there: 'It’s already on GitHub'
+		},
+		link: {
+			open: 'Link to GitHub',
+			label: 'Which issue on GitHub?',
+			hint: 'The post then goes along with it.',
+			example: 'e.g. 6412, or its address',
+			send: 'Link it',
+			wrong: 'Write the number or the address of an open issue.',
+			taken: (post: number) => `Post ${String(post)} already has this issue. Merge the two posts.`,
+			away: 'GitHub isn’t answering. Try again in a moment.',
+			unlink: 'Unlink from GitHub'
+		},
+		issue: {
+			number: (number: number) => `GitHub #${String(number)}`,
+			closed: 'closed',
+			waiting: 'GitHub isn’t answering. The hub will tell it by itself.',
+			refused: 'GitHub said no. A founder can look at the connection in Settings.'
+		},
 		change: 'Change the status',
 		send: 'Save',
 		cancel: 'Cancel',
@@ -308,7 +332,9 @@ export const en = {
 			declined: 'Marked as not planned. Whoever follows it is told why.',
 			updated: 'Your update is posted.',
 			undone: 'Undone.',
-			asked: 'Your question is posted.'
+			asked: 'Your question is posted.',
+			started: 'The team will do it, and the issue is on GitHub.',
+			unlinked: 'It has no issue on GitHub any more.'
 		},
 		changed: 'Someone else just changed the status. This is the new one.',
 		late: 'It’s too late to undo that.',
@@ -398,6 +424,10 @@ export const en = {
 			'approve-posts': {
 				title: 'Decide about a post',
 				hint: 'Say that the team will do it, or that it’s not planned.'
+			},
+			'link-github': {
+				title: 'Link posts to GitHub',
+				hint: 'Tie a post to an issue that is already there.'
 			}
 		} satisfies Record<Switched, { title: string; hint: string }>,
 		needs: (right: string) => `Switch on “${right}” first.`
@@ -480,6 +510,8 @@ export const en = {
 			right: (role: string, right: string, has: boolean) =>
 				`${role}: “${right}” switched ${has ? 'on' : 'off'}`,
 			setting: (title: string, before: string, after: string) => `${title}: ${before} → ${after}`,
+			issue: (number: number | null, made: boolean) =>
+				`${made ? 'Created' : 'Linked'} the GitHub issue${number ? ` #${String(number)}` : ''}`,
 			github: (project: string, connected: boolean) =>
 				`${connected ? 'Connected' : 'Disconnected'} GitHub: ${project}`
 		}

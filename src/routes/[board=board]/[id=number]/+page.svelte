@@ -99,6 +99,7 @@
 						{post}
 						now={data.now}
 						who={data.person}
+						github={data.github}
 						asking={data.comments.pinned !== undefined}
 						{done}
 						ondone={say}

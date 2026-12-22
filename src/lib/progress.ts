@@ -27,7 +27,7 @@ export const canUndo = (doneAt: Date, now: Date) => now.getTime() - doneAt.getTi
 export const WAY = ['new', 'review', 'planned', 'working', 'fixed', 'released'] as const;
 
 /** Decided: the team will do it, or did it. */
-const isApproved = (status: Status) =>
+export const isApproved = (status: Status) =>
 	status !== 'declined' && WAY.indexOf(status) >= WAY.indexOf('planned');
 
 /** Done, in the next update or in one people have. */

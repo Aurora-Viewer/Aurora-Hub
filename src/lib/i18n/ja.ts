@@ -223,6 +223,31 @@ export const ja: Messages = {
 
 	teamHalf: {
 		title: 'チーム用',
+		start: {
+			open: { problem: '修正を始める', idea: 'アイデアを採用' },
+			ask: 'GitHub の issue を作りますか？',
+			hint: 'この投稿をフォローしている人に、チームが対応すると知らせます。',
+			yes: 'issue を作る',
+			there: 'すでに GitHub にあります'
+		},
+		link: {
+			open: 'GitHub とつなぐ',
+			label: 'GitHub のどの issue ですか？',
+			hint: '投稿はその issue と一緒に進みます。',
+			example: '例：6412、またはアドレス',
+			send: 'つなぐ',
+			wrong: '開いている issue の番号かアドレスを書いてください。',
+			taken: (post) =>
+				`投稿 ${String(post)} がすでにこの issue とつながっています。2 つを統合してください。`,
+			away: 'GitHub が応答していません。少ししてからもう一度お試しください。',
+			unlink: 'GitHub とのつながりを外す'
+		},
+		issue: {
+			number: (number) => `GitHub #${String(number)}`,
+			closed: 'クローズ済み',
+			waiting: 'GitHub が応答していません。あとでハブが自動で伝えます。',
+			refused: 'GitHub に拒否されました。ファウンダーが設定で接続を確認できます。'
+		},
 		change: 'ステータスを変更',
 		send: '保存',
 		cancel: 'キャンセル',
@@ -279,7 +304,9 @@ export const ja: Messages = {
 			declined: '「対応予定なし」にしました。フォローしている人に理由を知らせます。',
 			updated: '近況を投稿しました。',
 			undone: '元に戻しました。',
-			asked: '質問を投稿しました。'
+			asked: '質問を投稿しました。',
+			started: 'チームが対応します。issue は GitHub にあります。',
+			unlinked: 'この投稿の GitHub の issue はなくなりました。'
 		},
 		changed: 'ほかの人が先にステータスを変更しました。これが新しいステータスです。',
 		late: '時間がたったため、元に戻せません。',
@@ -366,6 +393,10 @@ export const ja: Messages = {
 			'approve-posts': {
 				title: '投稿について決める',
 				hint: 'チームが対応するか、対応予定なしかを決めます。'
+			},
+			'link-github': {
+				title: '投稿を GitHub とつなぐ',
+				hint: 'すでにある issue に投稿を結びつけます。'
 			}
 		},
 		needs: (right) => `先に「${right}」をオンにしてください。`
@@ -445,8 +476,9 @@ export const ja: Messages = {
 			role: (name, before, after) => `${name} の役割：${before} → ${after}`,
 			right: (role, right, has) => `${role}：「${right}」を${has ? 'オン' : 'オフ'}`,
 			setting: (title, before, after) => `${title}：${before} → ${after}`,
-			github: (project: string, connected: boolean) =>
-				`GitHub を${connected ? '接続' : '接続解除'}：${project}`
+			issue: (number, made) =>
+				`GitHub の issue${number ? ` #${String(number)}` : ''} を${made ? '作成' : 'リンク'}`,
+			github: (project, connected) => `GitHub を${connected ? '接続' : '接続解除'}：${project}`
 		}
 	},
 

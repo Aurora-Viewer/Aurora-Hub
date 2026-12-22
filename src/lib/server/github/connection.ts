@@ -9,6 +9,7 @@ import { throughFiles, type WayOut } from '../way-out.ts';
 import {
 	chooseProjectAt,
 	GitHubApp,
+	GitHubRefused,
 	makeAppAt,
 	manifestOf,
 	takeApp,
@@ -51,7 +52,8 @@ export interface Connection {
 	place: Place | undefined;
 }
 
-async function readPlace(db: Database): Promise<Place | undefined> {
+/** Where the hub makes its issues. Nothing until a founder connected GitHub. */
+export async function readPlace(db: Database): Promise<Place | undefined> {
 	const [kept] = await db
 		.select({ value: setting.value })
 		.from(setting)
@@ -134,7 +136,8 @@ export async function listened<T>(asked: Promise<T>): Promise<T> {
 		health.answers = true;
 		return answer;
 	} catch (reason) {
-		health.answers = false;
+		// "No" is an answer, unless it does not know the app any more.
+		health.answers = reason instanceof GitHubRefused && reason.status !== 401;
 		throw reason;
 	}
 }

@@ -167,6 +167,45 @@ test('a founder connects the hub to GitHub, and disconnects it', async ({ page }
 	await page.keyboard.press('Escape');
 	await expect(button).toBeFocused();
 
+	// What the team says yes to has its issue there.
+	await open(page, '/problems?q=parcel');
+	await main(page).getByRole('link', { name: 'Media stream keeps playing' }).first().click();
+	const team = page.getByRole('region', { name: 'For the team' });
+	const here = page.locator('[aria-current="step"]');
+	await team.getByRole('button', { name: 'Start fixing' }).click();
+	const create = team.getByRole('button', { name: 'Create issue' });
+	await expect(create).toBeFocused();
+	await expect(team).toContainText('Create the GitHub issue now?');
+	await create.click();
+	await expect(team.getByRole('status')).toHaveText(
+		'The team will do it, and the issue is on GitHub.'
+	);
+	await expect(here).toContainText('Planned');
+	const issue = team.getByRole('link', { name: 'GitHub #' });
+	await expect(issue).toHaveAttribute('href', /Aurora-Viewer\/Made-Up\/issues\/\d+$/);
+	await isReadable(page, 'a post with its issue');
+	await team.getByRole('button', { name: 'Undo' }).click();
+	await expect(here).not.toContainText('Planned');
+	await expect(team).toContainText('closed');
+
+	// Or it is there already.
+	await team.getByRole('button', { name: 'Start fixing' }).click();
+	await team.getByRole('button', { name: 'It’s already on GitHub' }).click();
+	const which = team.getByRole('textbox', { name: 'Which issue on GitHub?' });
+	await which.fill('8');
+	await team.getByRole('button', { name: 'Link it' }).click();
+	await expect(team.getByRole('alert')).toHaveText(
+		'Write the number or the address of an open issue.'
+	);
+	await which.fill('https://github.com/Aurora-Viewer/Made-Up/issues/7');
+	await team.getByRole('button', { name: 'Link it' }).click();
+	await expect(issue).toHaveText('GitHub #7');
+	await team.getByRole('button', { name: 'Unlink from GitHub' }).click();
+	await expect(issue).toHaveCount(0);
+	await team.getByRole('button', { name: 'Undo' }).click();
+	await expect(here).not.toContainText('Planned');
+
+	await open(page, '/settings');
 	await button.click();
 	await asking.getByRole('button', { name: 'Yes, disconnect' }).click();
 	await expect(main(page)).toContainText('Disconnected.');
@@ -174,6 +213,10 @@ test('a founder connects the hub to GitHub, and disconnects it', async ({ page }
 	await main(page).getByRole('link', { name: 'Activity log' }).click();
 	await expect(main(page)).toContainText('Connected GitHub: Aurora-Viewer/Made-Up');
 	await expect(main(page)).toContainText('Disconnected GitHub: Aurora-Viewer/Made-Up');
+	await open(page, '/problems?q=parcel');
+	await main(page).getByRole('link', { name: 'Media stream keeps playing' }).first().click();
+	await expect(team).toBeVisible();
+	await expect(team.getByRole('button', { name: 'Start fixing' })).toHaveCount(0);
 });
 
 test('a call that GitHub did not sign is refused', async ({ request }) => {

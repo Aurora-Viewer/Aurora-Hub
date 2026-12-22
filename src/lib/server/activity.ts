@@ -4,7 +4,7 @@ import type { ActivityRow, Deed } from '../activity.ts';
 import { ROLES, SWITCHES } from '../roles.ts';
 import { SETTING_NAMES } from '../settings.ts';
 import type { Database } from './db/index.ts';
-import { change, decision, person, post, postStep } from './db/schema.ts';
+import { change, decision, issue, person, post, postStep } from './db/schema.ts';
 
 // The activity log. What the team does with posts is read where it is already kept, so that nothing is
 // written twice; what the founders change has a table of its own.
@@ -61,6 +61,22 @@ async function readDecisions(db: Database, rows: number): Promise<ActivityRow[]>
 	});
 }
 
+async function readIssues(db: Database, rows: number): Promise<ActivityRow[]> {
+	const found = await db
+		.select({ issue, post: named, who: person.username })
+		.from(issue)
+		.innerJoin(post, eq(post.id, issue.postId))
+		.leftJoin(person, eq(person.id, issue.personId))
+		.orderBy(desc(issue.createdAt))
+		.limit(rows);
+	return found.map(({ issue: { number, made, createdAt }, post, who }) => ({
+		key: `issue ${String(post.id)}`,
+		who,
+		at: createdAt,
+		deed: { is: 'issue', post, number, made }
+	}));
+}
+
 type Changed = typeof change.$inferSelect;
 
 /** Nothing for a role, a right or a setting that this version of the hub does not know. */
@@ -108,7 +124,8 @@ export async function readActivity(
 	const found = await Promise.all([
 		readStepsDone(db, rows + 1),
 		readDecisions(db, rows + 1),
-		readChanges(db, rows + 1)
+		readChanges(db, rows + 1),
+		readIssues(db, rows + 1)
 	]);
 	const all = found.flat().sort((a, b) => b.at.getTime() - a.at.getTime());
 	return { rows: all.slice(0, rows), more: all.length > rows };

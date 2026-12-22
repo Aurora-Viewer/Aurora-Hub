@@ -1,6 +1,7 @@
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { readPostNumber } from '#lib/address.ts';
 import { boardOf, readCommentsShown, STATUSES, type Answer, type Done } from '#lib/board.ts';
+import { readIssueNumber, type IssueLine } from '#lib/github.ts';
 import { can } from '#lib/roles.ts';
 import { readPost, setFollow, setVote } from '#lib/server/board.ts';
 import {
@@ -12,14 +13,23 @@ import {
 	removeComment,
 	setHelped
 } from '#lib/server/comments.ts';
-import { database } from '#lib/server/db/index.ts';
+import { database, type Database } from '#lib/server/db/index.ts';
 import { typed } from '#lib/form.ts';
+import { readConnection, readMeans, readPlace } from '#lib/server/github/connection.ts';
+import {
+	isOpenIssue,
+	leaveIssue,
+	readIssue,
+	tellGitHubNow,
+	whoHas
+} from '#lib/server/github/issues.ts';
 import { readSentences, readVersion } from '#lib/progress.ts';
 import { allowed, inTeam, signedIn } from '#lib/server/guard.ts';
 import { readPictures } from '#lib/server/pictures.ts';
 import { HourlyLimit } from '#lib/server/limit.ts';
 import { readMerged, readPair, undoDecision, whereIsNow } from '#lib/server/moderation.ts';
-import { moveTo, postUpdate, readSteps, takeBack } from '#lib/server/steps.ts';
+import { moveTo, postUpdate, readSteps, startWork, takeBack } from '#lib/server/steps.ts';
+import { SiteAway } from '#lib/server/way-out.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Comments one person writes. */
@@ -38,13 +48,26 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		if (there) redirect(302, `/${boardOf(there.kind)}/${String(there.id)}`);
 		error(404, 'No such post');
 	}
-	const [progress, comments, merged] = await Promise.all([
+	const [progress, comments, merged, github] = await Promise.all([
 		readSteps(db, post.id, viewer),
 		readComments(db, post.id, readCommentsShown(url.searchParams), viewer),
-		readMerged(db, post.id, person, now)
+		readMerged(db, post.id, person, now),
+		readGitHub(db, post.id, person, now)
 	]);
-	return { post: { ...post, progress }, comments, merged, now };
+	return { post: { ...post, progress }, comments, merged, github, now };
 };
+
+/** What the page says of GitHub, to who works with it: is it connected, and the issue of the post. */
+async function readGitHub(
+	db: Database,
+	id: number,
+	person: App.Locals['person'],
+	now: Date
+): Promise<{ connected: boolean; issue: IssueLine | undefined } | undefined> {
+	if (!person || !(can(person, 'approve-posts') || can(person, 'link-github'))) return undefined;
+	const [place, issue] = await Promise.all([readPlace(db), readIssue(db, id, person, now)]);
+	return { connected: place !== undefined, issue };
+}
 
 const did = (done: Done): Answer => ({ done });
 
@@ -56,6 +79,12 @@ function readId(form: FormData, field: string): number {
 async function aboutComment({ request }: RequestEvent) {
 	const form = await request.formData();
 	return { form, id: readId(form, 'id') };
+}
+
+/** What the team asked for is not possible any more, or never was. */
+function refuse(why: 'gone' | 'changed' | 'not-theirs') {
+	if (why === 'changed') return fail(409, { team: why });
+	error(why === 'gone' ? 404 : 403, 'Not possible');
 }
 
 const gone = (id: number) => fail(404, { comment: id, why: 'gone' as const });
@@ -140,9 +169,11 @@ export const actions: Actions = {
 		if ('why' in why) return fail(400, { team: why.why });
 		const db = await database();
 		const done = await moveTo(db, board, id, person, { from, to, releasedIn, why: why.text });
-		if ('step' in done) return did('moved');
-		if (done.refused === 'changed') return fail(409, { team: 'changed' as const });
-		error(done.refused === 'gone' ? 404 : 403, 'Not possible');
+		if ('step' in done) {
+			await tellGitHubNow(db, await readMeans());
+			return did('moved');
+		}
+		return refuse(done.refused);
 	},
 
 	update: async (event) => {
@@ -160,9 +191,59 @@ export const actions: Actions = {
 		const person = inTeam(event);
 		const { board, id } = event.params;
 		const step = readId(await event.request.formData(), 'step');
-		const taken = await takeBack(await database(), board, id, step, person.id);
+		const db = await database();
+		const taken = await takeBack(db, board, id, step, person.id);
 		if (!taken) return fail(409, { team: 'late' as const });
+		await tellGitHubNow(db, await readMeans());
 		return { done: 'undone', taken } satisfies Answer;
+	},
+
+	/** The team will do it: the post gets its issue on GitHub. */
+	start: async (event) => {
+		const person = allowed(event, 'approve-posts');
+		const { board, id } = event.params;
+		const [db, means] = await Promise.all([database(), readMeans()]);
+		const place = await readPlace(db);
+		if (!place) return fail(409, { team: 'failed' as const });
+		const done = await startWork(db, board, id, person, { project: place.project });
+		if ('refused' in done) return refuse(done.refused);
+		await tellGitHubNow(db, means);
+		return did('started');
+	},
+
+	/** The issue is on GitHub already. */
+	link: async (event) => {
+		const person = allowed(event, 'link-github');
+		const { board, id } = event.params;
+		const number = readIssueNumber(typed(await event.request.formData(), 'text'));
+		if (!number) return fail(400, { team: 'issue' as const });
+		const [db, means] = await Promise.all([database(), readMeans()]);
+		const connection = means && (await readConnection(db, means));
+		const place = connection?.place;
+		if (!connection || !place) return fail(409, { team: 'failed' as const });
+		const { project } = place;
+		const taken = await whoHas(db, { project, number });
+		if (taken) return fail(409, { team: 'taken' as const, post: taken });
+		try {
+			if (!(await isOpenIssue({ ...connection, place }, number))) {
+				return fail(400, { team: 'issue' as const });
+			}
+		} catch (reason) {
+			if (reason instanceof SiteAway) return fail(503, { team: 'away' as const });
+			throw reason;
+		}
+		const done = await startWork(db, board, id, person, { project, number });
+		return 'refused' in done ? refuse(done.refused) : did('started');
+	},
+
+	unlink: async (event) => {
+		const person = inTeam(event);
+		const db = await database();
+		if (!(await leaveIssue(db, event.params.id, person))) {
+			return fail(409, { team: 'late' as const });
+		}
+		await tellGitHubNow(db, await readMeans());
+		return did('unlinked');
 	},
 
 	/** Shows this post beside another one: nothing is merged yet. */

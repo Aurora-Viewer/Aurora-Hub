@@ -1,9 +1,11 @@
 import { and, asc, desc, eq, isNotNull } from 'drizzle-orm';
 import type { Board, Status } from '../board.ts';
-import { canUndo, mayMove, type Step } from '../progress.ts';
+import { canUndo, isApproved, isOver, mayMove, type Step } from '../progress.ts';
+import { can } from '../roles.ts';
 import { inBoard } from './board.ts';
 import type { Database } from './db/index.ts';
 import { post, postStep } from './db/schema.ts';
+import { giveIssue, issueFollows, type Given } from './github/issues.ts';
 import type { Person } from './sign-in/sessions.ts';
 
 // What the team does with a post: its status, and how it goes in plain words.
@@ -63,19 +65,55 @@ export async function moveTo(
 		if (found.status !== from) return { refused: 'changed' };
 		if (!mayMove(person, from, to)) return { refused: 'not-theirs' };
 		const next = { status: to, releasedIn: to === 'released' ? (releasedIn ?? null) : null };
-		await step.update(post).set(next).where(eq(post.id, id));
-		const [added] = await step
-			.insert(postStep)
-			.values({
-				...next,
-				postId: id,
-				text: to === 'declined' ? why : null,
-				personId: person.id,
-				createdAt: now
-			})
-			.returning({ id: postStep.id });
-		if (!added) throw new Error('The database kept no step');
-		return { step: added.id };
+		const text = to === 'declined' ? why : null;
+		return addStep(step, id, { ...next, text, personId: person.id, createdAt: now });
+	});
+}
+
+/** The post has another status from now on, and its issue on GitHub goes along. */
+async function addStep(
+	step: Database,
+	id: number,
+	made: Omit<typeof postStep.$inferInsert, 'postId' | 'status'> & { status: Status }
+): Promise<{ step: number }> {
+	const { status, releasedIn } = made;
+	await step.update(post).set({ status, releasedIn }).where(eq(post.id, id));
+	const [added] = await step
+		.insert(postStep)
+		.values({ ...made, postId: id })
+		.returning({ id: postStep.id });
+	if (!added) throw new Error('The database kept no step');
+	await issueFollows(step, id, status);
+	return { step: added.id };
+}
+
+/**
+ * "Start fixing", "Accept idea": the team says yes, and the post has an issue on GitHub. A new one, or
+ * one that was there already.
+ */
+export async function startWork(
+	db: Database,
+	board: Board,
+	id: number,
+	person: Pick<Person, 'id' | 'rights'>,
+	given: Given,
+	now = new Date()
+): Promise<{ started: true } | { refused: 'gone' | 'changed' | 'not-theirs' }> {
+	return db.transaction(async (step) => {
+		const found = await hold(step, board, id);
+		if (!found) return { refused: 'gone' };
+		const { status } = found;
+		if (status === 'declined') return { refused: 'changed' };
+		// Whoever only links posts to GitHub does not decide about them.
+		const says = can(person, 'approve-posts') && !isApproved(status);
+		if (!given.number && (isOver(status) || !can(person, 'approve-posts'))) {
+			return { refused: isOver(status) ? 'changed' : 'not-theirs' };
+		}
+		if (!(await giveIssue(step, id, person, given, now))) return { refused: 'changed' };
+		if (says) {
+			await addStep(step, id, { status: 'planned', personId: person.id, createdAt: now });
+		}
+		return { started: true };
 	});
 }
 
@@ -134,6 +172,7 @@ export async function takeBack(
 				.update(post)
 				.set({ status: before?.status ?? 'new', releasedIn: before?.releasedIn ?? null })
 				.where(eq(post.id, id));
+			await issueFollows(step, id, before?.status ?? 'new', newest.createdAt);
 		}
 		return { status, text };
 	});
