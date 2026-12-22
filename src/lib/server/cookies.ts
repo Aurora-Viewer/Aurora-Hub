@@ -1,0 +1,15 @@
+import { dev } from '$app/env';
+import type { Cookies } from '@sveltejs/kit';
+import { SESSION_LASTS } from './sign-in/sessions.ts';
+
+// "__Host-" makes browsers refuse a cookie that another site of the same domain would have set.
+// They ask for https then, which a PC does not have.
+const SESSION = dev ? 'session' : '__Host-session';
+
+/** A random value only: who it stands for is in the database. SvelteKit hides it from scripts. */
+export const sessionCookie = {
+	read: (cookies: Cookies) => cookies.get(SESSION),
+	keep: (cookies: Cookies, token: string) =>
+		cookies.set(SESSION, token, { path: '/', maxAge: SESSION_LASTS / 1000 }),
+	forget: (cookies: Cookies) => cookies.delete(SESSION, { path: '/' })
+};

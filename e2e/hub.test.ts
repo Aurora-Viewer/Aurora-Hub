@@ -1,10 +1,17 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { open, signIn } from './open.ts';
 
-/** Opens a page and waits until its buttons and fields answer. */
-async function open(page: Page, address: string) {
-	await page.goto(address);
-	await page.waitForLoadState('networkidle');
+async function isReadable(page: Page, address: string) {
+	const { violations } = await new AxeBuilder({ page }).analyze();
+	expect(
+		violations.map(({ id, nodes }) => [id, nodes[0]?.html]),
+		address
+	).toEqual([]);
+	const wider = await page.evaluate(
+		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+	);
+	expect(wider, `${address} scrolls sideways`).toBe(0);
 }
 
 test('the home page opens on the problems, the most wanted first', async ({ page }) => {
@@ -61,12 +68,6 @@ test('the sort menu and "Show more" change the list', async ({ page }) => {
 	await expect(page.getByRole('article')).toHaveCount(6);
 });
 
-test('a visitor who says "Me too" is asked to sign in', async ({ page }) => {
-	await open(page, '/problems');
-	await page.getByRole('link', { name: 'Sign in to say Me too, 142 residents' }).click();
-	await expect(page).toHaveURL('/sign-in');
-});
-
 test('the language can be changed, and stays', async ({ page, viewport }) => {
 	await open(page, '/problems');
 	const phone = (viewport?.width ?? 0) < 1000;
@@ -114,15 +115,19 @@ for (const locale of ['en', 'fr', 'ja']) {
 			'/not-here'
 		]) {
 			await open(page, address);
-			const { violations } = await new AxeBuilder({ page }).analyze();
-			expect(
-				violations.map(({ id, nodes }) => [id, nodes[0]?.html]),
-				address
-			).toEqual([]);
-			const wider = await page.evaluate(
-				() => document.documentElement.scrollWidth - document.documentElement.clientWidth
-			);
-			expect(wider, `${address} scrolls sideways`).toBe(0);
+			await isReadable(page, address);
 		}
+
+		await page.goto('/sign-in');
+		await page.getByRole('textbox').fill('nobody');
+		await page.locator('form[action^="?/send"] button').click();
+		await page.getByRole('alert').waitFor();
+		await isReadable(page, 'a name nobody has');
+
+		// The longest name there is: 63 characters.
+		const phone = (page.viewportSize()?.width ?? 0) < 1000;
+		await signIn(page, `${locale}${phone ? 'p' : 'd'}`.padEnd(31, 'm') + '.' + 'm'.repeat(31));
+		await page.locator(`[aria-controls="${phone ? 'header-sheet' : 'account-menu'}"]`).click();
+		await isReadable(page, 'the problems, signed in');
 	});
 }

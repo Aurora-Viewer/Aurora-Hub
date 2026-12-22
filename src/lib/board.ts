@@ -32,6 +32,8 @@ export interface PostRow {
 	/** The version that has it, once released. */
 	releasedIn: string | null;
 	votes: number;
+	/** The person who reads this said "Me too" or "I want this". */
+	voted: boolean;
 	comments: number;
 }
 

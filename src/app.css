@@ -23,6 +23,7 @@
 	--success: #4ade80;
 	--amber: #fcd34d;
 	--indigo: #a5b4fc;
+	--danger: #f87171;
 	--focus: #a78bfa;
 
 	--radius-card: 8px;
@@ -67,6 +68,16 @@ p,
 ul,
 ol {
 	margin: 0;
+}
+
+/* No word alone on the last line. */
+h1,
+h2 {
+	text-wrap: balance;
+}
+
+p {
+	text-wrap: pretty;
 }
 
 h1 {

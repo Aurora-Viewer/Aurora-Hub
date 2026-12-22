@@ -4,16 +4,20 @@
 	import { getI18n } from '#lib/i18n/context.ts';
 
 	const i18n = getI18n();
-	const missing = $derived(page.status === 404);
-	const title = $derived(missing ? i18n.t.error.notFoundTitle : i18n.t.error.title);
+	const words = $derived.by(() => {
+		const { error } = i18n.t;
+		if (page.status === 404) return { title: error.notFoundTitle, text: error.notFoundText };
+		if (page.status === 403) return { title: error.notYoursTitle, text: error.notYoursText };
+		return error;
+	});
 </script>
 
 <svelte:head>
-	<title>{title} · {i18n.t.siteName}</title>
+	<title>{words.title} · {i18n.t.siteName}</title>
 </svelte:head>
 
-<h1>{title}</h1>
-<p>{missing ? i18n.t.error.notFoundText : i18n.t.error.text}</p>
+<h1>{words.title}</h1>
+<p>{words.text}</p>
 <a class="text-link" href={resolve('/[board=board]', { board: 'problems' })}>{i18n.t.error.back}</a>
 
 <style>

@@ -43,23 +43,31 @@ GitHub runs the same checks, on a real PostgreSQL, and plays the life of the ser
 
 ## Where things are
 
-| Folder               | What it holds                                                        |
-| -------------------- | -------------------------------------------------------------------- |
-| `src/routes`         | The pages. `+page.server.ts` reads the data, `+page.svelte` shows it |
-| `src/lib/components` | What several pages share                                             |
-| `src/lib/server`     | What only the server may see: the database, the rules, the rights    |
-| `src/lib/server/db`  | The tables, and the made-up posts of a PC                            |
-| `src/lib/i18n`       | Every text, in English, French and Japanese                          |
-| `src/lib/board.ts`   | Kinds, statuses, and what the address of a list means                |
-| `src/app.css`        | The colours, spacing and shared styles of `docs/DESIGN.md`           |
-| `src/env.ts`         | The only place that reads an environment variable of the app         |
-| `drizzle`            | The changes of the database, in order                                |
-| `e2e`                | The tests in a browser                                               |
-| `server`             | What the server runs, explained in `docs/SERVER.md`                  |
+| Folder                   | What it holds                                                        |
+| ------------------------ | -------------------------------------------------------------------- |
+| `src/routes`             | The pages. `+page.server.ts` reads the data, `+page.svelte` shows it |
+| `src/lib/components`     | What several pages share                                             |
+| `src/lib/server`         | What only the server may see: the database, the rules, the rights    |
+| `src/lib/server/db`      | The tables, and the made-up posts of a PC                            |
+| `src/lib/server/sign-in` | Codes, sessions, and the talk with the object in Second Life         |
+| `src/lib/roles.ts`       | Who may do what: the table of `docs/SPEC.md`, section 4              |
+| `src/lib/i18n`           | Every text, in English, French and Japanese                          |
+| `src/lib/board.ts`       | Kinds, statuses, and what the address of a list means                |
+| `src/app.css`            | The colours, spacing and shared styles of `docs/DESIGN.md`           |
+| `src/env.ts`             | The only place that reads an environment variable of the app         |
+| `drizzle`                | The changes of the database, in order                                |
+| `e2e`                    | The tests in a browser                                               |
+| `server`                 | What the server runs, explained in `docs/SERVER.md`                  |
+| `in-world`               | The script of the object in Second Life (`docs/LOGIN_OBJECT.md`)     |
 
 ## Rules of the code
 
-- **Rights are checked on the server, on every request.** Hiding a button is not a check.
+- **Rights are checked on the server, on every request**, by `signedIn` or `allowed`
+  (`src/lib/server/guard.ts`), the first line of a team page's `load` and of every action. Hiding a
+  button is not a check.
+- **Sign-in on a PC is a made-up one**: any username but "nobody", and the code 482913. The names
+  `tester`, `qa`, `moderator`, `community`, `developer`, `manager` and `founder` have that role. None
+  of it is in a built hub. The real sign-in is tested on the grid by a person, never by an agent.
 - **Texts**: none is written in a component. Add it to `en.ts`, `fr.ts` and `ja.ts` in the same
   pull request; the type check fails when one is missing. Plain words, no jargon.
 - **Looks**: colours, radii and spacing come from the variables of `app.css`, never a value of

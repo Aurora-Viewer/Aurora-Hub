@@ -1,9 +1,9 @@
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Board, BoardSearch } from '../board.ts';
-import { readBoard, readPost, searchWords } from './board.ts';
+import { readBoard, readPost, searchWords, setVote } from './board.ts';
 import type { Database } from './db/index.ts';
-import { comment, post, vote } from './db/schema.ts';
+import { comment, person, post, vote } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
 
 let db: Database;
@@ -108,6 +108,39 @@ describe('one post', () => {
 
 	it('is not found when nobody posted it', async () => {
 		expect(await readPost(db, 'problems', 999_999_999)).toBeUndefined();
+	});
+});
+
+describe('"Me too"', () => {
+	it('counts once per person, shows as theirs only, and can be taken back', async () => {
+		const people = await db
+			.insert(person)
+			.values([{ username: 'first' }, { username: 'second' }])
+			.returning({ id: person.id });
+		const [first = '', second = ''] = people.map((one) => one.id);
+		const { posts } = await list('problems', { text: 'mini-map forgets' });
+		const { id, votes } = posts[0] ?? { id: 0, votes: 0 };
+
+		await setVote(db, 'problems', id, first, true);
+		await setVote(db, 'problems', id, first, true);
+		expect(await readPost(db, 'problems', id, first)).toMatchObject({
+			votes: votes + 1,
+			voted: true
+		});
+		expect(await readPost(db, 'problems', id, second)).toMatchObject({ voted: false });
+		expect(await readPost(db, 'problems', id)).toMatchObject({ voted: false });
+		const search = { text: 'mini-map forgets', sort: 'popular', rows: 20 } as const;
+		expect((await readBoard(db, 'problems', search, first)).posts).toMatchObject([{ voted: true }]);
+
+		await setVote(db, 'problems', id, first, false);
+		expect(await readPost(db, 'problems', id, first)).toMatchObject({ votes, voted: false });
+	});
+
+	it('needs a post, in its own list', async () => {
+		const [{ id: personId } = { id: '' }] = await db.select().from(person).limit(1);
+		expect(await setVote(db, 'problems', 999_999_999, personId, true)).toBe(false);
+		const idea = (await list('ideas')).posts[0]?.id ?? 0;
+		expect(await setVote(db, 'problems', idea, personId, true)).toBe(false);
 	});
 });
 

@@ -34,7 +34,7 @@ pg_isready --quiet || {
 
 echo "Files…"
 install --directory /usr/local/lib/aurora-hub /etc/containers/systemd
-for tool in verify update backup restore; do
+for tool in verify update backup restore login-key founder; do
 	install --mode=755 "$from/$tool.sh" "/usr/local/lib/aurora-hub/$tool"
 done
 install --mode=644 "$from/hub.caddy" "$from/back-in-a-moment.html" /usr/local/lib/aurora-hub/

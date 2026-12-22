@@ -1,0 +1,173 @@
+import { and, count, eq, gt, isNull, lt, min, sql } from 'drizzle-orm';
+import type { Database } from '../db/index.ts';
+import { signInCode } from '../db/schema.ts';
+import { ObjectAway, type Avatar, type InWorld } from './relay.ts';
+import { fingerprint, newCode, newSecret } from './secret.ts';
+
+// The code said in Second Life. It only works in the browser that asked for it: that browser keeps
+// a secret, the "ticket", and the database has the fingerprint of the ticket and of the code with
+// it. So a code seen by someone else is useless, and only the newest one works.
+
+const MINUTE = 60_000;
+export const CODE_LASTS = 10 * MINUTE;
+/** After too many wrong codes. */
+const LOCK_LASTS = 10 * MINUTE;
+export const TRIES = 5;
+const CODES_AN_HOUR = 3;
+const CODES_A_DAY = 10;
+
+export type SendResult =
+	{ ticket: string } | { why: 'unknown' | 'away' } | { why: 'too-many'; minutes: number };
+
+/** Finds the avatar who has this name, and has a code said to them. */
+export async function sendCode(
+	db: Database,
+	inWorld: InWorld,
+	username: string,
+	message: (code: string) => string,
+	{ code = newCode(), now = new Date() } = {}
+): Promise<SendResult> {
+	const ticket = newSecret();
+	try {
+		const avatar = await inWorld.who(username);
+		if (!avatar) return { why: 'unknown' };
+		const minutes = await keepCode(db, avatar, ticket, code, now);
+		if (minutes) return { why: 'too-many', minutes };
+		await inWorld.tell(avatar.key, message(`${code.slice(0, 3)} ${code.slice(3)}`));
+		return { ticket };
+	} catch (problem) {
+		if (!(problem instanceof ObjectAway)) throw problem;
+		// Never said, so it does not count.
+		await db.delete(signInCode).where(eq(signInCode.ticketHash, fingerprint(ticket)));
+		return { why: 'away' };
+	}
+}
+
+/** Keeps the code, or says how many minutes to wait when this avatar had enough of them. */
+async function keepCode(
+	db: Database,
+	avatar: Avatar,
+	ticket: string,
+	code: string,
+	now: Date
+): Promise<number | undefined> {
+	const ago = (minutes: number) => new Date(now.getTime() - minutes * MINUTE);
+	return db.transaction(async (step) => {
+		// One at a time for each avatar, so that ten questions at once do not get ten codes.
+		await step.execute(sql`select pg_advisory_xact_lock(hashtext(${avatar.key}))`);
+		await step.delete(signInCode).where(lt(signInCode.createdAt, ago(24 * 60)));
+
+		const [locked] = await step
+			.select({ until: signInCode.expiresAt })
+			.from(signInCode)
+			.where(
+				and(
+					eq(signInCode.avatarKey, avatar.key),
+					eq(signInCode.triesLeft, 0),
+					gt(signInCode.expiresAt, now),
+					isNull(signInCode.usedAt)
+				)
+			)
+			.limit(1);
+		if (locked) return Math.ceil((locked.until.getTime() - now.getTime()) / MINUTE);
+
+		// The codes that served are not counted: signing in on three devices is fine.
+		for (const { most, minutes } of [
+			{ most: CODES_AN_HOUR, minutes: 60 },
+			{ most: CODES_A_DAY, minutes: 24 * 60 }
+		]) {
+			const [had] = await step
+				.select({ codes: count(), oldest: min(signInCode.createdAt) })
+				.from(signInCode)
+				.where(
+					and(
+						eq(signInCode.avatarKey, avatar.key),
+						gt(signInCode.createdAt, ago(minutes)),
+						isNull(signInCode.usedAt)
+					)
+				);
+			if (had?.oldest && had.codes >= most) {
+				return Math.ceil((had.oldest.getTime() - ago(minutes).getTime()) / MINUTE);
+			}
+		}
+
+		await step.insert(signInCode).values({
+			ticketHash: fingerprint(ticket),
+			codeHash: fingerprint(ticket + code),
+			avatarKey: avatar.key,
+			username: avatar.username,
+			triesLeft: TRIES,
+			createdAt: now,
+			expiresAt: new Date(now.getTime() + CODE_LASTS)
+		});
+		return undefined;
+	});
+}
+
+export interface SentCode {
+	username: string;
+	sentAt: Date;
+	/** "locked": too many wrong codes, until `until`. */
+	state: 'open' | 'locked' | 'over';
+	until: Date;
+}
+
+/** Where a browser stands, from its ticket. */
+export async function readSentCode(
+	db: Database,
+	ticket: string,
+	now = new Date()
+): Promise<SentCode | undefined> {
+	const [sent] = await db
+		.select()
+		.from(signInCode)
+		.where(and(eq(signInCode.ticketHash, fingerprint(ticket)), isNull(signInCode.usedAt)));
+	if (!sent) return undefined;
+	const { username, createdAt, expiresAt, triesLeft } = sent;
+	const state = expiresAt <= now ? 'over' : triesLeft === 0 ? 'locked' : 'open';
+	return { username, sentAt: createdAt, state, until: expiresAt };
+}
+
+export type CheckResult =
+	{ avatar: Avatar } | { why: 'wrong'; triesLeft: number } | { why: 'locked' | 'over' };
+
+export async function checkCode(
+	db: Database,
+	ticket: string,
+	code: string,
+	now = new Date()
+): Promise<CheckResult> {
+	const mine = eq(signInCode.ticketHash, fingerprint(ticket));
+	// The try is counted before the code is looked at, so that many at once get no extra ones.
+	const [tried] = await db
+		.update(signInCode)
+		.set({ triesLeft: sql`${signInCode.triesLeft} - 1` })
+		.where(
+			and(
+				mine,
+				gt(signInCode.triesLeft, 0),
+				gt(signInCode.expiresAt, now),
+				isNull(signInCode.usedAt)
+			)
+		)
+		.returning();
+	if (!tried) {
+		const sent = await readSentCode(db, ticket, now);
+		return { why: sent?.state === 'locked' ? 'locked' : 'over' };
+	}
+	if (tried.codeHash !== fingerprint(ticket + code)) {
+		if (tried.triesLeft > 0) return { why: 'wrong', triesLeft: tried.triesLeft };
+		await db
+			.update(signInCode)
+			.set({ expiresAt: new Date(now.getTime() + LOCK_LASTS) })
+			.where(mine);
+		return { why: 'locked' };
+	}
+	const used = await db
+		.update(signInCode)
+		.set({ usedAt: now })
+		.where(and(mine, isNull(signInCode.usedAt)))
+		.returning({ avatarKey: signInCode.avatarKey });
+	if (used.length === 0) return { why: 'over' };
+	return { avatar: { key: tried.avatarKey, username: tried.username } };
+}

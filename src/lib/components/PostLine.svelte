@@ -12,7 +12,7 @@
 </script>
 
 <article aria-labelledby={titleId}>
-	<VoteBox kind={post.kind} votes={post.votes} describedby={titleId} />
+	<VoteBox {post} describedby={titleId} />
 	<div class="text">
 		<h3 id={titleId}>
 			<!-- The link covers the whole row; the vote box stays above it. -->
@@ -44,7 +44,7 @@
 		background: var(--surface);
 	}
 
-	article > :global(a) {
+	article > :global(.vote) {
 		z-index: 1;
 		margin-top: 7px;
 	}
@@ -98,7 +98,7 @@
 			padding-block: 16px;
 		}
 
-		article > :global(a) {
+		article > :global(.vote) {
 			margin-top: 4px;
 		}
 

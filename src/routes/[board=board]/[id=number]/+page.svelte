@@ -21,7 +21,7 @@
 </a>
 
 <article>
-	<VoteBox kind={data.post.kind} votes={data.post.votes} describedby="post-title" />
+	<VoteBox post={data.post} describedby="post-title" />
 	<div class="text">
 		<h1 id="post-title">{data.post.title}</h1>
 		<MetaLine>

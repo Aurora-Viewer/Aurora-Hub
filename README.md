@@ -8,8 +8,8 @@ It will live at [hub.auroraviewer.com](https://hub.auroraviewer.com).
 
 ## Where it stands
 
-The design is done and the code has started: the foundation, with made-up posts. Nobody can sign
-in yet.
+The design is done and the code has started: a test site with made-up posts, where people sign in
+with Second Life and say "Me too".
 
 | Step               | What it brings                                                        | For whom             |
 | ------------------ | --------------------------------------------------------------------- | -------------------- |
@@ -22,6 +22,7 @@ in yet.
 - [docs/SPEC.md](docs/SPEC.md): what the hub does and who can do what
 - [docs/DESIGN.md](docs/DESIGN.md): how it looks
 - [docs/SERVER.md](docs/SERVER.md): how a change reaches the test site, and the server's commands
+- [docs/LOGIN_OBJECT.md](docs/LOGIN_OBJECT.md): the object that says the sign-in codes in Second Life
 
 ## Start it on your PC
 
@@ -33,7 +34,8 @@ npm run dev
 ```
 
 Then open http://localhost:5173. The posts are made up and live in the `.data` folder;
-`npm run db:reset` starts them over. What can be changed is explained in
+`npm run db:reset` starts them over. To sign in there, type any username, then the code 482913:
+names such as `developer` or `founder` have that role. What can be changed is explained in
 [.env.example](.env.example).
 
 It is made with [Svelte](https://svelte.dev) and SvelteKit, TypeScript, PostgreSQL and

@@ -61,6 +61,8 @@ jobs:
       - name: The built hub starts and answers
         env:
           DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+          # With the made-up posts.
+          SITE: test
           PORT: 3000
         run: |
           node build &

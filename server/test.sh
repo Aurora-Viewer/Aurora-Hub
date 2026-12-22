@@ -37,6 +37,7 @@ visit() { curl --unix-socket /run/aurora-hub/test/hub.sock --silent --show-error
 answers() { visit --max-time 5 http://hub/problems >/dev/null; }
 shows() { [[ $(visit --max-time 5 --include http://hub/problems) == *"$1"* ]]; }
 posts() { sudo -u postgres psql --tuples-only --no-align --dbname="$name" --command='select count(*) from post'; }
+role() { sudo -u postgres psql --tuples-only --no-align --dbname="$name" --command="select role from person where avatar_key is not null and username = '$1'"; }
 runs() { sudo podman inspect --format '{{index .Config.Labels "made-for"}}' "$name"; }
 update() { sudo systemctl start aurora-hub-update@test.service; }
 
@@ -136,6 +137,31 @@ sort --numeric-sort --key=2 /tmp/visits | tail --lines=3
 (($(wc --lines </tmp/visits) > 100)) || fail "Too few visits to say anything"
 awk '$2 > 10 { late = 1 } END { exit late }' /tmp/visits || fail "A visitor waited too long"
 if grep --invert-match '^200 ' /tmp/visits; then fail "A visitor saw an error"; fi
+took
+
+step "Someone signs in, with the object that says the code"
+key=$(sudo "$tools/login-key" test)
+LOGIN_KEY=$key node "$here/sign-in-test.js" http://localhost:8080 https://hub-test.example
+sudo "$tools/founder" test Nova.Wren
+[[ $(role nova.wren) == founder ]] || fail "Not a founder"
+if sudo "$tools/founder" test juniper.vale; then fail "A made-up person became a founder"; fi
+took
+
+step "The object keeps a question open: the hub still restarts at once"
+call() {
+	curl --silent --show-error --max-time 40 --header 'content-type: application/json' \
+		--data "{\"key\":\"$1\",\"answers\":[]}" --write-out ' %{http_code}' http://localhost:8080/in-world
+}
+call "$key" >/tmp/call &
+object=$!
+sleep 2
+SECONDS=0
+sudo systemctl restart "$name.service"
+((SECONDS < 8)) || fail "The object made the hub wait"
+wait "$object"
+[[ $(</tmp/call) == '{"tasks":[]} 200' ]] || fail "The object saw: $(</tmp/call)"
+sudo "$tools/login-key" test >/dev/null
+[[ $(call "$key") == *401 ]] || fail "The key before still works"
 took
 
 step "A version that stops at once: back to the one before"

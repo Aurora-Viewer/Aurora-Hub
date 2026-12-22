@@ -1,0 +1,35 @@
+const HOUR = 3_600_000;
+
+/** The part of an address that stands for one home: an IPv6 one has billions of its own. */
+export function homeOf(address: string): string {
+	if (!address.includes(':') || address.includes('.')) return address;
+	const [start = '', end] = address.split('::');
+	const first = start ? start.split(':') : [];
+	const last = end ? end.split(':') : [];
+	const zeros = Array<string>(Math.max(0, 8 - first.length - last.length)).fill('0');
+	return [...first, ...(end === undefined ? [] : zeros), ...last].slice(0, 4).join(':');
+}
+
+/** So many times an hour from one address. Kept in memory: no address is ever written down. */
+export class HourlyLimit {
+	#times = new Map<string, number[]>();
+	readonly #most: number;
+
+	constructor(most: number) {
+		this.#most = most;
+	}
+
+	/** Counts this time, or says how many minutes to wait. */
+	take(address: string, now = Date.now()): { minutes: number } | undefined {
+		for (const [known, times] of this.#times) {
+			if ((times.at(-1) ?? 0) <= now - HOUR) this.#times.delete(known);
+		}
+		const home = homeOf(address);
+		const times = (this.#times.get(home) ?? []).filter((time) => time > now - HOUR);
+		if (times.length >= this.#most) {
+			return { minutes: Math.ceil(((times[0] ?? now) + HOUR - now) / 60_000) };
+		}
+		this.#times.set(home, [...times, now]);
+		return undefined;
+	}
+}
