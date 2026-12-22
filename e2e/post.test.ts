@@ -49,21 +49,24 @@ test('someone comments, changes it, removes it and puts it back', async ({ page,
 	await expect(page.getByRole('alert')).toHaveText('Write something first.');
 	await expect(field(page)).toBeFocused();
 	// What people write is text, never a part of the page.
-	const words = 'Same <img src="x" onerror="document.title = 1"> here.\n\nOnly at night.';
-	await field(page).fill(words);
+	await field(page).pressSequentially('Same <img src="x" onerror="document.title = 1"> here.');
+	await field(page).press('Enter');
+	await field(page).pressSequentially('Only at **night**.');
 	await send(page).click();
 	await expect(page.getByText('Thanks! Your comment is posted.')).toBeVisible();
-	await expect(field(page)).toHaveValue('');
+	await expect(field(page)).toHaveText('');
 	await expect(page.getByRole('alert')).toHaveCount(0);
 	const mine = comments(page).last();
 	await expect(mine).toContainText('<img src="x" onerror="document.title = 1">');
 	await expect(mine).toContainText('just now');
 	await expect(mine.getByRole('paragraph').filter({ hasText: /^Only at night\.$/ })).toBeVisible();
+	await expect(mine.getByRole('strong').filter({ hasText: /^night$/ })).toBeVisible();
 
 	await mine.getByRole('button', { name: 'Edit your comment' }).click();
 	const again = mine.getByRole('textbox', { name: 'Edit your comment' });
 	await expect(again).toBeFocused();
-	await expect(again).toHaveValue(words);
+	await expect(again.getByRole('strong')).toHaveText('night');
+	await expect(again.getByRole('img')).toHaveCount(0);
 	await again.fill('Nothing to keep');
 	await mine.getByRole('button', { name: 'Cancel' }).click();
 	await expect(mine).toContainText('Only at night.');

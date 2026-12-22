@@ -5,6 +5,7 @@
 	import IconTrash from '@tabler/icons-svelte/icons/trash';
 	import logo from '#lib/assets/aurora-logo.svg';
 	import type { Answer, CommentRow } from '#lib/board.ts';
+	import Pictures from '#lib/components/Pictures.svelte';
 	import Photo from '#lib/components/Photo.svelte';
 	import WrittenText from '#lib/components/WrittenText.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
@@ -34,9 +35,8 @@
 			ondone(answer);
 			void focusOn(what);
 		});
-	async function edit() {
+	function edit() {
 		editing = true;
-		await focusOn('textarea');
 	}
 	async function stop() {
 		editing = false;
@@ -87,7 +87,9 @@
 					action="?/edit"
 					comment={comment.id}
 					label={t.edit}
-					text={comment.body}
+					text={comment.typed}
+					pictures={comment.pictures}
+					focus
 					send={t.save}
 					sending={t.saving}
 					oncancel={stop}
@@ -97,7 +99,8 @@
 					}}
 				/>
 			{:else}
-				<WrittenText text={comment.body} />
+				<WrittenText text={comment.written} />
+				<Pictures pictures={comment.pictures} small />
 			{/if}
 		</div>
 	{/if}

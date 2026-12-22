@@ -1,8 +1,10 @@
 <script lang="ts">
 	import IconCheck from '@tabler/icons-svelte/icons/circle-check';
+	import { page } from '$app/state';
 	import { signInFor } from '#lib/address.ts';
 	import type { Answer } from '#lib/board.ts';
 	import MetaLine from '#lib/components/MetaLine.svelte';
+	import Pictures from '#lib/components/Pictures.svelte';
 	import StatusLabel from '#lib/components/StatusLabel.svelte';
 	import VoteBox from '#lib/components/VoteBox.svelte';
 	import WrittenText from '#lib/components/WrittenText.svelte';
@@ -19,7 +21,9 @@
 	// What the last button did, said until another one does something. Without JavaScript, it comes
 	// with the page.
 	let latest = $state<{ on: number; answer: Answer | undefined }>();
-	const done = $derived(latest?.on === post.id ? latest.answer?.done : form?.done);
+	const done = $derived(
+		latest?.on === post.id ? latest.answer?.done : (form?.done ?? page.state.done)
+	);
 	const say = (answer: Answer | undefined) => {
 		latest = { on: post.id, answer };
 	};
@@ -66,7 +70,19 @@
 	<div class="columns">
 		<section aria-labelledby="body-title">
 			<h2 id="body-title">{t.body[post.kind]}</h2>
-			<WrittenText text={post.body} />
+			<WrittenText text={post.written} />
+			<Pictures pictures={post.pictures} />
+			{#if post.steps.length > 0}
+				<h3>{t.steps}</h3>
+				<WrittenText text={post.steps} />
+			{/if}
+			{#if post.why.length > 0}
+				<h3>{t.why}</h3>
+				<WrittenText text={post.why} />
+			{/if}
+			{#if post.viewer}
+				<p class="viewer">{t.viewer} {post.viewer}</p>
+			{/if}
 		</section>
 		<Comments {post} {data} {form} {done} ondone={say} />
 	</div>
@@ -130,6 +146,17 @@
 		display: flex;
 		flex-direction: column;
 		gap: 16px;
+	}
+
+	h3 {
+		margin-top: 16px;
+	}
+
+	.viewer {
+		max-width: 720px;
+		color: var(--text-3);
+		font-size: 15px;
+		line-height: 22px;
 	}
 
 	@media (min-width: 1100px) {

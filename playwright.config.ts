@@ -16,6 +16,8 @@ export default defineConfig({
 		baseURL: `http://localhost:${String(PORT)}`,
 		channel: process.env.E2E_BROWSER ?? (process.platform === 'win32' ? 'msedge' : 'chrome'),
 		locale: 'en-US',
+		// A button that is not there is said at once.
+		actionTimeout: 10_000,
 		trace: 'retain-on-failure'
 	},
 	projects: [

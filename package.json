@@ -40,9 +40,20 @@
 		"eslint-config-prettier": "^10.2.0",
 		"eslint-plugin-svelte": "^3.24.1",
 		"globals": "^17.15.0",
+		"markdown-it": "^15.1.1",
 		"postgres": "^4.3.0",
 		"prettier": "^3.10.3",
 		"prettier-plugin-svelte": "^4.2.0",
+		"prosemirror-commands": "^1.7.2",
+		"prosemirror-history": "^1.5.3",
+		"prosemirror-inputrules": "^1.7.0",
+		"prosemirror-keymap": "^1.2.3",
+		"prosemirror-markdown": "^1.14.3",
+		"prosemirror-model": "^1.25.13",
+		"prosemirror-schema-list": "^1.6.1",
+		"prosemirror-state": "^1.4.4",
+		"prosemirror-transform": "^1.13.0",
+		"prosemirror-view": "^1.44.4",
 		"svelte": "^5.61.1",
 		"svelte-check": "^4.8.1",
 		"typescript": "^6.0.3",
@@ -57,5 +68,8 @@
 	},
 	"allowScripts": {
 		"esbuild": false
+	},
+	"dependencies": {
+		"sharp": "^0.35.6"
 	}
 }

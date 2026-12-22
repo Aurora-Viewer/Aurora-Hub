@@ -12,6 +12,7 @@ import {
 import { database } from '#lib/server/db/index.ts';
 import { typed } from '#lib/form.ts';
 import { signedIn } from '#lib/server/guard.ts';
+import { readPictures } from '#lib/server/pictures.ts';
 import { HourlyLimit } from '#lib/server/limit.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -63,12 +64,16 @@ export const actions: Actions = {
 	comment: async (event) => {
 		const { id } = signedIn(event);
 		const { board, id: postId } = event.params;
-		const text = typed(await event.request.formData(), 'body');
-		const read = readComment(text);
+		const form = await event.request.formData();
+		const text = typed(form, 'body');
+		const pictures = await readPictures(form, id);
+		if ('why' in pictures) return fail(400, { text, ...pictures });
+		const read = readComment(text, pictures.added.length);
 		if ('why' in read) return fail(400, { text, ...read });
 		const wait = written.take(id);
 		if (wait) return fail(429, { text, why: 'too-many' as const, ...wait });
-		if (!(await addComment(await database(), board, postId, id, read.body))) {
+		const db = await database();
+		if (!(await addComment(db, board, postId, id, read.body, pictures.added))) {
 			error(404, 'No such post');
 		}
 		return did('posted');
@@ -77,10 +82,13 @@ export const actions: Actions = {
 	edit: async (event) => {
 		const person = signedIn(event);
 		const { form, id } = await aboutComment(event);
-		const read = readComment(typed(form, 'body'));
+		const pictures = await readPictures(form, person.id);
+		if ('why' in pictures) return fail(400, { comment: id, ...pictures });
+		const read = readComment(typed(form, 'body'), pictures.added.length + pictures.kept.length);
 		if ('why' in read) return fail(400, { comment: id, ...read });
+		const { body } = read;
 		const db = await database();
-		if (!(await editComment(db, event.params.id, id, person.id, read.body))) return gone(id);
+		if (!(await editComment(db, event.params.id, id, person.id, body, pictures))) return gone(id);
 		return did('saved');
 	},
 

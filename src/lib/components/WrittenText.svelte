@@ -1,22 +1,61 @@
 <script lang="ts">
-	// What someone wrote, always as text: a blank line starts a paragraph.
-	let { text }: { text: string } = $props();
-	const paragraphs = $derived(text.split(/\n{2,}/));
+	import type { Block, Inline } from '#lib/writing/written.ts';
+	import '#lib/writing/written.css';
+
+	// What someone wrote. Each part is drawn here: nothing they typed ever becomes HTML.
+	let { text }: { text: Block[] } = $props();
 </script>
 
-<div>
-	{#each paragraphs as paragraph, index (index)}
-		<p>{paragraph}</p>
+{#snippet line(inside: Inline[])}
+	{#each inside as one, index (index)}
+		{#if one.kind === 'text'}{one.text}{:else if one.kind === 'break'}<br
+			/>{:else if one.kind === 'code'}<code>{one.text}</code>{:else if one.kind === 'bold'}<strong>
+				{@render line(one.inside)}
+			</strong>{:else if one.kind === 'italic'}<em>
+				{@render line(one.inside)}
+			</em>{:else if one.kind === 'strike'}<s>
+				{@render line(one.inside)}
+			</s>{:else}<!-- eslint-disable svelte/no-navigation-without-resolve -- it leaves the hub --><a
+				href={one.address}
+				target="_blank"
+				rel="nofollow ugc noopener"
+			>
+				{@render line(one.inside)}
+			</a>{#if one.site}<span class="site">
+					{` (${one.site})`}
+				</span>{/if}<!-- eslint-enable svelte/no-navigation-without-resolve -->{/if}
 	{/each}
-</div>
+{/snippet}
+
+{#snippet blocks(list: Block[])}
+	{#each list as block, index (index)}
+		{#if block.kind === 'paragraph'}
+			<p>{@render line(block.inside)}</p>
+		{:else if block.kind === 'code'}
+			<pre><code>{block.text}</code></pre>
+		{:else if block.kind === 'quote'}
+			<blockquote>{@render blocks(block.inside)}</blockquote>
+		{:else if block.from === undefined}
+			<ul>
+				{#each block.items as item, place (place)}<li>{@render blocks(item)}</li>{/each}
+			</ul>
+		{:else}
+			<ol start={block.from}>
+				{#each block.items as item, place (place)}<li>{@render blocks(item)}</li>{/each}
+			</ol>
+		{/if}
+	{/each}
+{/snippet}
+
+<div class="written">{@render blocks(text)}</div>
 
 <style>
 	div {
 		max-width: 720px;
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-		overflow-wrap: anywhere;
-		white-space: pre-line;
+	}
+
+	.site {
+		color: var(--text-3);
+		font-size: 0.9em;
 	}
 </style>

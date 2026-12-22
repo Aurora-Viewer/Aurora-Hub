@@ -14,6 +14,7 @@ import {
 import type { Database } from './db/index.ts';
 import { comment, person, post } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
+import { readWritten } from '../writing/written.ts';
 
 let db: Database;
 let nova: string;
@@ -73,9 +74,15 @@ describe('the comments of a post', () => {
 		await say(team, 'two');
 		await say(juniper, 'three');
 		expect(await seenBy(nova)).toMatchObject([
-			{ body: 'one', author: 'nova.test', fromTeam: false, mine: true, edited: false },
-			{ body: 'two', author: 'team.test', fromTeam: true, mine: false },
-			{ body: 'three', author: 'juniper.test', fromTeam: false, mine: false }
+			{
+				written: readWritten('one'),
+				author: 'nova.test',
+				fromTeam: false,
+				mine: true,
+				edited: false
+			},
+			{ written: readWritten('two'), author: 'team.test', fromTeam: true, mine: false },
+			{ written: readWritten('three'), author: 'juniper.test', fromTeam: false, mine: false }
 		]);
 		expect((await seenBy()).map((one) => one.mine)).toEqual([false, false, false]);
 	});
@@ -83,7 +90,7 @@ describe('the comments of a post', () => {
 	it('start with the newest when there are many', async () => {
 		for (const body of ['one', 'two', 'three']) await say(nova, body);
 		const two = await readComments(db, postId, 2);
-		expect(two.map((one) => one.body)).toEqual(['two', 'three']);
+		expect(two.map((one) => one.written)).toEqual([readWritten('two'), readWritten('three')]);
 	});
 
 	it('stay when their author’s account is deleted', async () => {
@@ -94,7 +101,7 @@ describe('the comments of a post', () => {
 		await say(gone?.id ?? '', 'still here');
 		await db.delete(person).where(eq(person.username, 'gone.test'));
 		expect(await seenBy(nova)).toMatchObject([
-			{ body: 'still here', author: null, fromTeam: false, mine: false }
+			{ written: readWritten('still here'), author: null, fromTeam: false, mine: false }
 		]);
 	});
 
@@ -110,9 +117,9 @@ describe('changing a comment', () => {
 		await say(nova, 'before');
 		const id = await only();
 		expect(await editComment(db, postId, id, nova, 'before')).toBe(true);
-		expect(await seenBy()).toMatchObject([{ body: 'before', edited: false }]);
+		expect(await seenBy()).toMatchObject([{ written: readWritten('before'), edited: false }]);
 		expect(await editComment(db, postId, id, nova, 'after')).toBe(true);
-		expect(await seenBy()).toMatchObject([{ body: 'after', edited: true }]);
+		expect(await seenBy()).toMatchObject([{ written: readWritten('after'), edited: true }]);
 	});
 
 	it('is for its author only, the team included', async () => {
@@ -126,7 +133,7 @@ describe('changing a comment', () => {
 		await removeComment(db, postId, id, nova);
 		expect(await putCommentBack(db, postId, id, juniper)).toBe(false);
 		expect(await putCommentBack(db, postId, id, nova)).toBe(true);
-		expect(await seenBy()).toMatchObject([{ body: 'mine' }]);
+		expect(await seenBy()).toMatchObject([{ written: readWritten('mine') }]);
 	});
 });
 
@@ -140,14 +147,14 @@ describe('removing a comment', () => {
 		expect(await removeComment(db, postId, id, nova)).toBe(true);
 		expect(await seenBy()).toEqual([]);
 		expect(await seenBy(juniper)).toEqual([]);
-		expect(await seenBy(nova)).toMatchObject([{ id, removed: true, body: '' }]);
+		expect(await seenBy(nova)).toMatchObject([{ id, removed: true, written: [], typed: '' }]);
 		expect(await editComment(db, postId, id, nova, 'still?')).toBe(false);
 		expect(await readPost(db, 'problems', postId)).toMatchObject({ comments: 0 });
 		const search = { text: 'Commented on', sort: 'new', rows: 1 } as const;
 		expect((await readBoard(db, 'problems', search)).posts).toMatchObject([{ comments: 0 }]);
 
 		expect(await putCommentBack(db, postId, id, nova)).toBe(true);
-		expect(await seenBy()).toMatchObject([{ body: 'oops', removed: false }]);
+		expect(await seenBy()).toMatchObject([{ written: readWritten('oops'), removed: false }]);
 	});
 
 	it('erases it after an hour', async () => {

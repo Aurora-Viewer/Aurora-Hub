@@ -1,10 +1,8 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import IconEmpty from '@tabler/icons-svelte/icons/message-2-plus';
 	import IconLogin from '@tabler/icons-svelte/icons/login-2';
 	import IconPlus from '@tabler/icons-svelte/icons/plus';
-	import { page } from '$app/state';
-	import { boardAddress, signInAddress } from '#lib/address.ts';
+	import { boardAddress, postingAddress, signInToPost } from '#lib/address.ts';
 	import { kindOf, MOST_ROWS, otherBoard, ROWS_PER_PAGE } from '#lib/board.ts';
 	import PostLine from '#lib/components/PostLine.svelte';
 	import SearchBox from '#lib/components/SearchBox.svelte';
@@ -14,10 +12,9 @@
 	let { data }: PageProps = $props();
 	const i18n = getI18n();
 	const kind = $derived(kindOf(data.board));
+	// What they searched is already the beginning of a title.
 	const toPost = $derived(
-		data.person
-			? resolve('/[page=soon]', { page: 'post' })
-			: signInAddress(page.url.pathname + page.url.search)
+		(data.person ? postingAddress : signInToPost)({ kind, title: data.search.text })
 	);
 	const more = $derived(data.total > data.posts.length && data.search.rows < MOST_ROWS);
 </script>

@@ -20,7 +20,8 @@ export default defineConfig({
 					'default-src': ['self'],
 					'script-src': ['self'],
 					'style-src': ['self', 'unsafe-inline'],
-					'img-src': ['self', 'data:'],
+					// "blob:" is a picture someone chose, before it is sent.
+					'img-src': ['self', 'data:', 'blob:'],
 					'object-src': ['none'],
 					'base-uri': ['self'],
 					'form-action': ['self'],

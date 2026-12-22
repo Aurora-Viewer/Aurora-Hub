@@ -6,9 +6,10 @@
 	import IconBulb from '@tabler/icons-svelte/icons/bulb';
 	import IconLogin from '@tabler/icons-svelte/icons/login-2';
 	import IconMenu from '@tabler/icons-svelte/icons/menu-2';
-	import { signInAddress } from '#lib/address.ts';
+	import IconPlus from '@tabler/icons-svelte/icons/plus';
+	import { postingAddress, signInAddress } from '#lib/address.ts';
 	import logo from '#lib/assets/aurora-logo.svg';
-	import type { Board } from '#lib/board.ts';
+	import { kindOf, type Board } from '#lib/board.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { Locale } from '#lib/i18n/index.ts';
 	import type { Role } from '#lib/roles.ts';
@@ -27,6 +28,8 @@
 		{ board: 'problems', icon: IconBug },
 		{ board: 'ideas', icon: IconBulb }
 	];
+
+	const kind = $derived(kindOf(page.params.board === 'ideas' ? 'ideas' : 'problems'));
 
 	let open = $state(false);
 	let menuButton = $state<HTMLButtonElement>();
@@ -65,6 +68,11 @@
 		<nav class="wide" aria-label={i18n.t.header.sections}>{@render links()}</nav>
 		<div class="right">
 			<div class="wide"><LanguageMenu {locale} /></div>
+			{#if person && page.route.id !== '/post'}
+				<a class="button post" href={postingAddress({ kind })}>
+					<IconPlus size={20} aria-hidden="true" />{i18n.t.header.post}
+				</a>
+			{/if}
 			{#if person}
 				<div class="account"><AccountMenu {...person} /></div>
 			{:else if page.route.id !== '/sign-in'}
@@ -174,7 +182,8 @@
 		display: none;
 	}
 
-	.sign-in {
+	.sign-in,
+	.post {
 		min-height: 48px;
 		padding-inline: 20px;
 		font-size: 16px;

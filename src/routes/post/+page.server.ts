@@ -1,0 +1,109 @@
+import { error, fail, redirect } from '@sveltejs/kit';
+import { readNumbers, readPosting, type Posting } from '#lib/address.ts';
+import { boardOf } from '#lib/board.ts';
+import { typed } from '#lib/form.ts';
+import { loadMessages } from '#lib/i18n/index.ts';
+import { database } from '#lib/server/db/index.ts';
+import { signedIn } from '#lib/server/guard.ts';
+import { HourlyLimit } from '#lib/server/limit.ts';
+import { readPictures } from '#lib/server/pictures.ts';
+import { addPost, everything, joinPost, readDetails } from '#lib/server/posting.ts';
+import { findSimilar } from '#lib/server/similar.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+// Report a problem or suggest an idea, in two steps on one address (docs/SPEC.md, 5.2): the title,
+// with the posts that look like it, then the details.
+
+/** Posts one person writes. */
+const written = new HourlyLimit(10);
+
+export const load: PageServerLoad = async (event) => {
+	const person = signedIn(event, 'post');
+	const posting = readPosting(event.url.searchParams);
+	const similar = await findSimilar(await database(), posting, person.id);
+	// One that says the same thing is asked about before the second step. With their vote on it, there
+	// is only something to ask once they have written more.
+	const asked = posting.step === 2 ? similar.find((one) => one.very && !one.voted) : undefined;
+	return {
+		posting,
+		similar,
+		asked,
+		step: posting.step === 2 && posting.title !== '' && !asked ? (2 as const) : (1 as const),
+		untitled: posting.step === 2 && posting.title === ''
+	};
+};
+
+/** What the second step sent, or why it is not enough. */
+async function read(request: Request, { kind, title }: Posting) {
+	const form = await request.formData();
+	const sent = {
+		body: typed(form, 'body'),
+		steps: typed(form, 'steps'),
+		viewer: typed(form, 'viewer'),
+		why: typed(form, 'why')
+	};
+	const different = form
+		.getAll('different')
+		.flatMap((one) => readNumbers(typeof one === 'string' ? one : ''));
+	const refuse = <T extends object>(status: number, reason: T) =>
+		fail(status, { sent, different, ...reason });
+	const details = readDetails(form, kind);
+	if ('field' in details) return { refused: refuse(400, { wrong: details }) };
+	return { form, details, different, refuse, title };
+}
+
+export const actions: Actions = {
+	create: async (event) => {
+		const person = signedIn(event, 'post');
+		const posting = readPosting(event.url.searchParams);
+		if (!posting.title) redirect(303, event.url.pathname);
+		const sent = await read(event.request, posting);
+		if ('refused' in sent) return sent.refused;
+		const { form, details, different, refuse } = sent;
+
+		// The title may say little, and the text the same as another post.
+		const db = await database();
+		const not = [...posting.not, ...different];
+		const similar = await findSimilar(
+			db,
+			{ ...posting, text: everything(details), not },
+			person.id
+		);
+		const same = similar.find((one) => one.very);
+		if (same) return refuse(409, { same });
+
+		const pictures = await readPictures(form, person.id);
+		if ('why' in pictures) {
+			if (pictures.why === 'too-many') return refuse(429, { wait: pictures });
+			return refuse(400, { pictures });
+		}
+		const wait = written.take(person.id);
+		if (wait) return refuse(429, { wait });
+		const id = await addPost(db, person.id, { ...posting, ...details }, pictures.added);
+		redirect(303, `/${boardOf(posting.kind)}/${String(id)}`);
+	},
+
+	same: async (event) => {
+		const person = signedIn(event, 'post');
+		const sent = await read(event.request, readPosting(event.url.searchParams));
+		if ('refused' in sent) return sent.refused;
+		const { form, details, refuse } = sent;
+		const pictures = await readPictures(form, person.id);
+		if ('why' in pictures) {
+			if (pictures.why === 'too-many') return refuse(429, { wait: pictures });
+			return refuse(400, { pictures });
+		}
+		const [id = 0] = readNumbers(typed(form, 'same'));
+		const wait = written.take(person.id);
+		if (wait) return refuse(429, { wait });
+
+		const db = await database();
+		const messages = await loadMessages(event.locals.locale);
+		for (const board of ['problems', 'ideas'] as const) {
+			if (await joinPost(db, board, id, person.id, details, pictures.added, messages)) {
+				redirect(303, `/${board}/${String(id)}`);
+			}
+		}
+		error(404, 'No such post');
+	}
+};

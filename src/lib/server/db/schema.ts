@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
 	boolean,
 	check,
+	customType,
 	index,
 	integer,
 	pgEnum,
@@ -21,6 +22,13 @@ import { ROLES } from '../../roles.ts';
 /** Where the migrations are, from the folder the hub is started in. */
 export const MIGRATIONS = 'drizzle';
 
+/** A file, kept in the database so that one backup holds everything. */
+const bytes = customType<{ data: Uint8Array }>({ dataType: () => 'bytea' });
+const words = (name: string) =>
+	text(name)
+		.array()
+		.notNull()
+		.default(sql`'{}'::text[]`);
 const createdAt = timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 
 export const postKind = pgEnum('post_kind', KINDS);
@@ -82,7 +90,15 @@ export const post = pgTable(
 		status: postStatus('status').notNull().default('new'),
 		releasedIn: text('released_in'),
 		title: text('title').notNull(),
+		// Markdown, like every longer text people write: src/lib/writing.
 		body: text('body').notNull(),
+		// A problem: how to see it too, and what "Help > About" says. An idea: why it would help.
+		steps: text('steps'),
+		viewer: text('viewer'),
+		why: text('why'),
+		// What finds the posts that say the same thing: src/lib/server/similar.ts.
+		titleWords: words('title_words'),
+		bodyWords: words('body_words'),
 		// Empty once the account is deleted: the post stays, signed "deleted account".
 		authorId: uuid('author_id').references(() => person.id, { onDelete: 'set null' }),
 		createdAt
@@ -90,6 +106,8 @@ export const post = pgTable(
 	(table) => [
 		index('post_kind_status_idx').on(table.kind, table.status),
 		index('post_author_idx').on(table.authorId),
+		index('post_title_words_idx').using('gin', table.titleWords),
+		index('post_body_words_idx').using('gin', table.bodyWords),
 		check(
 			'post_released_in_only_when_released',
 			sql`${table.releasedIn} is null or ${table.status} = 'released'`
@@ -154,5 +172,30 @@ export const comment = pgTable(
 	(table) => [
 		index('comment_post_idx').on(table.postId, table.createdAt),
 		index('comment_author_idx').on(table.authorId)
+	]
+);
+
+/** A picture of a post or of a comment, made again by the hub: src/lib/server/pictures.ts. */
+export const picture = pgTable(
+	'picture',
+	{
+		// Nobody can guess the address of one.
+		id: uuid('id').primaryKey().defaultRandom(),
+		postId: integer('post_id').references(() => post.id, { onDelete: 'cascade' }),
+		commentId: integer('comment_id').references(() => comment.id, { onDelete: 'cascade' }),
+		/** Its place among the pictures of the same text. */
+		place: integer('place').notNull(),
+		adult: boolean('adult').notNull().default(false),
+		width: integer('width').notNull(),
+		height: integer('height').notNull(),
+		large: bytes('large').notNull(),
+		small: bytes('small').notNull(),
+		blurred: bytes('blurred').notNull(),
+		createdAt
+	},
+	(table) => [
+		index('picture_post_idx').on(table.postId),
+		index('picture_comment_idx').on(table.commentId),
+		check('picture_of_one_text', sql`num_nonnulls(${table.postId}, ${table.commentId}) = 1`)
 	]
 );

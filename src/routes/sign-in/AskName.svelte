@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
@@ -21,6 +22,8 @@
 	const t = $derived(i18n.t.signIn);
 
 	let field = $state<HTMLInputElement>();
+	// Bound, so that what is typed before the page is ready stays.
+	let name = $state(untrack(() => form?.name ?? ''));
 	let sending = $state(false);
 	const error = $derived.by(() => {
 		switch (form?.why) {
@@ -49,8 +52,8 @@
 <p class="intro">
 	{#if why}
 		<span>
-			{{ vote: t.toVote, follow: t.toFollow, comment: t.toComment }[why][
-				to.startsWith('/ideas/') ? 'idea' : 'problem'
+			{{ vote: t.toVote, follow: t.toFollow, comment: t.toComment, post: t.toPost }[why][
+				/^\/ideas\/|[?&]kind=idea\b/.test(to) ? 'idea' : 'problem'
 			]}
 		</span>
 	{/if}
@@ -86,7 +89,7 @@
 			spellcheck="false"
 			maxlength="70"
 			placeholder={t.nameExample}
-			value={form?.name ?? ''}
+			bind:value={name}
 			readonly={sending}
 			aria-invalid={nameIsWrong}
 			aria-describedby={error ? 'name-error name-hint' : 'name-hint'}

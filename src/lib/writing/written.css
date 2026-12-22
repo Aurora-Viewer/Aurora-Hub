@@ -1,0 +1,75 @@
+/* What people write looks the same where it is written and where it is read. */
+
+.written {
+	line-height: 26px;
+	overflow-wrap: anywhere;
+}
+
+.written > * + *,
+.written blockquote > * + *,
+.written li > * + * {
+	margin-top: 14px;
+}
+
+.written ul,
+.written ol {
+	padding-left: 26px;
+}
+
+.written ul {
+	list-style: disc;
+}
+
+.written ol {
+	list-style: decimal;
+}
+
+.written li + li,
+.written li > ul,
+.written li > ol {
+	margin-top: 6px;
+}
+
+.written li::marker {
+	color: var(--text-3);
+}
+
+.written blockquote {
+	margin: 0;
+	padding-left: 16px;
+	border-left: 3px solid var(--border-hover);
+	color: var(--text-2);
+}
+
+.written code {
+	font-family: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
+	font-size: 0.88em;
+}
+
+.written :not(pre) > code {
+	padding: 2px 6px;
+	border-radius: 4px;
+	background: var(--surface-2);
+}
+
+.written pre {
+	margin: 0;
+	padding: 12px 14px;
+	border-radius: var(--radius);
+	background: var(--surface-2);
+	line-height: 22px;
+	white-space: pre-wrap;
+}
+
+.written * + pre,
+.written * + blockquote {
+	margin-top: 14px;
+}
+
+.written a {
+	text-decoration: underline;
+}
+
+.written strong {
+	font-weight: 700;
+}

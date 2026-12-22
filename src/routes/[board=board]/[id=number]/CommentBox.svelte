@@ -1,15 +1,19 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
+	import { onMount } from 'svelte';
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
 	import IconLoader from '@tabler/icons-svelte/icons/loader-2';
-	import { LONGEST_COMMENT, type Answer } from '#lib/board.ts';
+	import { LONGEST_COMMENT, MOST_PICTURES, type Answer, type PictureRow } from '#lib/board.ts';
 	import { typed } from '#lib/form.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { readAnswer } from '#lib/stay.ts';
+	import type { WritingBox } from '#lib/writing/box.ts';
+	import Editor from '#lib/writing/Editor.svelte';
 
 	type Refused =
-		| { why: 'empty' | 'long' | 'gone' | 'failed'; text?: string }
+		| { why: 'empty' | 'long' | 'gone' | 'failed' | 'pictures'; text?: string }
+		| { why: 'picture'; name: string; text?: string }
 		| { why: 'too-many'; minutes: number; text?: string };
 
 	// Where a comment is written, the first time or again.
@@ -19,6 +23,9 @@
 		/** The one that is changed. */
 		comment?: number;
 		text?: string;
+		pictures?: PictureRow[];
+		/** The cursor goes there at once. */
+		focus?: boolean;
 		label?: string;
 		labelledby?: string;
 		describedby?: string;
@@ -35,6 +42,8 @@
 		action,
 		comment,
 		text = '',
+		pictures = [],
+		focus = false,
 		label,
 		labelledby,
 		describedby,
@@ -48,7 +57,10 @@
 	const i18n = getI18n();
 	const t = $derived(i18n.t.comments);
 
-	let field = $state<HTMLTextAreaElement>();
+	let editor: WritingBox;
+	onMount(() => {
+		if (focus) editor.focus();
+	});
 	let busy = $state(false);
 	let answer = $state<Refused>();
 	const wrong = $derived(answer ?? refused);
@@ -60,6 +72,10 @@
 				return t.long(LONGEST_COMMENT);
 			case 'too-many':
 				return t.tooMany(wrong.minutes);
+			case 'pictures':
+				return i18n.t.editor.tooManyPictures(MOST_PICTURES);
+			case 'picture':
+				return i18n.t.editor.wrongPicture(wrong.name);
 			case 'gone':
 				return t.gone;
 			case 'failed':
@@ -72,6 +88,7 @@
 
 <form
 	method="POST"
+	enctype="multipart/form-data"
 	{action}
 	use:enhance={({ cancel, formData }) => {
 		if (busy) return cancel();
@@ -80,39 +97,42 @@
 			return cancel();
 		}
 		busy = true;
-		return async ({ result, update, formElement }) => {
+		return async ({ result, update }) => {
 			if (result.type === 'success') {
 				await refreshAll();
 				answer = undefined;
-				formElement.reset();
+				editor.clear();
 				await ondone(readAnswer(result.data));
 			} else if (result.type === 'redirect') {
 				await update();
 			} else {
 				// What was typed stays, whatever happened.
 				answer = result.type === 'failure' ? (result.data as Refused) : { why: 'failed' };
-				field?.focus();
+				editor.focus();
 			}
 			busy = false;
 		};
 	}}
 >
 	{#if comment}<input type="hidden" name="id" value={comment} />{/if}
-	<div class="field" class:wrong={!!error}>
-		<textarea
-			bind:this={field}
-			{id}
-			name="body"
-			rows="4"
-			{placeholder}
-			readonly={busy}
-			aria-label={label}
-			aria-labelledby={labelledby}
-			aria-describedby={[error && `${id}-error`, describedby].filter(Boolean).join(' ') ||
-				undefined}
-			aria-invalid={wrong?.why === 'empty' || wrong?.why === 'long'}>{wrong?.text ?? text}</textarea
-		>
-		<div class="foot">
+	<Editor
+		bind:this={editor}
+		{id}
+		name="body"
+		text={wrong?.text ?? text}
+		{pictures}
+		{placeholder}
+		{label}
+		{labelledby}
+		describedby={[error && `${id}-error`, describedby].filter(Boolean).join(' ') || undefined}
+		invalid={wrong?.why === 'empty' || wrong?.why === 'long'}
+		{busy}
+		onchange={() => {
+			// What was wrong is being put right.
+			if (!busy) answer = undefined;
+		}}
+	>
+		{#snippet actions()}
 			{#if oncancel}
 				<button type="button" class="cancel" onclick={oncancel}>{t.cancel}</button>
 			{/if}
@@ -123,8 +143,8 @@
 						aria-hidden="true"
 					/>{sending}{:else}{send}{/if}
 			</button>
-		</div>
-	</div>
+		{/snippet}
+	</Editor>
 	{#if error && !busy}
 		<p id="{id}-error" class="error" role="alert">
 			<IconAlert size={20} aria-hidden="true" />{error}
@@ -140,65 +160,7 @@
 		gap: 8px;
 	}
 
-	.field {
-		overflow: hidden;
-		border: 1px solid var(--field-border);
-		border-radius: var(--radius-card);
-		background: var(--field);
-	}
-
-	.field:hover {
-		border-color: var(--border-hover);
-	}
-
-	.field:focus-within {
-		border-color: var(--violet);
-	}
-
-	.field.wrong {
-		border-color: var(--danger);
-	}
-
-	textarea {
-		display: block;
-		width: 100%;
-		min-height: 120px;
-		max-height: 60vh;
-		padding: 14px 16px;
-		border: 0;
-		background: transparent;
-		color: inherit;
-		font: inherit;
-		resize: vertical;
-		/* It grows with what is typed, where the browser knows how. */
-		field-sizing: content;
-		scroll-margin-block: 160px;
-	}
-
-	/* The whole field shows where the typing goes. */
-	.field:has(textarea:focus-visible) {
-		outline: 3px solid var(--focus);
-		outline-offset: 2px;
-	}
-
-	textarea:focus-visible {
-		outline: none;
-	}
-
-	textarea::placeholder {
-		color: var(--text-3);
-		opacity: 1;
-	}
-
-	.foot {
-		display: flex;
-		align-items: center;
-		justify-content: flex-end;
-		gap: 8px;
-		padding: 8px;
-	}
-
-	.foot .button {
+	.button {
 		min-height: 44px;
 		padding-inline: 20px;
 	}

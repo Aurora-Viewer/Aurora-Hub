@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { open, signIn } from './open.ts';
+import { holdBack, open, signIn } from './open.ts';
 
 async function isReadable(page: Page, address: string) {
 	const { violations } = await new AxeBuilder({ page }).analyze();
@@ -39,6 +39,16 @@ test('a search follows the typing, keeps every letter and lives in the address',
 	await expect(field).toBeFocused();
 });
 
+test('a search typed before the page is ready is searched too', async ({ page }) => {
+	const come = await holdBack(page);
+	await page.goto('/problems', { waitUntil: 'commit' });
+	const box = page.getByRole('searchbox');
+	await box.pressSequentially('grey screen');
+	come();
+	await expect(page).toHaveURL('/problems?q=grey+screen');
+	await expect(box).toHaveValue('grey screen');
+});
+
 test('going back from a post finds the search again', async ({ page }) => {
 	await open(page, '/problems?q=teleport');
 	await page.getByRole('link', { name: 'Teleport sometimes ends on a grey screen' }).click();
@@ -60,8 +70,9 @@ test('nothing found shows the way to the other list', async ({ page }) => {
 test('the sort menu and "Show more" change the list', async ({ page }) => {
 	await open(page, '/problems');
 	await page.getByRole('link', { name: 'Show more' }).click();
-	await expect(page.getByRole('article')).toHaveCount(25);
 	await expect(page.getByRole('link', { name: 'Show more' })).toHaveCount(0);
+	// The other tests post some too.
+	expect(await page.getByRole('article').count()).toBeGreaterThanOrEqual(25);
 
 	await page.getByRole('search').getByRole('combobox').selectOption('fixed');
 	await expect(page).toHaveURL('/problems?sort=fixed');
@@ -125,20 +136,35 @@ for (const locale of ['en', 'fr', 'ja']) {
 		await page.getByRole('alert').waitFor();
 		await isReadable(page, 'a name nobody has');
 
+		await open(page, '/post?title=Typing+in+chat+moves+my+avatar');
+		await isReadable(page, 'posting, asked to sign in');
+
 		// The longest name there is: 63 characters.
 		const phone = (page.viewportSize()?.width ?? 0) < 1000;
 		await signIn(page, `${locale}${phone ? 'p' : 'd'}`.padEnd(31, 'm') + '.' + 'm'.repeat(31));
 		await page.locator(`[aria-controls="${phone ? 'header-sheet' : 'account-menu'}"]`).click();
 		await isReadable(page, 'the problems, signed in');
 
+		for (const address of [
+			'/post',
+			'/post?title=Typing+in+chat+moves+my+avatar',
+			'/post?title=Typing+in+chat+moves+my+avatar&step=2',
+			`/post?kind=idea&step=2&title=${'m'.repeat(120)}`,
+			'/post?step=2'
+		]) {
+			await open(page, address);
+			await isReadable(page, address);
+		}
+
 		// A comment of their own, one being written again, and a field with its error.
 		await open(page, '/problems/12');
 		await page.locator('#comment').fill('m'.repeat(200));
-		await page.locator('form[action="?/comment"] button').click();
+		const send = page.locator('form[action="?/comment"] button.button');
+		await send.click();
 		const mine = page.locator('ol > li').last();
 		await isReadable(page, 'a post, commented');
 		await mine.locator('button[type="button"]').first().click();
-		await page.locator('form[action="?/comment"] button').click();
+		await send.click();
 		await page.getByRole('alert').waitFor();
 		await isReadable(page, 'a comment being changed');
 	});

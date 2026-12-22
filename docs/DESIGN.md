@@ -96,6 +96,14 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 - **Tabs**: 17/24 600, a 3 px violet line on a `divider` baseline, arrow keys.
 - **Settings**: rows with the label and a one-line hint on the left, the control on the right.
   Switches are for settings only; an action on a page is a button with a pressed state.
+- **Posting**: a thin violet bar says how far one is, then one question at a time. Similar posts
+  are plain rows, as in the lists. Only a question that needs an answer, "Is it this one?", is a
+  card. What happens next is on the right, in three short lines.
+- **Editor**: one outlined field with its tools above the text, icons only, and what is sent under
+  it. What is typed looks as it will be read. Pictures are small ones under the text, each with a
+  cross and "Adult content" to tick.
+- **Pictures**: two side by side under the text, one under the other on a phone; a press opens them in
+  full. An adult one is blurred, with "Adult content" and "Show" on it.
 - **Inputs**: 52 px high, label above, hint below, a real example as placeholder.
 - **Notifications panel**: 400 px, anchored under the bell; a full-width sheet on a phone.
 - **AI**: a small "Suggested by AI" label with the sparkles icon in `violet-text`. Never a robot,

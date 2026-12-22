@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { askCode, CODE, isPhone, nameFor, open, typeCode } from './open.ts';
+import { askCode, CODE, holdBack, isPhone, nameFor, open, typeCode } from './open.ts';
 
 /** The account in the header, or in the menu on a phone. */
 async function openAccount(page: Page) {
@@ -98,6 +98,18 @@ test('a reload stays at the code, and signing out leaves the page open', async (
 	await page.getByRole('button', { name: 'Sign out' }).click();
 	await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
 	await expect(page).toHaveURL('/problems/14');
+});
+
+test('what is typed before the page is ready stays', async ({ page }) => {
+	const come = await holdBack(page);
+	await page.goto('/sign-in', { waitUntil: 'commit' });
+	const name = page.getByRole('textbox', { name: 'Your Second Life username' });
+	await name.pressSequentially(nameFor(page, 'quick'));
+	come();
+	await page.waitForLoadState('networkidle');
+	await expect(name).toHaveValue(nameFor(page, 'quick'));
+	await page.getByRole('button', { name: 'Send me a code' }).click();
+	await expect(page.getByLabel('Your 6-digit code')).toBeFocused();
 });
 
 test('the account menu closes with Escape and gives the focus back', async ({ page, viewport }) => {

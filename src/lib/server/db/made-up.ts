@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { Kind, Status } from '../../board.ts';
+import { wordsToKeep } from '../words.ts';
 import type { Database } from './index.ts';
 import { comment, person, post, setting, vote } from './schema.ts';
 
@@ -7,7 +8,7 @@ import { comment, person, post, setting, vote } from './schema.ts';
 // nothing was really reported: never copy a real post, name or place into this file.
 
 /** Change it with what is below: a PC and the test site then get the new posts for the old ones. */
-const EDITION = '2';
+const EDITION = '3';
 
 interface MadeUpPost {
 	kind: Kind;
@@ -388,6 +389,7 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 					kind: made.kind,
 					title: made.title,
 					body: made.body,
+					...wordsToKeep(made.title, made.body),
 					status: made.status,
 					releasedIn: made.releasedIn,
 					authorId: authors[index % authors.length]?.id,

@@ -8,6 +8,17 @@ export async function open(page: Page, address: string) {
 
 export const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 1000;
 
+/** The scripts of the pages come late, as on a slow connection. Gives what lets them come. */
+export async function holdBack(page: Page) {
+	let come = () => {};
+	const late = new Promise<void>((resolve) => (come = resolve));
+	await page.route(/\.(m?js|ts|svelte)(\?|$)/, async (route) => {
+		await late;
+		await route.continue();
+	});
+	return come;
+}
+
 /** A name for each screen: the two run at the same time on one hub, with one count of the tries. */
 export const nameFor = (page: Page, name: string) =>
 	`${name}.${isPhone(page) ? 'phone' : 'desktop'}`;
