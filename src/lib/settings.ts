@@ -12,6 +12,8 @@ export const SETTINGS = {
 	'most-waiting': { usual: 3, choices: [1, 2, 3, 5, 10] },
 	/** The most posts one person writes in an hour. */
 	'posts-an-hour': { usual: 10, choices: [3, 5, 10, 20, 50] },
+	/** The votes that make the queue ask whether the team will do it. */
+	'votes-ready': { usual: 10, choices: [5, 10, 20, 50, 100] },
 	/** The most the AI costs in a month, in dollars. */
 	'ai-dollars': { usual: 20, choices: [5, 10, 20, 50, 100] }
 } as const;
@@ -20,7 +22,7 @@ export type SettingName = keyof typeof SETTINGS;
 export const SETTING_NAMES = Object.keys(SETTINGS) as SettingName[];
 export type Settings = Record<SettingName, number>;
 /** Those about posts. The other one is beside the AI. */
-export const POST_SETTINGS = ['hold-days', 'most-waiting', 'posts-an-hour'] as const;
+export const POST_SETTINGS = ['hold-days', 'most-waiting', 'posts-an-hour', 'votes-ready'] as const;
 
 /** What the last button of the settings did, or why it did not. */
 export type HubAnswer =

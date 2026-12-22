@@ -133,11 +133,13 @@ async function goAlong(
 		if (!had) return;
 		const stage = stageOf(seen);
 		const by = stage === 'done' ? doneBy(seen) : undefined;
+		const unexplained = stage === 'dropped' && (had.unexplained || had.stage !== 'dropped');
 		await step
 			.update(issue)
 			.set({
 				stage,
 				open: seen.state === 'OPEN',
+				unexplained,
 				...(by?.commit !== (had.commit ?? undefined) && {
 					commit: by?.commit ?? null,
 					comparedAt: by ? new Date(by.at) : null

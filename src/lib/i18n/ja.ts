@@ -344,6 +344,13 @@ export const ja: Messages = {
 		merge: (id) => `#${String(id)} に統合する`,
 		mergeHint: '票、本文、フォローしている人も一緒に移ります。30 日間は取り消せます。',
 		separate: '別々に残す',
+		closed: 'GitHub でクローズ済み',
+		closedHint: '対応しないことは、まだ誰にも伝えていません。',
+		doIt: 'やはり対応する',
+		ready: '多くの住人が求めています',
+		readyAsk: 'チームで対応しますか？',
+		notYet: 'まだ決めない',
+		notYetHint: '同じ数の票がさらに集まると、もう一度ここに表示されます。',
 		skip: 'あとで',
 		skipHint: '順番の最後に回す',
 		next: (title) => `次：${title}`,
@@ -354,7 +361,12 @@ export const ja: Messages = {
 			reject: (title) => `「${title}」を却下しました。ほかの人には表示されません。`,
 			merge: (title, other) => `「${title}」を「${other}」に統合しました。投稿者に知らせます。`,
 			separate: (title, other) =>
-				`「${title}」と「${other}」は別々の投稿のままです。もう表示しません。`
+				`「${title}」と「${other}」は別々の投稿のままです。もう表示しません。`,
+			'not-yet': (title) => `「${title}」は、さらに票が集まるのを待ちます。`,
+			started: (title) => `「${title}」にチームが対応します。issue は GitHub にあります。`,
+			'opened-again': (title) => `「${title}」の issue を GitHub で再オープンしました。`,
+			declined: (title) =>
+				`「${title}」を対応予定なしにしました。フォローしている人に理由を知らせます。`
 		},
 		undone: '元に戻しました。',
 		undo: '元に戻す',
@@ -437,6 +449,11 @@ export const ja: Messages = {
 				hint: '1 人が投稿できる数です。モデレーターに制限はありません。',
 				choice: (count) => cases(count)
 			},
+			'votes-ready': {
+				title: 'チームに確認する票数',
+				hint: 'この票数に達すると、モデレーションの確認で、チームが対応するかをたずねます。',
+				choice: (count) => `${number.format(count)} 票`
+			},
 			'ai-dollars': {
 				title: 'AI に使う月の上限',
 				hint: '上限に達すると、翌月まで AI なしで動きます。',
@@ -518,6 +535,7 @@ export const ja: Messages = {
 			update: '近況を投稿',
 			publish: '投稿を公開',
 			reject: '投稿を却下',
+			'not-yet': '投稿について「まだ決めない」を選択',
 			hide: '投稿を非表示',
 			'hide-comment': 'コメントを非表示',
 			'show-comment': 'コメントをもう一度表示',

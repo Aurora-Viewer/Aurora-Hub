@@ -1,18 +1,25 @@
 import { fail, type RequestEvent } from '@sveltejs/kit';
 import { readNumbers } from '#lib/address.ts';
+import { boardOf } from '#lib/board.ts';
 import { typed } from '#lib/form.ts';
-import type { Decided } from '#lib/moderation.ts';
+import type { Answered, Decided } from '#lib/moderation.ts';
+import { readSentences } from '#lib/progress.ts';
 import { can } from '#lib/roles.ts';
 import { database } from '#lib/server/db/index.ts';
+import { readMeans, readPlace } from '#lib/server/github/connection.ts';
+import { tellGitHubNow } from '#lib/server/github/issues.ts';
 import { allowed } from '#lib/server/guard.ts';
 import {
 	decideHeld,
 	keepApart,
 	mergePosts,
+	putOff,
 	readPair,
 	readQueue,
 	undoDecision
 } from '#lib/server/moderation.ts';
+import { moveTo, startWork, takeBack } from '#lib/server/steps.ts';
+import { readNamed } from '#lib/server/to-decide.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // The moderation queue (docs/SPEC.md, section 7.1): one post at a time.
@@ -36,7 +43,7 @@ export const load: PageServerLoad = async (event) => {
 async function readForm({ request }: RequestEvent) {
 	const form = await request.formData();
 	const read = (field: string) => readNumbers(typed(form, field))[0] ?? 0;
-	return { id: read('id'), other: read('other') };
+	return { form, id: read('id'), other: read('other') };
 }
 
 /** What was decided, or that someone else was faster. */
@@ -44,6 +51,31 @@ const said = (decided: Decided | undefined, undone = false) =>
 	decided
 		? { decided, undone }
 		: fail(409, { why: undone ? ('late' as const) : ('changed' as const) });
+
+const changed = () => fail(409, { why: 'changed' as const });
+
+/** Whoever decides, from the queue. */
+function decider(event: RequestEvent) {
+	allowed(event, 'moderation');
+	return allowed(event, 'approve-posts');
+}
+
+/** The team will do it: the post gets its issue on GitHub, or has it opened again. */
+async function start(event: RequestEvent, what: 'started' | 'opened-again') {
+	const person = decider(event);
+	const { form, id } = await readForm(event);
+	if (what === 'started' && typed(form, 'sure') !== 'yes') return { sure: id };
+	const [db, means] = await Promise.all([database(), readMeans()]);
+	const [about, place] = await Promise.all([readNamed(db, id), readPlace(db)]);
+	if (!about) return changed();
+	if (!place) return fail(409, { why: 'failed' as const });
+	const done = await startWork(db, boardOf(about.kind), id, person, { project: place.project });
+	if ('refused' in done) return changed();
+	await tellGitHubNow(db, means);
+	const step = what === 'started' ? done.step : undefined;
+	const answered: Answered = { what, post: about, step };
+	return { answered, undone: false };
+}
 
 export const actions: Actions = {
 	publish: async (event) => {
@@ -68,6 +100,46 @@ export const actions: Actions = {
 		const person = allowed(event, 'merge-duplicates');
 		const { id, other } = await readForm(event);
 		return said(await keepApart(await database(), person, id, other));
+	},
+
+	start: (event) => start(event, 'started'),
+	openAgain: (event) => start(event, 'opened-again'),
+
+	notYet: async (event) => {
+		const person = decider(event);
+		const { id } = await readForm(event);
+		return said(await putOff(await database(), person, id));
+	},
+
+	decline: async (event) => {
+		const person = decider(event);
+		const { form, id } = await readForm(event);
+		const read = readSentences(typed(form, 'text'));
+		if ('why' in read) return fail(400, { why: read.why });
+		const db = await database();
+		const about = await readNamed(db, id);
+		if (!about) return changed();
+		const { status: from, ...post } = about;
+		const move = { from, to: 'declined', why: read.text } as const;
+		const done = await moveTo(db, boardOf(post.kind), id, person, move);
+		if ('refused' in done) return changed();
+		await tellGitHubNow(db, await readMeans());
+		const answered: Answered = { what: 'declined', post, step: done.step };
+		return { answered, undone: false };
+	},
+
+	/** Undo, of what is kept with the steps of a post. */
+	takeBack: async (event) => {
+		const person = decider(event);
+		const { form, id } = await readForm(event);
+		const step = readNumbers(typed(form, 'step'))[0] ?? 0;
+		const db = await database();
+		const about = await readNamed(db, id);
+		const taken = about && (await takeBack(db, boardOf(about.kind), id, step, person.id));
+		if (!taken) return fail(409, { why: 'late' as const });
+		await tellGitHubNow(db, await readMeans());
+		const answered: Answered = { what: 'started', post: about };
+		return { answered, undone: true };
 	},
 
 	undo: async (event) => {

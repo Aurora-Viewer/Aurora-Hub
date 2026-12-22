@@ -292,6 +292,8 @@ export const issue = pgTable(
 		open: boolean('open').notNull().default(true),
 		/** How far the work was: src/lib/server/github/follow.ts. Empty until the hub looked. */
 		stage: text('stage', { enum: STAGES }),
+		/** Someone closed it on GitHub as not planned, and nobody said why on the hub since. */
+		unexplained: boolean('unexplained').notNull().default(false),
 		/** The change that closed it, and the last release that was looked at for it. */
 		commit: text('commit'),
 		comparedAt: timestamp('compared_at', { withTimezone: true }),

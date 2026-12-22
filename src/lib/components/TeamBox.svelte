@@ -5,7 +5,8 @@
 	import { LONGEST_SENTENCES } from '#lib/progress.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 
-	// One question to the team member, in the place of the buttons, and what sends the answer.
+	// One question to someone of the team, and what sends the answer. When it takes the place of the
+	// buttons, it can be cancelled.
 	interface Props {
 		action: string;
 		label: string;
@@ -17,7 +18,7 @@
 		text?: string;
 		wrong: string | undefined;
 		onsend: SubmitFunction;
-		oncancel: () => void;
+		oncancel?: () => void;
 		/** What goes with it. */
 		children?: Snippet;
 	}
@@ -37,7 +38,9 @@
 	const i18n = getI18n();
 
 	let field = $state<HTMLElement>();
-	onMount(() => field?.focus());
+	onMount(() => {
+		if (oncancel) field?.focus();
+	});
 	const described = $derived(
 		[wrong && 'team-error', hint && 'team-hint'].filter(Boolean).join(' ') || undefined
 	);
@@ -78,7 +81,9 @@
 	{#if hint}<p id="team-hint" class="hint">{hint}</p>{/if}
 	<div class="buttons">
 		<button class="button">{send}</button>
-		<button type="button" class="text-link" onclick={oncancel}>{i18n.t.teamHalf.cancel}</button>
+		{#if oncancel}
+			<button type="button" class="text-link" onclick={oncancel}>{i18n.t.teamHalf.cancel}</button>
+		{/if}
 	</div>
 </form>
 

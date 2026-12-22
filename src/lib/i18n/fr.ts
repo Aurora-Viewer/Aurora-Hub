@@ -370,6 +370,13 @@ export const fr: Messages = {
 		mergeHint:
 			'Les votes, le texte et ceux qui suivent viennent avec. Vous pouvez annuler pendant 30 jours.',
 		separate: 'Garder les deux',
+		closed: 'Fermé sur GitHub',
+		closedHint: 'Personne ne sait encore que ce ne sera pas fait.',
+		doIt: 'Le faire quand même',
+		ready: 'Beaucoup de résidents le demandent',
+		readyAsk: 'L’équipe va-t-elle le faire\u202f?',
+		notYet: 'Pas encore',
+		notYetHint: 'Il reviendra ici quand autant d’autres résidents le demanderont.',
 		skip: 'Passer',
 		skipHint: 'Le mettre à la fin de la file',
 		next: (title) => `Ensuite\u00a0: ${title}`,
@@ -381,7 +388,12 @@ export const fr: Messages = {
 			merge: (title, other) =>
 				`«\u00a0${title}\u00a0» fait maintenant partie de «\u00a0${other}\u00a0». Son auteur est prévenu.`,
 			separate: (title, other) =>
-				`«\u00a0${title}\u00a0» et «\u00a0${other}\u00a0» restent deux sujets. On ne vous le demandera plus.`
+				`«\u00a0${title}\u00a0» et «\u00a0${other}\u00a0» restent deux sujets. On ne vous le demandera plus.`,
+			'not-yet': (title) => `«\u00a0${title}\u00a0» attend plus de votes.`,
+			started: (title) => `L’équipe va faire «\u00a0${title}\u00a0», et son issue est sur GitHub.`,
+			'opened-again': (title) => `L’issue de «\u00a0${title}\u00a0» est rouverte sur GitHub.`,
+			declined: (title) =>
+				`«\u00a0${title}\u00a0» est marqué comme pas prévu. Ceux qui le suivent apprennent pourquoi.`
 		},
 		undone: 'C’est annulé.',
 		undo: 'Revenir en arrière',
@@ -465,6 +477,11 @@ export const fr: Messages = {
 				hint: 'Combien une personne peut en écrire. Les modérateurs n’ont pas de limite.',
 				choice: (count) => plural(count, 'sujet', 'sujets')
 			},
+			'votes-ready': {
+				title: 'Votes pour demander à l’équipe',
+				hint: 'À partir de là, la file de modération demande si l’équipe va le faire.',
+				choice: (count) => plural(count, 'vote', 'votes')
+			},
 			'ai-dollars': {
 				title: 'Dépense maximum pour l’IA par mois',
 				hint: 'Au-delà, le hub s’en passe jusqu’au mois suivant.',
@@ -546,6 +563,7 @@ export const fr: Messages = {
 			update: 'A publié une nouvelle',
 			publish: 'A publié un sujet',
 			reject: 'A refusé un sujet',
+			'not-yet': 'A dit «\u00a0Pas encore\u00a0» pour un sujet',
 			hide: 'A masqué un sujet',
 			'hide-comment': 'A masqué un commentaire',
 			'show-comment': 'A affiché à nouveau un commentaire',

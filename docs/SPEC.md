@@ -263,8 +263,9 @@ ones greyed.
   issue closed as a duplicate, and opened again when the merge is taken back.
 - The same single question applies everywhere the hub creates an issue: a post, the
   moderation queue, a crash group, a task.
-- When a post reaches the number of votes set in Settings, the hub suggests it to the
-  people who may approve it. Nobody has to wait for that number.
+- When a post reaches the number of votes set in Settings (10 to begin with), the moderation queue
+  asks the people who may approve it whether the team will do it (7.1). Nobody has to wait for that
+  number.
 
 ### 5.7 Not planned
 
@@ -340,14 +341,22 @@ post, and it never answers a private request.
 
 One post at a time: decide, and the next one comes. It holds held posts, possible
 duplicates (side by side), possible spam, posts ready for development, and posts closed
-on GitHub without a reason. The oldest comes first. "Skip" puts a post at the end of the line,
-for the person who skips only.
+on GitHub without a reason. They come in this order, the oldest first, and the most wanted first
+for those that are ready. A post raises one question at a time. "Skip" puts a post at the end of the
+line, for the person who skips only.
 
 - **A held post**: "Publish" or "Reject". A rejected post stays visible to its author and the
   moderators, nobody else.
 - **A possible duplicate** is a post that someone published although the hub found one "Very
   similar". "Merge", or "Keep separate": the pair is then not shown again. Only who may
   merge duplicates sees them.
+- **Closed on GitHub**: someone closed its issue there as not planned, or as a duplicate, and the
+  residents were not told. "Say not planned" with the reason that everyone reads (5.7), or "Do it
+  after all", which opens the issue again. An issue that the hub closed itself asks nothing.
+- **Many residents ask for it**: the post has the votes set in Settings and nobody said yes or no.
+  "Start fixing" or "Accept idea", with the same single question as on the post (5.6), or "Not yet":
+  it is asked again once as many more residents want it. It is there once GitHub is connected.
+- These two are for who may approve posts. The other buttons are on the post, one press away.
 - **A merge** brings the votes, the details and the followers along. What the post said becomes
   a comment by its author, with its pictures. The one that stays is the one the team already
   works on, then the one with the most votes, then the oldest. The address of the other one
@@ -469,9 +478,9 @@ What is already published is hidden from the page of the post, by who has this r
 
 ### 7.11 Settings, members, activity log
 
-- **Settings** (founders): sections, triage and spam, request topics, Second Life login
-  object, GitHub, bugfix freeze, API limits, crash reports, activity log. Changes save at
-  once and are logged. A setting is on the page only once what it changes exists.
+- **Settings** (founders): sections, triage and spam, the votes that make the queue ask, request
+  topics, Second Life login object, GitHub, bugfix freeze, API limits, crash reports, activity log.
+  Changes save at once and are logged. A setting is on the page only once what it changes exists.
 - Each value is chosen in a short list, never typed: nobody can break the hub with a wrong number.
   Undo puts the last one back.
 - **The login object**: whether it answers, when it last did, and a button that sends the founder a

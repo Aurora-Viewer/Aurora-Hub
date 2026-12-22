@@ -3,13 +3,17 @@
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { goto, refreshAll } from '$app/navigation';
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
+	import IconGitHub from '@tabler/icons-svelte/icons/brand-github';
 	import IconDone from '@tabler/icons-svelte/icons/circle-check';
 	import IconCopy from '@tabler/icons-svelte/icons/copy';
 	import IconNew from '@tabler/icons-svelte/icons/user-plus';
+	import IconMany from '@tabler/icons-svelte/icons/users';
 	import { moderationAddress, postAddress } from '#lib/address.ts';
 	import MetaLine from '#lib/components/MetaLine.svelte';
 	import PostText from '#lib/components/PostText.svelte';
+	import TeamBox from '#lib/components/TeamBox.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
+	import { LONGEST_SENTENCES } from '#lib/progress.ts';
 	import type { ActionData, PageProps } from './$types';
 	import OneOfTwo from './OneOfTwo.svelte';
 
@@ -20,7 +24,8 @@
 	const now = $derived(data.queue.now);
 	// Two posts to compare come first, asked for or not.
 	const pair = $derived(data.pair ?? (now?.item.is === 'double' ? now.item.pair : undefined));
-	const fresh = $derived(!pair && now?.item.is === 'new-account' ? now.item : undefined);
+	/** One post, and what is asked about it. */
+	const one = $derived(!pair && now && now.item.is !== 'double' ? now.item : undefined);
 	/** The address of the queue with this one at the end. */
 	const later = $derived(
 		moderationAddress({
@@ -29,26 +34,51 @@
 		})
 	);
 	const alone = $derived(data.queue.count <= 1 && !data.pair);
+	/** What was skipped stays so after a button, without JavaScript too. */
+	const kept = $derived(data.skipped.length > 0 ? `&skipped=${data.skipped.join('.')}` : '');
 
 	// What the last button did. Without JavaScript, it comes with the page.
-	let latest = $state<Exclude<ActionData, null> | { why: 'failed' }>();
+	let latest = $state<Exclude<ActionData, null> | { why: 'failed' | undefined }>();
 	const answer = $derived(latest ?? form ?? undefined);
 	const decided = $derived(answer && 'decided' in answer ? answer.decided : undefined);
+	const answered = $derived(answer && 'answered' in answer ? answer.answered : undefined);
 	const undone = $derived(!!answer && 'undone' in answer && answer.undone);
+	const why = $derived(answer && 'why' in answer ? answer.why : undefined);
+	/** What is wrong with the reason they wrote is said under it. */
+	const noReason = $derived.by(() => {
+		if (why === 'empty') return i18n.t.teamHalf.empty;
+		return why === 'long' ? i18n.t.comments.long(LONGEST_SENTENCES) : undefined;
+	});
 	const wrong = $derived.by(() => {
-		if (!answer || !('why' in answer)) return undefined;
-		if (answer.why === 'failed') return i18n.t.teamHalf.failed;
-		return answer.why === 'late' ? i18n.t.teamHalf.late : t.changed;
+		if (!why || noReason) return undefined;
+		if (why === 'failed') return i18n.t.teamHalf.failed;
+		return why === 'late' ? i18n.t.teamHalf.late : t.changed;
 	});
 	const said = $derived.by(() => {
-		if (!decided) return '';
 		if (undone) return t.undone;
-		const { what, post, other } = decided;
-		return t.did[what](post.title, other?.title ?? '');
+		if (decided) return t.did[decided.what](decided.post.title, decided.other?.title ?? '');
+		return answered ? t.did[answered.what](answered.post.title) : '';
 	});
+	/** The button that makes an issue on GitHub asks first. */
+	const sure = $derived(!!answer && 'sure' in answer && answer.sure === now?.id);
+	let reason = $state('');
+	/** Not done, but it can be tried again: the same post stays there, with what was written. */
+	const KEPT: string[] = ['empty', 'long', 'failed'];
 
 	let heading = $state<HTMLElement>();
 	let busy = $state(false);
+
+	async function focusOn(id: string) {
+		await tick();
+		document.getElementById(id)?.focus();
+	}
+
+	/** "Cancel": the button that asked is back. */
+	function keep(event: Event) {
+		event.preventDefault();
+		latest = { why: undefined };
+		void focusOn('start');
+	}
 
 	const decide: SubmitFunction = ({ cancel }) => {
 		if (busy) return cancel();
@@ -64,10 +94,17 @@
 				if (data.pair && result.type === 'success') {
 					await goto(moderationAddress({ skipped: data.skipped }), { replace: true, reset: false });
 				}
-				if (result.type !== 'error') await refreshAll();
-				await tick();
-				// The next one is there: it is what comes now.
-				heading?.focus();
+				if ('sure' in latest) {
+					await focusOn('start-yes');
+				} else {
+					const stays = 'why' in latest && !!latest.why && KEPT.includes(latest.why);
+					if (!stays) reason = '';
+					if (result.type !== 'error') await refreshAll();
+					await tick();
+					// The next one is there: it is what comes now.
+					if (!stays) heading?.focus();
+					else if (noReason) await focusOn('team-text');
+				}
 			}
 			busy = false;
 		};
@@ -79,7 +116,7 @@
 </svelte:head>
 
 {#snippet button(action: string, words: string, look: string)}
-	<button class="button {look}" formaction="?/{action}" aria-disabled={busy}>{words}</button>
+	<button class="button {look}" formaction="?/{action}{kept}" aria-disabled={busy}>{words}</button>
 {/snippet}
 
 {#snippet skip()}
@@ -100,6 +137,12 @@
 	{#if decided && !undone}
 		<form method="POST" action="?/undo" use:enhance={decide}>
 			<input type="hidden" name="id" value={decided.id} />
+			<button class="text-link" aria-disabled={busy}>{t.undo}</button>
+		</form>
+	{:else if answered?.step && !undone}
+		<form method="POST" action="?/takeBack" use:enhance={decide}>
+			<input type="hidden" name="id" value={answered.post.id} />
+			<input type="hidden" name="step" value={answered.step} />
 			<button class="text-link" aria-disabled={busy}>{t.undo}</button>
 		</form>
 	{/if}
@@ -129,8 +172,8 @@
 			{@render skip()}
 		</form>
 	</section>
-{:else if fresh}
-	{@const { post, days } = fresh}
+{:else if one}
+	{@const { post } = one}
 	<section class="card" aria-labelledby="queue-title">
 		<div class="one">
 			<h2 id="queue-title" bind:this={heading} tabindex="-1">
@@ -141,20 +184,94 @@
 					{post.author ? i18n.t.post.by[post.kind](post.author) : i18n.t.post.byDeleted[post.kind]}
 				</span>
 				<time datetime={post.createdAt.toISOString()}>{i18n.t.ago(post.createdAt, data.now)}</time>
+				{#if one.is !== 'new-account'}
+					<span>{i18n.t.post.vote[post.kind](post.votes)}</span>
+					<span>{i18n.t.post.comments(post.comments)}</span>
+				{/if}
 			</MetaLine>
 			<div class="text"><PostText {post} /></div>
 		</div>
-		<form class="decision" method="POST" use:enhance={decide}>
-			<p class="label"><IconNew size={20} aria-hidden="true" />{t.newAccount}</p>
-			<p class="why">{t.held(days)}</p>
-			<input type="hidden" name="id" value={post.id} />
-			<div class="buttons">
-				{@render button('publish', t.publish, '')}
-				{@render button('reject', t.reject, 'quiet danger')}
+		{#if one.is === 'closed'}
+			<div class="decision">
+				<p class="label">
+					<IconGitHub size={20} aria-hidden="true" />{t.closed}
+					{#if one.issue?.address && one.issue.number}
+						<a
+							href={one.issue.address}
+							rel="external noopener"
+							aria-label={i18n.t.teamHalf.issue.number(one.issue.number)}
+						>
+							#{one.issue.number}
+						</a>
+					{/if}
+				</p>
+				<p class="why">{t.closedHint}</p>
+				<div class="reason">
+					<TeamBox
+						action="?/decline{kept}"
+						label={i18n.t.teamHalf.notPlanned.label}
+						example={i18n.t.teamHalf.notPlanned.example}
+						send={i18n.t.teamHalf.notPlanned.send}
+						bind:text={reason}
+						wrong={noReason}
+						onsend={decide}
+					>
+						<input type="hidden" name="id" value={post.id} />
+					</TeamBox>
+				</div>
+				<form method="POST" use:enhance={decide}>
+					<input type="hidden" name="id" value={post.id} />
+					{@render button('openAgain', t.doIt, 'quiet')}
+				</form>
+				{@render skip()}
 			</div>
-			<p class="hint">{t.publishHint}</p>
-			{@render skip()}
-		</form>
+		{:else}
+			<form class="decision" method="POST" use:enhance={decide}>
+				<input type="hidden" name="id" value={post.id} />
+				{#if one.is === 'new-account'}
+					<p class="label"><IconNew size={20} aria-hidden="true" />{t.newAccount}</p>
+					<p class="why">{t.held(one.days)}</p>
+					<div class="buttons">
+						{@render button('publish', t.publish, '')}
+						{@render button('reject', t.reject, 'quiet danger')}
+					</div>
+					<p class="hint">{t.publishHint}</p>
+					{@render skip()}
+				{:else}
+					{@const start = i18n.t.teamHalf.start}
+					<p class="label"><IconMany size={20} aria-hidden="true" />{t.ready}</p>
+					{#if sure}
+						<p class="why" id="start-ask">{start.ask}</p>
+						<p class="hint">{start.hint}</p>
+						<input type="hidden" name="sure" value="yes" />
+						<div class="buttons">
+							<button
+								class="button"
+								id="start-yes"
+								formaction="?/start{kept}"
+								aria-describedby="start-ask"
+								aria-disabled={busy}
+							>
+								{start.yes}
+							</button>
+						</div>
+						<a class="text-link" href={moderationAddress({ skipped: data.skipped })} onclick={keep}>
+							{i18n.t.teamHalf.cancel}
+						</a>
+					{:else}
+						<p class="why">{t.readyAsk}</p>
+						<div class="buttons">
+							<button class="button" id="start" formaction="?/start{kept}" aria-disabled={busy}>
+								{start.open[post.kind]}
+							</button>
+							{@render button('notYet', t.notYet, 'quiet')}
+						</div>
+						<p class="hint">{t.notYetHint}</p>
+						{@render skip()}
+					{/if}
+				{/if}
+			</form>
+		{/if}
 	</section>
 {:else}
 	<div class="clear">
@@ -270,6 +387,17 @@
 		flex-direction: column;
 		gap: 12px;
 		margin-top: 12px;
+	}
+
+	.reason {
+		margin-block: 12px 4px;
+	}
+
+	/* The two answers are one column here too. */
+	.decision form .button,
+	.reason :global(.button) {
+		width: 100%;
+		min-height: 52px;
 	}
 
 	.button.danger {

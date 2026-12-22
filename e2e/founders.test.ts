@@ -1,5 +1,6 @@
+import { createHmac } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { another, isPhone, isReadable, nameFor, open, signIn } from './open.ts';
+import { another, bring, isPhone, isReadable, nameFor, open, signIn } from './open.ts';
 
 // The founders' pages. The two screens share one hub and its settings: each has its own people, and
 // changes its own setting and its own rights of the QA team, which no other test looks at.
@@ -7,6 +8,18 @@ import { another, isPhone, isReadable, nameFor, open, signIn } from './open.ts';
 const main = (page: Page) => page.getByRole('main');
 const menuOf = (page: Page, name: string) =>
 	main(page).getByRole('combobox', { name: `Role of ${name}`, exact: true });
+
+/** What the made-up GitHub sends when something moves there. */
+async function callFromGitHub(page: Page) {
+	const data = '{}';
+	const signature = createHmac('sha256', 'made up').update(data).digest('hex');
+	const headers = {
+		'content-type': 'application/json',
+		'x-github-event': 'issues',
+		'x-hub-signature-256': `sha256=${signature}`
+	};
+	expect((await page.request.post('/github', { data, headers })).status()).toBe(204);
+}
 
 test('a founder gives someone a role, and takes it back', async ({ page, browser }) => {
 	const someone = nameFor(page, 'iris');
@@ -148,8 +161,10 @@ test('a setting is saved at once, and the login object answers', async ({ page }
 	await expect(main(page)).toContainText(`${title}: ${before} → ${after}`);
 });
 
-test('a founder connects the hub to GitHub, and disconnects it', async ({ page }) => {
+test('a founder connects the hub to GitHub, and disconnects it', async ({ page, browser }) => {
 	test.skip(isPhone(page), 'there is one connection for the whole hub');
+	// The hub waits a little between two looks at GitHub.
+	test.setTimeout(90_000);
 	await signIn(page, nameFor(page, 'founder'));
 	// With a word that is not theirs, someone else's app is not taken.
 	await open(page, '/settings/github/made?code=any&state=other');
@@ -204,6 +219,71 @@ test('a founder connects the hub to GitHub, and disconnects it', async ({ page }
 	await expect(issue).toHaveCount(0);
 	await team.getByRole('button', { name: 'Undo' }).click();
 	await expect(here).not.toContainText('Planned');
+
+	// Many residents want it: the queue asks, and makes the issue too.
+	const said = main(page).getByRole('status');
+	const press = (name: string, where = page) =>
+		main(where).getByRole('button', { name, exact: true }).click();
+	const wanted = 'Group notices in their own tab';
+	await open(page, '/moderation');
+	await bring(page, wanted);
+	await isReadable(page, 'a post that many residents want');
+	await press('Not yet');
+	await expect(said).toHaveText(`“${wanted}” waits for more votes.`);
+	await press('Undo');
+	await expect(said).toHaveText('Undone.');
+	await bring(page, wanted);
+	await press('Accept idea');
+	await expect(create).toHaveCount(0);
+	await expect(main(page)).toContainText('Create the GitHub issue now?');
+	await expect(main(page).getByRole('button', { name: 'Create issue' })).toBeFocused();
+	await main(page).getByRole('link', { name: 'Cancel' }).click();
+	await expect(main(page).getByRole('button', { name: 'Accept idea' })).toBeFocused();
+
+	// Without JavaScript too.
+	const manager = await another(browser, page, 'manager', false);
+	await manager.goto('/moderation');
+	await bring(manager, wanted);
+	await press('Accept idea', manager);
+	await press('Create issue', manager);
+	await expect(main(manager).getByRole('status')).toHaveText(
+		`The team will do “${wanted}”, and its issue is on GitHub.`
+	);
+	await press('Undo', manager);
+	await expect(main(manager).getByRole('status')).toHaveText('Undone.');
+	await manager.context().close();
+
+	// Someone closed its issue there: the residents hear why, or it is done after all.
+	const dropped = 'Water looks pixelated far away';
+	await open(page, '/problems?q=pixelated');
+	await main(page).getByRole('link', { name: dropped }).first().click();
+	await team.getByRole('button', { name: 'Start fixing' }).click();
+	await team.getByRole('button', { name: 'It’s already on GitHub' }).click();
+	await which.fill('9');
+	await team.getByRole('button', { name: 'Link it' }).click();
+	await expect(issue).toHaveText('GitHub #9');
+	await callFromGitHub(page);
+	const reason = main(page).getByRole('textbox', { name: 'Why not? Everyone reads this.' });
+	await expect(async () => {
+		await page.reload();
+		await expect(team).toContainText('closed', { timeout: 500 });
+	}).toPass();
+	await open(page, '/moderation');
+	await bring(page, dropped);
+	await isReadable(page, 'a post whose issue was closed');
+	await press('Say not planned');
+	await expect(main(page).getByRole('alert')).toHaveText('Write a sentence, so people understand.');
+	await expect(reason).toBeFocused();
+	await reason.fill('The server decides this.');
+	await press('Say not planned');
+	await expect(said).toHaveText(
+		`“${dropped}” is marked as not planned. Whoever follows it is told why.`
+	);
+	await press('Undo');
+	await expect(said).toHaveText('Undone.');
+	await bring(page, dropped);
+	await press('Do it after all');
+	await expect(said).toHaveText(`The issue of “${dropped}” is open again on GitHub.`);
 
 	await open(page, '/settings');
 	await button.click();

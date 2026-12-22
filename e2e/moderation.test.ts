@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { another, isPhone, isReadable, nameFor, open, signIn, write } from './open.ts';
+import { another, bring, isPhone, isReadable, nameFor, open, signIn, write } from './open.ts';
 
 // First posts that wait, and posts merged into one. Each screen has its own posts: the two run at
 // the same time on one hub, with one queue.
@@ -26,17 +26,6 @@ const main = (page: Page) => page.getByRole('main');
 const said = (page: Page) => main(page).getByRole('status');
 const press = (page: Page, name: string) =>
 	main(page).getByRole('button', { name, exact: true }).click();
-
-/** Passes what the other tests left in the queue, up to this post. */
-async function bring(page: Page, title: string) {
-	const mine = main(page).locator('section').getByRole('link', { name: title, exact: true });
-	for (let turn = 0; turn < 20 && !(await mine.isVisible()); turn += 1) {
-		const before = page.url();
-		await main(page).getByRole('link', { name: 'Skip', exact: true }).click();
-		await expect(page).not.toHaveURL(before);
-	}
-	await expect(mine).toBeVisible();
-}
 
 test('the first post of a new account waits for a moderator', async ({ page, browser }) => {
 	const title = isPhone(page) ? 'Paper boats sink at noon' : 'Glass bridges hum at dawn';

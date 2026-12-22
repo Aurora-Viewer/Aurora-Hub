@@ -18,7 +18,7 @@ export type Deed =
 	| { is: 'status'; status: Status; releasedIn: string | null; post: PostNamed }
 	| { is: 'update'; post: PostNamed }
 	| {
-			is: 'publish' | 'reject' | 'hide' | 'hide-comment' | 'show-comment';
+			is: 'publish' | 'reject' | 'not-yet' | 'hide' | 'hide-comment' | 'show-comment';
 			post: PostNamed;
 			undone: boolean;
 	  }

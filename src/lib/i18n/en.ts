@@ -375,6 +375,13 @@ export const en = {
 		merge: (id: number) => `Merge into #${String(id)}`,
 		mergeHint: 'The votes, the text and whoever follows come along. You can undo it for 30 days.',
 		separate: 'Keep separate',
+		closed: 'Closed on GitHub',
+		closedHint: 'Nobody was told yet that it won’t be done.',
+		doIt: 'Do it after all',
+		ready: 'Many residents ask for it',
+		readyAsk: 'Will the team do it?',
+		notYet: 'Not yet',
+		notYetHint: 'It comes back here once as many more residents ask for it.',
 		skip: 'Skip',
 		skipHint: 'Move it to the end of the line',
 		next: (title: string) => `Next: ${title}`,
@@ -386,7 +393,12 @@ export const en = {
 			merge: (title: string, other: string) =>
 				`“${title}” is now part of “${other}”. Its author is told.`,
 			separate: (title: string, other: string) =>
-				`“${title}” and “${other}” stay two posts. You won’t be asked again.`
+				`“${title}” and “${other}” stay two posts. You won’t be asked again.`,
+			'not-yet': (title: string) => `“${title}” waits for more votes.`,
+			started: (title: string) => `The team will do “${title}”, and its issue is on GitHub.`,
+			'opened-again': (title: string) => `The issue of “${title}” is open again on GitHub.`,
+			declined: (title: string) =>
+				`“${title}” is marked as not planned. Whoever follows it is told why.`
 		},
 		undone: 'Undone.',
 		undo: 'Undo',
@@ -472,6 +484,11 @@ export const en = {
 				hint: 'How many one person can write. Moderators have no limit.',
 				choice: (count: number) => plural(count, 'post', 'posts')
 			},
+			'votes-ready': {
+				title: 'Votes to ask the team',
+				hint: 'From then on, the moderation queue asks whether the team will do it.',
+				choice: (count: number) => plural(count, 'vote', 'votes')
+			},
 			'ai-dollars': {
 				title: 'Most to spend on AI in a month',
 				hint: 'Past that, the hub does without it until the next month.',
@@ -551,6 +568,7 @@ export const en = {
 			update: 'Posted an update',
 			publish: 'Published a post',
 			reject: 'Rejected a post',
+			'not-yet': 'Said “Not yet” about a post',
 			hide: 'Hid a post',
 			'hide-comment': 'Hid a comment',
 			'show-comment': 'Showed a comment again',
