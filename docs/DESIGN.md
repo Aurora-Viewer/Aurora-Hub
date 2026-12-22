@@ -115,6 +115,13 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   third, the decision: the status in coloured words, one line of context, then the main action and
   the quieter ones. The status and the main action are at the same place on every card. The zones
   stack under 1000 px.
+- **Pull requests**: one decision card, and the others under it, one line each: the title, the number,
+  and where it is on the right, with its icon and its colour. What someone has to repair is
+  `danger`, what is ready for them `violet`, what waits for others quiet, what is done `success`.
+- **Reviews**: the same card. "Open the changes" comes before the field, because it is what to do
+  first. Then the text, the box to tick, "Approve", and the two others side by side under it.
+- **A field inside a card**: the class `words`, for a line as for a text. It grows with what is
+  written.
 - **Moderation queue**: one decision card, and the title of the next one under it. What was just
   decided is said above the card, with Undo. Two posts to compare share the content zone, side by
   side. Every answer is a full-width button, the main one first; the question that creates an issue

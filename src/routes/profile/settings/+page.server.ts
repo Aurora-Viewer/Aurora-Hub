@@ -3,12 +3,14 @@ import { ASKS } from '#lib/address.ts';
 import { HEAVIEST_PICTURE } from '#lib/board.ts';
 import { typed } from '#lib/form.ts';
 import type { SettingsAnswer } from '#lib/profile.ts';
+import { can } from '#lib/roles.ts';
 import { setChatNews } from '#lib/server/chat-news.ts';
 import { LINKING_CAME, type MyGitHub } from '#lib/github.ts';
 import { goodbyeCookie, sessionCookie } from '#lib/server/cookies.ts';
 import { database } from '#lib/server/db/index.ts';
-import { readLogin, unlinkAccount } from '#lib/server/github/account.ts';
+import { readLogin } from '#lib/server/github/account.ts';
 import { readConnection, readMeans } from '#lib/server/github/connection.ts';
+import { readGivingBack, unlinkAccount } from '#lib/server/github/pass.ts';
 import { signedIn } from '#lib/server/guard.ts';
 import { makePhoto, putPhotoBack, setPhoto } from '#lib/server/photos.ts';
 import { received } from '#lib/server/pictures.ts';
@@ -29,16 +31,14 @@ async function readAgain({ cookies, locals, request }: RequestEvent) {
 	locals.person = (await readSession(await database(), token, new Date(), userAgent))?.person;
 }
 
-/** For who works on posts, once a founder connected the hub to GitHub. */
-async function readGitHub(
-	{ id, role }: Person,
-	params: URLSearchParams
-): Promise<MyGitHub | undefined> {
+/** Once a founder connected the hub to GitHub. */
+async function readGitHub(person: Person, params: URLSearchParams): Promise<MyGitHub | undefined> {
 	const [db, means] = await Promise.all([database(), readMeans()]);
-	const login = await readLogin(db, id);
-	const mayLink = canHold(role) && means && (await readConnection(db, means));
+	const login = await readLogin(db, person.id);
+	const mayLink = means && (await readConnection(db, means));
 	const came = LINKING_CAME.find((one) => one === params.get('github'));
-	return login || mayLink ? { login, came } : undefined;
+	if (!login && !mayLink) return undefined;
+	return { login, came, holds: canHold(person.role), reviews: can(person, 'answer-reviews') };
 }
 
 export const load: PageServerLoad = async (event) => {
@@ -124,13 +124,16 @@ export const actions: Actions = {
 
 	unlink: async (event) => {
 		const { id } = signedIn(event);
-		await unlinkAccount(await database(), id);
+		await unlinkAccount(await database(), await readMeans(), id);
 		return did({ did: 'unlinked' });
 	},
 
 	delete: async (event) => {
 		const { id } = signedIn(event);
-		if (!(await deleteAccount(await database(), id))) return refuse(409, { why: 'only-founder' });
+		const db = await database();
+		const giveBack = await readGivingBack(db, await readMeans(), id);
+		if (!(await deleteAccount(db, id))) return refuse(409, { why: 'only-founder' });
+		await giveBack();
 		sessionCookie.forget(event.cookies);
 		goodbyeCookie.keep(event.cookies);
 		redirect(303, '/goodbye');

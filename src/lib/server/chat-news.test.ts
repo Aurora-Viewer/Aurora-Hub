@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { News } from '../bell.ts';
 import type { Status } from '../board.ts';
@@ -7,7 +7,7 @@ import { markAllRead, markRead } from './bell.ts';
 import { setFollow, setVote } from './board.ts';
 import { harmless, LONGEST_MESSAGE, setChatNews, tellNews, writeNews } from './chat-news.ts';
 import type { Database } from './db/index.ts';
-import { person, post } from './db/schema.ts';
+import { githubAccount, person, post, pull, reviewRequest, setting } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
 import { giveTo, highlight } from './giving.ts';
 import { markRequestRead, openRequest, say, takeRequest } from './requests.ts';
@@ -74,6 +74,9 @@ async function wait(minutes: number) {
 		request: ['created_at', 'taken_at'],
 		message: ['created_at'],
 		request_read: ['at'],
+		pull: ['reviewed_at', 'ended_at'],
+		review_request: ['answered_at'],
+		github_account: ['read_at'],
 		person: ['all_read_at', 'told_until', 'told_at']
 	};
 	for (const [table, columns] of Object.entries(times)) {
@@ -230,6 +233,36 @@ describe('the news in local chat', () => {
 		await moment();
 		await markRequestRead(db, nova.id, request, new Date());
 		expect(await tell(11)).toBe(0);
+	});
+
+	it('says what became of a pull request, once', async () => {
+		const project = 'Aurora-Viewer/Made-Up';
+		await db.insert(setting).values({ name: 'github-place', value: JSON.stringify({ project }) });
+		await db.insert(githubAccount).values({ personId: nova.id, githubId: 9001, login: 'nova' });
+		const one = { project, number: 77, title: 'Faster doors.example', personId: nova.id };
+		const about = and(eq(pull.project, project), eq(pull.number, 77));
+		await db.insert(pull).values({
+			...one,
+			...{ state: 'open', draft: false, queued: false, conflict: false, checks: 'passed' },
+			...{ head: 'a', additions: 1, deletions: 1, files: 1, first: false },
+			...{ locked: false, lockedFor: '' }
+		});
+		await db.insert(reviewRequest).values({ project, number: 77 });
+		expect(await tell(11)).toBe(0);
+		await db
+			.update(reviewRequest)
+			.set({ answer: 'changes', answerText: 'Hush', answeredBy: team.id, answeredAt: new Date() });
+		await moment();
+		expect(await tell(11)).toBe(1);
+		const [first] = texts();
+		expect(first).toMatch(/“Faster doors\. example”: team\d+\.test asked for changes\n/);
+		expect(first).toContain(`${SITE}/pull-requests?pr=77\n`);
+		expect(first).not.toContain('Hush');
+		await db.update(pull).set({ state: 'merged', endedAt: new Date() }).where(about);
+		await moment();
+		expect(await tell(70)).toBe(1);
+		expect(texts()[1]).toContain('was merged');
+		expect(await tell(70)).toBe(0);
 	});
 
 	it('says nothing to someone made up, who is nobody in Second Life', async () => {

@@ -4,14 +4,23 @@ import IconCalendar from '@tabler/icons-svelte/icons/calendar';
 import IconCheck from '@tabler/icons-svelte/icons/circle-check';
 import IconDot from '@tabler/icons-svelte/icons/circle-dot';
 import IconMinus from '@tabler/icons-svelte/icons/circle-minus';
+import IconFailed from '@tabler/icons-svelte/icons/circle-x';
 import IconEye from '@tabler/icons-svelte/icons/eye';
 import IconRocket from '@tabler/icons-svelte/icons/rocket';
 import IconTool from '@tabler/icons-svelte/icons/tool';
 import IconRejected from '@tabler/icons-svelte/icons/eye-off';
+import IconToWrite from '@tabler/icons-svelte/icons/file-pencil';
 import IconMerged from '@tabler/icons-svelte/icons/git-merge';
+import IconPull from '@tabler/icons-svelte/icons/git-pull-request';
+import IconClosed from '@tabler/icons-svelte/icons/git-pull-request-closed';
+import IconConflict from '@tabler/icons-svelte/icons/git-pull-request-conflict';
+import IconDraft from '@tabler/icons-svelte/icons/git-pull-request-draft';
 import IconHeld from '@tabler/icons-svelte/icons/hourglass';
 import IconAnswered from '@tabler/icons-svelte/icons/message-circle';
+import IconToChange from '@tabler/icons-svelte/icons/pencil';
+import IconPaused from '@tabler/icons-svelte/icons/player-pause';
 import type { Hidden, Kind, Status } from '#lib/board.ts';
+import type { PullStep } from '#lib/pulls.ts';
 import type { RequestState } from '#lib/requests.ts';
 
 export interface Look {
@@ -44,4 +53,23 @@ export const REQUEST_LOOKS: Record<RequestState, Look> = {
 	waiting: { icon: IconHeld, color: 'var(--amber)' },
 	answered: { icon: IconAnswered, color: 'var(--success)' },
 	closed: { icon: IconCheck, color: 'var(--text-3)' }
+};
+
+/** Where a pull request is. Amber: its author has something to do. */
+export const PULL_LOOKS: Record<PullStep, Look> = {
+	unchanged: { icon: IconToChange, color: 'var(--amber)' },
+	checks: { icon: IconFailed, color: 'var(--danger)' },
+	conflict: { icon: IconConflict, color: 'var(--danger)' },
+	description: { icon: IconToWrite, color: 'var(--amber)' },
+	answered: { icon: IconAnswered, color: 'var(--violet-text)' },
+	again: { icon: IconPull, color: 'var(--violet-text)' },
+	ready: { icon: IconPull, color: 'var(--violet-text)' },
+	waiting: { icon: IconHeld, color: 'var(--text-2)' },
+	approved: { icon: IconCheck, color: 'var(--success)' },
+	queued: { icon: IconMerged, color: 'var(--success)' },
+	slot: { icon: IconHeld, color: 'var(--text-2)' },
+	hold: { icon: IconPaused, color: 'var(--text-2)' },
+	draft: { icon: IconDraft, color: 'var(--text-3)' },
+	merged: { icon: IconMerged, color: 'var(--success)' },
+	closed: { icon: IconClosed, color: 'var(--text-3)' }
 };

@@ -89,7 +89,7 @@ most.
 - Settings: messages in Second Life on or off, let the team contact me about my
   posts, show adult content, linked GitHub account (8.2), AI agents. A setting is on the page only
   once what it changes exists.
-- Download my data (one file, private requests included).
+- Download my data (one file, private requests and pull requests included).
 - Delete my hub account: it asks once. Votes, follows, the photo and every session go, and so do the
   posts nobody else ever saw and the comments the team hid; the other posts and comments stay, signed
   "deleted account". The only founder cannot: someone else becomes one first.
@@ -588,8 +588,9 @@ On problems and ideas today; on tasks, crash groups and epics once they are ther
   linked pull requests and their state.
 - **Linking an account**: "Link it", in the settings of the profile, opens GitHub, which asks and
   sends the person back. The hub keeps the number and the name of the account, and nothing that lets
-  it act there: it gives that back at once. One account is for one person. It is for who works on
-  posts today, once GitHub is connected. "Unlink" needs no question: it can be linked again.
+  it act there: it gives that back at once, except for who answers pull requests (8.3). One account
+  is for one person. It is for everyone signed in, once GitHub is connected. "Unlink" needs no
+  question: it can be linked again.
 - **The assignee** follows both ways, like the labels. Who holds the post gets the issue, and who
   gets the issue on GitHub holds the post, when the hub knows their account and they work on posts.
   When both changed, what the team said on the hub stays. Others who have the issue on GitHub keep
@@ -607,6 +608,27 @@ On problems and ideas today; on tasks, crash groups and epics once they are ther
   changes on GitHub".
 - A pull request that touches a file listed in the repository's `CODEOWNERS` is locked:
   only a founder approves it. The hub reads this from GitHub. Nobody approves their own.
+- **Their page** (`/pull-requests`, "GitHub" in the header) opens on the one that needs them the
+  most, with one sentence that says what to do. A failed check, a conflict, changes to make or a
+  missing description come first; then those ready for a review, those that wait for the team, the
+  approved ones, and what ended within a month.
+- **Asking**: one button, with a few words if they like. It can be taken back until the team
+  answers. It is there once the checks passed, or run, and nothing else is in the way. After an
+  answer, it comes back once something new was pushed, or at once after a comment.
+- **The team's page** (`/reviews`, "Pull requests" in the Team menu, with a count) shows one at a
+  time, the one that waits the longest first: who wrote it, whether it is their first one, how much
+  it changes, what they said, and a button that opens the changes on GitHub.
+- Requesting changes and commenting need a word. Any of the three answers ends the request. When
+  something new came in while someone was reading, the hub says so and sends nothing.
+- On a locked one, the project manager can comment and nothing else.
+- An answer given on GitHub itself counts too, whoever wrote it. When GitHub takes an approval back,
+  as it does after a new commit where the project asks for it, the request waits again.
+- There is no Undo and no line in the activity log: GitHub keeps every review, under the name of who
+  wrote it, and lets them take it back there.
+- **To write in someone's name**, the hub keeps what GitHub gave it for that person, locked like its
+  own keys, and only for who answers. It gives it back when they unlink their account, lose that
+  right or delete their account on the hub. GitHub itself limits it to what the app may do.
+- Of someone with no linked account, the hub keeps nothing: neither the name nor the pull request.
 
 ## 9. Contact the team
 

@@ -210,6 +210,10 @@ export const backFromLinking = (came?: LinkingCame): ResolvedPathname =>
 		came ? `/profile/settings?github=${came}#github-title` : '/profile/settings#github-title'
 	);
 
+/** Back where they answer pull requests, when they came from there. */
+export const backToReviews = (came?: LinkingCame): ResolvedPathname =>
+	resolve(came ? `/reviews?github=${came}` : '/reviews');
+
 /** A title is one line. */
 export function readTitle(text: string | null): string {
 	return readTyped((text ?? '').replace(/\s+/g, ' ')).slice(0, LONGEST_TITLE);
@@ -271,3 +275,14 @@ export function inboxAddress(search: Partial<InboxSearch> = {}, id?: number): Re
 /** The answers the team has ready, one of them being changed or a new one written. */
 export const repliesAddress = (edit?: number | 'new'): ResolvedPathname =>
 	resolve(edit ? `/inbox/replies?edit=${String(edit)}` : '/inbox/replies');
+
+/** Their pull requests, with this one open. */
+export const pullsAddress = (number?: number): ResolvedPathname =>
+	resolve(number ? `/pull-requests?pr=${String(number)}` : '/pull-requests');
+
+/** The pull requests that wait for the team, with this one open. */
+export const reviewsAddress = (number?: number): ResolvedPathname =>
+	resolve(number ? `/reviews?pr=${String(number)}` : '/reviews');
+
+export const readPull = (params: Pick<URLSearchParams, 'get'>): number | undefined =>
+	readNumbers(params.get('pr') ?? '')[0];

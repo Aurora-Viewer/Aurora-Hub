@@ -35,7 +35,13 @@
 	{#if data.testSite}
 		<aside class="test-site">{data.messages.testSite(version)}</aside>
 	{/if}
-	<Header locale={data.locale} person={data.person} bell={data.bell} waiting={data.waiting} />
+	<Header
+		locale={data.locale}
+		person={data.person}
+		bell={data.bell}
+		waiting={data.waiting}
+		gitHub={data.gitHub}
+	/>
 	<FreezeStrip freeze={data.freeze} person={data.person} />
 	<main id="content" class="box" tabindex="-1">
 		{@render children()}

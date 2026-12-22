@@ -24,6 +24,6 @@ export const POST: RequestHandler = async ({ request }) => {
 	const what = request.headers.get('x-github-event') ?? '';
 	if (what === 'installation' || what === 'installation_repositories') {
 		await listened(findPlace(db, connection, undefined));
-	} else hurry();
+	} else hurry(what !== 'check_suite');
 	return new Response(null, { status: 204 });
 };

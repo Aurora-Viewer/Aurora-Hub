@@ -42,6 +42,7 @@ export const ja: Messages = {
 		work: '自分の担当',
 		moderation: 'モデレーション',
 		inbox: '受信トレイ',
+		reviews: 'プルリクエスト',
 		members: 'メンバーと役割',
 		settings: '設定'
 	},
@@ -1023,7 +1024,9 @@ export const ja: Messages = {
 		github: {
 			section: 'GitHub',
 			title: 'GitHub のアカウント',
-			hint: '担当する投稿の Issue が、このアカウントにも割り当てられます。',
+			hint: '自分のプルリクエストをハブで確認し、レビューを依頼できます。どのアカウントかは、チームだけが見られます。',
+			holds: '担当する投稿の Issue が、このアカウントにも割り当てられます。',
+			reviews: 'レビューはあなたの名前で投稿されます。',
 			link: '連携する',
 			unlink: '連携を解除',
 			linked: 'GitHub アカウントを連携しました。',
@@ -1302,6 +1305,119 @@ export const ja: Messages = {
 			undone: '元に戻しました。'
 		},
 		gone: 'ほかの人がこの定型文を削除しました。'
+	},
+
+	pulls: {
+		tab: 'GitHub',
+		title: '自分のプルリクエスト',
+		as: (login) => `GitHub では ${login} として表示されます`,
+		none: '開いているプルリクエストはありません',
+		noneHint: 'GitHub でプルリクエストを開くと、1分ほどでここに表示されます。',
+		also: 'ほかに開いているもの',
+		lately: '最近のもの',
+		open: 'GitHub で開く',
+		steps: {
+			unchanged: '変更を求められています',
+			checks: 'チェックに失敗',
+			conflict: 'コンフリクト',
+			description: '説明が未完成',
+			answered: 'チームがコメントしました',
+			again: '再レビューの準備完了',
+			ready: 'レビューの準備完了',
+			waiting: 'レビュー待ち',
+			approved: '承認済み',
+			queued: 'マージ中',
+			slot: '順番待ち',
+			hold: '保留中',
+			draft: '下書き',
+			merged: 'マージ済み',
+			closed: 'クローズ済み'
+		},
+		next: ({ step, locked, checks }) =>
+			({
+				unchanged: 'GitHub に変更をプッシュしてから、ここでもう一度依頼してください。',
+				checks: 'どれがなぜ失敗したかは GitHub で確認できます。修正をプッシュしてください。',
+				conflict: 'その後に入った変更が同じ行を変えています。GitHub でブランチを更新してください。',
+				description: 'GitHub で説明を完成させると、チームが確認を始められます。',
+				answered: '返信したら、もう一度依頼できます。',
+				again: '前回のレビューのあとに変更されています。',
+				ready:
+					checks === 'running'
+						? 'チェックはまだ実行中ですが、もう依頼できます。'
+						: '準備ができたら、チームにレビューを依頼してください。',
+				waiting: locked
+					? '創設者だけが承認できるファイルを変更しているため、創設者が回答します。'
+					: '回答はここと GitHub に届きます。',
+				approved: 'あとはチームがマージします。',
+				queued: 'GitHub が最後のチェックを実行してから取り込みます。',
+				slot: 'レビュー中のものが複数あります。ほかの1件が終わると、これの番になります。',
+				hold: 'チームが保留にしました。理由は GitHub にあります。',
+				draft: '準備ができたら、GitHub でレビュー可能にしてください。',
+				merged: '次のバージョンに入ります。ありがとうございます！',
+				closed: 'マージされずにクローズされました。理由は GitHub にあります。'
+			})[step],
+		message: 'チームに伝えたいこと',
+		messageHint: '任意です。チームだけが見られます。',
+		ask: 'レビューを依頼',
+		askAgain: 'もう一度依頼',
+		asked: (ago) => `依頼：${ago}`,
+		cancel: '依頼を取り消す',
+		did: {
+			asked: 'チームに伝えました。',
+			cancelled: '依頼を取り消しました。'
+		},
+		changed: 'その間に状況が変わりました。現在の状態を表示しています。',
+		said: {
+			approved: (name) => `${name} さんが承認しました`,
+			changes: (name) => `${name} さんが変更を求めています`,
+			comment: (name) => `${name} さんがコメントしました`
+		},
+		someone: 'チームの誰か',
+		wasMerged: 'プルリクエストがマージされました'
+	},
+
+	reviews: {
+		waiting: (count) => `${cases(count)}が回答待ちです`,
+		clear: 'すべて回答済みです',
+		clearHint: 'レビューの依頼があると、ここに表示されます。',
+		by: (name, ago) => `依頼：${name} さん、${ago}`,
+		first: '初めての貢献',
+		size: (added, removed, files) =>
+			`${number.format(files)}ファイル +${number.format(added)} −${number.format(removed)}`,
+		checks: {
+			none: 'チェック未開始',
+			running: 'チェック実行中',
+			passed: 'チェック成功',
+			failed: 'チェックに失敗'
+		},
+		changes: '変更を開く',
+		read: 'GitHub で変更を読みました',
+		words: '回答',
+		wordsHint: 'あなたの名前で GitHub に投稿されます。',
+		approve: '承認',
+		ask: '変更を依頼',
+		comment: 'コメント',
+		locked: '創設者だけが承認できるファイルを変更しています。コメントはできます。',
+		founders: '創設者のみ',
+		mine: 'あなたのプルリクエストです。ほかの人が回答します。',
+		link: '回答はあなたの名前で GitHub に投稿されます。先にアカウントを連携してください。',
+		linkButton: 'GitHub アカウントを連携',
+		also: 'ほかに待っているもの',
+		answered: '最近回答したもの',
+		did: {
+			approved: (title) => `GitHub で承認しました：「${title}」`,
+			changes: (title) => `GitHub で変更を依頼しました：「${title}」`,
+			comment: (title) => `GitHub にコメントしました：「${title}」`
+		},
+		wrong: {
+			empty: '先に伝えたいことを書いてください。',
+			unread: '先にここにチェックを入れてください。承認は、自分でコードを読んだという意味です。',
+			changed: '開いたあとに変更されました。現在の状態を表示しています。',
+			founders: 'これを承認できるのは創設者だけです。',
+			failed: 'GitHub が応答しません。しばらくしてからもう一度お試しください。',
+			refused: 'GitHub に拒否されました。理由は GitHub で確認してください。',
+			unlinked: '連携が無効になっています。もう一度連携してください。'
+		}
 	},
 
 	soon: {

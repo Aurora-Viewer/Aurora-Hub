@@ -2,12 +2,13 @@
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import IconGitHub from '@tabler/icons-svelte/icons/brand-github';
 	import IconBug from '@tabler/icons-svelte/icons/bug';
 	import IconBulb from '@tabler/icons-svelte/icons/bulb';
 	import IconLogin from '@tabler/icons-svelte/icons/login-2';
 	import IconMenu from '@tabler/icons-svelte/icons/menu-2';
 	import IconPlus from '@tabler/icons-svelte/icons/plus';
-	import { postingAddress, signInAddress } from '#lib/address.ts';
+	import { postingAddress, pullsAddress, signInAddress } from '#lib/address.ts';
 	import logo from '#lib/assets/aurora-logo.svg';
 	import type { BellLine } from '#lib/bell.ts';
 	import { kindOf, type Board } from '#lib/board.ts';
@@ -28,8 +29,10 @@
 		bell: { rows: BellLine[]; at: Date } | undefined;
 		/** What waits on the team's pages. */
 		waiting: Waiting;
+		/** They linked their GitHub account. */
+		gitHub: boolean;
 	}
-	let { locale, person, bell, waiting }: Props = $props();
+	let { locale, person, bell, waiting, gitHub }: Props = $props();
 	const i18n = getI18n();
 
 	const sections: { board: Board; icon: typeof IconBug }[] = [
@@ -66,6 +69,15 @@
 			<Icon size={20} aria-hidden="true" />{i18n.t.header[board]}
 		</a>
 	{/each}
+	{#if gitHub}
+		<a
+			class="tab"
+			href={pullsAddress()}
+			aria-current={page.route.id === '/pull-requests' ? 'page' : undefined}
+		>
+			<IconGitHub size={20} aria-hidden="true" />{i18n.t.pulls.tab}
+		</a>
+	{/if}
 {/snippet}
 
 <header>

@@ -1,4 +1,5 @@
 import type { Kind, Status } from './board.ts';
+import type { PullNews } from './pulls.ts';
 
 // The bell of the header (docs/SPEC.md, section 10), shared by the pages and the server.
 
@@ -55,7 +56,7 @@ export interface RequestNews {
 	by: string;
 }
 
-export type BellLine = BellRow | RequestNews;
+export type BellLine = BellRow | RequestNews | PullNews;
 
 export const MOST_ROWS_IN_BELL = 30;
 

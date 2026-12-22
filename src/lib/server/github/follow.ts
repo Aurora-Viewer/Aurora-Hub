@@ -6,17 +6,17 @@ import { issue, post, postStep, type STAGES } from '../db/schema.ts';
 import { bringHolder } from '../giving.ts';
 import { bringLabels } from '../labels.ts';
 import { addStep } from '../steps.ts';
-import { SiteAway } from '../way-out.ts';
-import { GitHubRefused, type Place } from './app.ts';
-import { listened, readConnection, type Connection, type Means } from './connection.ts';
+import { GitHubRefused } from './app.ts';
+import { askAbout, inParts, type There } from './ask.ts';
+import { listened, readConnection, type Means } from './connection.ts';
 import { inTurn } from './issues.ts';
+import { followPulls } from './pulls.ts';
 
 // How the work goes on GitHub, brought back to the posts (docs/SPEC.md, 5.5). The hub asks how each
 // issue is now, and moves the post only when that changed since it last looked: what the team did by
 // hand meanwhile stays.
 
 type Stage = (typeof STAGES)[number];
-type There = Connection & { place: Place };
 
 /** What GitHub says of one issue. */
 interface Seen {
@@ -44,24 +44,14 @@ const WHAT = `state stateReason assignees(first: 10) { totalCount nodes { databa
 const AT_ONCE = 50;
 
 /** How the issues are now, by number. One that is gone is left out. */
-async function look({ app, place }: There, numbers: number[]): Promise<Map<number, Seen>> {
-	const [owner = '', name = ''] = place.project.split('/');
+async function look(there: There, numbers: number[]): Promise<Map<number, Seen>> {
 	const found = new Map<number, Seen>();
-	for (let from = 0; from < numbers.length; from += AT_ONCE) {
-		const some = numbers.slice(from, from + AT_ONCE);
+	for (const some of inParts(numbers, AT_ONCE)) {
 		const each = some.map((one) => `i${String(one)}: issue(number: ${String(one)}) { ${WHAT} }`);
-		const query = `query($owner: String!, $name: String!) {
-			repository(owner: $owner, name: $name) { ${each.join('\n')} }
-		}`;
-		const { data, errors } = (await app.ask(place.installation, 'POST', '/graphql', {
-			query,
-			variables: { owner, name }
-		})) as { data?: { repository?: Record<string, Seen | null> }; errors?: { message: string }[] };
-		// When it asks too much, it says so with a good answer.
-		if (!data?.repository) throw new SiteAway(`GitHub said: ${errors?.[0]?.message ?? 'nothing'}`);
+		const seen = await askAbout<Record<string, Seen | null>>(there, each.join('\n'));
 		for (const one of some) {
-			const seen = data.repository[`i${String(one)}`];
-			if (seen) found.set(one, seen);
+			const issue = seen[`i${String(one)}`];
+			if (issue) found.set(one, issue);
 		}
 	}
 	return found;
@@ -263,7 +253,7 @@ async function lookAtReleases(db: Database, { app, place }: There, now: Date): P
 	}
 }
 
-/** Looks at every issue the team is not done with, and moves the posts along. */
+/** Looks at every issue the team is not done with, and moves the posts along. Then at the pull requests. */
 export function followGitHub(
 	db: Database,
 	means: Means | undefined,
@@ -288,13 +278,15 @@ export function followGitHub(
 				)
 			)
 			.orderBy(desc(issue.createdAt));
-		if (followed.length === 0) return;
-		const numbers = followed.flatMap(({ number }) => number ?? []);
-		const seen = await listened(look(there, numbers));
-		for (const { postId, number } of followed) {
-			const one = number !== null && seen.get(number);
-			if (one) await goAlong(db, postId, project, number, one, now());
+		if (followed.length > 0) {
+			const numbers = followed.flatMap(({ number }) => number ?? []);
+			const seen = await listened(look(there, numbers));
+			for (const { postId, number } of followed) {
+				const one = number !== null && seen.get(number);
+				if (one) await goAlong(db, postId, project, number, one, now());
+			}
+			await listened(lookAtReleases(db, there, now()));
 		}
-		await listened(lookAtReleases(db, there, now()));
+		await listened(followPulls(db, there, now()));
 	});
 }

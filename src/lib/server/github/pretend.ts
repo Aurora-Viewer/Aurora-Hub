@@ -36,14 +36,114 @@ export const pretendAccounts = new Map<number, string>();
 /** Those that cannot have an issue of the project. */
 export const pretendStrangers = new Set<number>();
 
+interface Pull {
+	number: number;
+	title: string;
+	/** The account of its author. */
+	by: number;
+	state: 'OPEN' | 'CLOSED' | 'MERGED';
+	endedAt: string | null;
+	draft: boolean;
+	queued: boolean;
+	mergeable: 'MERGEABLE' | 'CONFLICTING' | 'UNKNOWN';
+	head: string;
+	labels: string[];
+	first: boolean;
+	files: string[];
+	checks: { __typename: 'CheckRun'; conclusion: string | null; isRequired: boolean }[];
+	reviews: {
+		state: string;
+		body: string;
+		submittedAt: string;
+		commit: { oid: string };
+		by: number;
+	}[];
+}
+
+/** Its pull requests. Each account that is linked comes with three. */
+export const pretendPulls = new Map<number, Pull>();
+
+const check = (conclusion: string | null) =>
+	({ __typename: 'CheckRun', conclusion, isRequired: true }) as const;
+
+export function pretendPull(by: number, some: Partial<Pull> = {}): Pull {
+	const number = Math.max(500, ...pretendPulls.keys()) + 1;
+	const made: Pull = {
+		number,
+		title: 'Keep the camera where it was after a teleport',
+		by,
+		state: 'OPEN',
+		endedAt: null,
+		draft: false,
+		queued: false,
+		mergeable: 'MERGEABLE',
+		head: `commit-${String(number)}-1`,
+		labels: ['fix'],
+		first: false,
+		files: ['crates/viewer/src/camera.rs'],
+		checks: [check('SUCCESS')],
+		reviews: [],
+		...some
+	};
+	pretendPulls.set(number, made);
+	return made;
+}
+
+const authorOf = (id: number) => ({ login: pretendAccounts.get(id) ?? 'someone', databaseId: id });
+
+/** What GitHub tells of one. */
+const seen = (one: Pull) => ({
+	number: one.number,
+	title: one.title,
+	state: one.state,
+	isDraft: one.draft,
+	isInMergeQueue: one.queued,
+	mergeable: one.mergeable,
+	headRefOid: one.head,
+	authorAssociation: one.first ? 'FIRST_TIME_CONTRIBUTOR' : 'CONTRIBUTOR',
+	additions: 1240,
+	deletions: 86,
+	changedFiles: one.files.length,
+	mergedAt: one.state === 'MERGED' ? one.endedAt : null,
+	closedAt: one.endedAt,
+	author: authorOf(one.by),
+	labels: { nodes: one.labels.map((name) => ({ name })) },
+	commits: {
+		nodes: [{ commit: { statusCheckRollup: { contexts: { nodes: one.checks } } } }]
+	},
+	latestOpinionatedReviews: {
+		nodes: [...new Map(one.reviews.map((review) => [review.by, review])).values()]
+			.filter(({ state }) => state !== 'COMMENTED')
+			.map(({ by, ...review }) => ({ ...review, author: authorOf(by) }))
+	}
+});
+
+const OWNERS = '/.github/ @Aurora-Viewer/founders\n/LICENSE @Aurora-Viewer/founders\n';
+
 function accountOf(username: string) {
 	const login = username.replace('.', '-');
 	const known = [...pretendAccounts].find(([, name]) => name === login)?.[0];
 	const id = known ?? 1000 + pretendAccounts.size;
 	pretendAccounts.set(id, login);
+	if (known === undefined) {
+		pretendPull(id, { first: true });
+		pretendPull(id, {
+			title: 'Open the inventory twice as fast',
+			labels: ['performance'],
+			checks: [check('FAILURE'), check('SUCCESS')]
+		});
+		pretendPull(id, {
+			title: 'Build the viewer on one more system',
+			labels: ['maintenance'],
+			files: ['.github/workflows/build.yml', 'README.md']
+		});
+	}
 	return { id, login };
 }
 const PASS = 'made-up-';
+/** Whose pass came with it. */
+const whose = (headers: Asked['headers']) =>
+	accountOf((headers?.['authorization'] ?? '').replace(`Bearer ${PASS}`, ''));
 
 /** Its releases, and the changes each one has. */
 export const pretendReleases: {
@@ -68,16 +168,14 @@ const ANSWERS: [
 	[
 		/^POST \/login\/oauth\/access_token$/,
 		(_, body) => {
-			const { code } = body as { code: string };
+			const { code, refresh_token: next } = body as { code?: string; refresh_token?: string };
+			const pass = next ?? (code && PASS + code);
 			// It says no with a good answer, like the real one.
-			return answer(200, code ? { access_token: PASS + code } : { error: 'bad_verification_code' });
+			if (!pass) return answer(200, { error: 'bad_verification_code' });
+			return answer(200, { access_token: pass, expires_in: 28_800, refresh_token: pass });
 		}
 	],
-	[
-		/^GET \/user$/,
-		(_, __, headers) =>
-			answer(200, accountOf((headers?.['authorization'] ?? '').replace(`Bearer ${PASS}`, '')))
-	],
+	[/^GET \/user$/, (_, __, headers) => answer(200, whose(headers))],
 	[/^DELETE \/applications\/made-up\/grant$/, () => answer(204)],
 	[
 		/^GET \/user\/(\d+)$/,
@@ -143,8 +241,19 @@ const ANSWERS: [
 	[
 		/^POST \/graphql$/,
 		(_, body) => {
-			const asked = (body as { query: string }).query.matchAll(/(i\d+): issue\(number: (\d+)\)/g);
-			const found = [...asked].map(([, name = '', number]) => {
+			const { query } = body as { query: string };
+			const issues = query.matchAll(/(i\d+): issue\(number: (\d+)\)/g);
+			const pulls = query.matchAll(/(p\d+): pullRequest\(number: (\d+)\)/g);
+			const files = query.matchAll(/(o\d+): object\(expression: "HEAD:([^"]+)"\)/g);
+			const list = query.includes('pullRequests(states: OPEN') && {
+				pullRequests: {
+					nodes: [...pretendPulls.values()]
+						.filter(({ state }) => state === 'OPEN')
+						.map(({ number, by }) => ({ number, author: authorOf(by) })),
+					pageInfo: { hasNextPage: false, endCursor: null }
+				}
+			};
+			const found = [...issues].map(([, name = '', number]) => {
 				const one = pretendIssues.get(Number(number));
 				if (one?.soon) Object.assign(one, { state: 'closed', state_reason: one.soon, soon: '' });
 				const read: object | undefined = one && {
@@ -159,7 +268,52 @@ const ANSWERS: [
 				};
 				return [name, read ?? null] as const;
 			});
-			return answer(200, { data: { repository: Object.fromEntries(found) } });
+			const others = [
+				...[...pulls].map(([, name = '', number]) => {
+					const one = pretendPulls.get(Number(number));
+					return [name, one ? seen(one) : null] as const;
+				}),
+				...[...files].map(([, name = '', path]) => {
+					const isThere = path === '.github/CODEOWNERS';
+					return [name, isThere ? { oid: 'owners', text: OWNERS } : null] as const;
+				})
+			];
+			const repository = { ...Object.fromEntries([...found, ...others]), ...list };
+			return answer(200, { data: { repository } });
+		}
+	],
+	[
+		/^GET \/repos\/Aurora-Viewer\/Made-Up\/pulls\/(\d+)\/files\?per_page=(\d+)&page=(\d+)$/,
+		([, number, most, page]) => {
+			const files = pretendPulls.get(Number(number))?.files ?? [];
+			const from = Number(most) * (Number(page) - 1);
+			return answer(
+				200,
+				files.slice(from, from + Number(most)).map((filename) => ({ filename }))
+			);
+		}
+	],
+	[
+		/^POST \/repos\/Aurora-Viewer\/Made-Up\/pulls\/(\d+)\/reviews$/,
+		([, number], body, headers) => {
+			const found = pretendPulls.get(Number(number));
+			if (!found) return answer(404, { message: 'Not Found' });
+			const { id: by } = whose(headers);
+			const said = body as { commit_id: string; event: string; body?: string };
+			// Nobody approves their own.
+			if (by === found.by && said.event !== 'COMMENT') {
+				return answer(422, { message: 'Can not approve your own pull request' });
+			}
+			const state = { APPROVE: 'APPROVED', REQUEST_CHANGES: 'CHANGES_REQUESTED' }[said.event];
+			const review = {
+				state: state ?? 'COMMENTED',
+				body: said.body ?? '',
+				submittedAt: new Date().toISOString(),
+				commit: { oid: said.commit_id },
+				by
+			};
+			found.reviews.push(review);
+			return answer(200, { id: 1, state: review.state, submitted_at: review.submittedAt });
 		}
 	],
 	[

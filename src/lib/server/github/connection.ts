@@ -3,7 +3,7 @@ import { eq, inArray } from 'drizzle-orm';
 import type { GitHubState } from '../../github.ts';
 import { keepChange } from '../activity.ts';
 import type { Database } from '../db/index.ts';
-import { setting } from '../db/schema.ts';
+import { githubAccount, setting } from '../db/schema.ts';
 import { hubKey, keepSecret, readSecret } from '../sealed.ts';
 import { throughFiles, type WayOut } from '../way-out.ts';
 import {
@@ -121,6 +121,8 @@ export async function disconnect(
 	await db.transaction(async (step) => {
 		const before = (await readPlace(step))?.project ?? '';
 		await step.delete(setting).where(inArray(setting.name, [KEYS, PLACE]));
+		// What GitHub let this app do in the name of people is of no use to the next one.
+		await step.update(githubAccount).set({ keys: null });
 		if (before) await keepChange(step, by, { what: 'github', before, after: '' }, now);
 	});
 }

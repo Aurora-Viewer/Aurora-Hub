@@ -3,6 +3,7 @@ import { SiteAway } from '../way-out.ts';
 import { findPlace, listened, readConnection, readMeans, type Means } from './connection.ts';
 import { followGitHub } from './follow.ts';
 import { tellGitHub } from './issues.ts';
+import { dropPasses } from './pass.ts';
 
 // GitHub says at once what moves in the project (src/routes/github), and the hub tells it at once what
 // the team decided. Both can fail: the hub looks again by itself.
@@ -18,15 +19,22 @@ const APART = 10 * 1000;
 
 async function look(db: Database, means: Means | undefined): Promise<void> {
 	const connection = means && (await readConnection(db, means));
-	if (connection) await listened(findPlace(db, connection, undefined));
+	if (!connection) return;
+	await listened(findPlace(db, connection, undefined));
+	await dropPasses(db, means, connection);
 }
 
 // "npm run dev" loads this module again after each change to it.
-const kept = globalThis as typeof globalThis & { auroraHubGitHub?: { hurry: () => void } };
+const kept = globalThis as typeof globalThis & {
+	auroraHubGitHub?: { hurry: (soon: boolean) => void };
+};
 
-/** Something moved on GitHub: the hub looks in a moment. */
-export function hurry(): void {
-	kept.auroraHubGitHub?.hurry();
+/**
+ * Something moved on GitHub: the hub looks in a moment. Or within the minute, for what moves all day
+ * long.
+ */
+export function hurry(soon = true): void {
+	kept.auroraHubGitHub?.hurry(soon);
 }
 
 /** Tells GitHub what waits, and looks at the project every ten minutes, until the hub stops. */
@@ -36,6 +44,7 @@ export function startGitHub(db: Database): void {
 	let stopped = false;
 	let running = false;
 	let called = false;
+	let hurried = false;
 	let wholeAt = -Infinity;
 	let lookedAt = -Infinity;
 
@@ -48,7 +57,7 @@ export function startGitHub(db: Database): void {
 		running = true;
 		const whole = Date.now() - wholeAt >= WHOLE;
 		const follow = whole || called;
-		called = false;
+		called = hurried = false;
 		try {
 			const means = await readMeans();
 			if (whole) {
@@ -65,12 +74,13 @@ export function startGitHub(db: Database): void {
 			if (!stopped && !(reason instanceof SiteAway)) console.error('GitHub:', reason);
 		}
 		running = false;
-		next(called ? soon() : EVERY);
+		next(hurried ? soon() : EVERY);
 	};
 	kept.auroraHubGitHub = {
-		hurry: () => {
-			if (called) return;
+		hurry: (isSoon) => {
 			called = true;
+			if (!isSoon || hurried) return;
+			hurried = true;
 			if (!running) next(soon());
 		}
 	};

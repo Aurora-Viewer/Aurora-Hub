@@ -51,6 +51,7 @@ export const fr: Messages = {
 		work: 'Mon travail',
 		moderation: 'Modération',
 		inbox: 'Boîte de réception',
+		reviews: 'Pull requests',
 		members: 'Membres et rôles',
 		settings: 'Réglages'
 	},
@@ -1062,7 +1063,9 @@ export const fr: Messages = {
 		github: {
 			section: 'GitHub',
 			title: 'Votre compte là-bas',
-			hint: 'Les sujets dont vous vous occupez lui sont assignés aussi.',
+			hint: 'Suivez vos pull requests sur le hub, et demandez une relecture. Seule l’équipe voit quel compte est le vôtre.',
+			holds: 'Les sujets dont vous vous occupez lui sont assignés aussi.',
+			reviews: 'Vos relectures y partent sous votre nom.',
 			link: 'Lier',
 			unlink: 'Délier',
 			linked: 'Votre compte GitHub est lié.',
@@ -1353,6 +1356,121 @@ export const fr: Messages = {
 			undone: 'C’est annulé.'
 		},
 		gone: 'Quelqu’un vient de supprimer celle-ci.'
+	},
+
+	pulls: {
+		tab: 'GitHub',
+		title: 'Vos pull requests',
+		as: (login) => `Sous le nom de ${login} sur GitHub`,
+		none: 'Aucune pull request ouverte',
+		noneHint: 'Dès que vous en ouvrez une sur GitHub, elle apparaît ici une minute plus tard.',
+		also: 'Ouvertes aussi',
+		lately: 'Dernièrement',
+		open: 'Ouvrir sur GitHub',
+		steps: {
+			unchanged: 'Changements demandés',
+			checks: 'Vérifications en échec',
+			conflict: 'Conflit',
+			description: 'Description à compléter',
+			answered: 'L’équipe a commenté',
+			again: 'Prête pour une autre relecture',
+			ready: 'Prête pour une relecture',
+			waiting: 'En attente de relecture',
+			approved: 'Approuvée',
+			queued: 'Fusion en cours',
+			slot: 'En attente de son tour',
+			hold: 'En pause',
+			draft: 'Brouillon',
+			merged: 'Fusionnée',
+			closed: 'Fermée'
+		},
+		next: ({ step, locked, checks }) =>
+			({
+				unchanged: 'Envoyez vos changements sur GitHub, puis redemandez ici.',
+				checks: 'GitHub montre laquelle et pourquoi. Envoyez-y une correction.',
+				conflict:
+					'Un changement arrivé depuis touche les mêmes lignes. Mettez votre branche à jour sur GitHub.',
+				description: 'Complétez-la sur GitHub, pour que l’équipe puisse commencer.',
+				answered: 'Une fois que vous avez répondu, vous pouvez redemander.',
+				again: 'Vous l’avez changée depuis la dernière relecture.',
+				ready:
+					checks === 'running'
+						? 'Ses vérifications tournent encore. Vous pouvez déjà demander.'
+						: 'Quand vous avez fini, demandez à l’équipe de la regarder.',
+				waiting: locked
+					? 'C’est à un fondateur de répondre\u00a0: elle change des fichiers qu’eux seuls approuvent.'
+					: 'La réponse arrive ici, et sur GitHub.',
+				approved: 'Vous n’avez plus rien à faire\u00a0: l’équipe la fusionne.',
+				queued: 'GitHub fait les dernières vérifications, puis elle est intégrée.',
+				slot: 'Vous en avez plusieurs en relecture. Celle-ci suivra quand une autre sera terminée.',
+				hold: 'L’équipe l’a mise en pause. GitHub dit pourquoi.',
+				draft: 'Marquez-la comme prête sur GitHub quand elle l’est.',
+				merged: 'Elle arrive avec la prochaine version. Merci\u202f!',
+				closed: 'Elle a été fermée sans être fusionnée. GitHub dit pourquoi.'
+			})[step],
+		message: 'Quelque chose à savoir\u202f?',
+		messageHint: 'Facultatif. Seule l’équipe le voit.',
+		ask: 'Demander une relecture',
+		askAgain: 'Redemander',
+		asked: (ago) => `Demandé ${ago}.`,
+		cancel: 'Retirer ma demande',
+		did: {
+			asked: 'L’équipe est prévenue.',
+			cancelled: 'Demande retirée.'
+		},
+		changed: 'Elle a changé entre-temps. La voici maintenant.',
+		said: {
+			approved: (name) => `${name} l’a approuvée`,
+			changes: (name) => `${name} demande des changements`,
+			comment: (name) => `${name} a commenté`
+		},
+		someone: 'Quelqu’un de l’équipe',
+		wasMerged: 'Votre pull request a été fusionnée'
+	},
+
+	reviews: {
+		waiting: (count) => `${plural(count, 'attend une réponse', 'attendent une réponse')}`,
+		clear: 'Tout a une réponse',
+		clearHint: 'Quand quelqu’un demande une relecture, elle apparaît ici.',
+		by: (name, ago) => `${name} a demandé ${ago}`,
+		first: 'Première contribution',
+		size: (added, removed, files) =>
+			`+${number.format(added)} −${number.format(removed)} dans ${plural(files, 'fichier', 'fichiers')}`,
+		checks: {
+			none: 'Vérifications pas commencées',
+			running: 'Vérifications en cours',
+			passed: 'Vérifications réussies',
+			failed: 'Vérifications en échec'
+		},
+		changes: 'Ouvrir les changements',
+		read: 'J’ai lu les changements sur GitHub',
+		words: 'Votre réponse',
+		wordsHint: 'Elle part sur GitHub, sous votre nom.',
+		approve: 'Approuver',
+		ask: 'Demander des changements',
+		comment: 'Commenter',
+		locked: 'Elle change des fichiers que seul un fondateur approuve. Vous pouvez commenter.',
+		founders: 'Fondateurs seulement',
+		mine: 'Elle est de vous\u00a0: quelqu’un d’autre répond.',
+		link: 'Vos réponses partent sur GitHub sous votre propre nom. Liez d’abord votre compte.',
+		linkButton: 'Lier mon compte GitHub',
+		also: 'En attente aussi',
+		answered: 'Répondu dernièrement',
+		did: {
+			approved: (title) => `Approuvée sur GitHub\u00a0: «\u00a0${title}\u00a0»`,
+			changes: (title) => `Changements demandés sur GitHub\u00a0: «\u00a0${title}\u00a0»`,
+			comment: (title) => `Commentée sur GitHub\u00a0: «\u00a0${title}\u00a0»`
+		},
+		wrong: {
+			empty: 'Écrivez d’abord ce que vous voulez dire.',
+			unread:
+				'Cochez d’abord ceci\u00a0: approuver, c’est dire que vous avez lu le code vous-même.',
+			changed: 'Elle a changé depuis que vous l’avez ouverte. La voici maintenant.',
+			founders: 'Seul un fondateur peut approuver celle-ci.',
+			failed: 'GitHub ne répond pas. Réessayez dans un instant.',
+			refused: 'GitHub a refusé. Essayez là-bas pour voir pourquoi.',
+			unlinked: 'GitHub ne connaît plus ce lien. Liez votre compte à nouveau.'
+		}
 	},
 
 	soon: {

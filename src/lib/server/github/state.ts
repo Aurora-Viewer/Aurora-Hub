@@ -16,6 +16,10 @@ const from = (what: string, { cookies }: Browser) =>
  */
 export const wordOf = (event: Browser): string => from('github', event);
 
+/** The page they left from, and come back to. */
+export const LINKS_FROM = ['settings', 'reviews'] as const;
+export type LinksFrom = (typeof LINKS_FROM)[number];
+
 /** The same, for someone who links their account. */
 export interface Linking {
 	state: string;
@@ -23,7 +27,7 @@ export interface Linking {
 	verifier: string;
 }
 
-export const linkingOf = (event: Browser): Linking => ({
-	state: from('github account', event),
+export const linkingOf = (event: Browser, page: LinksFrom): Linking => ({
+	state: from(`github account, ${page}`, event),
 	verifier: from('github proof', event)
 });

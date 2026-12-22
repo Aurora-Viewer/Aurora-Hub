@@ -5,6 +5,7 @@ import type { Role, Switched } from '../roles.ts';
 import type { SettingName } from '../settings.ts';
 import type { News } from '../bell.ts';
 import type { DeviceName } from '../profile.ts';
+import type { MyPull } from '../pulls.ts';
 import type { RequestState, Shown, Topic } from '../requests.ts';
 import { agoIn, countryIn, dayIn, monthIn, usedIn, weekdayIn } from './ago.ts';
 
@@ -64,6 +65,7 @@ export const en = {
 		work: 'My work',
 		moderation: 'Moderation queue',
 		inbox: 'Inbox',
+		reviews: 'Pull requests',
 		members: 'Members & roles',
 		settings: 'Settings'
 	},
@@ -1085,7 +1087,9 @@ export const en = {
 		github: {
 			section: 'GitHub',
 			title: 'Your account there',
-			hint: 'The posts you work on are assigned to it too.',
+			hint: 'Follow your pull requests on the hub, and ask for a review. Only the team sees which account is yours.',
+			holds: 'The posts you work on are assigned to it too.',
+			reviews: 'Your reviews go there in your name.',
 			link: 'Link it',
 			unlink: 'Unlink',
 			linked: 'Your GitHub account is linked.',
@@ -1386,6 +1390,124 @@ export const en = {
 			undone: 'Undone.'
 		},
 		gone: 'Someone else just removed this one.'
+	},
+
+	/** Pull requests, for who wrote them: src/routes/pull-requests. */
+	pulls: {
+		tab: 'GitHub',
+		title: 'Your pull requests',
+		as: (login: string) => `As ${login} on GitHub`,
+		none: 'No open pull request',
+		noneHint: 'Once you open one on GitHub, it shows here a minute later.',
+		also: 'Also open',
+		lately: 'Lately',
+		open: 'Open on GitHub',
+		steps: {
+			unchanged: 'Changes requested',
+			checks: 'Checks failed',
+			conflict: 'Conflict',
+			description: 'Description to complete',
+			answered: 'The team commented',
+			again: 'Ready for another look',
+			ready: 'Ready for a review',
+			waiting: 'Waiting for a review',
+			approved: 'Approved',
+			queued: 'Being merged',
+			slot: 'Waiting for its turn',
+			hold: 'On hold',
+			draft: 'Draft',
+			merged: 'Merged',
+			closed: 'Closed'
+		},
+		/** What it means for whoever wrote it. */
+		next: ({ step, locked, checks }: Pick<MyPull, 'step' | 'locked' | 'checks'>) =>
+			({
+				unchanged: 'Push your changes on GitHub, then ask again here.',
+				checks: 'GitHub shows which one and why. Push a fix there.',
+				conflict:
+					'Something that came in since changes the same lines. Update your branch on GitHub.',
+				description: 'Complete it on GitHub, so that the team can start.',
+				answered: 'Once you have answered, you can ask again.',
+				again: 'You changed it since the last review.',
+				ready:
+					checks === 'running'
+						? 'Its checks are still running. You can already ask.'
+						: 'When you are done with it, ask the team to look at it.',
+				waiting: locked
+					? 'A founder answers this one: it changes files that only they can approve.'
+					: 'The answer comes here, and on GitHub.',
+				approved: 'You have nothing left to do: the team merges it.',
+				queued: 'GitHub runs the last checks, then it is in.',
+				slot: 'You have several in review. This one follows when another is done.',
+				hold: 'The team paused it. GitHub says why.',
+				draft: 'Mark it as ready for review on GitHub when it is.',
+				merged: 'It comes with the next version. Thank you!',
+				closed: 'It was closed without being merged. GitHub says why.'
+			})[step],
+		message: 'Anything they should know?',
+		messageHint: 'Optional. Only the team sees it.',
+		ask: 'Ask for a review',
+		askAgain: 'Ask again',
+		asked: (ago: string) => `You asked ${ago}.`,
+		cancel: 'Take it back',
+		did: {
+			asked: 'The team knows.',
+			cancelled: 'Taken back.'
+		},
+		changed: 'It changed meanwhile. Here is how it is now.',
+		/** Who wrote a review, and when. */
+		said: {
+			approved: (name: string) => `${name} approved it`,
+			changes: (name: string) => `${name} asked for changes`,
+			comment: (name: string) => `${name} commented`
+		},
+		someone: 'Someone from the team',
+		wasMerged: 'Your pull request was merged'
+	},
+
+	/** The same ones, for the team: src/routes/reviews. */
+	reviews: {
+		waiting: (count: number) => `${plural(count, 'waits', 'wait')} for an answer`,
+		clear: 'All answered',
+		clearHint: 'When someone asks for a review, it shows here.',
+		by: (name: string, ago: string) => `${name} asked ${ago}`,
+		first: 'First contribution',
+		size: (added: number, removed: number, files: number) =>
+			`+${number.format(added)} −${number.format(removed)} in ${plural(files, 'file', 'files')}`,
+		checks: {
+			none: 'Checks not started',
+			running: 'Checks running',
+			passed: 'Checks passed',
+			failed: 'Checks failed'
+		},
+		changes: 'Open the changes',
+		read: 'I read the changes on GitHub',
+		words: 'Your answer',
+		wordsHint: 'It goes on GitHub, in your name.',
+		approve: 'Approve',
+		ask: 'Request changes',
+		comment: 'Comment',
+		locked: 'It changes files that only a founder can approve. You can comment.',
+		founders: 'Founders only',
+		mine: 'You wrote this one: someone else answers.',
+		link: 'Your answers go on GitHub in your own name. Link your account first.',
+		linkButton: 'Link my GitHub account',
+		also: 'Also waiting',
+		answered: 'Answered lately',
+		did: {
+			approved: (title: string) => `Approved on GitHub: “${title}”`,
+			changes: (title: string) => `Changes requested on GitHub: “${title}”`,
+			comment: (title: string) => `Commented on GitHub: “${title}”`
+		},
+		wrong: {
+			empty: 'Write what you want to say first.',
+			unread: 'Tick this first: an approval says that you read the code yourself.',
+			changed: 'It changed since you opened it. Here is how it is now.',
+			founders: 'Only a founder can approve this one.',
+			failed: 'GitHub doesn’t answer. Try again in a moment.',
+			refused: 'GitHub said no. Try there to see why.',
+			unlinked: 'GitHub doesn’t know this link any more. Link your account again.'
+		}
 	},
 
 	soon: {

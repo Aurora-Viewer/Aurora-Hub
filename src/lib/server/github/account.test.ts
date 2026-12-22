@@ -11,7 +11,7 @@ import { deleteAccount } from '../profile.ts';
 import { moveTo, startWork } from '../steps.ts';
 import type { Asked } from '../way-out.ts';
 import { readHolder } from '../work.ts';
-import { linkAccount, linkAt, readLogin, unlinkAccount } from './account.ts';
+import { linkAccount, linkAt, readLogin, forgetAccount } from './account.ts';
 import { findPlace, keepApp, readConnection, type Connection, type Means } from './connection.ts';
 import { followGitHub } from './follow.ts';
 import { readIssue, tellGitHub } from './issues.ts';
@@ -225,7 +225,7 @@ describe('the name on the issue', () => {
 		await tell();
 		expect(await names()).toEqual(['iris-codes']);
 		await moveTo(db, 'problems', id, people.manager, { from: 'fixed', to: 'working' });
-		await unlinkAccount(db, people.iris.id);
+		await forgetAccount(db, people.iris.id);
 		await tell();
 		await follow();
 		expect(await names()).toEqual(['iris-codes']);

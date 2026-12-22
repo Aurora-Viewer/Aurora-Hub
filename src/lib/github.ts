@@ -56,6 +56,10 @@ export interface MyGitHub {
 	/** Its name there. Nothing until they link one. */
 	login: string | undefined;
 	came: LinkingCame | undefined;
+	/** They work on posts: their issues get this account. */
+	holds: boolean;
+	/** They answer pull requests, in their own name there. */
+	reviews: boolean;
 }
 
 export const gitHubProfile = (login: string): string =>
