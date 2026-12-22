@@ -218,6 +218,12 @@ export const ja: Messages = {
 					return 'Aurora のアップデートに入ります';
 			}
 		},
+		marks: (kind, mark) =>
+			mark === 'beta'
+				? 'テスターはベータ版でもう試せます'
+				: kind === 'problem'
+					? '修正の確認が終わり、承認されました'
+					: '確認が終わり、承認されました',
 		howToUpdate: 'アップデートの方法'
 	},
 
@@ -682,6 +688,8 @@ export const ja: Messages = {
 					return 'チームは公開しませんでした';
 				case 'question':
 					return 'チームからの質問があります';
+				case 'beta':
+					return ja.progress.marks(kind, 'beta');
 				case 'merged':
 					return `「${news.title}」がこの投稿に統合されました`;
 				case 'published':

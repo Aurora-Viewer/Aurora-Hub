@@ -18,6 +18,7 @@ export async function readSteps(db: Database, postId: number, viewer?: string): 
 			status: postStep.status,
 			releasedIn: postStep.releasedIn,
 			text: postStep.text,
+			mark: postStep.mark,
 			at: postStep.createdAt,
 			personId: postStep.personId
 		})
@@ -71,7 +72,7 @@ export async function moveTo(
 }
 
 /** The post has another status from now on, and its issue on GitHub goes along. */
-async function addStep(
+export async function addStep(
 	step: Database,
 	id: number,
 	made: Omit<typeof postStep.$inferInsert, 'postId' | 'status'> & { status: Status }

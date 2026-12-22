@@ -3,6 +3,10 @@ import { can, type Holder } from './roles.ts';
 
 // How a post goes forward (docs/SPEC.md, 5.4 to 5.7), shared by the pages and the server.
 
+/** The fix is checked, or testers have it: what GitHub says between two statuses. */
+export const MARKS = ['approved', 'beta'] as const;
+export type Mark = (typeof MARKS)[number];
+
 /** One thing the team did with a post, as its readers see it: never who did it. */
 export interface Step {
 	id: number;
@@ -12,6 +16,7 @@ export interface Step {
 	releasedIn: string | null;
 	/** The update, or why the post is not planned. */
 	text: string | null;
+	mark: Mark | null;
 	at: Date;
 	/** Done by the person who reads this. */
 	mine: boolean;

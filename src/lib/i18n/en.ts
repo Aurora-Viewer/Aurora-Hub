@@ -1,4 +1,5 @@
 import type { Kind, Status } from '../board.ts';
+import type { Mark } from '../progress.ts';
 import type { Role, Switched } from '../roles.ts';
 import type { SettingName } from '../settings.ts';
 import type { News } from '../bell.ts';
@@ -245,6 +246,13 @@ export const en = {
 					return 'It comes with an update of Aurora';
 			}
 		},
+		/** What happens between two parts of the way. */
+		marks: (kind: Kind, mark: Mark): string =>
+			mark === 'beta'
+				? 'Testers can try it now in the beta'
+				: kind === 'problem'
+					? 'The fix is checked and approved'
+					: 'It’s checked and approved',
 		howToUpdate: 'How to update'
 	},
 
@@ -721,6 +729,8 @@ export const en = {
 					return 'The team didn’t publish it';
 				case 'question':
 					return 'The team has a question';
+				case 'beta':
+					return en.progress.marks(kind, 'beta');
 				case 'merged':
 					return `“${news.title}” is now part of this one`;
 				case 'published':

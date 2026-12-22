@@ -9,6 +9,8 @@ export type News =
 	/** The team asks everyone something. */
 	| { what: 'question' }
 	| { what: 'status'; status: Status; releasedIn: string | null; why: string | null }
+	/** Testers can try it. */
+	| { what: 'beta' }
 	/** Another post, theirs or one they follow, is part of this one now. */
 	| { what: 'merged'; title: string }
 	/** Their post waited, and everyone can see it now. */

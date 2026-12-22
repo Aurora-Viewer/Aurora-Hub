@@ -87,7 +87,8 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   is a decision card.
 - **How it is going**: six thin bars, `primary` for what is done, `violet` for now, each with its
   word and its day. The status is there and nowhere else on the page. On a phone the bars keep only
-  the word of the current one. Under them, the team's latest update, and "All steps", folded.
+  the word of the current one. Under them, the newest line: an update of the team, or "Testers can try it now in the beta". Then
+  "All steps", folded.
 - **The team's half**: with GitHub, the violet button "Start fixing" or "Accept idea" first, and the
   number of the issue in the title line, on the right. One outlined button, "Change the status", then the quiet actions as text
   buttons. One box at a time takes their place, with a real example in it. What was done is said

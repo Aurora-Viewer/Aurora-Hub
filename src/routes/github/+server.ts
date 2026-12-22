@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { database } from '#lib/server/db/index.ts';
 import { findPlace, listened, readConnection, readMeans } from '#lib/server/github/connection.ts';
+import { hurry } from '#lib/server/github/watch.ts';
 import { isFromGitHub } from '#lib/server/github/webhook.ts';
 import { readUpTo } from '#lib/server/size.ts';
 import type { RequestHandler } from './$types';
@@ -23,6 +24,6 @@ export const POST: RequestHandler = async ({ request }) => {
 	const what = request.headers.get('x-github-event') ?? '';
 	if (what === 'installation' || what === 'installation_repositories') {
 		await listened(findPlace(db, connection, undefined));
-	}
+	} else hurry();
 	return new Response(null, { status: 204 });
 };

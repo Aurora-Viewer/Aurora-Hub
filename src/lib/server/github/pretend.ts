@@ -14,11 +14,24 @@ interface Issue {
 	state: string;
 	state_reason?: string;
 	comments: string[];
+	/** How many people hold it. */
+	assigned?: number;
+	/** The changes that close it, as GitHub gives them. */
+	pulls?: object[];
 }
 
 const there = { title: 'An issue that was there', body: '', state: 'open', comments: [] };
 /** Its issues, for the tests to look at. */
 export const pretendIssues = new Map<number, Issue>([[7, { number: 7, ...there }]]);
+
+/** Its releases, and the changes each one has. */
+export const pretendReleases: {
+	tag_name: string;
+	draft: boolean;
+	prerelease: boolean;
+	published_at: string;
+	has: string[];
+}[] = [];
 
 const answer = (status: number, body?: unknown): Answered => ({
 	status,
@@ -67,6 +80,36 @@ const ANSWERS: [asked: RegExp, answer: (found: string[], body: unknown) => Answe
 	[
 		/^GET \/installation\/repositories\b/,
 		() => answer(200, { total_count: 1, repositories: [{ full_name: PROJECT }] })
+	],
+	[
+		/^POST \/graphql$/,
+		(_, body) => {
+			const asked = (body as { query: string }).query.matchAll(/(i\d+): issue\(number: (\d+)\)/g);
+			const found = [...asked].map(([, name = '', number]) => {
+				const one = pretendIssues.get(Number(number));
+				const read: object | undefined = one && {
+					state: one.state.toUpperCase(),
+					stateReason: one.state_reason?.toUpperCase() ?? null,
+					assignees: { totalCount: one.assigned ?? 0 },
+					closedByPullRequestsReferences: { nodes: one.pulls ?? [] }
+				};
+				return [name, read ?? null] as const;
+			});
+			return answer(200, { data: { repository: Object.fromEntries(found) } });
+		}
+	],
+	[
+		/^GET \/repos\/Aurora-Viewer\/Made-Up\/releases\?/,
+		() => answer(200, [...pretendReleases].reverse())
+	],
+	[
+		/^GET \/repos\/Aurora-Viewer\/Made-Up\/compare\/(.+)\.\.\.(.+)\?/,
+		([, commit = '', tag]) => {
+			const release = pretendReleases.find((one) => one.tag_name === tag);
+			return release
+				? answer(200, { status: release.has.includes(commit) ? 'ahead' : 'diverged' })
+				: answer(404, { message: 'Not Found' });
+		}
 	],
 	[
 		/^GET \/repos\/Aurora-Viewer\/Made-Up\/issues\?/,
