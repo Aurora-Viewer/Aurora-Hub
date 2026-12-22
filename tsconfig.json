@@ -9,6 +9,7 @@
 		"src",
 		"e2e",
 		"scripts",
+		"server",
 		"vite.config.ts",
 		"prettier.config.js",
 		"eslint.config.js",

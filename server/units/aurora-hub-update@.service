@@ -1,0 +1,10 @@
+[Unit]
+Description=Take the new version of Aurora Hub (%i)
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+# Where cosign keeps the public list of keys it checks a signature with.
+Environment=HOME=/root
+ExecStart=/usr/local/lib/aurora-hub/update %i

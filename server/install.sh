@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Prepares an Ubuntu 26.04 server for the hub. It can run again at any time: it puts these files in
+# place, and keeps the database, the backups and the version that runs.
+#   sudo ./server/install.sh test <the site's address, without https://>
+set -euo pipefail
+
+site=${1:-}
+address=${2:-}
+case $site in
+test) port=3001 ;;
+real) port=3000 ;;
+*) site= ;;
+esac
+if [[ -z $site || ! $address =~ ^[a-z0-9.-]+$ ]]; then
+	echo "usage: sudo $0 <test|real> <address>" >&2
+	exit 1
+fi
+if ((EUID != 0)); then
+	echo "Run it with sudo" >&2
+	exit 1
+fi
+
+name=aurora-hub-$site
+from=$(dirname -- "$(readlink --canonicalize -- "$0")")
+
+echo "Programs…"
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq
+apt-get install -y -qq cosign podman postgresql skopeo >/dev/null
+
+echo "Files…"
+install --directory /usr/local/lib/aurora-hub /etc/containers/systemd
+for tool in verify update backup restore; do
+	install --mode=755 "$from/$tool.sh" "/usr/local/lib/aurora-hub/$tool"
+done
+install --mode=644 "$from/hub.caddy" "$from/back-in-a-moment.html" /usr/local/lib/aurora-hub/
+install --mode=644 "$from"/units/*.service "$from"/units/*.timer /etc/systemd/system/
+install --mode=700 --directory "/var/lib/aurora-hub/$site" "/var/backups/aurora-hub/$site"
+
+# The hub's own account, which cannot sign in. PostgreSQL knows it by its name: there is no password
+# to keep.
+echo "Account and database…"
+id "$name" >/dev/null 2>&1 ||
+	useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$name"
+cd /
+as_postgres() { runuser --user postgres -- "$@"; }
+asked() { as_postgres psql --tuples-only --no-align --command="$1"; }
+[[ -n $(asked "select 1 from pg_roles where rolname = '$name'") ]] || as_postgres createuser "$name"
+[[ -n $(asked "select 1 from pg_database where datname = '$name'") ]] ||
+	as_postgres createdb --owner="$name" "$name"
+
+echo "Service…"
+sed --expression="s/@SITE@/$site/g" --expression="s/@ADDRESS@/$address/g" \
+	--expression="s/@PORT@/$port/g" \
+	--expression="s/@UID@/$(id --user "$name")/g" --expression="s/@GID@/$(id --group "$name")/g" \
+	"$from/units/aurora-hub.container" >"/etc/containers/systemd/$name.container"
+systemctl daemon-reload
+# A hub that already runs takes what changed in its service.
+if systemctl is-active --quiet "$name.service"; then systemctl restart "$name.service"; fi
+systemctl enable --quiet --now "aurora-hub-update@$site.timer" "aurora-hub-backup@$site.timer"
+
+echo "Version…"
+if systemctl start "aurora-hub-update@$site.service" && systemctl start "$name.service"; then
+	echo "Ready: the hub answers on this server, port $port."
+else
+	journalctl --unit="aurora-hub-update@$site.service" --lines=8 --no-pager --output=cat >&2
+	echo "Installed, but the hub does not run yet. It tries again every two minutes." >&2
+	exit 1
+fi

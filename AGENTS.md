@@ -38,7 +38,8 @@ npm run test:e2e   # the real steps, in the browser of your PC
 npm run build
 ```
 
-GitHub runs the same checks, on a real PostgreSQL.
+GitHub runs the same checks, on a real PostgreSQL, and plays the life of the server
+(`server/test.sh`). A merge into `main` goes to the test site by itself.
 
 ## Where things are
 
@@ -54,6 +55,7 @@ GitHub runs the same checks, on a real PostgreSQL.
 | `src/env.ts`         | The only place that reads an environment variable of the app         |
 | `drizzle`            | The changes of the database, in order                                |
 | `e2e`                | The tests in a browser                                               |
+| `server`             | What the server runs, explained in `docs/SERVER.md`                  |
 
 ## Rules of the code
 
@@ -67,7 +69,8 @@ GitHub runs the same checks, on a real PostgreSQL.
   address, so that a link and the Back button find it again.
 - **Database**: change `src/lib/server/db/schema.ts`, then `npm run db:generate -- --name
 what_changes`, read the SQL it writes, and commit both. Never edit a change that is already on
-  `main`: add another one.
+  `main`: add another one. The version before must still work on the new database, because the
+  server goes back to it when the new one fails: add first, and remove in a later version.
 - **Text from people** is shown as text. `{@html}` needs a reason and a strict list of allowed
   tags.
 - **Nothing from another site**: no script, font or picture is loaded from outside, and the

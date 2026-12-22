@@ -21,6 +21,7 @@ in yet.
 - [The mockup](https://claude.ai/artifact/LDoCv7qU23m3QbEYfCHbPS): every page, with made-up data
 - [docs/SPEC.md](docs/SPEC.md): what the hub does and who can do what
 - [docs/DESIGN.md](docs/DESIGN.md): how it looks
+- [docs/SERVER.md](docs/SERVER.md): how a change reaches the test site, and the server's commands
 
 ## Start it on your PC
 

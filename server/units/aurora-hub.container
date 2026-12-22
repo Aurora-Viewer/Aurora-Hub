@@ -1,0 +1,54 @@
+# The hub, as systemd runs it (podman-systemd.unit). install.sh fills in the @WORDS@.
+
+[Unit]
+Description=Aurora Hub (@SITE@)
+Wants=postgresql.service
+After=postgresql.service
+
+[Container]
+ContainerName=aurora-hub-@SITE@
+# Moved by "update" to the version that has to run. Never fetched from here.
+Image=localhost/aurora-hub:@SITE@
+Pull=never
+
+Environment=SITE=@SITE@
+Environment=ORIGIN=https://@ADDRESS@
+Environment="DATABASE_URL=postgres:///aurora-hub-@SITE@?host=/run/postgresql&user=aurora-hub-@SITE@"
+# Caddy, the only one that can talk to this port, says who the visitor is.
+Environment=ADDRESS_HEADER=X-Forwarded-For
+Environment=XFF_DEPTH=1
+# Seconds left to the pages being read when it has to stop.
+Environment=SHUTDOWN_TIMEOUT=5
+PublishPort=127.0.0.1:@PORT@:3000
+
+# The account PostgreSQL recognises, and the folder where it listens.
+User=@UID@
+Group=@GID@
+Volume=/run/postgresql:/run/postgresql:ro
+
+# It only reads its own files, and has no right on the server.
+ReadOnly=true
+DropCapability=all
+NoNewPrivileges=true
+Memory=1g
+PidsLimit=200
+
+# Started means that the hub and its database answer. If they stop answering, it starts again.
+Notify=healthy
+HealthCmd=node healthy.js
+HealthInterval=30s
+HealthTimeout=5s
+HealthRetries=3
+HealthOnFailure=kill
+HealthStartupCmd=node healthy.js
+HealthStartupInterval=1s
+HealthStartupTimeout=5s
+StopTimeout=10
+
+[Service]
+Restart=always
+RestartSec=5
+TimeoutStartSec=60
+
+[Install]
+WantedBy=multi-user.target

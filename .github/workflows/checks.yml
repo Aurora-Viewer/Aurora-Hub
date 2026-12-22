@@ -1,10 +1,9 @@
 name: Checks
 
-# Runs on every pull request, and again on main after a merge.
+# Runs on every pull request, and again on main after a merge, called by publish.yml.
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
 
 concurrency:
   group: checks-${{ github.ref }}
@@ -77,3 +76,19 @@ jobs:
           name: browser-tests
           path: test-results
           retention-days: 7
+
+  server:
+    name: Server
+    # The same Ubuntu as the server.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The scripts are sound
+        run: shellcheck server/*.sh
+      - name: Build the image
+        run: podman build --quiet --build-arg HUB_VERSION="${GITHUB_SHA::7}" --tag localhost/hub .
+      - name: Install, update, go back, back up and restore
+        run: ./server/test.sh localhost/hub

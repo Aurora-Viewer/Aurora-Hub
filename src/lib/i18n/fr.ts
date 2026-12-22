@@ -15,6 +15,8 @@ const noun = {
 
 export const fr: Messages = {
 	siteName: 'Aurora Hub',
+	testSite: (version) =>
+		`Site de test\u202f: tout peut être effacé à tout moment. Version ${version}`,
 
 	header: {
 		sections: 'Sections du hub',
