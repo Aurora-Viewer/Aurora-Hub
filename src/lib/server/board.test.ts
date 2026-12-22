@@ -1,0 +1,120 @@
+import { eq } from 'drizzle-orm';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { Board, BoardSearch } from '../board.ts';
+import { readBoard, readPost, searchWords } from './board.ts';
+import type { Database } from './db/index.ts';
+import { comment, post, vote } from './db/schema.ts';
+import { openForTests } from './db/testing.ts';
+
+let db: Database;
+
+beforeAll(async () => {
+	db = await openForTests();
+}, 60_000);
+
+const list = (board: Board, search: Partial<BoardSearch> = {}) =>
+	readBoard(db, board, { text: '', sort: 'popular', rows: 100, ...search });
+
+describe('a list', () => {
+	it('puts the most wanted first', async () => {
+		const { posts } = await list('problems');
+		const votes = posts.map((row) => row.votes);
+		expect(votes).toEqual(votes.toSorted((a, b) => b - a));
+		expect(posts[0]?.title).toMatch(/^Inventory window freezes/);
+	});
+
+	it('counts the votes and the comments of each post, not one times the other', async () => {
+		const { posts } = await list('problems');
+		for (const row of posts.slice(0, 5)) {
+			expect(row.votes).toBe(await db.$count(vote, eq(vote.postId, row.id)));
+			expect(row.comments).toBe(await db.$count(comment, eq(comment.postId, row.id)));
+		}
+	});
+
+	it('shows a post nobody commented', async () => {
+		const { posts } = await list('problems', { text: 'mini-map forgets' });
+		expect(posts).toMatchObject([{ votes: 7, comments: 0 }]);
+	});
+
+	it('puts the newest first when asked', async () => {
+		const ids = (await list('ideas', { sort: 'new' })).posts.map((row) => row.id);
+		expect(ids).toEqual(ids.toSorted((a, b) => b - a));
+	});
+
+	it('shows only what is fixed when asked, with the number that goes with it', async () => {
+		const { posts, total } = await list('problems', { sort: 'fixed' });
+		expect(new Set(posts.map((row) => row.status))).toEqual(new Set(['fixed', 'released']));
+		expect(total).toBe(posts.length);
+	});
+
+	it('gives the rows asked for, and how many there are', async () => {
+		const { posts, total } = await list('problems', { rows: 20 });
+		expect(posts).toHaveLength(20);
+		expect(total).toBeGreaterThan(20);
+	});
+
+	it('leaves out what is not planned, unless someone searches for it', async () => {
+		expect((await list('ideas')).posts.map((row) => row.status)).not.toContain('declined');
+		expect((await list('ideas', { text: 'looked profile' })).posts).toMatchObject([
+			{ status: 'declined' }
+		]);
+	});
+});
+
+describe('a search', () => {
+	it('looks in the title and in the text, in any order and any case', async () => {
+		const { posts } = await list('problems', { text: 'SECONDS thousand inventory' });
+		expect(posts).toHaveLength(1);
+	});
+
+	it('takes % and _ as they are typed', async () => {
+		expect((await list('problems', { text: '100%' })).total).toBe(1);
+		expect((await list('problems', { text: '%%' })).total).toBe(0);
+		expect((await list('problems', { text: '__' })).total).toBe(0);
+	});
+
+	it('takes quotes and backslashes as they are typed', async () => {
+		expect((await list('problems', { text: `'; drop table post; --\\` })).total).toBe(0);
+		expect((await list('problems')).total).toBeGreaterThan(0);
+	});
+
+	it('finds Japanese, where words have no spaces', async () => {
+		expect((await list('problems', { text: '変換候補' })).total).toBe(1);
+		expect(searchWords('a 夜 xy')).toEqual(['夜', 'xy']);
+	});
+
+	it('says when the other list has it', async () => {
+		expect(await list('ideas', { text: 'grey screen' })).toMatchObject({
+			total: 0,
+			inOtherBoard: 1
+		});
+	});
+
+	it('says when it exists but is not fixed yet', async () => {
+		expect(await list('problems', { text: 'grey screen', sort: 'fixed' })).toMatchObject({
+			total: 0,
+			notFixedYet: 1
+		});
+	});
+});
+
+describe('one post', () => {
+	it('is found in its own list only', async () => {
+		const [first] = (await list('problems')).posts;
+		const id = first?.id ?? 0;
+		expect(await readPost(db, 'problems', id)).toMatchObject({ id, votes: first?.votes });
+		expect(await readPost(db, 'ideas', id)).toBeUndefined();
+	});
+
+	it('is not found when nobody posted it', async () => {
+		expect(await readPost(db, 'problems', 999_999_999)).toBeUndefined();
+	});
+});
+
+describe('the database', () => {
+	it('refuses a version on a post that is not released', async () => {
+		await expect(
+			db.insert(post).values({ kind: 'idea', title: 'x', body: 'x', releasedIn: '1.0.0' })
+		).rejects.toThrow();
+	});
+});

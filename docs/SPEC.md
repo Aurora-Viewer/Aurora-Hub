@@ -454,7 +454,5 @@ Nothing changes on GitHub or Fider before step 4.
 
 ## 14. Still open
 
-- The tools: language, framework, database, how it is deployed.
-- What the first version contains, and in what order the rest comes.
 - Whether reading through the API is for every member, or only for those with a linked
   GitHub account.

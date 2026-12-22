@@ -1,0 +1,35 @@
+import adapter from '@sveltejs/adapter-node';
+import { sveltekit } from '@sveltejs/kit/vite';
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+	cacheDir: process.env.VITE_CACHE ?? 'node_modules/.vite',
+	plugins: [
+		sveltekit({
+			adapter: adapter(),
+			compilerOptions: {
+				// Svelte 5's runes everywhere, except in libraries that are not there yet.
+				runes: ({ filename }) =>
+					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
+			},
+			// The browser runs and loads only what comes from the hub itself.
+			csp: {
+				directives: {
+					'default-src': ['self'],
+					'script-src': ['self'],
+					'style-src': ['self', 'unsafe-inline'],
+					'img-src': ['self', 'data:'],
+					'object-src': ['none'],
+					'base-uri': ['self'],
+					'form-action': ['self'],
+					'frame-ancestors': ['none']
+				}
+			}
+		})
+	],
+	test: {
+		environment: 'node',
+		include: ['src/**/*.test.ts'],
+		expect: { requireAssertions: true }
+	}
+});

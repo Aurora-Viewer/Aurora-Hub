@@ -1,0 +1,25 @@
+node_modules
+
+# Output
+/.svelte-kit
+/build
+/test-results
+/playwright-report
+
+# The local database, with its made-up data
+/.data
+
+# Settings of one machine. Never commit a real one.
+.env
+.env.*
+!.env.example
+
+# Vite
+vite.config.ts.timestamp-*
+
+# Drafts
+/.scratch
+
+# System files
+.DS_Store
+Thumbs.db
