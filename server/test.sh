@@ -113,8 +113,8 @@ knocks() {
 }
 knocks api.github.com || fail "It cannot reach GitHub"
 if knocks example.com; then fail "It reached something else"; fi
-sudo podman exec "$name" cat /run/hub-key >/tmp/hub-key
-[[ $(</tmp/hub-key) =~ ^[0-9a-f]{64}$ ]] || fail "It has no key to lock its secrets"
+hub_key=$(sudo podman exec "$name" cat /run/hub-key)
+[[ $hub_key =~ ^[0-9a-f]{64}$ ]] || fail "It has no key to lock its secrets"
 if sudo -u nobody cat "/var/lib/aurora-hub/test/key" 2>/dev/null; then fail "Anyone can read its key"; fi
 took
 
@@ -256,7 +256,8 @@ took
 step "Installing again keeps everything"
 sudo "$here/install.sh" test hub-test.example
 [[ $(runs) == four && $(posts) == "$before" ]] || fail "Something was lost"
-sudo cmp /tmp/hub-key /var/lib/aurora-hub/test/key || fail "The key changed: its secrets are lost"
+[[ $(sudo cat /var/lib/aurora-hub/test/key) == "$hub_key" ]] ||
+	fail "The key changed: its secrets are lost"
 sudo systemctl is-enabled aurora-hub-update@test.timer aurora-hub-backup@test.timer
 took
 
