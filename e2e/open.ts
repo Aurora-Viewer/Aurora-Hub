@@ -1,9 +1,20 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** Opens a page and waits until its buttons and fields answer. */
 export async function open(page: Page, address: string) {
 	await page.goto(address);
 	await page.waitForLoadState('networkidle');
+}
+
+/** Waits for the editor: until it is there, a plain field holds its place. */
+export async function ready(box: Locator) {
+	await expect(box).toHaveAttribute('contenteditable', 'true');
+}
+
+/** Writes in the editor, in place of what it holds. */
+export async function write(box: Locator, text: string) {
+	await ready(box);
+	await box.fill(text);
 }
 
 export const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 1000;

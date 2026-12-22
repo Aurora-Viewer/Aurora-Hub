@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { askCode, CODE, isPhone, nameFor, open, signIn, typeCode } from './open.ts';
+import { askCode, CODE, isPhone, nameFor, open, signIn, typeCode, write } from './open.ts';
 
 /** Opens a post by the words of its title. */
 async function openPost(page: Page, words: string) {
@@ -67,11 +67,11 @@ test('someone comments, changes it, removes it and puts it back', async ({ page,
 	await expect(again).toBeFocused();
 	await expect(again.getByRole('strong')).toHaveText('night');
 	await expect(again.getByRole('img')).toHaveCount(0);
-	await again.fill('Nothing to keep');
+	await write(again, 'Nothing to keep');
 	await mine.getByRole('button', { name: 'Cancel' }).click();
 	await expect(mine).toContainText('Only at night.');
 	await mine.getByRole('button', { name: 'Edit your comment' }).click();
-	await again.fill('Same here.');
+	await write(again, 'Same here.');
 	await mine.getByRole('button', { name: 'Save' }).click();
 	await expect(mine).toContainText('edited');
 	await expect(mine).toContainText('Same here.');

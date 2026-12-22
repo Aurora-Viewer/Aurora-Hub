@@ -1,5 +1,16 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { askCode, CODE, holdBack, isPhone, nameFor, open, signIn, typeCode } from './open.ts';
+import {
+	askCode,
+	CODE,
+	holdBack,
+	isPhone,
+	nameFor,
+	open,
+	ready,
+	signIn,
+	typeCode,
+	write
+} from './open.ts';
 
 const title = (page: Page) => page.getByRole('textbox', { name: 'Describe it in a few words' });
 const whatHappened = (page: Page) => page.getByRole('textbox', { name: 'What happened?' });
@@ -74,6 +85,7 @@ test('someone reports a new problem, with its pictures', async ({ page, browser 
 	await post(page).click();
 	await expect(page.getByRole('alert')).toHaveText('Tell us what happened first.');
 	await expect(whatHappened(page)).toBeFocused();
+	await ready(whatHappened(page));
 	await whatHappened(page).pressSequentially('It was **there**, then gone.');
 	await whatHappened(page).press('Enter');
 	await whatHappened(page).pressSequentially('- one');
@@ -139,7 +151,7 @@ test('a text that says the same as another post goes there', async ({ page }) =>
 	await signIn(page, nameFor(page, 'joiner'));
 	await open(page, '/post?title=My+legs+go+alone&step=2');
 	const words = 'Typing in chat moves my avatar: when the chat bar loses the focus, W and A walk.';
-	await whatHappened(page).fill(words);
+	await write(whatHappened(page), words);
 	await post(page).click();
 	const ask = page.getByRole('region', { name: /^Before we post it/ });
 	await expect(ask).toContainText('Typing in chat moves my avatar');
@@ -159,7 +171,7 @@ test('a text that only looks the same is posted, once its author says so', async
 		? ['Tango with penguins', 'The media stream keeps playing after leaving the parcel.']
 		: ['Waltz with otters', 'The water looks pixelated far away.'];
 	await open(page, `/post?title=${encodeURIComponent(name)}&step=2`);
-	await whatHappened(page).fill(words);
+	await write(whatHappened(page), words);
 	await post(page).click();
 	await page.getByRole('button', { name: 'No, mine is different' }).click();
 	await expect(page.getByText('Thank you! It’s posted.')).toBeVisible();
@@ -168,7 +180,7 @@ test('a text that only looks the same is posted, once its author says so', async
 	// The same person comes back with it another day.
 	const first = page.url();
 	await open(page, `/post?title=${encodeURIComponent(name)}&step=2`);
-	await whatHappened(page).fill('Here it is again.');
+	await write(whatHappened(page), 'Here it is again.');
 	await post(page).click();
 	await page.getByRole('button', { name: 'Yes, add my details there' }).click();
 	await expect(page).toHaveURL(first);
@@ -179,7 +191,7 @@ test('a text that only looks the same is posted, once its author says so', async
 test('leaving with something written asks first', async ({ page }) => {
 	await signIn(page, nameFor(page, 'leaver'));
 	await open(page, '/post?title=Left+halfway&step=2');
-	await whatHappened(page).fill('Half a sentence');
+	await write(whatHappened(page), 'Half a sentence');
 	// A reload keeps it.
 	page.once('dialog', (dialog) => void dialog.accept());
 	await page.reload();
@@ -215,6 +227,7 @@ test('the buttons of the editor work with the keyboard', async ({ page }) => {
 	await signIn(page, nameFor(page, 'typist'));
 	await open(page, '/post?title=Only+a+try&step=2');
 	const box = whatHappened(page);
+	await ready(box);
 	await box.pressSequentially('a word');
 	await box.press('Control+a');
 	await box.press('Control+b');

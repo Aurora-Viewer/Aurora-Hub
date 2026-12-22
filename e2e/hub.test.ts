@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { holdBack, open, signIn } from './open.ts';
+import { holdBack, open, signIn, write } from './open.ts';
 
 async function isReadable(page: Page, address: string) {
 	const { violations } = await new AxeBuilder({ page }).analyze();
@@ -168,7 +168,7 @@ for (const locale of ['en', 'fr', 'ja']) {
 			await signIn(page, longName(page, 'comment'));
 			await open(page, '/problems/12');
 			const words = `${locale}${isOnPhone(page) ? 'p' : 'd'}`.padEnd(200, 'm');
-			await page.locator('#comment').fill(words);
+			await write(page.locator('#comment'), words);
 			const send = page.locator('form[action="?/comment"] button.button');
 			await send.click();
 			const mine = page.locator('ol > li').filter({ hasText: words });
