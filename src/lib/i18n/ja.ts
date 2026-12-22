@@ -7,6 +7,8 @@ const cases = (count: number) => `${number.format(count)}件`;
 
 export const ja: Messages = {
 	siteName: 'Aurora Hub',
+	testSite: (version) =>
+		`テストサイトです。内容は予告なく消えることがあります。バージョン ${version}`,
 
 	header: {
 		sections: 'ハブのセクション',

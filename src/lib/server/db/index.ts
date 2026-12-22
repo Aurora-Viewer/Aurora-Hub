@@ -1,5 +1,5 @@
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
-import { DATABASE_URL } from '$app/env/private';
+import { DATABASE_URL, SITE } from '$app/env/private';
 import type * as schema from './schema.ts';
 
 /** The hub's database, a real PostgreSQL or the small local one. */
@@ -8,9 +8,15 @@ export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 async function open(): Promise<Database> {
 	if (/^postgres(ql)?:\/\//.test(DATABASE_URL)) {
 		const { openServer } = await import('./server.ts');
-		return openServer(DATABASE_URL);
+		const db = await openServer(DATABASE_URL);
+		if (SITE === 'test') {
+			// Only into an empty database.
+			const { fillWithMadeUpPosts } = await import('./made-up.ts');
+			await fillWithMadeUpPosts(db);
+		}
+		return db;
 	}
-	// False in a built hub, where the build then leaves the local database and its posts out.
+	// False in a built hub, where the build then leaves the local database out.
 	if (import.meta.env.DEV) {
 		const { openLocal } = await import('./local.ts');
 		return openLocal(DATABASE_URL || '.data/db');

@@ -13,6 +13,8 @@ const noun = {
 
 export const en = {
 	siteName: 'Aurora Hub',
+	testSite: (version: string) =>
+		`Test site: anything here can be erased at any time. Version ${version}`,
 
 	header: {
 		sections: 'Hub sections',

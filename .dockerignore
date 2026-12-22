@@ -1,0 +1,11 @@
+*
+!.npmrc
+!LICENSE
+!NOTICE.md
+!drizzle
+!package-lock.json
+!package.json
+!server/healthy.js
+!src
+!tsconfig.json
+!vite.config.ts

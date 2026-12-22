@@ -1,0 +1,53 @@
+name: Publish
+
+# After a merge: the checks again, then the hub as an image, signed, for the test site. The server
+# looks for it and takes it by itself: nothing here knows where the server is, or can enter it.
+on:
+  push:
+    branches: [main]
+
+# One at a time, in order: an older version never replaces a newer one.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  image:
+    name: Image for the test site
+    needs: checks
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write # to put the image next to the repository
+      id-token: write # to sign it in the name of this workflow, without a key
+    env:
+      IMAGE: ghcr.io/aurora-viewer/aurora-hub
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install cosign, the version the server has
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cosign
+      - name: Build
+        run: podman build --build-arg HUB_VERSION="${GITHUB_SHA::7}" --tag "$IMAGE:$GITHUB_SHA" .
+      - name: Sign in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: cosign login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+      - name: Send and sign
+        run: |
+          podman push --digestfile digest "$IMAGE:$GITHUB_SHA"
+          cosign sign --yes "$IMAGE@$(cat digest)"
+      - name: Check it as the server will
+        run: ./server/verify.sh "$IMAGE@$(cat digest)"
+      - name: Give it to the test site
+        run: skopeo copy --preserve-digests "docker://$IMAGE@$(cat digest)" "docker://$IMAGE:test"

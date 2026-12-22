@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { version } from '$app/env';
 	import '@fontsource-variable/inter/wght.css';
 	import '../app.css';
 	import logo from '#lib/assets/aurora-logo.svg';
@@ -28,6 +29,9 @@
 <div class="page">
 	<div class="light" aria-hidden="true"></div>
 	<a class="skip" href="#content">{data.messages.header.skip}</a>
+	{#if data.testSite}
+		<aside class="test-site">{data.messages.testSite(version)}</aside>
+	{/if}
 	<Header locale={data.locale} />
 	<main id="content" class="box" tabindex="-1">
 		{@render children()}
@@ -52,6 +56,16 @@
 		background:
 			radial-gradient(55% 100% at 30% 0%, rgb(139 92 246 / 0.2), transparent 70%),
 			radial-gradient(45% 90% at 75% 0%, rgb(94 234 212 / 0.1), transparent 70%);
+	}
+
+	.test-site {
+		position: relative;
+		padding: 6px 16px;
+		background: var(--surface-2);
+		color: var(--text-2);
+		font-size: 14px;
+		line-height: 20px;
+		text-align: center;
 	}
 
 	main {

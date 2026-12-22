@@ -7,6 +7,8 @@ export default defineConfig({
 	plugins: [
 		sveltekit({
 			adapter: adapter(),
+			// The commit it was built from, given by the workflow that builds it.
+			version: { name: process.env.HUB_VERSION || 'pc' },
 			compilerOptions: {
 				// Svelte 5's runes everywhere, except in libraries that are not there yet.
 				runes: ({ filename }) =>

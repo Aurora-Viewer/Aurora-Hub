@@ -1,0 +1,7 @@
+[Unit]
+Description=Back up the database of Aurora Hub (%i)
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/aurora-hub/backup %i

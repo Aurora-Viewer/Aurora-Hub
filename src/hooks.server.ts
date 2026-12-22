@@ -1,3 +1,4 @@
+import { SITE } from '$app/env/private';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { LOCALE_COOKIE, pickLocale } from '#lib/i18n/index.ts';
 import { database } from '#lib/server/db/index.ts';
@@ -25,5 +26,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 	response.headers.set('x-content-type-options', 'nosniff');
 	response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
 	response.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=()');
+	if (SITE === 'test') response.headers.set('x-robots-tag', 'noindex, nofollow');
 	return response;
 };
