@@ -1,15 +1,28 @@
-import { and, asc, desc, eq, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import type { Status } from '../../board.ts';
-import type { IssueLine } from '../../github.ts';
+import { issueAddress, type IssueLine } from '../../github.ts';
 import { canUndo } from '../../progress.ts';
 import { can } from '../../roles.ts';
+import { TO_DO } from '../../work.ts';
 import { readTranslated } from '../ai/english.ts';
 import type { Database } from '../db/index.ts';
-import { issue, label, picture, post, postLabel, postStep, vote, WANTED } from '../db/schema.ts';
+import {
+	githubAccount,
+	issue,
+	label,
+	picture,
+	post,
+	postLabel,
+	postStep,
+	vote,
+	WANTED
+} from '../db/schema.ts';
 import { readLabelNames } from '../labels.ts';
 import { asTyped } from '../posting.ts';
 import type { Person } from '../sign-in/sessions.ts';
 import { SiteAway } from '../way-out.ts';
+import { holding, readHolder } from '../work.ts';
+import { nameNow, readLogin } from './account.ts';
 import { GitHubRefused, type Place } from './app.ts';
 import { listened, readConnection, type Connection, type Means } from './connection.ts';
 import { addressOf, forGitHub, issueOf, type ToTell } from './issue-text.ts';
@@ -34,9 +47,6 @@ export interface Given {
 	/** Even during a bugfix freeze: for a founder. */
 	anyway?: boolean;
 }
-
-export const issueAddress = (project: string, number: number): string =>
-	`https://github.com/${project}/issues/${String(number)}`;
 
 /** Gives a post its issue. False when it already has one that is open. */
 export async function giveIssue(
@@ -143,6 +153,8 @@ export async function readIssue(
 	const { number, project, made, wanted, refused, personId, createdAt } = had;
 	// Taken back before GitHub ever heard of it.
 	if (number === null && !willBeOpen(had)) return undefined;
+	const holder = willBeOpen(had) ? await readHolder(db, postId) : undefined;
+	const known = holder && (await readLogin(db, holder.id));
 	return {
 		number,
 		address: number === null ? null : issueAddress(project, number),
@@ -150,6 +162,7 @@ export async function readIssue(
 		open: willBeOpen(had),
 		made,
 		undoable: made && willBeOpen(had) && personId === by.id && canUndo(createdAt, now),
+		unlinked: holder && !known ? holder.username : undefined,
 		at: createdAt
 	};
 }
@@ -357,16 +370,56 @@ async function tellLabels({ db, connection }: Round, postId: number): Promise<vo
 	await db.update(issue).set({ labels, refused: false }).where(eq(issue.postId, postId));
 }
 
+/**
+ * The issues, each with the GitHub account of who holds its post. Nobody does when they linked none,
+ * nor once the work is over: GitHub then keeps the name of who did it.
+ */
+const withHolders = (db: Database) =>
+	db
+		.select({ one: issue, holds: githubAccount.githubId })
+		.from(issue)
+		.innerJoin(post, eq(post.id, issue.postId))
+		.leftJoin(sql`${holding} as held`, sql`held.post_id = ${issue.postId}`)
+		.leftJoin(githubAccount, eq(githubAccount.personId, sql`held.person_id`))
+		.$dynamic();
+
+/** GitHub does not have the name it should. */
+const hasOther = and(
+	inArray(post.status, TO_DO),
+	isNull(post.hidden),
+	sql`${issue.assignee} is distinct from ${githubAccount.githubId}`
+);
+
+/** Gives the issue to who holds the post here. The others who have it there keep it. */
+async function tellAssignee({ db, connection }: Round, postId: number): Promise<void> {
+	const [had] = await withHolders(db).where(and(eq(issue.postId, postId), hasOther));
+	if (had?.one.number == null) return;
+	const { app, place } = connection;
+	const { holds, one } = had;
+	const path = `/repos/${place.project}/issues/${String(one.number)}/assignees`;
+	const ask = async (method: 'POST' | 'DELETE', id: number) => {
+		const login = await nameNow(db, app, place.installation, id);
+		if (!login) return [];
+		const body = { assignees: [login] };
+		const now = await app.ask(place.installation, method, path, body);
+		return (now as { assignees: { id: number }[] }).assignees;
+	};
+	if (one.assignee !== null) await ask('DELETE', one.assignee);
+	if (holds !== null && !(await ask('POST', holds)).some(({ id }) => id === holds)) {
+		// It says nothing when that account cannot have an issue of this project.
+		throw new GitHubRefused(422, path, 'That account is not one of the project');
+	}
+	await db.update(issue).set({ assignee: holds, refused: false }).where(eq(issue.postId, postId));
+}
+
 /** Tells GitHub everything it does not know yet. "again" is for what it said no to as well. */
 async function tellAll(db: Database, means: Means | undefined, again: boolean): Promise<void> {
-	const waiting = await db
-		.select()
-		.from(issue)
+	const waiting = await withHolders(db)
 		.where(
 			and(
 				or(
 					isNotNull(issue.wanted),
-					and(isNotNull(issue.number), sql`${issue.labels} <> ${itsLabels}`)
+					and(isNotNull(issue.number), or(sql`${issue.labels} <> ${itsLabels}`, hasOther))
 				),
 				again ? undefined : eq(issue.refused, false)
 			)
@@ -377,12 +430,13 @@ async function tellAll(db: Database, means: Means | undefined, again: boolean): 
 	if (!connection?.place) return;
 	const { place } = connection;
 	const round = { db, site: means.site, connection: { ...connection, place } };
-	for (const one of waiting) {
+	for (const { one } of waiting) {
 		// The hub was connected to another project since.
 		if (one.project !== place.project) continue;
 		try {
 			if (one.wanted !== null) await listened(tell(round, one));
 			await listened(tellLabels(round, one.postId));
+			await listened(tellAssignee(round, one.postId));
 		} catch (reason) {
 			if (!(reason instanceof GitHubRefused)) throw reason;
 			console.error('GitHub said no:', reason.message);

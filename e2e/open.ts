@@ -131,3 +131,17 @@ export async function isDrawn(image: Locator) {
 		.poll(() => image.evaluate((one) => (one as HTMLImageElement).naturalWidth))
 		.toBeGreaterThan(0);
 }
+
+/** A founder connects the hub to the made-up GitHub, or disconnects it: there is one for everyone. */
+export async function connectGitHub(page: Page, isWanted: boolean) {
+	await open(page, '/settings');
+	const main = page.getByRole('main');
+	if (isWanted) {
+		await main.getByRole('button', { name: 'Connect GitHub' }).click();
+		await page.waitForURL(/github=connected/);
+		return page.waitForLoadState('networkidle');
+	}
+	await main.getByRole('button', { name: 'Disconnect GitHub' }).click();
+	await main.getByRole('button', { name: 'Yes, disconnect' }).click();
+	await expect(main).toContainText('Disconnected.');
+}

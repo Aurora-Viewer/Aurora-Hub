@@ -1,4 +1,5 @@
 import { sign } from 'node:crypto';
+import { redirect } from '@sveltejs/kit';
 import { ORGANIZATION } from '../../github.ts';
 import { SiteAway, type Answered, type Asked, type WayOut } from '../way-out.ts';
 
@@ -6,6 +7,8 @@ import { SiteAway, type Answered, type Asked, type WayOut } from '../way-out.ts'
 // for the one project it was given.
 
 const API = 'api.github.com';
+/** What it asks of someone is on GitHub's own site: account.ts. */
+export const GITHUB = 'github.com';
 const MINUTE = 60 * 1000;
 
 /** What GitHub gives when the app is made. It stays on this server, locked: src/lib/server/sealed.ts. */
@@ -38,7 +41,26 @@ export class GitHubRefused extends Error {
 	}
 }
 
-/** What the app may do and hears about. It writes issues, and nothing else. */
+/** What the hub does by itself: it writes issues, and only reads the rest. */
+export const BY_ITSELF = {
+	actions: 'read',
+	checks: 'read',
+	contents: 'read',
+	issues: 'write',
+	merge_queues: 'read',
+	metadata: 'read',
+	pull_requests: 'read',
+	statuses: 'read'
+} as const;
+
+/** Where GitHub sends someone back to, once they said that an account is theirs. */
+export const LINKED = '/profile/github/back';
+export const linkedAt = (site: string): string => site + LINKED;
+
+/**
+ * What the app may do and hears about. A review is only ever written for someone who wrote it on the
+ * hub, in their own name: what the hub does by itself is above.
+ */
 export function manifestOf(site: string, isTest: boolean) {
 	return {
 		name: isTest ? 'Aurora Hub (test)' : 'Aurora Hub',
@@ -48,17 +70,10 @@ export function manifestOf(site: string, isTest: boolean) {
 		redirect_url: `${site}/settings/github/made`,
 		setup_url: `${site}/settings/github/chosen`,
 		setup_on_update: true,
+		callback_urls: [linkedAt(site)],
 		public: false,
-		default_permissions: {
-			actions: 'read',
-			checks: 'read',
-			contents: 'read',
-			issues: 'write',
-			metadata: 'read',
-			pull_requests: 'read',
-			statuses: 'read'
-		},
-		default_events: ['issues', 'pull_request', 'pull_request_review', 'release']
+		default_permissions: { ...BY_ITSELF, pull_requests: 'write' },
+		default_events: ['check_suite', 'issues', 'pull_request', 'pull_request_review', 'release']
 	};
 }
 
@@ -69,6 +84,10 @@ export const makeAppAt = (state: string) =>
 /** GitHub's page that asks which project it is for. */
 export const chooseProjectAt = (slug: string) =>
 	`https://github.com/apps/${encodeURIComponent(slug)}/installations/new`;
+
+/** Off to a page of GitHub, or of the hub in its place on a PC. Never to another site. */
+export const leaveFor = (address: string): never =>
+	redirect(303, address, { external: [`https://${GITHUB}`] });
 
 const base64 = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
 
@@ -84,18 +103,25 @@ export function signedBy({ clientId, pem }: Pick<AppKeys, 'clientId' | 'pem'>, n
 	return `${said}.${sign('sha256', Buffer.from(said), pem).toString('base64url')}`;
 }
 
-async function say(
+interface Said extends Pick<Asked, 'method' | 'path'> {
+	host?: string;
+	body?: object | undefined;
+	/** "Bearer" or "Basic", then the secret. */
+	authorization?: string;
+}
+
+/** Says one thing to GitHub, and gives what it answers. */
+export async function say(
 	out: WayOut,
-	{ method, path, body }: Pick<Asked, 'method' | 'path'> & { body?: object | undefined },
-	authorization?: string
+	{ host = API, method, path, body, authorization }: Said
 ): Promise<unknown> {
-	const { status, headers, text }: Answered = await out(API, {
+	const { status, headers, text }: Answered = await out(host, {
 		method,
 		path,
 		headers: {
-			accept: 'application/vnd.github+json',
+			accept: host === API ? 'application/vnd.github+json' : 'application/json',
 			'x-github-api-version': '2026-03-10',
-			...(authorization && { authorization: `Bearer ${authorization}` }),
+			...(authorization && { authorization }),
 			...(body && { 'content-type': 'application/json' })
 		},
 		...(body && { body: JSON.stringify(body) })
@@ -148,7 +174,8 @@ export class GitHubApp {
 
 	/** Asks as the app itself: only for what is about the app. */
 	async asItself(method: Asked['method'], path: string, body?: object): Promise<unknown> {
-		return say(this.#out, { method, path, body }, signedBy(this.#keys, new Date()));
+		const authorization = `Bearer ${signedBy(this.#keys, new Date())}`;
+		return say(this.#out, { method, path, body, authorization });
 	}
 
 	/** Asks as the app in the project it was installed in. */
@@ -158,7 +185,8 @@ export class GitHubApp {
 		path: string,
 		body?: object
 	): Promise<unknown> {
-		return say(this.#out, { method, path, body }, await this.#passFor(installation));
+		const authorization = `Bearer ${await this.#passFor(installation)}`;
+		return say(this.#out, { method, path, body, authorization });
 	}
 
 	async #passFor(installation: number): Promise<string> {
@@ -167,7 +195,10 @@ export class GitHubApp {
 			return this.#pass.token;
 		}
 		const path = `/app/installations/${String(installation)}/access_tokens`;
-		const given = (await this.asItself('POST', path)) as { token: string; expires_at: string };
+		const given = (await this.asItself('POST', path, { permissions: BY_ITSELF })) as {
+			token: string;
+			expires_at: string;
+		};
 		this.#pass = {
 			installation,
 			token: given.token,

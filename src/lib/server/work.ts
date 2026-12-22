@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, isNotNull, or, sql, type SQL } from 'drizzle-orm';
 import type { Status } from '../board.ts';
+import { issueAddress } from '../github.ts';
 import { UNDO_LASTS } from '../progress.ts';
 import { can } from '../roles.ts';
 import {
@@ -30,7 +31,6 @@ import {
 	vote,
 	work
 } from './db/schema.ts';
-import { issueAddress } from './github/issues.ts';
 import type { Person } from './sign-in/sessions.ts';
 
 // Who holds which post, and what matters most (docs/SPEC.md, 7.2 and 7.3). Like the news, it is read

@@ -94,6 +94,20 @@ export const photo = pgTable(
 	(table) => [index('photo_person_idx').on(table.personId)]
 );
 
+/**
+ * The GitHub account of someone, once they linked it. GitHub said which one it is, and the hub kept
+ * nothing that lets it act there: src/lib/server/github/account.ts.
+ */
+export const githubAccount = pgTable('github_account', {
+	personId: uuid('person_id')
+		.primaryKey()
+		.references(() => person.id, { onDelete: 'cascade' }),
+	/** Its number there. Its name can change. */
+	githubId: bigint('github_id', { mode: 'number' }).notNull().unique(),
+	login: text('login').notNull(),
+	createdAt
+});
+
 /** One browser someone is signed in with. It keeps a secret, and this is its fingerprint. */
 export const session = pgTable(
 	'session',
@@ -305,6 +319,8 @@ export const issue = pgTable(
 		triedAt: timestamp('tried_at', { withTimezone: true }),
 		/** The labels it had when GitHub last said it, of those the hub knows, in the order of A to Z. */
 		labels: words('labels'),
+		/** The linked GitHub account that had it when GitHub last said it, for who holds the post. */
+		assignee: bigint('assignee', { mode: 'number' }),
 		/** A founder started it during a bugfix freeze, without one of its labels. */
 		anyway: boolean('anyway').notNull().default(false),
 		/** GitHub said no, the last time. */

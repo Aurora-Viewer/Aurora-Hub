@@ -39,8 +39,27 @@ export interface IssueLine {
 	made: boolean;
 	/** Whoever asked for it can take it back. */
 	undoable: boolean;
+	/** Who holds the post and has no GitHub account linked: nobody is assigned there. */
+	unlinked: string | undefined;
 	at: Date;
 }
+
+export const issueAddress = (project: string, number: number): string =>
+	`https://github.com/${project}/issues/${String(number)}`;
+
+/** How linking a GitHub account went. */
+export const LINKING_CAME = ['linked', 'taken', 'failed'] as const;
+export type LinkingCame = (typeof LINKING_CAME)[number];
+
+/** What the settings of someone say of their GitHub account. */
+export interface MyGitHub {
+	/** Its name there. Nothing until they link one. */
+	login: string | undefined;
+	came: LinkingCame | undefined;
+}
+
+export const gitHubProfile = (login: string): string =>
+	`https://github.com/${encodeURIComponent(login)}`;
 
 /** The number of an issue, typed alone or in its address. */
 export function readIssueNumber(text: string): number | undefined {

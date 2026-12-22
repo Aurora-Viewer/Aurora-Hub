@@ -3,6 +3,7 @@ import type { Status } from '../../board.ts';
 import { isOver, readVersion, type Mark } from '../../progress.ts';
 import type { Database } from '../db/index.ts';
 import { issue, post, postStep, type STAGES } from '../db/schema.ts';
+import { bringHolder } from '../giving.ts';
 import { bringLabels } from '../labels.ts';
 import { addStep } from '../steps.ts';
 import { SiteAway } from '../way-out.ts';
@@ -21,7 +22,7 @@ type There = Connection & { place: Place };
 interface Seen {
 	state: 'OPEN' | 'CLOSED';
 	stateReason: string | null;
-	assignees: { totalCount: number };
+	assignees: { totalCount: number; nodes: ({ databaseId: number | null } | null)[] };
 	labels: { nodes: ({ name: string } | null)[] };
 	/** The changes that close it. */
 	closedByPullRequestsReferences: {
@@ -34,7 +35,8 @@ interface Seen {
 	};
 }
 
-const WHAT = `state stateReason assignees { totalCount } labels(first: 100) { nodes { name } }
+const WHAT = `state stateReason assignees(first: 10) { totalCount nodes { databaseId } }
+	labels(first: 100) { nodes { name } }
 	closedByPullRequestsReferences(first: 20, includeClosedPrs: true) {
 		nodes { state reviewDecision mergedAt mergeCommit { oid } }
 	}`;
@@ -137,11 +139,13 @@ async function goAlong(
 		const by = stage === 'done' ? doneBy(seen) : undefined;
 		const unexplained = stage === 'dropped' && (had.unexplained || had.stage !== 'dropped');
 		const labels = seen.labels.nodes.flatMap((one) => one?.name ?? []);
+		const assigned = seen.assignees.nodes.flatMap((one) => one?.databaseId ?? []);
 		await step
 			.update(issue)
 			.set({
 				stage,
 				labels: await bringLabels(step, postId, had.labels, labels),
+				assignee: await bringHolder(step, postId, had.assignee, assigned, now),
 				open: seen.state === 'OPEN',
 				unexplained,
 				...(by?.commit !== (had.commit ?? undefined) && {

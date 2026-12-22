@@ -8,7 +8,7 @@ export interface DeviceName {
 /** What the last button of the settings did, or why it did not. */
 export type SettingsAnswer =
 	| { did: 'photo' | 'no-photo'; before: string | null }
-	| { did: 'photo-back' | 'others' }
+	| { did: 'photo-back' | 'others' | 'unlinked' }
 	| { did: 'signed-out'; device: DeviceName }
 	| { why: 'picture'; name: string }
 	| { why: 'too-many'; minutes: number }

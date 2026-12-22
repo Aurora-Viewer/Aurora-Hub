@@ -43,36 +43,36 @@ GitHub runs the same checks, on a real PostgreSQL, and plays the life of the ser
 
 ## Where things are
 
-| Folder                        | What it holds                                                            |
-| ----------------------------- | ------------------------------------------------------------------------ |
-| `src/routes`                  | The pages. `+page.server.ts` reads the data, `+page.svelte` shows it     |
-| `src/lib/components`          | What several pages share. A new team page goes in `team-pages.ts`        |
-| `src/lib/writing`             | The editor, and the only reader of Markdown, for the page and the server |
-| `src/lib/server`              | What only the server may see: the database, the rules, the rights        |
-| `src/lib/server/db`           | The tables, and the made-up posts of a PC                                |
-| `src/lib/server/sign-in`      | Codes, sessions, and the talk with the object in Second Life             |
-| `src/lib/server/chat-news.ts` | The news said in local chat                                              |
-| `src/lib/server/github`       | The talk with GitHub, and a made-up GitHub for a PC                      |
-| `src/lib/server/ai`           | What the AI is asked, its look at new posts, and a made-up AI for a PC   |
-| `src/lib/server/way-out.ts`   | The only way to another site. The hub has no network: `docs/SERVER.md`   |
-| `src/lib/server/sealed.ts`    | The secrets the hub keeps, locked                                        |
-| `src/lib/roles.ts`            | Who may do what: the table of `docs/SPEC.md`, section 4                  |
-| `src/lib/settings.ts`         | What founders set for the whole hub, and what they can choose            |
-| `src/lib/activity.ts`         | What the activity log tells: a new team decision goes there              |
-| `src/lib/i18n`                | Every text, in English, French and Japanese                              |
-| `src/lib/board.ts`            | Kinds, statuses, and what the address of a list or a post means          |
-| `src/lib/progress.ts`         | The steps of a post, and who may move it from one to another             |
-| `src/lib/labels.ts`           | The labels of the team's work, and the bugfix freeze                     |
-| `src/lib/moderation.ts`       | What moderators decide, and for how long it can be undone                |
-| `src/lib/work.ts`             | Who can hold a post, and what giving it changes                          |
-| `src/lib/server/work.ts`      | Who holds what, and what ends it. `giving.ts` beside it changes it       |
-| `src/lib/requests.ts`         | Private requests: their topics, their states, how long they last         |
-| `src/app.css`                 | The colours, spacing and shared styles of `docs/DESIGN.md`               |
-| `src/env.ts`                  | The only place that reads an environment variable of the app             |
-| `drizzle`                     | The changes of the database, in order                                    |
-| `e2e`                         | The tests in a browser. `e2e/alone`: what changes the hub for everyone   |
-| `server`                      | What the server runs, explained in `docs/SERVER.md`                      |
-| `in-world`                    | The script of the object in Second Life (`docs/LOGIN_OBJECT.md`)         |
+| Folder                        | What it holds                                                                                  |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| `src/routes`                  | The pages. `+page.server.ts` reads the data, `+page.svelte` shows it                           |
+| `src/lib/components`          | What several pages share. A new team page goes in `team-pages.ts`                              |
+| `src/lib/writing`             | The editor, and the only reader of Markdown, for the page and the server                       |
+| `src/lib/server`              | What only the server may see: the database, the rules, the rights                              |
+| `src/lib/server/db`           | The tables, and the made-up posts of a PC                                                      |
+| `src/lib/server/sign-in`      | Codes, sessions, and the talk with the object in Second Life                                   |
+| `src/lib/server/chat-news.ts` | The news said in local chat                                                                    |
+| `src/lib/server/github`       | The talk with GitHub, and a made-up GitHub for a PC. `account.ts` links the account of someone |
+| `src/lib/server/ai`           | What the AI is asked, its look at new posts, and a made-up AI for a PC                         |
+| `src/lib/server/way-out.ts`   | The only way to another site. The hub has no network: `docs/SERVER.md`                         |
+| `src/lib/server/sealed.ts`    | The secrets the hub keeps, locked                                                              |
+| `src/lib/roles.ts`            | Who may do what: the table of `docs/SPEC.md`, section 4                                        |
+| `src/lib/settings.ts`         | What founders set for the whole hub, and what they can choose                                  |
+| `src/lib/activity.ts`         | What the activity log tells: a new team decision goes there                                    |
+| `src/lib/i18n`                | Every text, in English, French and Japanese                                                    |
+| `src/lib/board.ts`            | Kinds, statuses, and what the address of a list or a post means                                |
+| `src/lib/progress.ts`         | The steps of a post, and who may move it from one to another                                   |
+| `src/lib/labels.ts`           | The labels of the team's work, and the bugfix freeze                                           |
+| `src/lib/moderation.ts`       | What moderators decide, and for how long it can be undone                                      |
+| `src/lib/work.ts`             | Who can hold a post, and what giving it changes                                                |
+| `src/lib/server/work.ts`      | Who holds what, and what ends it. `giving.ts` beside it changes it                             |
+| `src/lib/requests.ts`         | Private requests: their topics, their states, how long they last                               |
+| `src/app.css`                 | The colours, spacing and shared styles of `docs/DESIGN.md`                                     |
+| `src/env.ts`                  | The only place that reads an environment variable of the app                                   |
+| `drizzle`                     | The changes of the database, in order                                                          |
+| `e2e`                         | The tests in a browser. `e2e/alone`: what changes the hub for everyone                         |
+| `server`                      | What the server runs, explained in `docs/SERVER.md`                                            |
+| `in-world`                    | The script of the object in Second Life (`docs/LOGIN_OBJECT.md`)                               |
 
 ## Rules of the code
 

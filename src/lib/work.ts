@@ -1,7 +1,7 @@
 import { isOver } from './progress.ts';
 import type { Reader } from './moderation.ts';
 import { can, type Role } from './roles.ts';
-import type { Kind, Status } from './board.ts';
+import { STATUSES, type Kind, type Status } from './board.ts';
 
 // Who works on a post, and what matters most (docs/SPEC.md, 7.2 and 7.3), shared by the pages and the
 // server.
@@ -19,6 +19,7 @@ export const canHold = (role: Role): boolean => HOLDERS.some((one) => one === ro
 
 /** Someone can work on it: it is not done, and the team did not say no. */
 export const isToDo = (status: Status) => !isOver(status) && status !== 'declined';
+export const TO_DO = STATUSES.filter(isToDo);
 
 /** Who has a page of work: those who do it, and those who give it. */
 export const seesWork = (who: Reader | undefined): boolean =>
