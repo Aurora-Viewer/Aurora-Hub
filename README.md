@@ -8,14 +8,40 @@ It will live at [hub.auroraviewer.com](https://hub.auroraviewer.com).
 
 ## Where it stands
 
-The design is done, the code is not started.
+The design is done and the code has started: the foundation, with made-up posts. Nobody can sign
+in yet.
+
+| Step               | What it brings                                                        | For whom             |
+| ------------------ | --------------------------------------------------------------------- | -------------------- |
+| 1. The base (now)  | Sign-in, problems and ideas, votes, comments, moderation              | The team and testers |
+| 2. The opening     | GitHub, the AI against duplicates, the import of the existing reports | Every resident       |
+| 3. The team's work | Tasks, epics, tests, the API                                          | The team             |
+| 4. The rest        | Contact the team, crash reports, releases, calendar, blog             | Everyone             |
 
 - [The mockup](https://claude.ai/artifact/LDoCv7qU23m3QbEYfCHbPS): every page, with made-up data
 - [docs/SPEC.md](docs/SPEC.md): what the hub does and who can do what
 - [docs/DESIGN.md](docs/DESIGN.md): how it looks
 
+## Start it on your PC
+
+You need [Node.js](https://nodejs.org) 24 or later, and nothing else: no database to install.
+
+```sh
+npm install
+npm run dev
+```
+
+Then open http://localhost:5173. The posts are made up and live in the `.data` folder;
+`npm run db:reset` starts them over. What can be changed is explained in
+[.env.example](.env.example).
+
+It is made with [Svelte](https://svelte.dev) and SvelteKit, TypeScript, PostgreSQL and
+[Drizzle](https://orm.drizzle.team).
+
 ## How we work
 
+- AI agents, and the people who work with them, start with [AGENTS.md](AGENTS.md): the checks to
+  run and where things are.
 - `main` is protected: every change goes through a pull request.
 - Everything in the repository and on GitHub is in English.
 - A decision that changes what the hub does also changes `docs/SPEC.md`, in the same pull
@@ -34,7 +60,8 @@ A secret that was pushed by mistake is considered known: replace it first, then 
 
 ## Licence
 
-[GPL-3.0-or-later](LICENSE), like Aurora Viewer.
+[GPL-3.0-or-later](LICENSE), like Aurora Viewer. The work of others it uses is in
+[NOTICE.md](NOTICE.md).
 
 Aurora Viewer is a third-party viewer for Second Life®. Second Life is a trademark of Linden
 Research, Inc. This project is not affiliated with Linden Lab.

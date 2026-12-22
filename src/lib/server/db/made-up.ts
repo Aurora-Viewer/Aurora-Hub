@@ -1,0 +1,369 @@
+import type { Kind, Status } from '../../board.ts';
+import type { Database } from './index.ts';
+import { comment, person, post, vote } from './schema.ts';
+
+// Made-up posts, so that the hub looks alive on a PC and in the tests. Nobody here exists, and
+// nothing was really reported: never copy a real post, name or place into this file.
+
+interface MadeUpPost {
+	kind: Kind;
+	title: string;
+	body: string;
+	votes: number;
+	comments: number;
+	status: Status;
+	releasedIn?: string;
+}
+
+// The oldest first: the last one gets the highest number.
+const POSTS: MadeUpPost[] = [
+	{
+		kind: 'problem',
+		title: 'Snapshot window forgets its size',
+		body: 'After a relog the snapshot window opens small again, and I resize it every time.\n\nThe other windows remember their size.',
+		votes: 38,
+		comments: 6,
+		status: 'released',
+		releasedIn: '0.9.16'
+	},
+	{
+		kind: 'idea',
+		title: 'See who looked at my profile',
+		body: 'A list of the people who opened my profile this week.',
+		votes: 26,
+		comments: 7,
+		status: 'declined'
+	},
+	{
+		kind: 'idea',
+		title: 'Bigger text option for chat and IMs',
+		body: 'A simple setting to make chat text larger, for tired eyes.',
+		votes: 88,
+		comments: 11,
+		status: 'released',
+		releasedIn: '0.9.15'
+	},
+	{
+		kind: 'problem',
+		title: 'Name tags overlap in crowded places',
+		body: 'With 40 or more avatars around, the tags stack on top of each other.\n\nMoving the camera closer does not separate them.',
+		votes: 57,
+		comments: 14,
+		status: 'fixed'
+	},
+	{
+		kind: 'problem',
+		title: 'Friends list shows people online who left an hour ago',
+		body: 'They stay in the online part of the list until I log out and back in.',
+		votes: 29,
+		comments: 8,
+		status: 'released',
+		releasedIn: '0.9.15'
+	},
+	{
+		kind: 'idea',
+		title: 'Photo mode: 360° snapshots',
+		body: 'Export 360° snapshots that open in panorama viewers.',
+		votes: 54,
+		comments: 8,
+		status: 'working'
+	},
+	{
+		kind: 'problem',
+		title: 'Sliders in the camera window jump back',
+		body: 'I drag the zoom slider, let go, and it goes back to where it was.',
+		votes: 12,
+		comments: 3,
+		status: 'released',
+		releasedIn: '0.9.16'
+	},
+	{
+		kind: 'problem',
+		title: 'Shadows disappear when I turn the camera quickly',
+		body: 'They come back after about a second, when the camera stops.',
+		votes: 33,
+		comments: 5,
+		status: 'planned'
+	},
+	{
+		kind: 'idea',
+		title: 'Outfit thumbnails in the Appearance window',
+		body: 'Show a small picture of each saved outfit, to find it at a glance.\n\nI have more than two hundred outfits, and the names alone do not help.',
+		votes: 210,
+		comments: 37,
+		status: 'planned'
+	},
+	{
+		kind: 'problem',
+		title: 'Typing in chat moves my avatar',
+		body: 'When the chat bar loses the focus, the letters W, A, S and D make me walk.',
+		votes: 18,
+		comments: 4,
+		status: 'declined'
+	},
+	{
+		kind: 'problem',
+		title: 'Teleport sometimes ends on a grey screen until relog',
+		body: 'About one teleport in twenty stays grey; moving the camera does nothing.\n\nThe chat still works, and people around see me.',
+		votes: 96,
+		comments: 31,
+		status: 'working'
+	},
+	{
+		kind: 'problem',
+		title: 'Sounds cut out when many people talk',
+		body: 'Voice becomes choppy with more than ten people around, and the other sounds stop.',
+		votes: 24,
+		comments: 9,
+		status: 'review'
+	},
+	{
+		kind: 'idea',
+		title: 'Pin favourite landmarks on the mini-map',
+		body: 'Let me pin a few landmarks so they show on the mini-map, like friends do.',
+		votes: 133,
+		comments: 18,
+		status: 'review'
+	},
+	{
+		kind: 'problem',
+		title: 'Inventory window freezes for a few seconds when opening a big folder',
+		body: 'Opening a folder with a few thousand items locks the whole viewer for 3 to 5 seconds.\n\nIt only happens the first time after I log in.',
+		votes: 142,
+		comments: 23,
+		status: 'review'
+	},
+	{
+		kind: 'problem',
+		title: 'Group chat opens in a new window every time',
+		body: 'I dock it, close it, and the next message opens it floating again.',
+		votes: 16,
+		comments: 2,
+		status: 'new'
+	},
+	{
+		kind: 'idea',
+		title: 'Translate chat messages inline',
+		body: 'A small translate button under a message, in local chat and in IMs.',
+		votes: 98,
+		comments: 12,
+		status: 'new'
+	},
+	{
+		kind: 'problem',
+		title: 'Water looks pixelated far away',
+		body: 'Near the horizon the waves turn into small squares that shimmer.',
+		votes: 27,
+		comments: 6,
+		status: 'review'
+	},
+	{
+		kind: 'problem',
+		title: 'Media stream keeps playing after leaving the parcel',
+		body: 'The parcel music goes on for a minute after crossing to a parcel with no stream.',
+		votes: 21,
+		comments: 4,
+		status: 'new'
+	},
+	{
+		kind: 'problem',
+		title: 'Mesh hair flickers in water reflections',
+		body: 'Alpha-blended hair flickers in the reflection on the water, not in the scene itself.',
+		votes: 64,
+		comments: 9,
+		status: 'planned'
+	},
+	{
+		kind: 'idea',
+		title: 'Group notices in their own tab',
+		body: 'Group notices drown in the IM list; a tab of their own would help.',
+		votes: 31,
+		comments: 5,
+		status: 'new'
+	},
+	{
+		kind: 'problem',
+		title: 'Search results lose my place when I open one',
+		body: 'I open a place, close it, and the list starts again from the top.',
+		votes: 14,
+		comments: 1,
+		status: 'new'
+	},
+	{
+		kind: 'problem',
+		title: 'Loading a saved outfit leaves one shoe behind',
+		body: 'The left shoe of the outfit before stays on, about one time in five.',
+		votes: 41,
+		comments: 12,
+		status: 'working'
+	},
+	{
+		kind: 'idea',
+		title: 'Remember the camera angle of each place',
+		body: 'When I come back to a place I like, start with the view I had there.',
+		votes: 19,
+		comments: 3,
+		status: 'new'
+	},
+	{
+		kind: 'problem',
+		title: 'Clock in the top bar is one hour late',
+		body: 'Since the end of summer time, the clock shows one hour less than Second Life time.',
+		votes: 9,
+		comments: 2,
+		status: 'fixed'
+	},
+	{
+		kind: 'problem',
+		title: 'Uploading a picture turns the colours dull',
+		body: 'The same picture looks washed out in Second Life next to the file on my PC.',
+		votes: 11,
+		comments: 3,
+		status: 'new'
+	},
+	{
+		kind: 'problem',
+		title: 'Menus open on the wrong screen',
+		body: 'With two screens, the menus of a detached window open on the other one.',
+		votes: 22,
+		comments: 5,
+		status: 'review'
+	},
+	{
+		kind: 'problem',
+		title: 'Viewer asks to be updated right after an update',
+		body: 'It installs the new version, starts, and offers the same version again.',
+		votes: 17,
+		comments: 4,
+		status: 'fixed'
+	},
+	{
+		kind: 'idea',
+		title: 'A quiet mode for events',
+		body: 'One button that hides messages, sounds and pop-ups while I watch a show.',
+		votes: 46,
+		comments: 6,
+		status: 'planned'
+	},
+	{
+		kind: 'problem',
+		title: 'Objects I just built are hard to select',
+		body: 'I have to click two or three times before the new object is selected.',
+		votes: 8,
+		comments: 1,
+		status: 'new'
+	},
+	{
+		kind: 'problem',
+		title: 'Emoji show as empty squares in profiles',
+		body: 'They are fine in chat, but the About text of a profile shows squares.',
+		votes: 26,
+		comments: 7,
+		status: 'planned'
+	},
+	{
+		kind: 'problem',
+		title: 'Avatar stays seated after standing up',
+		body: 'Other people see me sitting in the air for a few seconds.',
+		votes: 13,
+		comments: 2,
+		status: 'new'
+	},
+	{
+		kind: 'idea',
+		title: 'Sort the friends list by last seen',
+		body: 'So that people I have not met for months go to the bottom.',
+		votes: 23,
+		comments: 4,
+		status: 'new'
+	},
+	{
+		kind: 'problem',
+		title: 'Fans spin up when the viewer is minimised',
+		body: 'The PC gets louder when I minimise the viewer than when I use it.',
+		votes: 35,
+		comments: 10,
+		status: 'review'
+	},
+	{
+		kind: 'problem',
+		title: 'Zooming in on a 100% rigged dress makes it vanish',
+		body: 'Closer than about one metre, the dress is gone and comes back when I move away.',
+		votes: 19,
+		comments: 3,
+		status: 'new'
+	},
+	{
+		kind: 'problem',
+		title: '日本語入力の候補が画面の外に出る',
+		body: 'チャット欄が画面の下にあると、変換候補の一覧が見えなくなります。',
+		votes: 15,
+		comments: 2,
+		status: 'review'
+	},
+	{
+		kind: 'problem',
+		title: 'Mini-map forgets its zoom level',
+		body: 'Every time I log in, it goes back to the closest view.',
+		votes: 7,
+		comments: 0,
+		status: 'new'
+	}
+];
+
+const AUTHORS = ['nova.wren', 'juniper.vale', 'orin.moss', 'lumi.hart', 'sora.finch', 'ember.lake'];
+const VOTERS = Math.max(...POSTS.map((made) => made.votes));
+const HOUR = 3_600_000;
+
+/** Does nothing when the database already holds a post. */
+export async function fillWithMadeUpPosts(db: Database): Promise<void> {
+	await db.transaction(async (step) => {
+		if ((await step.$count(post)) > 0) return;
+
+		const usernames = [
+			...AUTHORS,
+			...Array.from({ length: VOTERS }, (_, index) => `resident.${String(index + 1)}`)
+		];
+		const people = await step
+			.insert(person)
+			.values(usernames.map((username) => ({ username })))
+			.returning({ id: person.id });
+		const authors = people.slice(0, AUTHORS.length);
+		const voters = people.slice(AUTHORS.length);
+		const now = Date.now();
+
+		const posts = await step
+			.insert(post)
+			.values(
+				POSTS.map((made, index) => ({
+					kind: made.kind,
+					title: made.title,
+					body: made.body,
+					status: made.status,
+					releasedIn: made.releasedIn,
+					authorId: authors[index % authors.length]?.id,
+					createdAt: new Date(now - (POSTS.length - index) * 19 * HOUR)
+				}))
+			)
+			.returning({ id: post.id });
+
+		await step.insert(vote).values(
+			posts.flatMap(({ id: postId }, index) =>
+				// Not always the same people, so that the numbers do not hide a mistake.
+				Array.from({ length: POSTS[index]?.votes ?? 0 }, (_, turn) => ({
+					postId,
+					personId: voters[(turn + index * 7) % voters.length]?.id ?? ''
+				}))
+			)
+		);
+		await step.insert(comment).values(
+			posts.flatMap(({ id: postId }, index) =>
+				Array.from({ length: POSTS[index]?.comments ?? 0 }, (_, turn) => ({
+					postId,
+					authorId: people[(turn * 5 + index) % people.length]?.id,
+					body: turn % 2 === 0 ? 'I have it too.' : 'Same here, on Windows 11.'
+				}))
+			)
+		);
+	});
+}

@@ -1,0 +1,32 @@
+import { defineConfig } from '@playwright/test';
+
+// The real steps in a real browser, on a hub of its own with the made-up posts, forgotten at the
+// end. It uses the browser of the machine, so there is nothing to download: Edge on Windows, Chrome
+// elsewhere, or the one E2E_BROWSER names.
+const PORT = 5198;
+
+export default defineConfig({
+	testDir: 'e2e',
+	outputDir: 'test-results',
+	fullyParallel: true,
+	workers: 2,
+	forbidOnly: !!process.env.CI,
+	reporter: 'list',
+	use: {
+		baseURL: `http://localhost:${String(PORT)}`,
+		channel: process.env.E2E_BROWSER ?? (process.platform === 'win32' ? 'msedge' : 'chrome'),
+		locale: 'en-US',
+		trace: 'retain-on-failure'
+	},
+	projects: [
+		{ name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
+		{ name: 'phone', use: { viewport: { width: 390, height: 844 }, hasTouch: true } }
+	],
+	webServer: {
+		command: `npm run dev -- --port ${String(PORT)} --strictPort --bypass-lock`,
+		url: `http://localhost:${String(PORT)}/problems`,
+		// Its own cache too, so that a "npm run dev" already open is not in the way.
+		env: { DATABASE_URL: 'memory://', VITE_CACHE: 'node_modules/.vite-e2e' },
+		reuseExistingServer: false
+	}
+});

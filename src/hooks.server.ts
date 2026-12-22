@@ -1,0 +1,29 @@
+import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import { LOCALE_COOKIE, pickLocale } from '#lib/i18n/index.ts';
+import { database } from '#lib/server/db/index.ts';
+
+// The hub does not start on a database it cannot open or bring up to date.
+export const init: ServerInit = async () => {
+	await database();
+};
+
+export const handle: Handle = async ({ event, resolve }) => {
+	const locale = pickLocale(
+		event.cookies.get(LOCALE_COOKIE),
+		event.request.headers.get('accept-language')
+	);
+	event.locals.locale = locale;
+
+	const response = await resolve(event, {
+		transformPageChunk: ({ html }) => html.replace('%lang%', locale),
+		// The font of every page, so that the text does not change shape while it loads.
+		preload: (file) =>
+			file.type === 'font'
+				? file.filename.endsWith('inter-latin-wght-normal.woff2')
+				: file.type === 'js' || file.type === 'css'
+	});
+	response.headers.set('x-content-type-options', 'nosniff');
+	response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+	response.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=()');
+	return response;
+};

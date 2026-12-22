@@ -1,0 +1,201 @@
+/* The hub's look: docs/DESIGN.md. Every colour, size and radius a component uses is named here. */
+
+:root {
+	--bg: #070b1f;
+	--surface: #0e1330;
+	--surface-2: #151b3d;
+	--surface-2-hover: #1b2250;
+	--divider: #1a2044;
+	--border: #232a4d;
+	--border-hover: #3a4475;
+	--field: #0a0f26;
+	--field-border: #2c3560;
+	--text: #eef1fb;
+	--text-2: #b8c2de;
+	--text-3: #9aa6c6;
+	--primary: #7c3aed;
+	--primary-hover: #6d28d9;
+	--on-primary: #ffffff;
+	--violet: #8b5cf6;
+	--violet-text: #c4b5fd;
+	--violet-soft: rgb(139 92 246 / 0.16);
+	--teal: #5eead4;
+	--success: #4ade80;
+	--amber: #fcd34d;
+	--indigo: #a5b4fc;
+	--focus: #a78bfa;
+
+	--radius-card: 8px;
+	--radius: 6px;
+
+	/* Side padding of the page, and of the header, which takes the whole window. */
+	--side: 48px;
+	--header-side: clamp(16px, 4vw, 48px);
+
+	color-scheme: dark;
+	/* Inter has no Japanese: the reader's system draws it. */
+	font-family:
+		'Inter Variable', Inter, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', system-ui, sans-serif;
+	font-size: 17px;
+	line-height: 26px;
+	background: var(--bg);
+	color: var(--text);
+}
+
+@media (max-width: 700px) {
+	:root {
+		--side: 24px;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	/* A long word or address goes to the next line instead of widening the page. */
+	overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+	margin: 0;
+}
+
+h1 {
+	font-size: clamp(30px, 3.2vw, 40px);
+	line-height: 1.2;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+
+h2 {
+	font-size: 22px;
+	line-height: 30px;
+	font-weight: 600;
+}
+
+h3 {
+	font-size: 19px;
+	line-height: 28px;
+	font-weight: 600;
+}
+
+ul,
+ol {
+	padding: 0;
+	list-style: none;
+}
+
+a {
+	color: var(--teal);
+	text-decoration: none;
+	text-underline-offset: 3px;
+}
+
+a:hover {
+	text-decoration: underline;
+}
+
+button,
+input,
+select {
+	font: inherit;
+	color: inherit;
+}
+
+a,
+button,
+input,
+select {
+	transition:
+		background-color 0.12s,
+		border-color 0.12s,
+		color 0.12s;
+}
+
+:focus-visible {
+	outline: 3px solid var(--focus);
+	outline-offset: 2px;
+	border-radius: var(--radius);
+}
+
+.tabler-icon {
+	flex: none;
+}
+
+/* The content box: 1280 px at most. */
+.box {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	padding-inline: var(--side);
+}
+
+/* For screen readers only. */
+.read-out {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* The main action of a screen. */
+.button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 52px;
+	padding: 8px 24px;
+	border: 0;
+	border-radius: var(--radius);
+	background: var(--primary);
+	color: var(--on-primary);
+	font-weight: 600;
+	text-align: center;
+	cursor: pointer;
+}
+
+.button:hover {
+	background: var(--primary-hover);
+	text-decoration: none;
+}
+
+.button.quiet {
+	border: 1px solid var(--field-border);
+	background: var(--surface-2);
+	color: var(--text);
+}
+
+.button.quiet:hover {
+	border-color: var(--border-hover);
+	background: var(--surface-2-hover);
+}
+
+.text-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 44px;
+	font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition: none !important;
+		animation: none !important;
+	}
+}

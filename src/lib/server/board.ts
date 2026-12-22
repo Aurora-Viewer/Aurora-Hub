@@ -1,0 +1,122 @@
+import { and, count, desc, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
+import { kindOf, otherBoard, type Board, type BoardSearch, type PostRow } from '../board.ts';
+import type { Database } from './db/index.ts';
+import { comment, post, vote } from './db/schema.ts';
+
+export interface BoardPage {
+	posts: PostRow[];
+	/** How many posts match, shown or not. */
+	total: number;
+	/** The same search without the "Fixed" filter, when that filter hides every match. */
+	notFixedYet: number;
+	/** Matches of the same search in the other list. */
+	inOtherBoard: number;
+}
+
+/** The words a search looks for: every one has to be in the title or in the text. */
+export function searchWords(text: string): string[] {
+	return text
+		.split(/\s+/)
+		.filter((word) => word.length > 1 || /[^\x20-\x7e]/.test(word))
+		.slice(0, 8);
+}
+
+/** `%` and `_` mean "anything" to the database: a person who types them means the characters. */
+function contains(word: string): string {
+	return `%${word.replace(/[\\%_]/g, '\\$&')}%`;
+}
+
+function matching(board: Board, words: string[]): SQL | undefined {
+	return and(
+		eq(post.kind, kindOf(board)),
+		// A post that is not planned leaves the list; a search still finds it, with its reason.
+		words.length === 0 ? ne(post.status, 'declined') : undefined,
+		...words.map((word) => or(ilike(post.title, contains(word)), ilike(post.body, contains(word))))
+	);
+}
+
+async function countPosts(db: Database, where: SQL | undefined): Promise<number> {
+	const [row] = await db.select({ total: count() }).from(post).where(where);
+	return row?.total ?? 0;
+}
+
+/** One list, as its page shows it. */
+export async function readBoard(
+	db: Database,
+	board: Board,
+	search: BoardSearch
+): Promise<BoardPage> {
+	const words = searchWords(search.text);
+	const everyMatch = matching(board, words);
+	const where =
+		search.sort === 'fixed'
+			? and(everyMatch, inArray(post.status, ['fixed', 'released']))
+			: everyMatch;
+
+	const votes = db
+		.select({ postId: vote.postId, total: count().as('votes') })
+		.from(vote)
+		.groupBy(vote.postId)
+		.as('votes');
+	const comments = db
+		.select({ postId: comment.postId, total: count().as('comments') })
+		.from(comment)
+		.groupBy(comment.postId)
+		.as('comments');
+	const voteTotal = sql<number>`coalesce(${votes.total}, 0)`.mapWith(Number);
+	const commentTotal = sql<number>`coalesce(${comments.total}, 0)`.mapWith(Number);
+
+	const [posts, total] = await Promise.all([
+		db
+			.select({
+				id: post.id,
+				kind: post.kind,
+				title: post.title,
+				excerpt: sql<string>`left(${post.body}, 240)`,
+				status: post.status,
+				releasedIn: post.releasedIn,
+				votes: voteTotal,
+				comments: commentTotal
+			})
+			.from(post)
+			.leftJoin(votes, eq(votes.postId, post.id))
+			.leftJoin(comments, eq(comments.postId, post.id))
+			.where(where)
+			.orderBy(...(search.sort === 'new' ? [] : [desc(voteTotal)]), desc(post.id))
+			.limit(search.rows),
+		countPosts(db, where)
+	]);
+
+	// Only an empty list needs a way out.
+	const empty = total === 0;
+	const [notFixedYet, inOtherBoard] = await Promise.all([
+		empty && search.sort === 'fixed' ? countPosts(db, everyMatch) : 0,
+		empty && words.length > 0 ? countPosts(db, matching(otherBoard(board), words)) : 0
+	]);
+	return { posts, total, notFixedYet, inOtherBoard };
+}
+
+export interface PostPage extends Omit<PostRow, 'excerpt' | 'comments'> {
+	body: string;
+}
+
+/** One post, or nothing when that number is not in this list. */
+export async function readPost(
+	db: Database,
+	board: Board,
+	id: number
+): Promise<PostPage | undefined> {
+	const [found] = await db
+		.select({
+			id: post.id,
+			kind: post.kind,
+			title: post.title,
+			body: post.body,
+			status: post.status,
+			releasedIn: post.releasedIn
+		})
+		.from(post)
+		.where(and(eq(post.id, id), eq(post.kind, kindOf(board))));
+	if (!found) return undefined;
+	return { ...found, votes: await db.$count(vote, eq(vote.postId, id)) };
+}
