@@ -38,14 +38,18 @@ nobody loses a try.
 
 3. Add a new script, replace its text with the whole file `aurora-hub-login.lsl`, and save it with
    Mono ticked. The object takes the name "Aurora Hub Login" and tells its owner: "The hub answers.
-   I am ready."
+   I am ready." The text above it says "DO NOT DELETE", what it is for, and whether the hub answers:
+   green when all is well, orange when not.
+
+4. **Keep it there**: tick "Locked" in the build window, so that nobody deletes it by mistake, and
+   check that the parcel does not send objects back by itself (About land › Objects › auto return).
 
 Whoever can open the notecard has the key: keep the object no modify and no copy for everyone else,
 and share it with no group. Someone with that key could sign in as anyone.
 
 ## Day to day
 
-- **Is it well?** Its owner touches it: it says when the hub last answered. It also says by itself
+- **Is it well?** The text above it says so. Its owner can also touch it: it says when the hub last answered. It also says by itself
   when the hub stops answering, and when it is back.
 - **Two are better than one.** A second object with the same notecard, in another region, takes over
   while the first region restarts. They share the work.

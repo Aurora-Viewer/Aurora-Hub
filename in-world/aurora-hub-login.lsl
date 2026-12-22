@@ -9,6 +9,9 @@
 string NOTECARD = "hub";
 string NAME = "Aurora Hub Login";
 
+vector GOOD = <0.37, 0.92, 0.83>;
+vector TROUBLE = <1.0, 0.62, 0.25>;
+
 float NO_ANSWER = 70.0;       // Second Life gives up on a call after 60 seconds
 float AFTER_A_PROBLEM = 15.0; // and refuses calls after five errors in a minute
 float NO_NAME = 8.0;          // for a name that Second Life never answers about
@@ -24,6 +27,14 @@ integer problem;
 
 list lookUps; // three by three: the request, the task, the avatar once known
 list answers;
+
+// The text above the object. Everyone can read it: never the key.
+show(string news, vector colour)
+{
+    llSetText("!!! DO NOT DELETE !!!\n" + NAME
+        + "\nI say the sign-in codes of Aurora Hub in local chat."
+        + "\nWithout me, nobody can sign in.\n \n" + news, colour, 1.0);
+}
 
 ask()
 {
@@ -71,8 +82,10 @@ default
     {
         // What residents read in front of the code.
         llSetObjectName(NAME);
+        show("Starting", TROUBLE);
         if (llGetInventoryType(NOTECARD) != INVENTORY_NOTECARD)
         {
+            show("Not set up yet: my notecard is missing", TROUBLE);
             llOwnerSay("Put a notecard named \"" + NOTECARD + "\" in me: the address of the hub, then my key.");
             return;
         }
@@ -85,6 +98,7 @@ default
         {
             if (data == EOF)
             {
+                show("Not set up yet: my notecard needs two lines", TROUBLE);
                 llOwnerSay("The notecard needs two lines: the address of the hub, then my key.");
                 return;
             }
@@ -130,6 +144,7 @@ default
             // Said once, not at every call.
             if (status != problem)
             {
+                show("The hub does not answer. I keep calling.", TROUBLE);
                 if (status == 401) llOwnerSay("The hub does not know my key. Is it the last one it made?");
                 else llOwnerSay("The hub does not answer (" + (string)status + "). I keep calling.");
             }
@@ -137,7 +152,11 @@ default
             llSetTimerEvent(AFTER_A_PROBLEM);
             return;
         }
-        if (problem != 0 || lastAnswer == 0) llOwnerSay("The hub answers. I am ready.");
+        if (problem != 0 || lastAnswer == 0)
+        {
+            show("Working: the hub answers", GOOD);
+            llOwnerSay("The hub answers. I am ready.");
+        }
         problem = 0;
         lastAnswer = llGetUnixTime();
         work(llJson2List(llJsonGetValue(body, ["tasks"])));
