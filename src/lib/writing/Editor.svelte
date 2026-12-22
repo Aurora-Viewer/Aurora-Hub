@@ -139,9 +139,9 @@
 		let gone = false;
 		void import('./edit.ts').then(async ({ Writer: Open }) => {
 			if (gone) return;
-			// What was typed before this was ready stays, and so does the cursor.
+			// What was typed before this was ready stays, and so does the cursor or the selection.
 			const typing = document.activeElement === area;
-			const { value, selectionEnd } = area;
+			const { value, selectionStart, selectionEnd } = area;
 			writer = new Open(paper, {
 				text: value,
 				attributes,
@@ -158,7 +158,7 @@
 			});
 			now = writer.now();
 			await tick();
-			if (typing) writer.goOn(value, selectionEnd);
+			if (typing) writer.goOn(value, selectionStart, selectionEnd);
 		});
 
 		// The files go with the form, whoever sends it.

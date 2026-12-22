@@ -303,8 +303,8 @@ export class Writer {
 	}
 
 	/** Goes on after what was typed before the editor was there. */
-	goOn(text: string, at: number) {
-		this.#view.dispatch(goOn(this.#view.state, text, at).scrollIntoView());
+	goOn(text: string, from: number, to: number) {
+		this.#view.dispatch(goOn(this.#view.state, text, from, to).scrollIntoView());
 		this.focus();
 	}
 
