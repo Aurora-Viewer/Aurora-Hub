@@ -184,11 +184,15 @@ test('leaving with something written asks first', async ({ page }) => {
 	page.once('dialog', (dialog) => void dialog.accept());
 	await page.reload();
 	await expect(whatHappened(page)).toHaveText('Half a sentence');
-	page.once('dialog', (dialog) => void dialog.dismiss());
-	await page.getByRole('link', { name: 'Aurora Hub' }).first().click();
+	// The question comes a moment after the click.
+	const leave = (answer: 'dismiss' | 'accept') =>
+		Promise.all([
+			page.waitForEvent('dialog').then((dialog) => dialog[answer]()),
+			page.getByRole('link', { name: 'Aurora Hub' }).first().click()
+		]);
+	await leave('dismiss');
 	await expect(whatHappened(page)).toHaveText('Half a sentence');
-	page.once('dialog', (dialog) => void dialog.accept());
-	await page.getByRole('link', { name: 'Aurora Hub' }).first().click();
+	await leave('accept');
 	await expect(page).toHaveURL(/\/problems$/);
 });
 

@@ -109,63 +109,75 @@ test('an address that does not exist says so in plain words', async ({ page }) =
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('This page doesn’t exist.');
 });
 
+// Every page is readable by everyone and fits the screen. In three parts, for slow machines.
 for (const locale of ['en', 'fr', 'ja']) {
-	test(`every page is readable by everyone and fits the screen (${locale})`, async ({
-		page,
-		context,
-		baseURL
-	}) => {
-		await context.addCookies([{ name: 'language', value: locale, url: baseURL }]);
-		for (const address of [
-			'/problems',
-			'/ideas',
-			'/problems?q=grey',
-			'/ideas?q=grey+screen',
-			'/problems/14',
-			'/ideas/2',
-			'/sign-in',
-			'/not-here'
-		]) {
-			await open(page, address);
-			await isReadable(page, address);
-		}
+	test.describe(`readable by everyone (${locale})`, () => {
+		test.beforeEach(async ({ context, baseURL }) => {
+			await context.addCookies([{ name: 'language', value: locale, url: baseURL }]);
+		});
+		const isOnPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 1000;
+		/** The longest name there is, 63 characters, and one for each test. */
+		const longName = (page: Page, part: string) =>
+			`${locale}${isOnPhone(page) ? 'p' : 'd'}${part}`.padEnd(31, 'm') + '.' + 'm'.repeat(31);
 
-		await page.goto('/sign-in');
-		await page.getByRole('textbox').fill('nobody');
-		await page.locator('form[action^="?/send"] button').click();
-		await page.getByRole('alert').waitFor();
-		await isReadable(page, 'a name nobody has');
+		test('the pages to read', async ({ page }) => {
+			for (const address of [
+				'/problems',
+				'/ideas',
+				'/problems?q=grey',
+				'/ideas?q=grey+screen',
+				'/problems/14',
+				'/ideas/2',
+				'/sign-in',
+				'/not-here'
+			]) {
+				await open(page, address);
+				await isReadable(page, address);
+			}
+		});
 
-		await open(page, '/post?title=Typing+in+chat+moves+my+avatar');
-		await isReadable(page, 'posting, asked to sign in');
+		test('signing in, and posting', async ({ page }) => {
+			await page.goto('/sign-in');
+			await page.getByRole('textbox').fill('nobody');
+			await page.locator('form[action^="?/send"] button').click();
+			await page.getByRole('alert').waitFor();
+			await isReadable(page, 'a name nobody has');
 
-		// The longest name there is: 63 characters.
-		const phone = (page.viewportSize()?.width ?? 0) < 1000;
-		await signIn(page, `${locale}${phone ? 'p' : 'd'}`.padEnd(31, 'm') + '.' + 'm'.repeat(31));
-		await page.locator(`[aria-controls="${phone ? 'header-sheet' : 'account-menu'}"]`).click();
-		await isReadable(page, 'the problems, signed in');
+			await open(page, '/post?title=Typing+in+chat+moves+my+avatar');
+			await isReadable(page, 'posting, asked to sign in');
 
-		for (const address of [
-			'/post',
-			'/post?title=Typing+in+chat+moves+my+avatar',
-			'/post?title=Typing+in+chat+moves+my+avatar&step=2',
-			`/post?kind=idea&step=2&title=${'m'.repeat(120)}`,
-			'/post?step=2'
-		]) {
-			await open(page, address);
-			await isReadable(page, address);
-		}
+			await signIn(page, longName(page, 'post'));
+			const menu = isOnPhone(page) ? 'header-sheet' : 'account-menu';
+			await page.locator(`[aria-controls="${menu}"]`).click();
+			await isReadable(page, 'the problems, signed in');
+
+			for (const address of [
+				'/post',
+				'/post?title=Typing+in+chat+moves+my+avatar',
+				'/post?title=Typing+in+chat+moves+my+avatar&step=2',
+				`/post?kind=idea&step=2&title=${'m'.repeat(120)}`,
+				'/post?step=2'
+			]) {
+				await open(page, address);
+				await isReadable(page, address);
+			}
+		});
 
 		// A comment of their own, one being written again, and a field with its error.
-		await open(page, '/problems/12');
-		await page.locator('#comment').fill('m'.repeat(200));
-		const send = page.locator('form[action="?/comment"] button.button');
-		await send.click();
-		const mine = page.locator('ol > li').last();
-		await isReadable(page, 'a post, commented');
-		await mine.locator('button[type="button"]').first().click();
-		await send.click();
-		await page.getByRole('alert').waitFor();
-		await isReadable(page, 'a comment being changed');
+		test('comments', async ({ page }) => {
+			await signIn(page, longName(page, 'comment'));
+			await open(page, '/problems/12');
+			const words = `${locale}${isOnPhone(page) ? 'p' : 'd'}`.padEnd(200, 'm');
+			await page.locator('#comment').fill(words);
+			const send = page.locator('form[action="?/comment"] button.button');
+			await send.click();
+			const mine = page.locator('ol > li').filter({ hasText: words });
+			await mine.waitFor();
+			await isReadable(page, 'a post, commented');
+			await mine.locator('button[type="button"]').first().click();
+			await send.click();
+			await page.getByRole('alert').waitFor();
+			await isReadable(page, 'a comment being changed');
+		});
 	});
 }
