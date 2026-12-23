@@ -35,6 +35,16 @@ async function move(page: Page, title: string, to: string) {
 	return face;
 }
 
+test('a very long word stays in the message about its task', async ({ page }) => {
+	await signIn(page, nameFor(page, 'developer.lengthy'));
+	await open(page, '/tasks');
+	const title = `shadow_${'cascade_'.repeat(isPhone(page) ? 12 : 13)}split`;
+	await main(page).getByRole('textbox', { name: 'Write a new task' }).fill(title);
+	await page.keyboard.press('Enter');
+	await expect(said(page)).toContainText(`“${title}” is in the backlog.`);
+	await isReadable(page, 'the board with a very long word');
+});
+
 test('a developer writes a task, finds it and moves it', async ({ page }) => {
 	const title = isPhone(page) ? 'Polish the brass teapots' : 'Count the velvet umbrellas';
 	await signIn(page, nameFor(page, 'developer.board'));
