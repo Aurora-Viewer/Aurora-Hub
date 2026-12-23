@@ -2737,11 +2737,15 @@ export const fr: Messages = {
 			nobody:
 				'«\u00a0Personne\u00a0» veut dire que le hub ne le montre jamais à personne. Ceux qui s’occupent du serveur peuvent ouvrir sa base de données, pour la réparer.',
 			copies:
-				'Toutes les dix minutes, le hub efface ce qui est arrivé au bout de sa durée. Chaque nuit, il fait une copie de tout, au cas où quelque chose casserait. L’une reste sur le serveur, et une autre, verrouillée, va dans un autre endroit du même hébergeur. Chacune est gardée deux semaines\u00a0: ensuite, ce que vous avez supprimé quitte la dernière copie.'
+				'Toutes les dix minutes, le hub efface ce qui est arrivé au bout de sa durée. Chaque nuit, il fait une copie de tout, au cas où quelque chose casserait. L’une reste sur le serveur, et une autre, verrouillée, va dans un autre endroit chez OVHcloud, qui héberge le hub. Chacune est gardée deux semaines\u00a0: ensuite, ce que vous avez supprimé quitte la dernière copie.'
 		},
 		others: {
 			title: 'Qui d’autre reçoit quelque chose',
 			rows: {
+				host: {
+					name: 'OVHcloud, pour le serveur',
+					text: 'Le hub tourne sur un serveur loué chez OVHcloud, en France. Tout ce qu’il garde est là.'
+				},
 				'second-life': {
 					name: 'Second Life',
 					text: 'Notre objet y cherche le nom que vous tapez\u00a0: votre avatar, l’âge de votre compte, et s’il a un moyen de paiement enregistré. Il dit votre code dans votre chat local, et vos nouvelles du hub si vous les laissez activées. Linden Lab transporte ces messages, comme tout chat.'

@@ -134,6 +134,7 @@ OVH makes a new password, run it again: the key stays the same.
 
 **On a new server, after the old one is lost:** allow its address in the OVH console, install the hub,
 run `away setup` with the key from the password manager, then `away fetch`, then `restore` as it says.
+At another host, or in another country, the Privacy page changes too: it names both.
 
 The object that says the sign-in codes in Second Life is explained in
 [LOGIN_OBJECT.md](LOGIN_OBJECT.md). The first founder signs in on the site once, then the command
