@@ -262,7 +262,7 @@ took
 step "A storage like OVH's: FTP, encrypted or nothing"
 storage=/srv/storage
 there=$storage/aurora-hub/test
-sudo apt-get install -y -qq vsftpd >/dev/null
+sudo NEEDRESTART_SUSPEND=1 apt-get install -y -qq vsftpd >/dev/null
 sudo useradd --create-home --home-dir "$storage" --shell /bin/bash storage
 # A quote and a backslash: whoever made the password did not think of us.
 password="$(openssl rand -hex 12)\"\\x"
@@ -305,7 +305,7 @@ setup() {
 		echo "not the key"
 		echo
 		sudo grep '^AGE-SECRET-KEY-' /var/lib/aurora-hub/away/key.new
-	} | sudo "$tools/away" setup
+	} | sudo "$tools/away" setup | sed 's/^AGE-SECRET-KEY-.*/(the key, which is not for the log of a test)/'
 }
 refused() {
 	printf '%s\n' ftpback-test1-1.mybackup.ovh.net storage "$@" | sudo "$tools/away" setup || return 0
