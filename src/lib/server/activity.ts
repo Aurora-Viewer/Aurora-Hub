@@ -59,9 +59,10 @@ async function readStepsDone(db: Database, rows: number): Promise<ActivityRow[]>
 		.where(isNull(postStep.mark))
 		.orderBy(desc(postStep.createdAt), desc(postStep.id))
 		.limit(rows);
-	return found.map(({ step: { id, status, releasedIn, byGitHub, createdAt }, post, who }) => ({
+	return found.map(({ step: { id, status, releasedIn, byGitHub, via, createdAt }, post, who }) => ({
 		key: `step ${String(id)}`,
 		who: byGitHub ? 'GitHub' : who,
+		via,
 		at: createdAt,
 		deed: status ? { is: 'status', status, releasedIn, post } : { is: 'update', post }
 	}));
@@ -106,11 +107,11 @@ async function readIssues(db: Database, rows: number): Promise<ActivityRow[]> {
 		.orderBy(desc(issue.createdAt))
 		.limit(rows);
 	return found.flatMap(({ issue: one, post, task, epic, who }) => {
-		const { id, number, made, anyway, createdAt } = one;
+		const { id, number, made, anyway, via, createdAt } = one;
 		const it = post ? { post } : task ? { task: nameTask(task) } : epic && { epic };
 		if (!it) return [];
 		const deed = { is: 'issue' as const, number, made, anyway, ...it };
-		return { key: `issue ${String(id)}`, who, at: createdAt, deed };
+		return { key: `issue ${String(id)}`, who, via, at: createdAt, deed };
 	});
 }
 
@@ -139,13 +140,13 @@ async function readWorkDone(db: Database, rows: number): Promise<ActivityRow[]> 
 async function readTasksDone(db: Database, rows: number): Promise<ActivityRow[]> {
 	const [made, removed, moved] = await Promise.all([
 		db
-			.select({ task: taskNamed, at: task.createdAt, who: person.username })
+			.select({ task: taskNamed, at: task.createdAt, who: person.username, via: task.via })
 			.from(task)
 			.leftJoin(person, eq(person.id, task.authorId))
 			.orderBy(desc(task.createdAt), desc(task.id))
 			.limit(rows),
 		db
-			.select({ task: taskNamed, at: task.removedAt, who: person.username })
+			.select({ task: taskNamed, at: task.removedAt, who: person.username, via: sql<null>`null` })
 			.from(task)
 			.leftJoin(person, eq(person.id, task.removedBy))
 			.where(isNotNull(task.removedAt))
@@ -160,10 +161,13 @@ async function readTasksDone(db: Database, rows: number): Promise<ActivityRow[]>
 			.orderBy(desc(taskStep.createdAt), desc(taskStep.id))
 			.limit(rows)
 	]);
-	const about = (is: 'task-made' | 'task-removed', all: typeof removed): ActivityRow[] =>
-		all.flatMap(({ task, at, who }) => {
+	const about = (
+		is: 'task-made' | 'task-removed',
+		all: (typeof made | typeof removed)[number][]
+	): ActivityRow[] =>
+		all.flatMap(({ task, at, who, via }) => {
 			const key = `${is} ${String(task.id)}`;
-			return at ? { key, who, at, deed: { is, task: nameTask(task) } } : [];
+			return at ? { key, who, via, at, deed: { is, task: nameTask(task) } } : [];
 		});
 	return [
 		...about('task-made', made),
@@ -173,6 +177,7 @@ async function readTasksDone(db: Database, rows: number): Promise<ActivityRow[]>
 			return {
 				key: `task-step ${String(one.id)}`,
 				who: one.byGitHub ? 'GitHub' : who,
+				via: one.via,
 				at: one.createdAt,
 				deed: { is: 'task-moved', ...deed }
 			};
@@ -227,7 +232,7 @@ async function readCrashDecisions(db: Database, rows: number): Promise<ActivityR
 			problem,
 			undone: undoneAt !== null
 		};
-		return { key: `crash ${String(made.id)}`, who, at: made.createdAt, deed };
+		return { key: `crash ${String(made.id)}`, who, via: made.via, at: made.createdAt, deed };
 	});
 }
 

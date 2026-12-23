@@ -194,6 +194,9 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   what is chosen in it, and says so under it, with Undo. A switch that needs another one is dimmed,
   and its hint says which. Two columns
   from 1000 px. What cannot be undone asks once, in the place of the button that was pressed.
+- **AI agents**: the form is the card, and the token takes its place, once, inside what there is to paste:
+  a monospace box on `field` with "Copy" over it. Their owner's agents are beside it, one row each. What an
+  agent wrote has "via" and its name in the quiet line after the age.
 - **Posting**: a thin violet bar says how far one is, then one question at a time. Similar posts
   are plain rows, as in the lists. Only a question that needs an answer, "Is it this one?", is a
   card. What happens next is on the right, in three short lines.

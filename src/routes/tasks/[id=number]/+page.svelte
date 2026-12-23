@@ -54,7 +54,8 @@
 	/** Whose account is deleted has no name any more. */
 	const named = (username: string | null) => username ?? i18n.t.comments.deleted;
 	function tell(event: TaskEvent): string {
-		const who = named(event.by);
+		const { via } = event;
+		const who = named(event.by) + (via ? ` (${i18n.t.agents.via(via)})` : '');
 		if (event.what === 'moved') return t.events.moved(who, t.columns[event.column]);
 		if (event.what === 'made') return t.events.made(who);
 		return t.events[event.what](who, named(event.username));

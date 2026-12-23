@@ -8,7 +8,7 @@ import type { Database } from './db/index.ts';
 import { post, postStep } from './db/schema.ts';
 import { isFrozen } from './freeze.ts';
 import { giveIssue, issueFollows, type Given } from './github/issues.ts';
-import type { Person } from './sign-in/sessions.ts';
+import type { Doer, Person } from './sign-in/sessions.ts';
 import { readHolder } from './work.ts';
 
 // What the team does with a post: its status, and how it goes in plain words.
@@ -59,7 +59,7 @@ export async function moveTo(
 	db: Database,
 	board: Board,
 	id: number,
-	person: Pick<Person, 'id' | 'rights'>,
+	person: Pick<Person, 'id' | 'via' | 'rights'>,
 	{ from, to, releasedIn, why }: Move,
 	now = new Date()
 ): Promise<{ step: number } | { refused: 'gone' | 'changed' | 'not-theirs' }> {
@@ -70,7 +70,8 @@ export async function moveTo(
 		if (!mayMove(person, from, to)) return { refused: 'not-theirs' };
 		const next = { status: to, releasedIn: to === 'released' ? (releasedIn ?? null) : null };
 		const text = to === 'declined' ? why : null;
-		return addStep(step, id, { ...next, text, personId: person.id, createdAt: now });
+		const by = { personId: person.id, via: person.via };
+		return addStep(step, id, { ...next, text, ...by, createdAt: now });
 	});
 }
 
@@ -99,7 +100,7 @@ export async function startWork(
 	db: Database,
 	board: Board,
 	id: number,
-	person: Pick<Person, 'id' | 'rights'>,
+	person: Pick<Person, 'id' | 'via' | 'rights'>,
 	given: Given,
 	now = new Date()
 ): Promise<
@@ -125,7 +126,7 @@ export async function startWork(
 		if (!says) return { started: true };
 		// Someone who looked into it goes on with it.
 		const next = (await readHolder(step, id)) ? onceHeld('planned') : 'planned';
-		const made = { status: next, personId: person.id, createdAt: now };
+		const made = { status: next, personId: person.id, via: person.via, createdAt: now };
 		return { started: true, ...(await addStep(step, id, made)) };
 	});
 }
@@ -135,7 +136,7 @@ export async function postUpdate(
 	db: Database,
 	board: Board,
 	id: number,
-	personId: string,
+	by: Doer,
 	text: string,
 	now = new Date()
 ): Promise<{ step: number } | undefined> {
@@ -143,7 +144,7 @@ export async function postUpdate(
 		if (!(await hold(step, board, id))) return undefined;
 		const [added] = await step
 			.insert(postStep)
-			.values({ postId: id, text, personId, createdAt: now })
+			.values({ postId: id, text, personId: by.id, via: by.via, createdAt: now })
 			.returning({ id: postStep.id });
 		return added && { step: added.id };
 	});

@@ -63,7 +63,7 @@ import {
 	type ReadyPicture,
 	type SentPictures
 } from './pictures.ts';
-import type { Person } from './sign-in/sessions.ts';
+import type { Doer, Person } from './sign-in/sessions.ts';
 import { addTaskStep, takeTaskBack } from './task-steps.ts';
 import {
 	highlighted,
@@ -234,15 +234,15 @@ export async function readTaskList(
 /** Writes a task down. It waits in the backlog. Gives its number. */
 export async function addTask(
 	db: Database,
-	by: { id: string },
+	by: Doer,
 	title: string,
-	postId?: number,
+	{ body, postId }: { body?: string | undefined; postId?: number | undefined } = {},
 	now = new Date()
 ): Promise<number> {
 	return db.transaction(async (step) => {
 		const [made] = await step
 			.insert(task)
-			.values({ title, authorId: by.id, postId, createdAt: now })
+			.values({ title, body, authorId: by.id, via: by.via, postId, createdAt: now })
 			.returning({ id: task.id });
 		if (!made) throw new Error('The database kept no task');
 		await addTaskStep(step, by, made.id, 'backlog', now);
@@ -263,7 +263,7 @@ export async function lockTask(step: Database, id: number) {
 /** Puts a task in another column. */
 export async function moveTask(
 	db: Database,
-	by: { id: string },
+	by: Doer,
 	id: number,
 	{ from, to }: { from: Column; to: Column },
 	now = new Date()
@@ -453,11 +453,12 @@ export async function readTaskComments(
 		.orderBy(asc(taskComment.id));
 	const ids = found.map(({ comment }) => comment.id);
 	const pictures = ids.length ? await readPictureRows(db, inArray(picture.taskCommentId, ids)) : [];
-	return found.map(({ comment: { id, authorId, body, ...one }, author, photo }) => {
+	return found.map(({ comment: { id, authorId, via, body, ...one }, author, photo }) => {
 		const removed = one.removedAt !== null;
 		return {
 			id,
 			author,
+			via,
 			photo,
 			mine: authorId === me,
 			written: removed ? [] : readWritten(body),
@@ -472,7 +473,7 @@ export async function readTaskComments(
 
 export async function addTaskComment(
 	db: Database,
-	by: { id: string },
+	by: Doer,
 	taskId: number,
 	body: string,
 	pictures: ReadyPicture[] = [],
@@ -482,7 +483,7 @@ export async function addTaskComment(
 		if (!(await lockTask(step, taskId))) return false;
 		const [added] = await step
 			.insert(taskComment)
-			.values({ taskId, authorId: by.id, body, createdAt: now })
+			.values({ taskId, authorId: by.id, via: by.via, body, createdAt: now })
 			.returning({ id: taskComment.id });
 		if (added) await savePictures(step, { taskCommentId: added.id }, pictures);
 		await eraseRemoved(step, now);
@@ -573,6 +574,7 @@ async function readHistory(db: Database, id: number): Promise<TaskEvent[]> {
 				column: taskStep.column,
 				at: taskStep.createdAt,
 				by: person.username,
+				via: taskStep.via,
 				byGitHub: taskStep.byGitHub
 			})
 			.from(taskStep)
@@ -594,10 +596,10 @@ async function readHistory(db: Database, id: number): Promise<TaskEvent[]> {
 			.orderBy(asc(work.id))
 	]);
 	const events: TaskEvent[] = [
-		...steps.map(({ column, at, by, byGitHub }, place) =>
+		...steps.map(({ column, at, by, via, byGitHub }, place) =>
 			place === 0
-				? { what: 'made' as const, at, by }
-				: { what: 'moved' as const, column, at, by: byGitHub ? 'GitHub' : by }
+				? { what: 'made' as const, at, by, via }
+				: { what: 'moved' as const, column, at, by: byGitHub ? 'GitHub' : by, via }
 		),
 		...held.flatMap(({ what, byGitHub, ...one }) =>
 			what === 'highlighted' || what === 'unhighlighted'

@@ -121,6 +121,7 @@
 						{i18n.t.ago(comment.createdAt, now)}
 					</time>
 					{#if comment.edited}· {t.edited}{/if}
+					{#if comment.via}· {i18n.t.agents.via(comment.via)}{/if}
 				</span>
 			</p>
 			{#if comment.mine && !editing}

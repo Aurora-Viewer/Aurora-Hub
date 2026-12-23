@@ -113,9 +113,12 @@
 	<EmptyList icon={IconEmpty} title={t.empty} text={t.emptyHint} />
 {:else}
 	<ul>
-		{#each data.rows as { key, who, at, deed } (key)}
+		{#each data.rows as { key, who, via, at, deed } (key)}
 			<li>
-				<p class="who">{who ?? sayNobody(deed)}</p>
+				<div class="who">
+					<p>{who ?? sayNobody(deed)}</p>
+					{#if via}<p class="via">{i18n.t.agents.via(via)}</p>{/if}
+				</div>
 				<div class="what">
 					<p>
 						{say(deed)}
@@ -170,6 +173,13 @@
 	.who {
 		font-weight: 600;
 		overflow-wrap: anywhere;
+	}
+
+	.via {
+		color: var(--text-3);
+		font-size: 15px;
+		line-height: 22px;
+		font-weight: 400;
 	}
 
 	.what {

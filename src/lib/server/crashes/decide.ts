@@ -4,6 +4,7 @@ import { canUndo, UNDO_LASTS } from '../../progress.ts';
 import type { Database } from '../db/index.ts';
 import { crash, crashDecision, post } from '../db/schema.ts';
 import { findAbout } from '../feed.ts';
+import type { Doer } from '../sign-in/sessions.ts';
 
 // What someone decided about a group of crashes. Like the work on a post, what counts is the newest
 // thing that was said and not taken back, so Undo brings back the one before. The page has checked that
@@ -80,7 +81,7 @@ async function hold(step: Database, crashId: number): Promise<boolean> {
 /** Keeps a decision. The same one again changes nothing. False when the group is not there. */
 export async function decideCrash(
 	db: Database,
-	by: { id: string },
+	by: Doer,
 	crashId: number,
 	decided: Decided,
 	now = new Date()
@@ -95,7 +96,7 @@ export async function decideCrash(
 			? last.what === what && last.text === text && last.postId === postId
 			: what === 'open' || (what === 'linked' && postId === null);
 		if (!same) {
-			const made = { crashId, what, text, postId, personId: by.id, createdAt: now };
+			const made = { crashId, what, text, postId, personId: by.id, via: by.via, createdAt: now };
 			await step.insert(crashDecision).values(made);
 		}
 		return true;

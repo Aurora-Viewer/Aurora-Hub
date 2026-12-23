@@ -50,6 +50,8 @@ const words = (name: string) =>
 		.notNull()
 		.default(sql`'{}'::text[]`);
 const createdAt = timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
+/** The agent that did it for them, as its owner named its token: src/lib/server/api. */
+const via = () => text('via');
 
 export const postKind = pgEnum('post_kind', KINDS);
 export const postStatus = pgEnum('post_status', STATUSES);
@@ -212,6 +214,29 @@ export const session = pgTable(
 	(table) => [index('session_person_idx').on(table.personId)]
 );
 
+/** What an agent signs in with, for the person it works for: src/lib/server/api/tokens.ts. */
+export const agentToken = pgTable(
+	'agent_token',
+	{
+		tokenHash: text('token_hash').primaryKey(),
+		// What their list of tokens calls it: the fingerprint never leaves the server.
+		id: uuid('id').notNull().unique().defaultRandom(),
+		personId: uuid('person_id')
+			.notNull()
+			.references(() => person.id, { onDelete: 'cascade' }),
+		/** What its owner calls the agent. It shows beside what the agent does. */
+		name: text('name').notNull(),
+		/** It can change things, for as long as its owner may. */
+		writes: boolean('writes').notNull(),
+		createdAt,
+		endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+		lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+		// Its owner can start it again for a while. Then the row goes.
+		stoppedAt: timestamp('stopped_at', { withTimezone: true })
+	},
+	(table) => [index('agent_token_person_idx').on(table.personId)]
+);
+
 /** A code said in Second Life: src/lib/server/sign-in/codes.ts. Gone after a day. */
 export const signInCode = pgTable(
 	'sign_in_code',
@@ -349,6 +374,7 @@ export const postStep = pgTable(
 		mark: text('mark', { enum: MARKS }),
 		// Who did it in the team. Residents never see it.
 		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
+		via: via(),
 		/** Nobody did it: the work moved on GitHub. */
 		byGitHub: boolean('by_github').notNull().default(false),
 		createdAt
@@ -420,6 +446,7 @@ export const issue = pgTable(
 		refused: boolean('refused').notNull().default(false),
 		// Who asked for it, or linked it.
 		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
+		via: via(),
 		createdAt
 	},
 	(table) => [
@@ -536,6 +563,7 @@ export const comment = pgTable(
 			.notNull()
 			.references(() => post.id, { onDelete: 'cascade' }),
 		authorId: uuid('author_id').references(() => person.id, { onDelete: 'set null' }),
+		via: via(),
 		body: text('body').notNull(),
 		cameFrom: cameFrom(),
 		/** The team asks everyone: src/lib/server/comments.ts. */
@@ -911,6 +939,7 @@ export const task = pgTable(
 		/** The problem or the idea it is for. */
 		postId: integer('post_id').references(() => post.id, { onDelete: 'set null' }),
 		authorId: uuid('author_id').references(() => person.id, { onDelete: 'set null' }),
+		via: via(),
 		createdAt,
 		/** When its title or its text last changed. */
 		editedAt: timestamp('edited_at', { withTimezone: true }),
@@ -936,6 +965,7 @@ export const taskStep = pgTable(
 			.references(() => task.id, { onDelete: 'cascade' }),
 		column: text('in_column', { enum: COLUMNS }).notNull(),
 		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
+		via: via(),
 		/** It went along with its issue. */
 		byGitHub: boolean('by_github').notNull().default(false),
 		createdAt,
@@ -971,6 +1001,7 @@ export const taskComment = pgTable(
 			.notNull()
 			.references(() => task.id, { onDelete: 'cascade' }),
 		authorId: uuid('author_id').references(() => person.id, { onDelete: 'set null' }),
+		via: via(),
 		body: text('body').notNull(),
 		createdAt,
 		editedAt: timestamp('edited_at', { withTimezone: true }),
@@ -1205,6 +1236,7 @@ export const crashDecision = pgTable(
 		text: text('text'),
 		// Empty when the hub said it, or once their account is deleted.
 		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
+		via: via(),
 		createdAt,
 		undoneAt: timestamp('undone_at', { withTimezone: true })
 	},

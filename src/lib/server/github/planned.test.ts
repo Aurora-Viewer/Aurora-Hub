@@ -170,7 +170,7 @@ describe('the issue of a task', () => {
 			`For https://hub.example/ideas/${String(idea!.id)}\n`
 		);
 
-		const other = await addTask(db, people.iris, 'And the rain', idea!.id);
+		const other = await addTask(db, people.iris, 'And the rain', { postId: idea!.id });
 		await startWork(db, 'ideas', idea!.id, people.founder, { project });
 		await create({ task: other });
 		await tell();

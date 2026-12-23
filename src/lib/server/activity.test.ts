@@ -56,7 +56,7 @@ it('has everything the team did, the newest first', async () => {
 	await decideHeld(db, ada, waits, 'publish', next());
 	await decideHeld(db, ada, refused, 'reject', next());
 	await moveTo(db, 'problems', one, ada, { from: 'new', to: 'review' }, next());
-	await postUpdate(db, 'problems', one, ada.id, 'We found it.', next());
+	await postUpdate(db, 'problems', one, ada, 'We found it.', next());
 	await setSetting(db, ada, 'hold-days', 14, next());
 	await keepApart(db, ada, two, waits, next());
 	const merged = await mergePosts(db, ada, two, one, next());
@@ -75,7 +75,7 @@ it('has everything the team did, the newest first', async () => {
 
 it('stops where it is asked to, and says that it goes on', async () => {
 	const id = await write('One');
-	for (const text of ['a', 'b', 'c']) await postUpdate(db, 'problems', id, ada.id, text, next());
+	for (const text of ['a', 'b', 'c']) await postUpdate(db, 'problems', id, ada, text, next());
 	expect(await readActivity(db, 2)).toMatchObject({ rows: [{}, {}], more: true });
 	expect(await readActivity(db, 3)).toMatchObject({ rows: [{}, {}, {}], more: false });
 });

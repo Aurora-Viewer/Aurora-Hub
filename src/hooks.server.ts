@@ -22,8 +22,11 @@ export const init: ServerInit = async () => {
 	startFreezes(db);
 };
 
-/** The login object and GitHub: they say who they are first, and what they send is measured there. */
-const READ_THEIR_SIZE = ['/in-world', '/github'];
+/**
+ * The login object, GitHub and the agents: they say who they are first, and what they send is measured
+ * there.
+ */
+const READ_THEIR_SIZE = /^\/(?:in-world$|github$|mcp$|api\/)/;
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const locale = pickLocale(
@@ -44,7 +47,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (token && !session) sessionCookie.forget(event.cookies);
 	else if (token && session?.longer) sessionCookie.keep(event.cookies, token);
 
-	if (!session && !isSmall(event.request) && !READ_THEIR_SIZE.includes(event.url.pathname)) {
+	if (!session && !isSmall(event.request) && !READ_THEIR_SIZE.test(event.url.pathname)) {
 		return new Response('Too large', { status: 413 });
 	}
 

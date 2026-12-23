@@ -111,6 +111,8 @@ export interface ActivityRow {
 	key: string;
 	/** Their name, or nothing once their account is deleted. */
 	who: string | null;
+	/** Their agent did it for them: the name of its token. */
+	via?: string | null;
 	at: Date;
 	deed: Deed;
 }

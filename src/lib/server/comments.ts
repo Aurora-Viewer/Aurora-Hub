@@ -88,6 +88,7 @@ export async function readComments(
 			.select({
 				id: comment.id,
 				authorId: comment.authorId,
+				via: comment.via,
 				author: person.username,
 				photo: person.photoId,
 				role: person.role,
@@ -133,6 +134,7 @@ export async function readComments(
 	const row = (one: (typeof found)[number]): CommentRow => ({
 		id: one.id,
 		author: one.author,
+		via: one.via,
 		photo: one.photo,
 		fromTeam: isTeam(one.role ?? undefined),
 		written: one.removedAt ? [] : readWritten(one.body),
@@ -186,6 +188,8 @@ export interface Asking {
 	question?: boolean;
 	/** The question it answers. */
 	answerTo?: number | undefined;
+	/** The agent that wrote it for its author. */
+	via?: string | undefined;
 }
 
 /** False when there is no such post. */
@@ -196,7 +200,7 @@ export async function addComment(
 	authorId: string,
 	body: string,
 	pictures: ReadyPicture[] = [],
-	{ question = false, answerTo }: Asking = {}
+	{ question = false, answerTo, via }: Asking = {}
 ): Promise<boolean> {
 	if (!(await hasPost(db, board, postId))) return false;
 	await db.transaction(async (step) => {
@@ -207,6 +211,7 @@ export async function addComment(
 			.values({
 				postId,
 				authorId,
+				via,
 				body,
 				question,
 				answerTo: asked.find((id) => id === answerTo) ?? null

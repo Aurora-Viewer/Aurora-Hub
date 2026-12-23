@@ -6,7 +6,7 @@ import { can } from '../../roles.ts';
 import type { Column } from '../../tasks.ts';
 import type { Database } from '../db/index.ts';
 import { issue, task, type WANTED } from '../db/schema.ts';
-import type { Person } from '../sign-in/sessions.ts';
+import type { Doer, Person } from '../sign-in/sessions.ts';
 import { readHolder, readOwner } from '../work.ts';
 import { readLogin } from './account.ts';
 import { GitHubRefused, type Place } from './app.ts';
@@ -66,13 +66,13 @@ export interface Given {
 export async function giveIssue(
 	step: Database,
 	subject: Subject,
-	by: { id: string },
+	by: Doer,
 	{ project, number, anyway }: Given,
 	now: Date
 ): Promise<boolean> {
 	const [had] = await step.select().from(issue).where(isIts(subject));
 	if (had && had.project === project && willBeOpen(had)) return false;
-	const who = { personId: by.id, createdAt: now };
+	const who = { personId: by.id, via: by.via ?? null, createdAt: now };
 	if (had?.project === project && !number) {
 		// The one it had before is opened again.
 		const again = { wanted: 'open', refused: false, undone: false } as const;

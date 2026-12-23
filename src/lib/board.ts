@@ -79,6 +79,8 @@ export interface CommentRow {
 	id: number;
 	/** Their name in Second Life, or nothing once their account is deleted. */
 	author: string | null;
+	/** Their agent wrote it: the name of its token. */
+	via: string | null;
 	/** Their photo: /photos/[id]. */
 	photo: string | null;
 	fromTeam: boolean;
