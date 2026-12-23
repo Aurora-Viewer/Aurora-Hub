@@ -41,6 +41,7 @@ import { readMerged, readPair, undoDecision, whereIsNow } from '#lib/server/mode
 import { hurry } from '#lib/server/github/watch.ts';
 import { moveTo, postUpdate, readSteps, startWork, takeBack } from '#lib/server/steps.ts';
 import { readTasksFor } from '#lib/server/tasks.ts';
+import { readTestsFor } from '#lib/server/tests.ts';
 import { readHolder, readPostWork } from '#lib/server/work.ts';
 import type { PostPlan } from '#lib/tasks.ts';
 import type { Actions, PageServerLoad, PageServerLoadEvent } from './$types';
@@ -73,6 +74,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		holder,
 		work,
 		plan,
+		tests,
 		justHid,
 		translated,
 		crashes
@@ -86,6 +88,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		// What matters most, and who may give it, stay in the team.
 		person && isTeam(person.role) ? readPostWork(db, post.id, person, now) : undefined,
 		readPlan(db, post.id, person),
+		person ? readTestsFor(db, person, { post: post.id }) : [],
 		moderates && post.hidden === 'rejected' && justHidPost(db, viewer, post.id),
 		// For the team only.
 		isTeam(person?.role) ? readInEnglish(db, [post.id]) : undefined,
@@ -99,6 +102,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		labels,
 		work,
 		plan,
+		tests,
 		english: translated?.get(post.id),
 		crashes,
 		now

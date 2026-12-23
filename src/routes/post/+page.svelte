@@ -15,7 +15,9 @@
 	let detailsStep: Step & { open: (text: string) => void };
 	let sent = $state(false);
 	// Both steps stay on the page, so what is written in one is still there after the other.
-	let draft = $state<Draft>({ body: '', steps: '', viewer: '', why: '', pictures: 0 });
+	const empty: Draft = { body: '', steps: '', viewer: '', why: '', pictures: 0 };
+	const start = untrack((): Draft => ({ ...empty, ...data.failed }));
+	let draft = $state<Draft>({ ...start });
 
 	let seen = untrack(() => data.step);
 	afterNavigate(({ type, from }) => {
@@ -40,7 +42,10 @@
 	beforeNavigate(({ cancel, to, type }) => {
 		if (sent || to?.route.id === '/post') return;
 		const { pictures, ...texts } = draft;
-		if (pictures === 0 && Object.values(texts).every((one) => one.trim() === '')) return;
+		const same = (Object.keys(texts) as (keyof typeof texts)[]).every(
+			(one) => texts[one].trim() === start[one].trim()
+		);
+		if (pictures === 0 && same) return;
 		// When the whole page closes, the browser asks by itself.
 		if (type === 'leave' || !confirm(t.leave)) cancel();
 	});

@@ -18,7 +18,8 @@ import {
 	photo,
 	picture,
 	post,
-	task
+	task,
+	test
 } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
 import {
@@ -78,6 +79,7 @@ beforeEach(async () => {
 	await db.delete(change);
 	await db.delete(task);
 	await db.delete(epic);
+	await db.delete(test);
 	[author, moderator, another, manager] = await Promise.all([
 		newPerson(),
 		newPerson('moderator'),

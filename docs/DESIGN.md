@@ -151,6 +151,15 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 - **A task**: a decision card. The text is on the left. On the right, its few facts, each a word and
   the menu that changes it, then the labels, then the quiet actions. Comments and the history are
   under it, on the page background.
+- **Test bench**: rows, those that wait for one first, with their day on the right; the others have
+  their counts there, each with its icon, and "failed" in `danger`. What is closed is behind a quiet
+  link at the end.
+- **A test**: a decision card. The steps are on the left, each with its number and "Expect:" under
+  it. On the right, the build and the day, then the three answers, full width, one under the other.
+  The text and "Send my answer" come under them once one is chosen. Who answered what is under the
+  card, on the page background.
+- **A new test**: one card. The steps on the left, the build and what it is for under them, who tries
+  it and by when on the right. What fills it in from a pull request is one line above the card.
 - **Epics**: rows, with who answers for it and a thin bar with "4 of 9 done". The page of an epic is
   a decision card too; under it are its items in rows, and what looks for others to add.
 - **Crashes**: the figures and three charts in one `surface` card, then one row per group: the title,

@@ -13,7 +13,8 @@ test('the team sees when the next release is, and what is planned', async ({ pag
 	await signIn(page, nameFor(page, 'qa.release'));
 	if (isPhone(page))
 		await page.getByRole('banner').locator('[aria-controls="header-sheet"]').click();
-	else await page.getByRole('banner').getByRole('button', { name: 'Team', exact: true }).click();
+	// It says more when a test waits for the QA team.
+	else await page.getByRole('banner').getByRole('button', { name: /^Team/ }).click();
 	await page.getByRole('banner').getByRole('link', { name: 'Releases' }).click();
 	await expect(page).toHaveURL('/releases');
 

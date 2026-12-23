@@ -16,6 +16,7 @@ import { readSettings } from '#lib/server/settings.ts';
 import { SETTINGS } from '#lib/settings.ts';
 import { addPost, everything, joinPost, readDetails } from '#lib/server/posting.ts';
 import { findSimilar } from '#lib/server/similar.ts';
+import { readFailed } from '#lib/server/tests.ts';
 import type { Person } from '#lib/server/sign-in/sessions.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -37,10 +38,11 @@ export const load: PageServerLoad = async (event) => {
 	const posting = readPosting(event.url.searchParams);
 	const db = await database();
 	const same = knownSame({ ...posting, locale: event.locals.locale });
-	const [byWords, hold, ai] = await Promise.all([
+	const [byWords, hold, ai, failed] = await Promise.all([
 		findSimilar(db, posting, person.id),
 		readHold(db, person.id),
-		hasAi(db)
+		hasAi(db),
+		posting.kind === 'problem' && posting.test ? readFailed(db, posting.test, person) : undefined
 	]);
 	const similar = await addSame(db, byWords, same, posting.not, person.id);
 	// One that says the same thing is asked about before the second step. With their vote on it, there
@@ -51,6 +53,8 @@ export const load: PageServerLoad = async (event) => {
 		posting,
 		similar,
 		asked,
+		/** What the second step starts from: the steps of a test that failed. */
+		failed,
 		// The page asks the AI by itself, a moment later.
 		look: ai && !same && posting.step === 1 && saysEnough(posting.title),
 		step: posting.step === 2 && posting.title !== '' && !asked ? (2 as const) : (1 as const),

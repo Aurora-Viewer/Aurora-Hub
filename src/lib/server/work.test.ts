@@ -7,7 +7,7 @@ import { readActivity } from './activity.ts';
 import { readBell, readFresh } from './bell.ts';
 import { readPost } from './board.ts';
 import type { Database } from './db/index.ts';
-import { change, crash, epic, person, post, postStep, setting, task } from './db/schema.ts';
+import { change, crash, epic, person, post, postStep, setting, task, test } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
 import { giveTo, highlight, readGiving, undoWork } from './giving.ts';
 import { setPostHidden } from './hiding.ts';
@@ -68,6 +68,7 @@ beforeEach(async () => {
 	await db.delete(task);
 	await db.delete(epic);
 	await db.delete(crash);
+	await db.delete(test);
 	await db.delete(change);
 	await db.delete(setting).where(eq(setting.name, 'take-work'));
 	await db.update(person).set({ role: 'resident' });

@@ -113,7 +113,7 @@ rights beyond that, which founders can change per role:
 
 | Right | Tester | QA team | Moderator | Community manager | Developer | Project manager |
 |---|---|---|---|---|---|---|
-| Test bench | tests asked of them | all | – | – | tests of their pull requests | all |
+| Test bench | tests asked of them | all | – | – | all | all |
 | Team calendar | – | yes | yes | yes | yes | yes |
 | Releases and GitHub activity | – | yes | yes | – | yes | yes |
 | Crash reports | – | – | – | – | yes | yes |
@@ -139,8 +139,8 @@ The Team feed (7.10) comes with every team role and is not a switch.
 
 - Residents and testers have no switches: more than their part comes with another role.
 - A right is a switch on the site once what it opens exists.
-- Two rights are nothing alone: merging needs the moderation queue, and approving needs the right
-  to change a status. Their switch stays off, and says why, as long as the other one is.
+- Three rights are nothing alone: merging needs the moderation queue, approving needs the right to
+  change a status, and creating tests needs the Test bench. Their switch stays off, and says why, as long as the other one is.
 - The moderation queue comes with the right to hide what is published (7.1). What someone of the
   team wrote is hidden, and shown again, by a project manager or a founder only. Nobody hides or
   shows again what is their own.
@@ -535,14 +535,30 @@ instead (7.3).
 
 ### 7.6 Test bench
 
-- The project manager and the founders create tests, from a merged pull request (its
-  test steps fill in) or by hand: steps with what to expect, the build, a date, and who
-  tries it (people or groups).
-- Each person answers once: **Passed**, **Failed** or **Couldn't test**, with an optional
-  comment and pictures. "Failed" offers to report the problem, already filled in.
-- When everyone passed, the hub suggests moving the linked task to Done. The project
-  manager decides.
-- Residents never see the Test bench.
+- The project manager and the founders write tests, on one page: a title, 1 to 20 steps with what to
+  expect, the build and where to get it, a date, who tries it, and the task and the post it is for.
+- **Who tries it**: people by name, "All testers" and "The QA team". Anyone who signed in once can be
+  asked by name, a resident too.
+- **Who sees it**: the QA team, the developers, the project manager and the founders see all the
+  tests. Anyone else, a tester included, sees those that ask for them, by name or with their group,
+  and nothing of the others. The page (`/tests`) is "Test bench" in the Team menu, and "Tests" in
+  the header for testers and for whoever was asked by name. For the others it is not there.
+- **From a merged pull request**, by its number or its address, once GitHub is connected: its title
+  and its "How to test" steps are filled in, to read again before sending. Without such steps, the
+  title alone, and the page says so. Nothing is written on GitHub, and the test does not follow the
+  pull request: it only has a link to it.
+- **Answers**: each person asked, and anyone of the QA team, says **Passed**, **Failed** or
+  **Couldn't test**, with an optional comment and pictures. The last answer of a person counts.
+  "Failed" offers to report the problem, already filled in: nothing is posted before they say so.
+- **When the steps change**, the answers that are there say "About the earlier steps" and do not
+  count any more: whoever gave them is asked again. Other changes keep the answers. When two people
+  change a test at once, the second one is told and nothing is lost.
+- **All good**: everyone asked by name passed, someone of each group asked did, and nobody's last
+  answer is "Failed". The test says so, and whoever manages tasks can move the linked task to Done
+  with one button. It never moves by itself.
+- The page of the linked task and of the linked post shows the test and its counts to the team.
+- A test is closed, and opened again, by whoever writes them: nobody is asked any more and its
+  answers stay. Removing one can be undone for an hour by who did it.
 
 ### 7.7 Crash reports
 
@@ -662,7 +678,7 @@ assigning, labels and highlight; merging groups.
   team does with posts, who gets them, what it highlights and hides, the photos it removes, what a
   project manager or a founder removes from the Team feed when someone else wrote it, never its
   words, the switch of 7.2, the tasks written, given, done, cancelled and removed, the epics made and
-  closed, what is decided about a crash (7.7), and what founders change. The smaller moves are in the history of the task. A decision that
+  closed, the tests written, closed and removed, what is decided about a crash (7.7), and what founders change. The smaller moves are in the history of the task. A decision that
   was undone stays, with a mark. A status or an update taken back within the hour leaves no line: it
   never counted. What moved by itself is there under the name of GitHub,
   or of the hub for a freeze that starts or ends by itself. Of the calendar, it has the releases only.
@@ -788,8 +804,12 @@ Later:
   also hears that it is published, or not, and whoever wrote a post that the team hid hears that,
   and nothing else about it. Also answers to their requests and reviews. For the team: a post or a
   task assigned to them, a highlight on one they hold, with its reason, a comment on a task they
-  hold or wrote, tests asked of them, failed tests, and a reply in a private request they have. A
-  request has one row too, read once it is open.
+  hold or wrote, and a reply in a private request they have. A request has one row too, read once it
+  is open.
+- Of the Test bench: a test that asks for them, or asks again because its steps changed, but not
+  what their group was asked before they first signed in. Whoever
+  wrote it hears that someone answered "Failed", or that it is all good. One row per test, which goes
+  when the test is closed for those it asked.
 - Of the Team feed: a comment on their own post, or their name after "@" in a post or a comment. One
   row per post too, read once all its comments are on the page. A new post tells nobody.
 - Never: votes, every single comment, AI suggestions, what the person did themselves, and

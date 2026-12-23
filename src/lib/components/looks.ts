@@ -35,6 +35,7 @@ import type { PullStep } from '#lib/pulls.ts';
 import type { EventKind } from '#lib/calendar.ts';
 import type { RequestState } from '#lib/requests.ts';
 import type { Column } from '#lib/tasks.ts';
+import type { Verdict } from '#lib/tests.ts';
 
 export interface Look {
 	icon: typeof IconDot;
@@ -117,3 +118,12 @@ export const CRASH_LOOKS: Record<CrashState['is'], Look> = {
 	fixed: { icon: IconCheck, color: 'var(--success)' },
 	back: { icon: IconBack, color: 'var(--amber)' }
 };
+
+/** What someone says of a test. */
+export const VERDICT_LOOKS: Record<Verdict, Look> = {
+	passed: { icon: IconCheck, color: 'var(--success)' },
+	failed: { icon: IconFailed, color: 'var(--danger)' },
+	blocked: { icon: IconMinus, color: 'var(--text-3)' }
+};
+/** Nobody said anything of it yet. */
+export const NO_VERDICT: Look = { icon: IconBacklog, color: 'var(--text-3)' };

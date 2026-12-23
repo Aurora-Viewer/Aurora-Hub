@@ -18,6 +18,7 @@ const {
 	readReason,
 	readReturn,
 	readsEnglish,
+	readTaskNumber,
 	readTitle,
 	repliesAddress,
 	requestsAddress,
@@ -106,6 +107,12 @@ describe('posting', () => {
 		expect(read(`/post${postingAction('create', { ...posting, not: [12, 7] })}`)).toEqual(posting);
 	});
 
+	it('knows the test that failed', () => {
+		const failed = { ...posting, not: [], test: 12 };
+		expect(read(postingAddress(failed))).toEqual(failed);
+		expect(read('/post?test=evil')).toMatchObject({ test: undefined });
+	});
+
 	it('is found again after signing in', () => {
 		const params = new URL(signInToPost({ ...posting, not: [12, 7] }), HUB).searchParams;
 		expect(readReason(params.get('why'))).toBe('post');
@@ -187,4 +194,11 @@ describe('the moderation queue', () => {
 	])('reads the number of a post in %j', (text, number) => {
 		expect(readPostNumber(text)).toBe(number);
 	});
+});
+
+it('reads the number of a task the same way', () => {
+	expect(['#12', ' 12 ', `${HUB}/tasks/12?saved=yes`].map(readTaskNumber)).toEqual([12, 12, 12]);
+	expect([`${HUB}/problems/12`, 'doors', '0', ''].map(readTaskNumber)).toEqual(
+		Array.from({ length: 4 }, () => undefined)
+	);
 });

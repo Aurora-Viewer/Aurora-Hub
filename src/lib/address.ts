@@ -107,6 +107,8 @@ export interface Posting {
 	step: 1 | 2;
 	/** The posts they said are different from theirs. */
 	not: number[];
+	/** The test that failed, whose steps are filled in. */
+	test?: number | undefined;
 }
 
 const MOST_NOT = 20;
@@ -116,7 +118,8 @@ export function readPosting(params: URLSearchParams): Posting {
 		kind: KINDS.find((kind) => kind === params.get('kind')) ?? 'problem',
 		title: readTitle(params.get('title')),
 		step: params.get('step') === '2' ? 2 : 1,
-		not: readNumbers(params.getAll('not').join('.'))
+		not: readNumbers(params.getAll('not').join('.')),
+		test: readNumbers(params.get('test') ?? '')[0]
 	};
 }
 
@@ -223,6 +226,46 @@ export function epicAddress(
 	return resolve(`tasks/epics/${String(id)}${text && (`?${text}` as const)}`);
 }
 
+/** The tests, open or closed. Whoever removed one can put it back from there. */
+export function testsAddress({
+	closed,
+	removed
+}: { closed?: boolean; removed?: number } = {}): ResolvedPathname {
+	const params = new URLSearchParams();
+	if (closed) params.set('closed', 'yes');
+	if (removed) params.set('removed', String(removed));
+	const text = params.toString();
+	return resolve(text ? `/tests?${text}` : '/tests');
+}
+
+/** A test, with their answer open to change it, or saying that it was just saved. */
+export const testAddress = (id: number, what?: 'answer' | 'saved'): ResolvedPathname =>
+	resolve(`tests/${String(id)}${what ? (`?${what}=yes` as const) : ''}`);
+
+export const editTestAddress = (id: number): ResolvedPathname =>
+	resolve(`tests/${String(id)}/edit`);
+
+/** Writing a test, about a task or a post, or from a merged pull request. */
+export function newTestAddress({
+	task,
+	post,
+	pull
+}: { task?: number; post?: number; pull?: string } = {}): ResolvedPathname {
+	const params = new URLSearchParams();
+	if (task) params.set('task', String(task));
+	if (post) params.set('post', String(post));
+	if (pull) params.set('pull', pull);
+	const text = params.toString();
+	return resolve(text ? `/tests/new?${text}` : '/tests/new');
+}
+
+/** The number of a task, typed alone or in its address. */
+export function readTaskNumber(text: string): number | undefined {
+	const [, alone, inAddress] =
+		/^#?([1-9][0-9]{0,8})$|\/tasks\/([1-9][0-9]{0,8})(?![0-9])/.exec(text.trim()) ?? [];
+	return Number(alone ?? inAddress) || undefined;
+}
+
 /** The founders' pages. */
 export function membersAddress(search: Partial<MemberSearch> = {}): ResolvedPathname {
 	const text = writeMemberSearch(search);
@@ -265,12 +308,13 @@ export function readNumbers(text: string): number[] {
 	return [...new Set(numbers.map(Number))].slice(-MOST_NOT);
 }
 
-function writePosting({ kind, title, step, not }: Partial<Posting>): string {
+function writePosting({ kind, title, step, not, test }: Partial<Posting>): string {
 	const params = new URLSearchParams();
 	if (kind && kind !== 'problem') params.set('kind', kind);
 	if (title) params.set('title', title);
 	if (step === 2) params.set('step', '2');
 	if (not?.length) params.set('not', not.slice(-MOST_NOT).join('.'));
+	if (test) params.set('test', String(test));
 	return params.toString();
 }
 

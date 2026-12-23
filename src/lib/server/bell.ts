@@ -9,6 +9,7 @@ import { readFeedNews, type Teammate } from './feed.ts';
 import { readRequestNews } from './requests.ts';
 import { readPullNews } from './reviews.ts';
 import { readTaskNews } from './task-news.ts';
+import { readTestNews } from './test-news.ts';
 import { highlighted, holding } from './work.ts';
 
 // What the bell says (docs/SPEC.md, section 10). Nothing is written when something happens: the news
@@ -162,16 +163,17 @@ export async function readBell(db: Database, me: string): Promise<BellRow[]> {
 	});
 }
 
-/** The whole bell: the posts, what is theirs alone, the tasks of the team, and its wall. */
+/** The whole bell: the posts, what is theirs alone, the tasks of the team, its wall, and the tests. */
 export async function readWholeBell(db: Database, who: Holder & Teammate): Promise<BellLine[]> {
-	const [posts, requests, pulls, tasks, feed] = await Promise.all([
+	const [posts, requests, pulls, tasks, feed, tests] = await Promise.all([
 		readBell(db, who.id),
 		readRequestNews(db, who),
 		readPullNews(db, who.id),
 		readTaskNews(db, who),
-		readFeedNews(db, who)
+		readFeedNews(db, who),
+		readTestNews(db, who)
 	]);
-	return [...posts, ...requests, ...pulls, ...tasks, ...feed]
+	return [...posts, ...requests, ...pulls, ...tasks, ...feed, ...tests]
 		.sort((a, b) => b.at.getTime() - a.at.getTime())
 		.slice(0, MOST_ROWS_IN_BELL);
 }

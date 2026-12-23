@@ -11,6 +11,7 @@
 	import IconRequest from '@tabler/icons-svelte/icons/mail';
 	import IconUser from '@tabler/icons-svelte/icons/user';
 	import IconMessage from '@tabler/icons-svelte/icons/message';
+	import IconTest from '@tabler/icons-svelte/icons/test-pipe';
 	import IconThumb from '@tabler/icons-svelte/icons/thumb-up';
 	import {
 		feedAddress,
@@ -19,16 +20,25 @@
 		profileAddress,
 		pullsAddress,
 		requestsAddress,
-		taskAddress
+		taskAddress,
+		testAddress
 	} from '#lib/address.ts';
-	import { BELL, type BellLine, type FeedNews, type News, type TaskWhat } from '#lib/bell.ts';
+	import {
+		BELL,
+		type BellLine,
+		type FeedNews,
+		type News,
+		type TaskWhat,
+		type TestNews
+	} from '#lib/bell.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { tellRead } from '#lib/read.ts';
-	import { LOOKS, PULL_LOOKS, type Look } from './looks.ts';
+	import { LOOKS, PULL_LOOKS, VERDICT_LOOKS, type Look } from './looks.ts';
 	import Popup from './Popup.svelte';
 
 	// What happened to the posts someone follows, to their private requests, to their pull requests, to
-	// the tasks they have and on the wall of the team: one line for each (docs/SPEC.md, section 10).
+	// the tasks they have, to the tests that ask for them and on the wall of the team: one line for each
+	// (docs/SPEC.md, section 10).
 	let { rows, at }: { rows: BellLine[]; at: Date } = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.bell);
@@ -76,6 +86,13 @@
 		commented: { icon: IconMessage, color: 'var(--violet-text)' },
 		named: { icon: IconNamed, color: 'var(--violet-text)' }
 	};
+	const ASKED: Look = { icon: IconTest, color: 'var(--violet-text)' };
+	const TEST: Record<TestNews['what'], Look> = {
+		asked: ASKED,
+		again: ASKED,
+		failed: VERDICT_LOOKS.failed,
+		passed: VERDICT_LOOKS.passed
+	};
 	const lookOf = (news: News | TaskWhat | undefined) =>
 		news?.what === 'status' ? LOOKS[news.status] : LOOKS_LIKE[news?.what ?? 'update'];
 
@@ -97,6 +114,10 @@
 		if (row.kind === 'task') {
 			const words = row.news.map(i18n.t.tasks.news).join(' · ');
 			return { address: taskAddress(row.id), look: lookOf(row.news[0]), words };
+		}
+		if (row.kind === 'test') {
+			const words = i18n.t.tests.news[row.what](row.by ?? i18n.t.comments.deleted);
+			return { address: testAddress(row.id), look: TEST[row.what], words };
 		}
 		const { kind } = row;
 		const words = row.news.map((one) => t.news(kind, one)).join(' · ');

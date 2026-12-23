@@ -34,7 +34,7 @@ interface PostNamed {
 	title: string;
 }
 
-/** Its page is there until someone removes it. */
+/** A task or a test: its page is there until someone removes it. */
 interface TaskNamed {
 	id: number;
 	title: string;
@@ -91,6 +91,7 @@ export type Deed =
 	/** Only once it is over: the small moves are in the history of the task. */
 	| { is: 'task-moved'; column: Column; task: TaskNamed; undone: boolean }
 	| { is: 'epic-made' | 'epic-closed'; epic: EpicNamed }
+	| { is: 'test-made' | 'test-closed' | 'test-removed'; test: TaskNamed }
 	/** Developers can take work themselves, or not any more. */
 	| { is: 'take-work'; on: boolean }
 	/** What was said about a group of crashes. */

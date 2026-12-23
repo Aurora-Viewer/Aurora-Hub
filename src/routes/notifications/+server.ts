@@ -6,9 +6,16 @@ import { markFeedRead } from '#lib/server/feed.ts';
 import { markRequestRead } from '#lib/server/requests.ts';
 import { markPullsRead } from '#lib/server/reviews.ts';
 import { markTaskRead } from '#lib/server/task-news.ts';
+import { markTestRead } from '#lib/server/test-news.ts';
 import type { RequestHandler } from './$types';
 
-const MARK = { post: markRead, request: markRequestRead, task: markTaskRead, feed: markFeedRead };
+const MARK = {
+	post: markRead,
+	request: markRequestRead,
+	task: markTaskRead,
+	feed: markFeedRead,
+	test: markTestRead
+};
 
 /** Someone read something of their bell, or everything in it: src/lib/read.ts. */
 export const POST: RequestHandler = async ({ locals, request }) => {
@@ -26,7 +33,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 		await markPullsRead(db, person.id, seen);
 		return json({ before: null });
 	}
-	const one = (['post', 'request', 'task', 'feed'] as const).find((name) => form.has(name));
+	const one = (['post', 'request', 'task', 'feed', 'test'] as const).find((name) => form.has(name));
 	if (!one) return json({ before: await markAllRead(db, person.id, seen) });
 	const id = Number(typed(form, one));
 	if (!seen || !Number.isInteger(id) || id < 1 || id >= 2 ** 31) error(400, 'Not a number');

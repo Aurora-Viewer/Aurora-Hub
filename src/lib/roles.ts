@@ -55,7 +55,9 @@ export const NEEDS: Partial<Record<Right, Right>> = {
 	'labels-and-epics': 'change-posts',
 	// Both are about tasks, on their pages.
 	'task-priority': 'tasks',
-	epics: 'tasks'
+	epics: 'tasks',
+	// Whoever writes a test sees what came of it.
+	'create-tests': 'test-bench'
 };
 
 /** What founders can switch, role by role. A right is here once what it opens exists. */
@@ -63,6 +65,7 @@ export const SWITCHES = {
 	moderating: ['moderation', 'merge-duplicates', 'requests'],
 	posts: ['change-posts', 'approve-posts', 'link-github', 'assign', 'labels-and-epics'],
 	tasks: ['tasks', 'task-priority', 'epics'],
+	tests: ['test-bench', 'create-tests'],
 	planning: ['calendar', 'releases'],
 	viewer: ['crashes']
 } as const satisfies Record<string, readonly Right[]>;

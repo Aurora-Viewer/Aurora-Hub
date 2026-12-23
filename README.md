@@ -8,16 +8,15 @@ It will live at [hub.auroraviewer.com](https://hub.auroraviewer.com).
 
 ## Where it stands
 
-The design is done and the code has started: a test site with made-up posts, where people sign in
-with Second Life, report a problem or suggest an idea, say "Me too", follow a post and comment on
-it.
+A test site runs with made-up posts, and shows each change as soon as it is merged. Residents have
+their two lists there, and the team has its own pages. The real site is not open yet.
 
-| Step               | What it brings                                                        | For whom             |
-| ------------------ | --------------------------------------------------------------------- | -------------------- |
-| 1. The base (now)  | Sign-in, problems and ideas, votes, comments, moderation              | The team and testers |
-| 2. The opening     | GitHub, the AI against duplicates, the import of the existing reports | Every resident       |
-| 3. The team's work | Tasks, epics, tests, the API                                          | The team             |
-| 4. The rest        | Contact the team, crash reports, releases, calendar, blog             | Everyone             |
+| Step               | What it brings                                                           | Where it is          |
+| ------------------ | ------------------------------------------------------------------------ | -------------------- |
+| 1. The base        | Sign-in, problems and ideas, votes, comments, moderation                 | Done                 |
+| 2. The opening     | GitHub, the AI against duplicates, the existing reports, the last checks | The reports are left |
+| 3. The team's work | Tasks, epics, reviews, tests, the API                                    | The API is left      |
+| 4. The rest        | Contact the team, Team feed, crash reports, releases, calendar, blog     | The blog is left     |
 
 - [The mockup](https://claude.ai/artifact/LDoCv7qU23m3QbEYfCHbPS): every page, with made-up data
 - [docs/SPEC.md](docs/SPEC.md): what the hub does and who can do what

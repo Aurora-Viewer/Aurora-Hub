@@ -30,6 +30,7 @@ import type { Repeat } from '../../repeat.ts';
 import { TOPICS } from '../../requests.ts';
 import { ROLES } from '../../roles.ts';
 import { COLUMNS, PRIORITIES } from '../../tasks.ts';
+import { TEST_GROUPS, VERDICTS } from '../../tests.ts';
 import { WORK } from '../../work.ts';
 import { LOCALES } from '../../i18n/index.ts';
 import { DEVICES } from '../sign-in/device.ts';
@@ -580,6 +581,10 @@ export const picture = pgTable(
 		feedPostId: integer('feed_post_id').references((): AnyPgColumn => feedPost.id, {
 			onDelete: 'cascade'
 		}),
+		/** Of an answer to a test: only src/lib/server/tests.ts reads those. */
+		testAnswerId: integer('test_answer_id').references((): AnyPgColumn => testAnswer.id, {
+			onDelete: 'cascade'
+		}),
 		/** Its place among the pictures of the same text. */
 		place: integer('place').notNull(),
 		adult: boolean('adult').notNull().default(false),
@@ -599,9 +604,10 @@ export const picture = pgTable(
 		index('picture_task_idx').on(table.taskId),
 		index('picture_task_comment_idx').on(table.taskCommentId),
 		index('picture_feed_post_idx').on(table.feedPostId),
+		index('picture_test_answer_idx').on(table.testAnswerId),
 		check(
 			'picture_of_one_text',
-			sql`num_nonnulls(${table.postId}, ${table.commentId}, ${table.messageId}, ${table.taskId}, ${table.taskCommentId}, ${table.feedPostId}) = 1`
+			sql`num_nonnulls(${table.postId}, ${table.commentId}, ${table.messageId}, ${table.taskId}, ${table.taskCommentId}, ${table.feedPostId}, ${table.testAnswerId}) = 1`
 		)
 	]
 );
@@ -1206,5 +1212,118 @@ export const crashDecision = pgTable(
 		index('crash_decision_crash_idx').on(table.crashId),
 		index('crash_decision_post_idx').on(table.postId),
 		index('crash_decision_person_idx').on(table.personId)
+	]
+);
+
+/** Something to try in the viewer, step by step, and who is asked to: src/lib/server/tests.ts. */
+export const test = pgTable(
+	'test',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		title: text('title').notNull(),
+		/** The viewer to try it with: "0.9.18", "main of today". */
+		build: text('build'),
+		/** Where to get it. */
+		link: text('link'),
+		/** The day it should be done by. */
+		due: date('due'),
+		taskId: integer('task_id').references(() => task.id, { onDelete: 'set null' }),
+		/** The problem or the idea it is about. */
+		postId: integer('post_id').references(() => post.id, { onDelete: 'set null' }),
+		/** The pull request on GitHub that its steps came from. */
+		pull: integer('pull'),
+		authorId: uuid('author_id').references(() => person.id, { onDelete: 'set null' }),
+		createdAt,
+		editedAt: timestamp('edited_at', { withTimezone: true }),
+		/** When its steps last changed. An answer from before is about the earlier ones. */
+		stepsAt: timestamp('steps_at', { withTimezone: true }).notNull().defaultNow(),
+		closedAt: timestamp('closed_at', { withTimezone: true }),
+		closedBy: uuid('closed_by').references(() => person.id, { onDelete: 'set null' }),
+		// Like a task: it can be put back for a while. Then only the activity log has its title.
+		removedAt: timestamp('removed_at', { withTimezone: true }),
+		removedBy: uuid('removed_by').references(() => person.id, { onDelete: 'set null' })
+	},
+	(table) => [
+		index('test_task_idx').on(table.taskId),
+		index('test_post_idx').on(table.postId),
+		index('test_author_idx').on(table.authorId),
+		index('test_closed_by_idx').on(table.closedBy),
+		index('test_removed_by_idx').on(table.removedBy)
+	]
+);
+
+export const testStep = pgTable(
+	'test_step',
+	{
+		testId: integer('test_id')
+			.notNull()
+			.references(() => test.id, { onDelete: 'cascade' }),
+		/** The first one is 0. */
+		place: integer('place').notNull(),
+		/** What to do. */
+		text: text('text').notNull(),
+		/** What should happen then. */
+		expect: text('expect').notNull().default('')
+	},
+	(table) => [primaryKey({ columns: [table.testId, table.place] })]
+);
+
+/** Who is asked to try it: someone, or everyone with a role. */
+export const testAsk = pgTable(
+	'test_ask',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		testId: integer('test_id')
+			.notNull()
+			.references(() => test.id, { onDelete: 'cascade' }),
+		personId: uuid('person_id').references(() => person.id, { onDelete: 'cascade' }),
+		role: text('role', { enum: TEST_GROUPS }),
+		createdAt
+	},
+	(table) => [
+		uniqueIndex('test_ask_person_idx').on(table.testId, table.personId),
+		uniqueIndex('test_ask_role_idx').on(table.testId, table.role),
+		index('test_ask_theirs_idx').on(table.personId),
+		check('test_ask_is_one_thing', sql`num_nonnulls(${table.personId}, ${table.role}) = 1`)
+	]
+);
+
+/** What someone says once they tried it. One each: the last one counts. */
+export const testAnswer = pgTable(
+	'test_answer',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		testId: integer('test_id')
+			.notNull()
+			.references(() => test.id, { onDelete: 'cascade' }),
+		// Empty once the account is deleted: what they found stays.
+		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
+		/** What they were in the team then: they may have answered for their group. */
+		role: text('role', { enum: ROLES }).notNull(),
+		verdict: text('verdict', { enum: VERDICTS }).notNull(),
+		body: text('body').notNull().default(''),
+		answeredAt: timestamp('answered_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [
+		uniqueIndex('test_answer_person_idx').on(table.testId, table.personId),
+		index('test_answer_theirs_idx').on(table.personId)
+	]
+);
+
+/** When someone last read a test that had news for them. */
+export const testRead = pgTable(
+	'test_read',
+	{
+		testId: integer('test_id')
+			.notNull()
+			.references(() => test.id, { onDelete: 'cascade' }),
+		personId: uuid('person_id')
+			.notNull()
+			.references(() => person.id, { onDelete: 'cascade' }),
+		at: timestamp('at', { withTimezone: true }).notNull()
+	},
+	(table) => [
+		primaryKey({ columns: [table.testId, table.personId] }),
+		index('test_read_person_idx').on(table.personId)
 	]
 );

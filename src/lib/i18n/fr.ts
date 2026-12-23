@@ -54,6 +54,7 @@ export const fr: Messages = {
 		feed: 'Fil de l’équipe',
 		work: 'Mon travail',
 		tasks: 'Tâches et epics',
+		tests: 'Banc de test',
 		moderation: 'Modération',
 		inbox: 'Boîte de réception',
 		reviews: 'Pull requests',
@@ -595,6 +596,161 @@ export const fr: Messages = {
 			}
 		}
 	},
+	tests: {
+		tab: 'Tests',
+		add: 'Nouveau test',
+		waiting: (count) => `${plural(count, 'test vous attend', 'tests vous attendent')}`,
+		forYou: 'Pour vous',
+		others: 'Autres tests',
+		answered: 'Vous avez répondu',
+		nothing: 'Rien à essayer pour l’instant',
+		nothingHint:
+			'Quand un test vous est demandé, il est ici, dans votre cloche et dans le tchat local.',
+		none: 'Pas encore de test',
+		noneHint:
+			'Écrivez ce qu’il faut essayer dans le viewer, étape par étape, et choisissez qui l’essaie.',
+		closed: (count) => plural(count, 'test fermé', 'tests fermés'),
+		closedTitle: 'Tests fermés',
+		open: 'Tests ouverts',
+		closedOn: (day) => `Fermé le ${day}`,
+		passed: (count) => plural(count, 'réussi', 'réussis'),
+		failed: (count) => plural(count, 'échoué', 'échoués'),
+		blocked: (count) => plural(count, 'n’a pas pu', 'n’ont pas pu'),
+		left: (count) => `${number.format(count)} à venir`,
+		due: (day) => `Pour le ${day}`,
+		late: (day) => `C’était pour le ${day}`,
+		removed: (title) => `«\u00a0${title}\u00a0» est supprimé.`,
+		back: (title) => `«\u00a0${title}\u00a0» est de retour.`,
+		tooLate: 'C’est trop tard pour le remettre.',
+
+		verdicts: { passed: 'Réussi', failed: 'Échoué', blocked: 'Pas pu tester' },
+		groups: { tester: 'Tous les testeurs', qa: 'L’équipe QA' },
+		wrote: (name) => `Écrit par ${name}`,
+		edit: 'Changer ce test',
+		steps: 'Étapes',
+		expect: 'Résultat attendu\u00a0:',
+		about: 'En bref',
+		build: 'Version à essayer',
+		day: 'À faire avant le',
+		overdue: (day) => `${day}, en retard`,
+		asked: 'Qui l’essaie',
+		noAnswer: 'Pas encore de réponse',
+		task: 'Tâche',
+		post: 'Problème ou idée',
+		pull: 'Pull request',
+
+		yours: 'Votre réponse',
+		again: 'Les étapes ont changé depuis votre réponse. Et maintenant\u202f?',
+		more: 'En dire plus (facultatif)',
+		moreExample: 'ex. Les noms se recouvrent quand je zoome.',
+		send: 'Envoyer ma réponse',
+		sending: 'Envoi…',
+		change: 'Changer ma réponse',
+		cancel: 'Annuler',
+		sent: 'Merci\u202f! Votre réponse est envoyée.',
+		report: 'Signaler le problème',
+		reportHint: 'Les étapes sont déjà remplies. Rien n’est publié sans votre accord.',
+		choose: 'Choisissez comment ça s’est passé.',
+		changed: 'Ce test a changé pendant que vous l’essayiez. Regardez-le à nouveau, puis répondez.',
+		failedToSend:
+			'Ça n’a pas marché. Votre réponse est toujours là\u00a0: réessayez dans un instant.',
+
+		answers: 'Réponses',
+		nobody: 'Personne n’a encore répondu.',
+		earlier: 'Sur les étapes d’avant',
+		good: 'Tout va bien\u00a0: toutes les personnes demandées ont réussi.',
+		move: 'Mettre la tâche dans «\u00a0Fait\u00a0»',
+		moved: 'La tâche est maintenant dans «\u00a0Fait\u00a0».',
+		close: 'Fermer ce test',
+		reopen: 'Le rouvrir',
+		closedBy: (name) => `Fermé par ${name}`,
+		didClose: 'On ne demande plus rien à personne.',
+		didOpen: 'C’est rouvert.',
+		saved: 'C’est enregistré.',
+		remove: 'Supprimer ce test',
+		stale: 'Quelqu’un a été plus rapide. Voici où il en est.',
+
+		form: {
+			change: 'Changer le test',
+			from: {
+				label: 'Partir d’une pull request fusionnée',
+				hint: 'On lit son titre et comment la tester. Rien ne change sur GitHub.',
+				example: 'ex. 214, ou son adresse',
+				send: 'Remplir',
+				reading: 'Lecture…',
+				filled: (count) =>
+					`Son titre et ${plural(count, 'étape', 'étapes')} sont remplis. Relisez-les avant d’envoyer le test.`,
+				noSteps:
+					'Son titre est rempli. Elle ne dit pas comment la tester\u00a0: écrivez les étapes vous-même.',
+				cut: (most) =>
+					`Un test a ${number.format(most)} étapes au maximum\u00a0: les dernières ne sont pas là.`,
+				none: 'Ce projet n’a pas de pull request avec ce numéro.',
+				open: 'Elle n’est pas encore fusionnée.',
+				away: 'GitHub ne répond pas. Réessayez dans un instant.'
+			},
+			title: 'Qu’y a-t-il à essayer\u202f?',
+			titleExample: 'ex. Essayer la nouvelle mini-carte dans un lieu fréquenté',
+			stepsHint: 'Des étapes courtes, et ce qui doit se passer après chacune.',
+			stepsAgain: 'Si vous les changez, on redemande à qui a déjà répondu.',
+			step: (place) => `Étape ${number.format(place)}`,
+			text: 'Ce qu’il faut faire',
+			textExample: 'ex. Ouvrir la mini-carte et zoomer',
+			expect: 'Le résultat attendu',
+			expectExample: 'ex. Les noms des personnes autour de vous s’affichent',
+			addStep: 'Ajouter une étape',
+			removeStep: (place) => `Enlever l’étape ${number.format(place)}`,
+			groups: 'Des groupes entiers',
+			people: 'Des personnes',
+			others: 'Quelqu’un d’autre',
+			othersHint: 'Son nom d’utilisateur. Plusieurs\u202f? Mettez une virgule entre eux.',
+			othersExample: 'ex. nova.wren, milo.fern',
+			told: 'On le leur dit dans leur cloche et dans le tchat local.',
+			which: 'Quelle version\u202f?',
+			build: 'Son nom (facultatif)',
+			buildExample: 'ex. 0.9.18, ou main d’aujourd’hui',
+			link: 'Où la trouver (facultatif)',
+			linkExample: 'https://…',
+			due: 'Date limite (facultatif)',
+			for: 'C’est pour quoi\u202f?',
+			task: 'Une tâche (facultatif)',
+			post: 'Un problème ou une idée (facultatif)',
+			number: 'Son numéro ou son adresse',
+			send: 'Envoyer le test',
+			save: 'Enregistrer',
+			wrong: {
+				title: 'Il faut un titre.',
+				steps: 'Écrivez au moins une étape.',
+				step: 'Dites ce qu’il faut faire à chaque étape.',
+				link: 'Écrivez une adresse entière, qui commence par https://',
+				due: 'Écrivez un jour, comme 2026-12-31.',
+				task: 'Aucune tâche n’a ce numéro.',
+				post: 'Aucun problème et aucune idée n’a ce numéro.',
+				who: 'Choisissez qui l’essaie.',
+				others: (names) =>
+					`Personne ici ne s’appelle ${either.format(names)}. Il faut s’être connecté une fois.`
+			},
+			changed:
+				'Quelqu’un l’a changé pendant que vous écriviez. Votre texte est toujours là\u00a0: regardez ce qu’il dit maintenant, puis enregistrez le vôtre.',
+			theirs: 'Ce qu’il dit maintenant',
+			failed: 'Ça n’a pas marché. Votre texte est toujours là\u00a0: réessayez dans un instant.',
+			leave: 'Quitter cette page\u202f? Ce que vous avez écrit n’est pas encore envoyé.'
+		},
+
+		of: 'Tests',
+		write: 'Écrire un test',
+
+		log: {
+			'test-made': 'A écrit un test',
+			'test-closed': 'A fermé un test',
+			'test-removed': 'A supprimé un test'
+		},
+		news: {
+			asked: () => 'Il y a quelque chose à essayer',
+			again: () => 'Ses étapes ont changé\u00a0: pouvez-vous réessayer\u202f?',
+			failed: (by) => `${by} a répondu «\u00a0Échoué\u00a0»`,
+			passed: () => 'Tout va bien\u00a0: tout le monde a réussi'
+		}
+	},
 
 	epics: {
 		add: 'Commencer un nouvel epic',
@@ -747,6 +903,7 @@ export const fr: Messages = {
 			moderating: 'Modération',
 			posts: 'Sujets',
 			tasks: 'Tâches',
+			tests: 'Tests',
 			planning: 'Organisation',
 			viewer: 'Le viewer'
 		},
@@ -794,6 +951,14 @@ export const fr: Messages = {
 			epics: {
 				title: 'Gérer les epics',
 				hint: 'Commencer un epic, choisir ce qu’il contient, et le fermer.'
+			},
+			'test-bench': {
+				title: 'Ouvrir le banc de test',
+				hint: 'Voir tous les tests, et ce que chacun a répondu.'
+			},
+			'create-tests': {
+				title: 'Écrire des tests',
+				hint: 'Dire ce qu’il faut essayer dans le viewer, choisir qui l’essaie, et fermer le test.'
 			},
 			calendar: {
 				title: 'Calendrier de l’équipe',

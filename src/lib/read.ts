@@ -4,8 +4,8 @@ import { BELL } from './bell.ts';
 
 /**
  * Tells the hub what this person has read: one post, one private request, their pull requests, one
- * task, one post of the wall of the team, or everything. Gives when they had read everything before,
- * for Undo. Nothing when it did not work: the bell stays as it was.
+ * task, one test, one post of the wall of the team, or everything. Gives when they had read everything
+ * before, for Undo. Nothing when it did not work: the bell stays as it was.
  */
 export async function tellRead(what: {
 	post?: number;
@@ -13,6 +13,7 @@ export async function tellRead(what: {
 	pulls?: true;
 	feed?: number;
 	task?: number;
+	test?: number;
 	at: Date | null;
 }): Promise<{ before: Date | null } | undefined> {
 	const body = new URLSearchParams({ at: what.at?.toISOString() ?? '' });
@@ -21,6 +22,7 @@ export async function tellRead(what: {
 	if (what.request) body.set('request', String(what.request));
 	if (what.feed) body.set('feed', String(what.feed));
 	if (what.task) body.set('task', String(what.task));
+	if (what.test) body.set('test', String(what.test));
 	try {
 		const response = await fetch(resolve('/notifications'), { method: 'POST', body });
 		if (!response.ok) return undefined;

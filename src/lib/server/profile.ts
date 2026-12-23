@@ -22,6 +22,7 @@ import {
 import { collectFeed, forgetInFeed } from './feed.ts';
 import { collectRequests } from './requests.ts';
 import { collectPulls } from './reviews.ts';
+import { collectTests } from './tests.ts';
 
 // What someone finds on their profile (docs/SPEC.md, section 3).
 
@@ -172,7 +173,8 @@ export async function collectData(db: Database, me: string, site: string) {
 		tasks,
 		saidOfTasks,
 		givenTasks,
-		calendar
+		calendar,
+		tests
 	] = await Promise.all([
 		db.select().from(person).where(eq(person.id, me)),
 		db.select().from(change).where(eq(change.aboutId, me)).orderBy(asc(change.id)),
@@ -227,7 +229,8 @@ export async function collectData(db: Database, me: string, site: string) {
 			.innerJoin(task, eq(task.id, work.taskId))
 			.where(and(eq(work.aboutId, me), isNull(work.undoneAt), isNull(task.removedAt)))
 			.orderBy(asc(work.id)),
-		collectEvents(db, me)
+		collectEvents(db, me),
+		collectTests(db, me, site)
 	]);
 	if (!who) return undefined;
 
@@ -312,6 +315,7 @@ export async function collectData(db: Database, me: string, site: string) {
 		requests,
 		calendar,
 		...pulls,
+		...tests,
 		...(teamFeed && { teamFeed })
 	};
 }

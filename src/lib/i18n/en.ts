@@ -6,12 +6,13 @@ import type { Mark } from '../progress.ts';
 import type { Repeat, RhythmName, Unit } from '../repeat.ts';
 import type { Role, Switched } from '../roles.ts';
 import type { SettingName } from '../settings.ts';
-import type { News, TaskWhat } from '../bell.ts';
+import type { News, TaskWhat, TestNews } from '../bell.ts';
 import type { Subject } from '../github.ts';
 import type { DeviceName } from '../profile.ts';
 import type { MyPull } from '../pulls.ts';
 import type { RequestState, Shown, Topic } from '../requests.ts';
 import type { Column, Priority } from '../tasks.ts';
+import type { TestGroup, Verdict } from '../tests.ts';
 import { agoIn, countryIn, dayIn, monthIn, usedIn, weekdayIn } from './ago.ts';
 import type { Left, Shows } from '../releases.ts';
 import { daysIn, hourIn } from './days.ts';
@@ -74,6 +75,7 @@ export const en = {
 		feed: 'Team feed',
 		work: 'My work',
 		tasks: 'Tasks & epics',
+		tests: 'Test bench',
 		moderation: 'Moderation queue',
 		inbox: 'Inbox',
 		reviews: 'Pull requests',
@@ -626,6 +628,166 @@ export const en = {
 			}
 		}
 	},
+	/** The Test bench: src/routes/tests. */
+	tests: {
+		/** In the header, for who has no menu of the team. */
+		tab: 'Tests',
+		add: 'New test',
+		waiting: (count: number) => `${plural(count, 'test waits', 'tests wait')} for you`,
+		forYou: 'For you',
+		others: 'Other tests',
+		answered: 'You answered',
+		nothing: 'Nothing to try right now',
+		nothingHint: 'When a test asks for you, it is here, in your bell and in local chat.',
+		none: 'No tests yet',
+		noneHint: 'Write what to try in the viewer, step by step, and choose who tries it.',
+		closed: (count: number) => plural(count, 'closed test', 'closed tests'),
+		closedTitle: 'Closed tests',
+		open: 'Open tests',
+		closedOn: (day: string) => `Closed on ${day}`,
+		passed: (count: number) => `${number.format(count)} passed`,
+		failed: (count: number) => `${number.format(count)} failed`,
+		blocked: (count: number) => `${number.format(count)} couldn’t test`,
+		left: (count: number) => `${number.format(count)} to go`,
+		due: (day: string) => `By ${day}`,
+		late: (day: string) => `Was for ${day}`,
+		removed: (title: string) => `“${title}” is removed.`,
+		back: (title: string) => `“${title}” is back.`,
+		tooLate: 'It’s too late to put it back.',
+
+		verdicts: { passed: 'Passed', failed: 'Failed', blocked: 'Couldn’t test' } satisfies Record<
+			Verdict,
+			string
+		>,
+		groups: { tester: 'All testers', qa: 'The QA team' } satisfies Record<TestGroup, string>,
+		wrote: (name: string) => `Written by ${name}`,
+		edit: 'Change this test',
+		steps: 'Steps',
+		expect: 'Expect:',
+		about: 'At a glance',
+		build: 'Build',
+		day: 'Done by',
+		overdue: (day: string) => `${day}, overdue`,
+		asked: 'Who tries it',
+		noAnswer: 'No answer yet',
+		task: 'Task',
+		post: 'Problem or idea',
+		pull: 'Pull request',
+
+		yours: 'Your answer',
+		again: 'The steps changed since your answer. How is it now?',
+		more: 'Say more (optional)',
+		moreExample: 'e.g. The names cover each other when I zoom in.',
+		send: 'Send my answer',
+		sending: 'Sending…',
+		change: 'Change my answer',
+		cancel: 'Cancel',
+		sent: 'Thanks! Your answer is sent.',
+		report: 'Report the problem',
+		reportHint: 'The steps are filled in. Nothing is posted before you say so.',
+		choose: 'Choose how it went.',
+		changed: 'This test changed while you were trying it. Look at it again, then answer.',
+		failedToSend: 'That didn’t work. Your answer is still here: try again in a moment.',
+
+		answers: 'Answers',
+		nobody: 'Nobody answered yet.',
+		earlier: 'About the earlier steps',
+		good: 'It’s all good: everyone who was asked passed.',
+		move: 'Move the task to “Done”',
+		moved: 'The task is in “Done” now.',
+		close: 'Close this test',
+		reopen: 'Open it again',
+		closedBy: (name: string) => `Closed by ${name}`,
+		didClose: 'Nobody is asked any more.',
+		didOpen: 'It’s open again.',
+		saved: 'It’s saved.',
+		remove: 'Remove this test',
+		stale: 'Someone else was faster. This is how it is now.',
+
+		/** Where one is written. */
+		form: {
+			change: 'Change the test',
+			from: {
+				label: 'Start from a merged pull request',
+				hint: 'We read its title and how to test it. Nothing changes on GitHub.',
+				example: 'e.g. 214, or its address',
+				send: 'Fill in',
+				reading: 'Reading…',
+				filled: (count: number) =>
+					`Its title and ${plural(count, 'step', 'steps')} are filled in. Read them again before you send the test.`,
+				noSteps: 'Its title is filled in. It doesn’t say how to test it: write the steps yourself.',
+				cut: (most: number) =>
+					`A test has ${number.format(most)} steps at most: the last ones are not here.`,
+				none: 'This project has no pull request with this number.',
+				open: 'It isn’t merged yet.',
+				away: 'GitHub isn’t answering. Try again in a moment.'
+			},
+			title: 'What is there to try?',
+			titleExample: 'e.g. Try the new mini-map in a busy place',
+			stepsHint: 'Short steps, and what should happen after each one.',
+			stepsAgain: 'If you change them, whoever answered is asked again.',
+			step: (place: number) => `Step ${number.format(place)}`,
+			text: 'What to do',
+			textExample: 'e.g. Open the mini-map and zoom in',
+			expect: 'What to expect',
+			expectExample: 'e.g. The names of the people around you show',
+			addStep: 'Add a step',
+			removeStep: (place: number) => `Remove step ${number.format(place)}`,
+			groups: 'Whole groups',
+			people: 'People',
+			others: 'Someone else',
+			othersHint: 'Their username. Several of them? Put a comma between.',
+			othersExample: 'e.g. nova.wren, milo.fern',
+			told: 'They hear it in their bell and in local chat.',
+			which: 'Which build?',
+			build: 'Its name (optional)',
+			buildExample: 'e.g. 0.9.18, or main of today',
+			link: 'Where to get it (optional)',
+			linkExample: 'https://…',
+			due: 'Done by (optional)',
+			for: 'What is it for?',
+			task: 'A task (optional)',
+			post: 'A problem or an idea (optional)',
+			number: 'Its number or its address',
+			send: 'Send the test',
+			save: 'Save',
+			wrong: {
+				title: 'Give it a title.',
+				steps: 'Write at least one step.',
+				step: 'Say what to do in each step.',
+				link: 'Write a whole address that starts with https://',
+				due: 'Write a day, like 2026-12-31.',
+				task: 'There is no task with this number.',
+				post: 'There is no problem or idea with this number.',
+				who: 'Choose who tries it.',
+				others: (names: string[]) =>
+					`Nobody here is called ${either.format(names)}. They have to sign in once first.`
+			},
+			changed:
+				'Someone else changed it while you were writing. Your text is still here: look at what it says now, then save yours.',
+			theirs: 'What it says now',
+			failed: 'That didn’t work. Your text is still here: try again in a moment.',
+			leave: 'Leave this page? What you wrote is not sent yet.'
+		},
+
+		/** On the page of a task or of a post, for the team. */
+		of: 'Tests',
+		write: 'Write a test',
+
+		/** The activity log. */
+		log: {
+			'test-made': 'Wrote a test',
+			'test-closed': 'Closed a test',
+			'test-removed': 'Removed a test'
+		},
+		/** The bell, and local chat in Second Life. */
+		news: {
+			asked: () => 'There is something for you to try',
+			again: () => 'Its steps changed: can you try again?',
+			failed: (by: string) => `${by} answered “Failed”`,
+			passed: () => 'All good: everyone passed'
+		} satisfies Record<TestNews['what'], (by: string) => string>
+	},
 
 	/** Big pieces of work that group tasks, problems and ideas: src/routes/tasks/epics. */
 	epics: {
@@ -777,6 +939,7 @@ export const en = {
 			moderating: 'Moderating',
 			posts: 'Posts',
 			tasks: 'Tasks',
+			tests: 'Tests',
 			planning: 'Planning',
 			viewer: 'The viewer'
 		},
@@ -824,6 +987,14 @@ export const en = {
 			epics: {
 				title: 'Manage epics',
 				hint: 'Start an epic, choose what is in it, and close it.'
+			},
+			'test-bench': {
+				title: 'Open the Test bench',
+				hint: 'See every test, and what everyone answered.'
+			},
+			'create-tests': {
+				title: 'Write tests',
+				hint: 'Say what to try in the viewer, choose who tries it, and close it.'
 			},
 			calendar: {
 				title: 'Team calendar',

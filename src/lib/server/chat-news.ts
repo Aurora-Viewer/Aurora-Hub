@@ -1,5 +1,5 @@
 import { and, eq, isNotNull, isNull, lte, or, sql, type Column, type SQL } from 'drizzle-orm';
-import type { BellRow, FeedNews, News, RequestNews, TaskNews } from '../bell.ts';
+import type { BellRow, FeedNews, News, RequestNews, TaskNews, TestNews } from '../bell.ts';
 import { boardOf } from '../board.ts';
 import type { PullNews } from '../pulls.ts';
 import { loadMessages, type Locale } from '../i18n/index.ts';
@@ -28,6 +28,7 @@ import { readRequestNews } from './requests.ts';
 import { readPullNews } from './reviews.ts';
 import { ObjectAway, type InWorld } from './sign-in/relay.ts';
 import { readTaskNews } from './task-news.ts';
+import { readTestNews, toldByTests } from './test-news.ts';
 
 // The news of the bell, said in local chat in Second Life (docs/SPEC.md, section 10). Nothing waits
 // in a list: like the bell, it is read from what is there. So nobody is told about what was taken
@@ -94,6 +95,7 @@ interface Mine {
 	pulls?: Pick<PullNews, 'id' | 'title' | 'what' | 'by'>[];
 	tasks?: Pick<TaskNews, 'id' | 'title' | 'news'>[];
 	feed?: Pick<FeedNews, 'id' | 'what'>[];
+	tests?: Pick<TestNews, 'id' | 'title' | 'what' | 'by'>[];
 }
 
 /**
@@ -105,7 +107,7 @@ export async function writeNews(
 	locale: Locale,
 	site: string,
 	/** What is theirs alone. */
-	{ requests = [], pulls = [], tasks = [], feed = [] }: Mine = {}
+	{ requests = [], pulls = [], tasks = [], feed = [], tests = [] }: Mine = {}
 ): Promise<string> {
 	const t = await loadMessages(locale);
 	const letters = requests.map(({ id, what }) => {
@@ -135,8 +137,11 @@ export async function writeNews(
 	const onWall = feed.map(
 		({ id, what }) => `${t.feed.chat[what]}\n${site}/feed?post=${String(id)}`
 	);
+	const tried = tests.map(({ id, title, what, by }) =>
+		say(title, [t.tests.news[what](by ?? t.comments.deleted)], `tests/${String(id)}`)
+	);
 	// What is for them alone comes first.
-	const lines = [...letters, ...changes, ...given, ...onWall, ...posts];
+	const lines = [...letters, ...changes, ...given, ...tried, ...onWall, ...posts];
 	// Not every font of a viewer has the narrow spaces of French.
 	const all = (count: number) =>
 		[
@@ -206,6 +211,8 @@ async function findConcerned(db: Database, now: number): Promise<string[]> {
 				from ${pull} where state = 'merged' and ${lately(pull.endedAt)}
 				union all
 				${toldByFeed(lately)}
+				union all
+				${toldByTests(lately)}
 				union all
 				select touched.created_at, theirs.person_id
 				from (
@@ -278,7 +285,8 @@ export async function tellNews(
 			const tasks = await readTaskNews(db, { id, rights }, { after, until });
 			const { username, role } = who;
 			const feed = await readFeedNews(db, { id, username, role }, { after, until });
-			const mine = { requests, pulls, tasks, feed };
+			const tests = await readTestNews(db, { id, role, rights }, { after, until });
+			const mine = { requests, pulls, tasks, feed, tests };
 			const some = [rows, ...Object.values(mine)].some((news) => news.length > 0);
 			if (some) {
 				const news = await writeNews(rows, who.locale ?? 'en', site, mine);
