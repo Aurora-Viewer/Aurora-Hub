@@ -70,7 +70,7 @@ describe('a status', () => {
 	it('needs a post, in its own list', async () => {
 		const elsewhere = moveTo(db, 'ideas', id, people.founder, { from: 'new', to: 'review' });
 		expect(await elsewhere).toEqual({ refused: 'gone' });
-		expect(await postUpdate(db, 'ideas', id, people.founder.id, 'Hi')).toBeUndefined();
+		expect(await postUpdate(db, 'ideas', id, people.founder, 'Hi')).toBeUndefined();
 	});
 
 	it('keeps the version when it is released, and only then', async () => {
@@ -137,7 +137,7 @@ describe('Undo', () => {
 
 	it('takes an update back, and leaves the status alone', async () => {
 		await move('new', 'working');
-		const update = await postUpdate(db, 'problems', id, people.moderator.id, 'We see it', now);
+		const update = await postUpdate(db, 'problems', id, people.moderator, 'We see it', now);
 		expect(await back(update?.step ?? 0, people.moderator)).toEqual({
 			status: null,
 			text: 'We see it'

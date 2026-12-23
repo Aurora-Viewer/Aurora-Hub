@@ -15,7 +15,7 @@ their two lists there, and the team has its own pages. The real site is not open
 | ------------------ | ------------------------------------------------------------------------ | -------------------- |
 | 1. The base        | Sign-in, problems and ideas, votes, comments, moderation                 | Done                 |
 | 2. The opening     | GitHub, the AI against duplicates, the existing reports, the last checks | The reports are left |
-| 3. The team's work | Tasks, epics, reviews, tests, the API                                    | The API is left      |
+| 3. The team's work | Tasks, epics, reviews, tests, the API                                    | Done                 |
 | 4. The rest        | Contact the team, Team feed, crash reports, releases, calendar, blog     | The blog is left     |
 
 - [The mockup](https://claude.ai/artifact/LDoCv7qU23m3QbEYfCHbPS): every page, with made-up data

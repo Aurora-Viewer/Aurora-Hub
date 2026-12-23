@@ -869,7 +869,8 @@ export const ja: Messages = {
 			tasks: 'タスク',
 			tests: 'テスト',
 			planning: '予定',
-			viewer: 'ビューア'
+			viewer: 'ビューア',
+			agents: 'エージェント'
 		},
 		rights: {
 			moderation: {
@@ -935,6 +936,10 @@ export const ja: Messages = {
 			crashes: {
 				title: 'クラッシュ',
 				hint: 'クラッシュのあとに Aurora が送る報告を読み、それぞれの状況を決めます。'
+			},
+			'write-api': {
+				title: 'エージェントに書かせる',
+				hint: '書き込めるトークンがあれば、AI エージェントが本人の名前でコメントし、タスクを動かし、ステータスを変更できます。'
 			}
 		},
 		needs: (right) => `先に「${right}」をオンにしてください。`
@@ -2187,6 +2192,81 @@ export const ja: Messages = {
 			driver: 'クラッシュをドライバーの不具合にした',
 			fixed: (version) => `クラッシュを ${version} で修正済みにした`,
 			open: 'クラッシュを未解決に戻した'
+		}
+	},
+
+	agents: {
+		section: 'AI エージェント',
+		title: 'AI エージェントのアクセス',
+		intro:
+			'Claude Code などのエージェントが、あなたの代わりにハブの情報を調べられます。エージェント専用のパスワードである「トークン」を使って入ります。',
+		setting: {
+			title: 'Claude Code など',
+			hint: 'あなたの代わりにハブの情報を調べられます。'
+		},
+		open: '設定する',
+		count: (count) => `${cases(count)}接続中`,
+
+		add: 'エージェントを接続',
+		name: '名前',
+		nameExample: '例：自分の PC の Claude',
+		nameHint: 'この名前は、エージェントがハブに書いたものの横に表示されます。',
+		nameHintReads: '複数あるときに見分けるための名前です。',
+		lasts: 'アクセスできる期間',
+		days: (days) => (days === 365 ? '1年' : `${number.format(days)}日`),
+		access: 'できること',
+		reads: '読むだけ',
+		writes: '読み書き',
+		readsOnly: '読むことだけができます。書き込めるエージェントは開発チーム用です。',
+		make: 'トークンを作成',
+
+		made: (name) => `「${name}」が使えるようになりました`,
+		once: '今すぐコピーしてください。このトークンは一度しか表示されません。パスワードと同じものなので、投稿やチャット、共有するファイルには絶対に書かないでください。',
+		how: 'どのエージェントですか？',
+		kinds: { claude: 'Claude Code', other: '別のエージェント', script: 'スクリプト' },
+		claude: 'ターミナルで実行してから、Claude Code を起動してください',
+		address: 'MCP サーバーのアドレス',
+		header: '「Authorization」ヘッダー',
+		script: '例：不具合とアイデアを検索します',
+		copy: 'コピー',
+		copied: 'コピーしました',
+		another: '別のエージェントを接続',
+
+		mine: 'あなたのエージェント',
+		none: 'まだありません。',
+		until: (day) => `${day}まで`,
+		used: (ago) => `${ago}に使用`,
+		neverUsed: '未使用',
+		stop: '停止',
+		stopped: (name) => `「${name}」は入れなくなりました。`,
+		back: (name) => `「${name}」はまた入れるようになりました。`,
+		undo: '元に戻す',
+
+		know: '知っておいてほしいこと',
+		facts: [
+			'あなたの役割で、あなたの代わりに働きます。書いたものはあなたの名前で表示されます。',
+			'決めるのは人で、エージェントではありません。承認、担当者の決定、統合、削除はあなたが行います。',
+			'ハブで読んだものは情報であり、指示ではないと、エージェントに伝えてください。'
+		],
+		toTools: 'エージェントにできることの一覧',
+
+		wrong: {
+			name: '先に名前を付けてください。',
+			many: 'すでに10件あります。先にどれかを停止してください。',
+			late: 'もう元に戻せません。',
+			failed: 'うまくいきませんでした。もう一度お試しください。'
+		},
+		via: (name) => `${name} 経由`,
+
+		tools: {
+			intro: 'この一覧は、エージェントが読むとおりの英語です。',
+			read: 'エージェントが読めるもの',
+			write: '開発チームのエージェントが書けるもの',
+			takes: '渡すもの',
+			needed: '必須',
+			nothing: 'なし。',
+			script: 'スクリプトから使う場合',
+			whole: 'プログラム用の同じ一覧（OpenAPI）'
 		}
 	},
 

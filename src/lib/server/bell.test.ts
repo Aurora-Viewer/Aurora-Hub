@@ -54,7 +54,7 @@ const ask = async (body: string) => {
 };
 const update = async (text: string) => {
 	await moment();
-	return postUpdate(db, 'problems', id, team, text);
+	return postUpdate(db, 'problems', id, { id: team }, text);
 };
 const readNow = async () => {
 	await moment();

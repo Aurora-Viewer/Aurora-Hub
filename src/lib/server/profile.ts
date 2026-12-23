@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, isNotNull, isNull, notInArray, or, type SQL } from 'drizzle-orm';
 import { boardOf, type Kind, type PostRow } from '../board.ts';
+import { collectTokens } from './api/tokens.ts';
 import { isFollowed, isShown, readRows } from './board.ts';
 import { collectEvents } from './calendar.ts';
 import type { Database } from './db/index.ts';
@@ -174,7 +175,8 @@ export async function collectData(db: Database, me: string, site: string) {
 		saidOfTasks,
 		givenTasks,
 		calendar,
-		tests
+		tests,
+		agents
 	] = await Promise.all([
 		db.select().from(person).where(eq(person.id, me)),
 		db.select().from(change).where(eq(change.aboutId, me)).orderBy(asc(change.id)),
@@ -230,7 +232,8 @@ export async function collectData(db: Database, me: string, site: string) {
 			.where(and(eq(work.aboutId, me), isNull(work.undoneAt), isNull(task.removedAt)))
 			.orderBy(asc(work.id)),
 		collectEvents(db, me),
-		collectTests(db, me, site)
+		collectTests(db, me, site),
+		collectTokens(db, me)
 	]);
 	if (!who) return undefined;
 
@@ -272,6 +275,7 @@ export async function collectData(db: Database, me: string, site: string) {
 			since: createdAt,
 			lastUsed: lastSeenAt
 		})),
+		agents,
 		posts: posts.map(
 			({ id, kind, title, body, steps, viewer, why, status, hidden, createdAt }) => ({
 				kind,

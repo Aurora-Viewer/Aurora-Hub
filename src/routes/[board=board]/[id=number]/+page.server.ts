@@ -282,7 +282,7 @@ export const actions: Actions = {
 		const { board, id } = event.params;
 		const read = readSentences(typed(await event.request.formData(), 'text'));
 		if ('why' in read) return fail(400, { team: read.why });
-		if (!(await postUpdate(await database(), board, id, person.id, read.text))) {
+		if (!(await postUpdate(await database(), board, id, person, read.text))) {
 			error(404, 'No such post');
 		}
 		return did('updated');

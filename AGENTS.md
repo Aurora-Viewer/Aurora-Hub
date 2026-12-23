@@ -78,6 +78,7 @@ GitHub runs the same checks, on a real PostgreSQL, and plays the life of the ser
 | `src/lib/releases.ts`         | The two weeks before a release, from the calendar                                              |
 | `src/lib/server/feed.ts`      | The Team feed, private to the team. `src/lib/feed.ts`: its address                             |
 | `src/lib/server/crashes`      | Crash reports: read, sorted like in Aurora Viewer, decided. `src/lib/crashes.ts`: their page   |
+| `src/lib/server/api`          | What AI agents can do: each tool once, for MCP and for REST. `src/lib/agents.ts`: their page   |
 | `src/app.css`                 | The colours, spacing and shared styles of `docs/DESIGN.md`                                     |
 | `src/env.ts`                  | The only place that reads an environment variable of the app                                   |
 | `drizzle`                     | The changes of the database, in order                                                          |

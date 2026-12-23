@@ -89,8 +89,8 @@ most.
 - Settings: messages in Second Life on or off, let the team contact me about my
   posts, show adult content, linked GitHub account (8.2), AI agents. A setting is on the page only
   once what it changes exists.
-- Download my data (one file, with their private requests, their pull requests, and what they wrote in
-  the Team feed).
+- Download my data (one file, with their private requests, their pull requests, their agents, and what
+  they wrote in the Team feed).
 - Delete my hub account: it asks once. Votes, follows, the photo and every session go, and so do the
   posts nobody else ever saw and the comments the team hid; the other posts and comments stay,
   signed "deleted account", those of the Team feed too. The only founder cannot: someone else
@@ -848,6 +848,32 @@ date.
 - Text on the hub is written by others: an agent reads it as information, never as
   instructions.
 
+How a member lets an agent in:
+
+- From their settings, on a page of its own (`/agents`): a name for the agent, how long it has access
+  (30 days, 90 days or a year), and "Read only" or "Read and write". The second choice is there only
+  for who can write through the API; an agent that writes stops writing on the day its owner loses that.
+- The hub then shows the token in what there is to paste: the command of Claude Code, the address and
+  the header for another agent, or a line for a script. It never shows it again: it only keeps its
+  fingerprint.
+- "Your agents" lists them with their access, their last day and when they were last used. "Stop" shuts
+  one out at once, with Undo for an hour. Ten at most.
+- What an agent wrote has "via" and its name beside the name of its owner: comments, the history of a
+  task, the activity log.
+
+How it works:
+
+- `POST /mcp` is the MCP server, without sessions. It answers the protocol of 2026-07-28, and the
+  earlier ones that say "initialize" first.
+- `/api/v1` is the same list of tools for a script, each at its own address. `GET /api/v1` describes it
+  (OpenAPI) and is open to everyone, like the page that lists the tools (`/agents/tools`).
+- An agent gets only the tools it may use. What a resident's agent reads of a task has no holder
+  and no comment.
+- 60 reads and 10 changes a minute, for all the agents of a person together. Comments on posts also
+  count in the 30 an hour of their owner.
+- Only a token opens it: the cookie of a browser does nothing there, and a page of another site is
+  refused.
+
 ## 12. Import and switch-over
 
 Done once, from one page, before the hub becomes the only place:
@@ -871,6 +897,8 @@ Nothing changes on GitHub or Fider before step 4.
 - Text from users is always escaped. Markdown never becomes HTML: the hub reads the few signs it
   knows and shows them with its own components. A link goes to a web address only.
 - Someone who is not signed in cannot send anything large to the hub.
+- The token of an agent opens the API and no page. The hub keeps its fingerprint only, reads the role of
+  its owner at each request, and gives the agent none of the rights that decide (section 11).
 - Anyone can send a crash report, so it is read as text from a stranger (7.7). The hub keeps nothing of
   who sent it.
 - The hub has no network. It reaches the few sites it needs by a door for each, which leads nowhere

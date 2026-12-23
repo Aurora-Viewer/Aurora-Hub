@@ -67,7 +67,8 @@ export const SWITCHES = {
 	tasks: ['tasks', 'task-priority', 'epics'],
 	tests: ['test-bench', 'create-tests'],
 	planning: ['calendar', 'releases'],
-	viewer: ['crashes']
+	viewer: ['crashes'],
+	agents: ['write-api']
 } as const satisfies Record<string, readonly Right[]>;
 export type Switched = (typeof SWITCHES)[keyof typeof SWITCHES][number];
 

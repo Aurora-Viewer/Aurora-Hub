@@ -93,7 +93,7 @@ export interface PostPlan {
 }
 
 /** What someone did to a task, for its short history. GitHub is one of them. */
-export type TaskEvent = { by: string | null; at: Date } & (
+export type TaskEvent = { by: string | null; via?: string | null; at: Date } & (
 	| { what: 'made' }
 	| { what: 'moved'; column: Column }
 	| { what: 'assigned' | 'taken' | 'let-go' | 'unassigned'; username: string | null }
@@ -103,6 +103,8 @@ export interface TaskComment {
 	id: number;
 	/** Nothing once their account is deleted. */
 	author: string | null;
+	/** Their agent wrote it: the name of its token. */
+	via: string | null;
 	photo: string | null;
 	/** Written by the person who reads this. */
 	mine: boolean;

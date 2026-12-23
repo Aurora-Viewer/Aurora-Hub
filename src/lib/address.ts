@@ -186,6 +186,10 @@ export function profileAddress(
 	return resolve(text ? `${PROFILE[page]}?${text}` : PROFILE[page]);
 }
 
+/** Where a member lets their AI agents in, and the list of what those can do. */
+export const agentsAddress = (page: 'tokens' | 'tools' = 'tokens'): ResolvedPathname =>
+	resolve(page === 'tools' ? '/agents/tools' : '/agents');
+
 /** "My work". */
 export function workAddress(rows = 0): ResolvedPathname {
 	return resolve(rows > ROWS_PER_PAGE ? `/work?rows=${String(rows)}` : '/work');

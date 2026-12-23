@@ -35,3 +35,24 @@ export class HourlyLimit {
 		return undefined;
 	}
 }
+
+const MINUTE = 60_000;
+
+/** So many times a minute for one key, like the token of an agent. */
+export class MinuteLimit {
+	#times = new Map<string, number[]>();
+
+	/** Counts this time, or says how many seconds to wait. */
+	take(key: string, most: number, now = Date.now()): { seconds: number } | undefined {
+		for (const [known, times] of this.#times) {
+			if ((times.at(-1) ?? 0) <= now - MINUTE) this.#times.delete(known);
+		}
+		const times = (this.#times.get(key) ?? []).filter((time) => time > now - MINUTE);
+		if (times.length >= most) {
+			const last = times[times.length - most] ?? now;
+			return { seconds: Math.ceil((last + MINUTE - now) / 1000) };
+		}
+		this.#times.set(key, [...times, now]);
+		return undefined;
+	}
+}

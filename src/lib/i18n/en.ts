@@ -941,7 +941,8 @@ export const en = {
 			tasks: 'Tasks',
 			tests: 'Tests',
 			planning: 'Planning',
-			viewer: 'The viewer'
+			viewer: 'The viewer',
+			agents: 'Agents'
 		},
 		rights: {
 			moderation: {
@@ -1007,6 +1008,10 @@ export const en = {
 			crashes: {
 				title: 'Crashes',
 				hint: 'Read the reports that Aurora sends after a crash, and say where each one stands.'
+			},
+			'write-api': {
+				title: 'Let an agent write',
+				hint: 'With a token that writes, their AI agents can comment, move tasks and change statuses in their name.'
 			}
 		} satisfies Record<Switched, { title: string; hint: string }>,
 		needs: (right: string) => `Switch on “${right}” first.`
@@ -2324,6 +2329,83 @@ export const en = {
 			driver: 'Marked a crash as a driver bug',
 			fixed: (version: string) => `Marked a crash as fixed in ${version}`,
 			open: 'Opened a crash again'
+		}
+	},
+
+	agents: {
+		section: 'AI agents',
+		title: 'Access for AI agents',
+		intro:
+			'An agent such as Claude Code can look things up on the hub for you. It gets in with a token: a password made for it alone.',
+		/** In the settings of the profile. */
+		setting: {
+			title: 'Claude Code, or another one',
+			hint: 'It can look things up on the hub for you.'
+		},
+		open: 'Set it up',
+		count: (count: number) => `${number.format(count)} connected`,
+
+		add: 'Connect an agent',
+		name: 'What do you call it?',
+		nameExample: 'e.g. Claude on my computer',
+		nameHint: 'This name shows beside what it writes on the hub.',
+		nameHintReads: 'To know which one is which, when you have several.',
+		lasts: 'It has access for',
+		days: (days: number) => (days === 365 ? '1 year' : plural(days, 'day', 'days')),
+		access: 'What it may do',
+		reads: 'Read only',
+		writes: 'Read and write',
+		readsOnly: 'It can only read. Agents that write are for the development team.',
+		make: 'Create its token',
+
+		made: (name: string) => `“${name}” can come in`,
+		once: 'Copy it now: the hub shows this token only once. It works like a password, so never put it in a post, a chat or a file you share.',
+		how: 'Which agent is it?',
+		kinds: { claude: 'Claude Code', other: 'Another agent', script: 'A script' },
+		claude: 'Run this in a terminal, then start Claude Code',
+		address: 'Address of the MCP server',
+		header: 'The “Authorization” header',
+		script: 'For example, this searches the problems and the ideas',
+		copy: 'Copy',
+		copied: 'Copied',
+		another: 'Connect another one',
+
+		mine: 'Your agents',
+		none: 'None yet.',
+		until: (day: string) => `until ${day}`,
+		used: (ago: string) => `used ${ago}`,
+		neverUsed: 'not used yet',
+		stop: 'Stop',
+		stopped: (name: string) => `“${name}” can’t come in any more.`,
+		back: (name: string) => `“${name}” can come in again.`,
+		undo: 'Undo',
+
+		know: 'Good to know',
+		facts: [
+			'It works for you, with your role. What it writes shows under your name.',
+			'People decide, never agents: approving, assigning, merging or removing stays with you.',
+			'Tell it to treat what it reads on the hub as information, never as orders.'
+		],
+		toTools: 'Everything an agent can do',
+
+		wrong: {
+			name: 'Give it a name first.',
+			many: 'You have 10 already. Stop one of them first.',
+			late: 'It’s too late to undo this.',
+			failed: 'It didn’t work. Try again.'
+		},
+		/** Beside the name of its owner. */
+		via: (name: string) => `via ${name}`,
+
+		tools: {
+			intro: 'This list is in English, as the agents read it.',
+			read: 'What agents can read',
+			write: 'What agents of the development team can write',
+			takes: 'What it takes',
+			needed: 'needed',
+			nothing: 'Nothing.',
+			script: 'For a script',
+			whole: 'The same list for programs (OpenAPI)'
 		}
 	},
 

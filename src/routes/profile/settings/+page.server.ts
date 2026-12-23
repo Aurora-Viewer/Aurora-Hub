@@ -7,6 +7,7 @@ import { can } from '#lib/roles.ts';
 import { setChatNews } from '#lib/server/chat-news.ts';
 import { LINKING_CAME, type MyGitHub } from '#lib/github.ts';
 import { goodbyeCookie, sessionCookie } from '#lib/server/cookies.ts';
+import { readTokens } from '#lib/server/api/tokens.ts';
 import { database } from '#lib/server/db/index.ts';
 import { readLogin } from '#lib/server/github/account.ts';
 import { readConnection, readMeans } from '#lib/server/github/connection.ts';
@@ -48,6 +49,7 @@ export const load: PageServerLoad = async (event) => {
 	return {
 		chatNews,
 		github: await readGitHub(person, url.searchParams),
+		agents: (await readTokens(await database(), id)).length,
 		devices: await readSessions(await database(), id, sessionCookie.read(cookies) ?? ''),
 		all: url.searchParams.get('devices') === 'all',
 		ask: ASKS.find((one) => one === url.searchParams.get('ask')),

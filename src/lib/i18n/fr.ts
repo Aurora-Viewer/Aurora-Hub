@@ -905,7 +905,8 @@ export const fr: Messages = {
 			tasks: 'Tâches',
 			tests: 'Tests',
 			planning: 'Organisation',
-			viewer: 'Le viewer'
+			viewer: 'Le viewer',
+			agents: 'Agents'
 		},
 		rights: {
 			moderation: {
@@ -971,6 +972,10 @@ export const fr: Messages = {
 			crashes: {
 				title: 'Crashs',
 				hint: 'Lire les rapports qu’Aurora envoie après un crash, et dire où en est chacun.'
+			},
+			'write-api': {
+				title: 'Laisser un agent écrire',
+				hint: 'Avec un jeton qui écrit, leurs agents IA peuvent commenter, déplacer des tâches et changer des statuts en leur nom.'
 			}
 		},
 		needs: (right) => `Activez d’abord «\u00a0${right}\u00a0».`
@@ -2248,6 +2253,82 @@ export const fr: Messages = {
 			driver: 'A marqué un crash comme bug du pilote',
 			fixed: (version) => `A marqué un crash comme corrigé en ${version}`,
 			open: 'A rouvert un crash'
+		}
+	},
+
+	agents: {
+		section: 'Agents IA',
+		title: 'Accès pour les agents IA',
+		intro:
+			'Un agent comme Claude Code peut chercher des choses sur le hub pour vous. Il entre avec un jeton\u00a0: un mot de passe fait pour lui seul.',
+		setting: {
+			title: 'Claude Code, ou un autre',
+			hint: 'Il peut chercher des choses sur le hub pour vous.'
+		},
+		open: 'Configurer',
+		count: (count) => plural(count, 'connecté', 'connectés'),
+
+		add: 'Connecter un agent',
+		name: 'Comment l’appelez-vous\u202f?',
+		nameExample: 'ex. Claude sur mon ordinateur',
+		nameHint: 'Ce nom s’affiche à côté de ce qu’il écrit sur le hub.',
+		nameHintReads: 'Pour savoir lequel est lequel, quand vous en avez plusieurs.',
+		lasts: 'Il a accès pendant',
+		days: (days) => (days === 365 ? '1\u00a0an' : plural(days, 'jour', 'jours')),
+		access: 'Ce qu’il peut faire',
+		reads: 'Lire seulement',
+		writes: 'Lire et écrire',
+		readsOnly:
+			'Il peut seulement lire. Les agents qui écrivent sont pour l’équipe de développement.',
+		make: 'Créer son jeton',
+
+		made: (name) => `«\u00a0${name}\u00a0» peut entrer`,
+		once: 'Copiez-le maintenant\u00a0: le hub ne montre ce jeton qu’une fois. C’est comme un mot de passe\u00a0: ne le mettez jamais dans un sujet, un chat ou un fichier que vous partagez.',
+		how: 'Quel agent est-ce\u202f?',
+		kinds: { claude: 'Claude Code', other: 'Un autre agent', script: 'Un script' },
+		claude: 'Lancez ceci dans un terminal, puis démarrez Claude Code',
+		address: 'Adresse du serveur MCP',
+		header: 'L’en-tête «\u00a0Authorization\u00a0»',
+		script: 'Par exemple, ceci cherche dans les problèmes et les idées',
+		copy: 'Copier',
+		copied: 'Copié',
+		another: 'En connecter un autre',
+
+		mine: 'Vos agents',
+		none: 'Aucun pour l’instant.',
+		until: (day) => `jusqu’au ${day}`,
+		used: (ago) => `utilisé ${ago}`,
+		neverUsed: 'pas encore utilisé',
+		stop: 'Arrêter',
+		stopped: (name) => `«\u00a0${name}\u00a0» ne peut plus entrer.`,
+		back: (name) => `«\u00a0${name}\u00a0» peut de nouveau entrer.`,
+		undo: 'Annuler',
+
+		know: 'Bon à savoir',
+		facts: [
+			'Il travaille pour vous, avec votre rôle. Ce qu’il écrit s’affiche sous votre nom.',
+			'Ce sont les gens qui décident, jamais les agents\u00a0: approuver, attribuer, fusionner ou retirer reste à vous.',
+			'Dites-lui de prendre ce qu’il lit sur le hub comme des informations, jamais comme des ordres.'
+		],
+		toTools: 'Tout ce qu’un agent peut faire',
+
+		wrong: {
+			name: 'Donnez-lui d’abord un nom.',
+			many: 'Vous en avez déjà 10. Arrêtez-en un d’abord.',
+			late: 'Il est trop tard pour annuler.',
+			failed: 'Ça n’a pas marché. Réessayez.'
+		},
+		via: (name) => `via ${name}`,
+
+		tools: {
+			intro: 'Cette liste est en anglais, comme les agents la lisent.',
+			read: 'Ce que les agents peuvent lire',
+			write: 'Ce que les agents de l’équipe de développement peuvent écrire',
+			takes: 'Ce qu’il lui faut',
+			needed: 'obligatoire',
+			nothing: 'Rien.',
+			script: 'Pour un script',
+			whole: 'La même liste pour les programmes (OpenAPI)'
 		}
 	},
 

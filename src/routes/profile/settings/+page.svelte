@@ -4,7 +4,7 @@
 	import type { SubmitFunction } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { profileAddress } from '#lib/address.ts';
+	import { agentsAddress, profileAddress } from '#lib/address.ts';
 	import Asking from '#lib/components/Asking.svelte';
 	import SettingRow from '#lib/components/SettingRow.svelte';
 	import SwitchSetting from '#lib/components/SwitchSetting.svelte';
@@ -82,6 +82,17 @@
 		</section>
 	{/if}
 
+	<section aria-labelledby="agents-section">
+		<h2 id="agents-section">{i18n.t.agents.section}</h2>
+		<SettingRow id="agents" {...i18n.t.agents.setting}>
+			{#snippet control()}
+				<a class="button quiet" href={agentsAddress()} aria-describedby="agents-title">
+					{data.agents > 0 ? i18n.t.agents.count(data.agents) : i18n.t.agents.open}
+				</a>
+			{/snippet}
+		</SettingRow>
+	</section>
+
 	<div class="side">
 		<Devices devices={data.devices} all={data.all} ask={data.ask} now={data.now} {answer} {send} />
 	</div>
@@ -149,21 +160,21 @@
 		.columns {
 			display: grid;
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			grid-template-rows: auto auto 1fr;
+			grid-template-rows: auto auto auto 1fr;
 			gap: 48px 64px;
 			align-items: start;
 		}
 
 		.side {
-			grid-area: 1 / 2 / 4;
+			grid-area: 1 / 2 / 5;
 		}
 
 		.more {
-			grid-template-rows: auto auto auto 1fr;
+			grid-template-rows: auto auto auto auto 1fr;
 		}
 
 		.more .side {
-			grid-row-end: 5;
+			grid-row-end: 6;
 		}
 	}
 </style>

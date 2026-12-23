@@ -9,9 +9,15 @@ import { readDevice, type Device } from './device.ts';
 import type { Avatar } from './relay.ts';
 import { fingerprint, newSecret } from './secret.ts';
 
-/** Who is signed in, as the server knows them. */
-export interface Person {
+/** Who does something. */
+export interface Doer {
 	id: string;
+	/** The agent that does it for them, as they named its token. */
+	via?: string | undefined;
+}
+
+/** Who is signed in, as the server knows them. */
+export interface Person extends Doer {
 	username: string;
 	role: Role;
 	/** What their role opens today. */
@@ -73,6 +79,16 @@ export async function openSession(
 	return token;
 }
 
+/** What is read of someone, besides their rights. */
+export const personColumns = {
+	id: person.id,
+	username: person.username,
+	role: person.role,
+	photo: person.photoId,
+	showAdult: person.showAdult,
+	chatNews: person.chatNews
+};
+
 /** Who this browser is signed in as. Read at each request: a role that changes counts at once. */
 export async function readSession(
 	db: Database,
@@ -84,12 +100,7 @@ export async function readSession(
 	const [[found], choices] = await Promise.all([
 		db
 			.select({
-				id: person.id,
-				username: person.username,
-				role: person.role,
-				photo: person.photoId,
-				showAdult: person.showAdult,
-				chatNews: person.chatNews,
+				...personColumns,
 				locale: person.locale,
 				lastSeenAt: session.lastSeenAt
 			})
