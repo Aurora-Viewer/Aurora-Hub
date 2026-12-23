@@ -1,3 +1,4 @@
+import type { Reported } from './reports.ts';
 import type { Block } from './writing/written.ts';
 
 // What a list of posts is made of, shared by the pages and the server.
@@ -100,6 +101,8 @@ export interface CommentRow {
 	justHid: boolean;
 	/** The team said that this answer helped. */
 	helped: boolean;
+	/** The person who reads this told the moderators about it. */
+	reported: Reported | null;
 	/** A question from the team: its answers, the oldest first. */
 	answers?: CommentRow[];
 }
@@ -151,7 +154,9 @@ export type Done =
 	| 'hidden'
 	| 'published'
 	| 'shown'
-	| 'photo-removed';
+	| 'photo-removed'
+	/** They told the moderators about the post or a comment. */
+	| 'reported';
 export interface Answer {
 	done: Done;
 	/** What Undo took back, to write it better. */

@@ -41,6 +41,8 @@
 			case 'adult':
 			case 'not-adult':
 			case 'hide-comment':
+			case 'keep':
+			case 'keep-comment':
 			case 'show-comment':
 				return t[deed.is];
 			case 'merge':

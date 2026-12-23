@@ -916,6 +916,11 @@ export const en = {
 				`“${title}” and “${other}” stay two posts. You won’t be asked again.`,
 			'not-yet': (title: string) => `“${title}” waits for more votes.`,
 			hide: (title: string) => `“${title}” is hidden. Its author still sees it.`,
+			keep: (title: string) =>
+				`“${title}” stays. You’ll be asked again only if someone else reports it.`,
+			'keep-comment': (title: string) =>
+				`The comment on “${title}” stays. You’ll be asked again only if someone else reports it.`,
+			'hide-comment': (title: string) => `The comment on “${title}” is hidden.`,
 			'not-spam': (title: string) => `“${title}” stays. You won’t be asked again.`,
 			adult: (title: string) => `The picture of “${title}” is marked 18+.`,
 			'not-adult': (title: string) =>
@@ -1197,6 +1202,8 @@ export const en = {
 			'not-yet': 'Said “Not yet” about a post',
 			hide: 'Hid a post',
 			'hide-comment': 'Hid a comment',
+			keep: 'Said that a post can stay',
+			'keep-comment': 'Said that a comment can stay',
 			'not-spam': 'Said that a post is not spam',
 			adult: 'Marked a picture 18+',
 			'not-adult': 'Said that a picture is not for adults',
@@ -1454,6 +1461,41 @@ export const en = {
 			shown: 'Everyone sees the comment again.',
 			'photo-removed': 'Their photo is removed.'
 		}
+	},
+
+	/** What someone tells the moderators about a post or a comment, and the same in their queue. */
+	reporting: {
+		post: 'Report this post to the moderators',
+		comment: 'Report this comment to the moderators',
+		ask: 'What is wrong with it?',
+		faults: {
+			rude: 'Insulting or hurtful',
+			spam: 'Advertising or spam',
+			private: 'Someone’s private details',
+			adult: 'Adult content',
+			other: 'Something else'
+		},
+		words: 'Anything to add?',
+		who: 'Only the moderators read what you send. Whoever wrote this is not told.',
+		send: 'Send',
+		// In place of the question, for whoever sent it: nobody looked at it yet, or somebody did. A
+		// problem is "reported by" its author, so these say it with other words.
+		waits: 'You told the moderators about this. One of them will look at it.',
+		kept: 'You told the moderators about this. They have looked at it.',
+		wrong: {
+			fault: 'Choose what is wrong first.',
+			words: 'Say in a few words what is wrong.',
+			failed: 'That didn’t work. Try again in a moment.',
+			tooMany: (minutes: number) =>
+				`That’s a lot of reports in a short time. Try again in ${plural(minutes, 'minute', 'minutes')}.`
+		},
+		// In the queue.
+		on: (title: string) => `A comment on “${title}”`,
+		by: (count: number) =>
+			count === 1
+				? 'Someone says that it isn’t right'
+				: `${number.format(count)} people say that it isn’t right`,
+		hint: 'Whoever wrote it never knows that someone told you.'
 	},
 
 	/** What the AI saw in a post, for the team: the queue, and the post in English. */
@@ -2544,6 +2586,13 @@ export const en = {
 					'Tick “Adult content” under it when you add it. Readers see it blurred until they ask to see it.'
 				]
 			},
+			report: {
+				title: 'Someone wrote something hurtful',
+				text: [
+					'Press the flag beside it, and say what is wrong. The moderators look at it, and whoever wrote it never knows that it was you.',
+					'The flag is there once you’re signed in.'
+				]
+			},
 			words: { title: 'What does the word under a post mean?', text: [] },
 			dates: {
 				title: 'When will it be done?',
@@ -2630,6 +2679,12 @@ export const en = {
 					what: 'Your votes, the posts you follow, your photo and your settings',
 					why: 'To count, to tell you the news, and to show the hub the way you like it',
 					seen: 'Your photo and the number of votes: everyone. The rest: nobody',
+					until: 'As long as you have an account here'
+				},
+				reports: {
+					what: 'What you report to the moderators',
+					why: 'So that they can look at it',
+					seen: 'The moderators, with your name',
 					until: 'As long as you have an account here'
 				},
 				requests: {

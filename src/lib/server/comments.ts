@@ -32,6 +32,7 @@ import {
 	type ReadyPicture,
 	type SentPictures
 } from './pictures.ts';
+import { readMyReports } from './reports.ts';
 
 /** How long its author can put a removed comment back. Then it is erased. */
 export const REMOVED_LASTS = 60 * 60 * 1000;
@@ -122,8 +123,9 @@ export async function readComments(
 
 	const ids = [...shown, ...answers].map((one) => one.id);
 	const hidden = [...shown, ...answers].filter((one) => moderates && one.hiddenAt);
-	const [pictures, justHid] = await Promise.all([
+	const [pictures, reported, justHid] = await Promise.all([
 		ids.length ? readPictureRows(db, inArray(picture.commentId, ids)) : [],
+		readMyReports(db, viewer, postId, ids),
 		justHidComments(
 			db,
 			viewer,
@@ -147,6 +149,7 @@ export async function readComments(
 		hidden: one.hiddenAt !== null,
 		justHid: justHid.includes(one.id),
 		helped: one.helpedAt !== null && one.removedAt === null && one.hiddenAt === null,
+		reported: reported.get(one.id) ?? null,
 		...(questions.includes(one.id) && {
 			answers: answers
 				.filter((each) => each.answerTo === one.id)
@@ -159,6 +162,32 @@ export async function readComments(
 		rows: found.slice(0, rows).reverse().map(row),
 		older
 	};
+}
+
+/** One comment alone, for the moderators. */
+export type OneComment = Pick<
+	CommentRow,
+	'id' | 'author' | 'fromTeam' | 'written' | 'pictures' | 'createdAt'
+>;
+
+export async function readOneComment(db: Database, id: number): Promise<OneComment | undefined> {
+	const [[found], pictures] = await Promise.all([
+		db
+			.select({
+				author: person.username,
+				role: person.role,
+				body: comment.body,
+				createdAt: comment.createdAt
+			})
+			.from(comment)
+			.leftJoin(person, eq(person.id, comment.authorId))
+			.where(eq(comment.id, id)),
+		readPictureRows(db, eq(picture.commentId, id))
+	]);
+	if (!found) return undefined;
+	const { role, body, ...rest } = found;
+	const fromTeam = isTeam(role ?? undefined);
+	return { id, ...rest, fromTeam, written: readWritten(body), pictures };
 }
 
 /** The questions of the team on a post, and the one that waits for an answer: the newest only. */

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import IconCheck from '@tabler/icons-svelte/icons/circle-check';
+	import IconFlag from '@tabler/icons-svelte/icons/flag';
 	import { page } from '$app/state';
 	import { postAddress, readsEnglish, signInFor } from '#lib/address.ts';
 	import { readCommentsShown, type Answer } from '#lib/board.ts';
@@ -9,14 +10,17 @@
 	import ReadInEnglish from '#lib/components/ReadInEnglish.svelte';
 	import VoteBox from '#lib/components/VoteBox.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
+	import { mayReport } from '#lib/moderation.ts';
 	import { isOver } from '#lib/progress.ts';
 	import { readHere } from '#lib/read-here.svelte.ts';
 	import { isTeam } from '#lib/roles.ts';
 	import type { PageProps } from './$types';
 	import Comments from './Comments.svelte';
 	import Merged from './Merged.svelte';
+	import { askAddress, readAsked } from './hiding.ts';
 	import NotShown from './NotShown.svelte';
 	import Progress from './Progress.svelte';
+	import Report from './Report.svelte';
 	import TeamHalf from './TeamHalf.svelte';
 
 	let { data, form }: PageProps = $props();
@@ -40,6 +44,8 @@
 	const over = $derived(isOver(post.status));
 	// Only its author and the moderators are here: nothing to vote for nor to follow.
 	const shown = $derived(!post.hidden);
+	const mayReportIt = $derived(shown && !post.reported && mayReport(data.person, post));
+	const reporting = $derived(mayReportIt && readAsked('report') === 'post');
 	let body = $state<HTMLElement>();
 
 	readHere(() => ({ bell: data.bell, now: data.now, kind: post.kind, id: post.id }));
@@ -77,7 +83,25 @@
 							/>
 						{/if}
 					</MetaLine>
-					{#if shown}<FollowButton {post} ondone={say} />{/if}
+					{#if shown}
+						<div class="side">
+							<FollowButton {post} ondone={say} />
+							{#if mayReportIt && !reporting}
+								<a
+									class="flag"
+									id="report-post"
+									title={i18n.t.reporting.post}
+									aria-label={i18n.t.reporting.post}
+									href={askAddress(post, { report: 'post' })}
+									rel="nofollow"
+									data-sveltekit-reset="false"
+									data-sveltekit-replacestate
+								>
+									<IconFlag size={20} aria-hidden="true" />
+								</a>
+							{/if}
+						</div>
+					{/if}
 				</div>
 				{#if !shown || data.readOnly}
 					<!-- Why is said under it, or on top of the page. -->
@@ -95,6 +119,9 @@
 						</p>
 					{/if}
 				</div>
+				{#if reporting || (post.reported && shown)}
+					<Report {post} about="post" reported={post.reported} refused={form} ondone={say} />
+				{/if}
 			</div>
 			{#if post.hidden}
 				<NotShown {post} why={post.hidden} who={data.person} ondone={say} />
@@ -210,6 +237,27 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 12px 24px;
+	}
+
+	.side {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+	}
+
+	.flag {
+		width: 44px;
+		height: 44px;
+		display: grid;
+		place-items: center;
+		margin-right: -8px;
+		border-radius: var(--radius);
+		color: var(--text-3);
+	}
+
+	.flag:hover {
+		background: var(--surface-2);
+		color: var(--text);
 	}
 
 	.hint {

@@ -7,6 +7,7 @@
 	import IconDone from '@tabler/icons-svelte/icons/circle-check';
 	import IconCopy from '@tabler/icons-svelte/icons/copy';
 	import IconAdult from '@tabler/icons-svelte/icons/eye-off';
+	import IconFlag from '@tabler/icons-svelte/icons/flag';
 	import IconSpam from '@tabler/icons-svelte/icons/speakerphone';
 	import IconNew from '@tabler/icons-svelte/icons/user-plus';
 	import IconMany from '@tabler/icons-svelte/icons/users';
@@ -18,6 +19,7 @@
 	import PostText from '#lib/components/PostText.svelte';
 	import ReadInEnglish from '#lib/components/ReadInEnglish.svelte';
 	import TeamBox from '#lib/components/TeamBox.svelte';
+	import WrittenText from '#lib/components/WrittenText.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { LONGEST_SENTENCES } from '#lib/progress.ts';
 	import { can } from '#lib/roles.ts';
@@ -41,6 +43,10 @@
 		})
 	);
 	const alone = $derived(data.queue.count <= 1 && !data.pair);
+	/** The comment that was reported, when it is not the post. */
+	const comment = $derived(one?.is === 'reported' ? one.comment : undefined);
+	/** The reports that show: more of them say no more. */
+	const MOST_REPORTS = 5;
 	/** What was skipped stays so after a button, without JavaScript too. */
 	const kept = $derived(data.skipped.length > 0 ? `&skipped=${data.skipped.join('.')}` : '');
 
@@ -211,18 +217,31 @@
 	<section class="card" aria-labelledby="queue-title">
 		<div class="one">
 			<h2 id="queue-title" bind:this={heading} tabindex="-1">
-				<a href={postAddress(post)}>{post.title}</a>
+				<a href="{postAddress(post)}{comment ? `#comment-${String(comment.id)}` : ''}">
+					{comment ? i18n.t.reporting.on(post.title) : post.title}
+				</a>
 			</h2>
 			<MetaLine>
-				<span>
-					{post.author ? i18n.t.post.by[post.kind](post.author) : i18n.t.post.byDeleted[post.kind]}
-				</span>
-				<time datetime={post.createdAt.toISOString()}>{i18n.t.ago(post.createdAt, data.now)}</time>
-				{#if one.is !== 'new-account'}
-					<span>{i18n.t.post.vote[post.kind](post.votes)}</span>
-					<span>{i18n.t.post.comments(post.comments)}</span>
+				{#if comment}
+					<span>{comment.author ?? i18n.t.comments.deleted}</span>
+					<time datetime={comment.createdAt.toISOString()}>
+						{i18n.t.ago(comment.createdAt, data.now)}
+					</time>
+				{:else}
+					<span>
+						{post.author
+							? i18n.t.post.by[post.kind](post.author)
+							: i18n.t.post.byDeleted[post.kind]}
+					</span>
+					<time datetime={post.createdAt.toISOString()}>
+						{i18n.t.ago(post.createdAt, data.now)}
+					</time>
+					{#if one.is !== 'new-account'}
+						<span>{i18n.t.post.vote[post.kind](post.votes)}</span>
+						<span>{i18n.t.post.comments(post.comments)}</span>
+					{/if}
+					{@render english(post.id)}
 				{/if}
-				{@render english(post.id)}
 			</MetaLine>
 			{#if one.is === 'ready' && one.labels.length > 0}
 				<div class="labels"><LabelList labels={one.labels} name={i18n.t.labels.title} /></div>
@@ -230,6 +249,9 @@
 			<div class="text">
 				{#if one.is === 'adult'}
 					<Pictures pictures={[one.picture]} whole />
+				{:else if comment}
+					<WrittenText text={comment.written} />
+					<Pictures pictures={comment.pictures} />
 				{:else}
 					<PostText {post} />
 				{/if}
@@ -272,7 +294,36 @@
 		{:else}
 			<form class="decision" method="POST" use:enhance={decide}>
 				<input type="hidden" name="id" value={post.id} />
-				{#if one.is === 'new-account'}
+				{#if one.is === 'reported'}
+					{@const { pictures } = comment ?? post}
+					{#if comment}<input type="hidden" name="comment" value={comment.id} />{/if}
+					<p class="label">
+						<IconFlag size={20} aria-hidden="true" />{i18n.t.reporting.by(one.reports.length)}
+					</p>
+					<ul class="reports">
+						{#each one.reports.slice(0, MOST_REPORTS) as report (report.id)}
+							<li>
+								<strong>{i18n.t.reporting.faults[report.fault]}</strong>
+								{#if report.words}<p>{report.words}</p>{/if}
+								<MetaLine>
+									<span>{report.by}</span>
+									<time datetime={report.createdAt.toISOString()}>
+										{i18n.t.ago(report.createdAt, data.now)}
+									</time>
+								</MetaLine>
+							</li>
+						{/each}
+					</ul>
+					<div class="buttons">
+						{@render button('hideReported', i18n.t.hiding[comment ? 'comment' : 'post'], '')}
+						{#if pictures.some((picture) => !picture.adult)}
+							{@render button('markReported', i18n.t.looks.mark, 'quiet')}
+						{/if}
+						{@render button('keep', i18n.t.looks.fine, 'quiet')}
+					</div>
+					<p class="hint">{i18n.t.reporting.hint}</p>
+					{@render skip()}
+				{:else if one.is === 'new-account'}
 					<p class="label"><IconNew size={20} aria-hidden="true" />{t.newAccount}</p>
 					<p class="why">{t.held(one.days)}</p>
 					<div class="buttons">
@@ -464,6 +515,21 @@
 	.why {
 		font-size: 16px;
 		line-height: 24px;
+	}
+
+	.reports {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		margin-top: 4px;
+	}
+
+	.reports strong {
+		font-weight: 600;
+	}
+
+	.reports p {
+		overflow-wrap: anywhere;
 	}
 
 	.buttons {

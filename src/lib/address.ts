@@ -38,8 +38,8 @@ interface PostId {
 /** What a moderator is asked about before it is hidden: the post, or one of its comments. */
 export type Hiding = 'post' | number;
 
-/** What the page of a post asks: that, or why it matters most. */
-export type Asked = Hiding | 'highlight';
+/** What the page of a post asks: that, why it matters most, or what is wrong with it. */
+export type Asked = Hiding | 'highlight' | { report: Hiding };
 
 /** The page of a post, with that many comments, and that question. The team can read it in English. */
 export function postAddress(
@@ -52,14 +52,19 @@ export function postAddress(
 	if (english) params.set('english', 'yes');
 	if (comments && comments !== COMMENTS_SHOWN) params.set('comments', String(comments));
 	if (asked === 'highlight') params.set('highlight', 'yes');
+	else if (typeof asked === 'object') params.set('report', String(asked.report));
 	else if (asked) params.set('hide', String(asked));
 	const text = params.toString();
 	return resolve(`${boardOf(post.kind)}/${String(post.id)}${text && (`?${text}` as const)}`);
 }
 
-export function readHiding(params: Pick<URLSearchParams, 'get'>): Hiding | undefined {
-	const hide = params.get('hide') ?? '';
-	return hide === 'post' ? hide : readNumbers(hide)[0];
+/** What this page asks about, before it is hidden or for a report. */
+export function readHiding(
+	params: Pick<URLSearchParams, 'get'>,
+	what: 'hide' | 'report' = 'hide'
+): Hiding | undefined {
+	const about = params.get(what) ?? '';
+	return about === 'post' ? about : readNumbers(about)[0];
 }
 
 export const readsEnglish = (params: Pick<URLSearchParams, 'get'>): boolean =>

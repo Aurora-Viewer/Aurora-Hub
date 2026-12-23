@@ -1,4 +1,17 @@
-import { and, asc, count, desc, eq, gt, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import {
+	and,
+	asc,
+	count,
+	desc,
+	eq,
+	gt,
+	inArray,
+	isNotNull,
+	isNull,
+	ne,
+	or,
+	sql
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { boardOf, type Kind, type PictureRow, type PostRow } from '../board.ts';
 import type { IssueLine } from '../github.ts';
@@ -13,17 +26,27 @@ import {
 	type MergedPost
 } from '../moderation.ts';
 import { canUndo } from '../progress.ts';
+import type { ReportLine } from '../reports.ts';
 import { can, type Holder } from '../roles.ts';
 import { isOnTheWayOf, isShown, readPost, readRows, type PostPage } from './board.ts';
+import { readOneComment, type OneComment } from './comments.ts';
 import type { Database } from './db/index.ts';
 import { comment, decision, follow, lookAlike, person, picture, post, vote } from './db/schema.ts';
 import { isFrozen } from './freeze.ts';
 import { issueFollows, readIssue } from './github/issues.ts';
 import { moveWork, moveWorkBack } from './giving.ts';
-import { aboutPost, setPostHidden } from './hiding.ts';
+import { aboutComment, aboutPost, setCommentHidden, setPostHidden } from './hiding.ts';
 import { readLabels, readLabelsOf } from './labels.ts';
 import { readPictureRows } from './pictures.ts';
 import { asComment, asTyped } from './posting.ts';
+import {
+	answerReports,
+	moveReports,
+	moveReportsBack,
+	readReports,
+	readWaitingReports,
+	type ReportedThing
+} from './reports.ts';
 import { readSettings } from './settings.ts';
 import type { Person } from './sign-in/sessions.ts';
 import { readLooksAdult, readNamed, readReady, readSpam, readUnexplained } from './to-decide.ts';
@@ -131,11 +154,17 @@ interface Waiting {
 	why?: string;
 	/** The picture that may be for adults. */
 	pictureId?: string;
+	/** The comment that was reported, when it is not the post. */
+	commentId?: number | undefined;
 }
 
-/** Everything that waits for this person: first the posts nobody sees yet, the oldest first. */
+/**
+ * Everything that waits for this person: first what everyone sees and someone reported, then the posts
+ * nobody sees yet, the oldest first.
+ */
 async function readWaiting(db: Database, who: Moderator): Promise<Waiting[]> {
-	const [held, pairs, spam, adult, unexplained, ready] = await Promise.all([
+	const [reported, held, pairs, spam, adult, unexplained, ready] = await Promise.all([
+		can(who, 'moderation') ? readWaitingReports(db, who) : [],
 		db
 			.select({ id: post.id, title: post.title })
 			.from(post)
@@ -148,6 +177,9 @@ async function readWaiting(db: Database, who: Moderator): Promise<Waiting[]> {
 		can(who, 'approve-posts') ? readReady(db) : []
 	]);
 	const all: Waiting[] = [
+		...reported.map(({ commentId, ...one }) => {
+			return { ...one, is: 'reported' as const, commentId: commentId ?? undefined };
+		}),
 		...held.map((one) => ({ ...one, is: 'new-account' as const })),
 		...pairs.map(({ id, title, otherId, shared, why }) => {
 			return { id, title, is: 'double' as const, pair: { otherId, shared, why } };
@@ -183,6 +215,13 @@ export interface Pair extends InCommon {
 }
 
 export type Item =
+	/** Someone says what is wrong with it, or with this comment of it. */
+	| {
+			is: 'reported';
+			post: PostPage;
+			comment: OneComment | undefined;
+			reports: ReportLine[];
+	  }
 	| { is: 'new-account'; post: PostPage; days: number | null }
 	| { is: 'double'; pair: Pair }
 	/** The AI says why it may be spam. */
@@ -224,7 +263,7 @@ export async function readQueue(
 
 async function readItem(
 	db: Database,
-	{ id, is, pair, why, pictureId }: Waiting,
+	{ id, is, pair, why, pictureId, commentId }: Waiting,
 	by: By,
 	now: Date
 ): Promise<Item | undefined> {
@@ -239,6 +278,13 @@ async function readItem(
 		.where(eq(post.id, id));
 	const read = found && (await readPost(db, boardOf(found.kind), id, by.id, true));
 	if (!read) return undefined;
+	if (is === 'reported') {
+		const [reports, comment] = await Promise.all([
+			readReports(db, { postId: id, commentId }),
+			commentId ? readOneComment(db, commentId) : undefined
+		]);
+		return { is, post: read, comment, reports };
+	}
 	if (is === 'closed') return { is, post: read, issue: await readIssue(db, id, by, now) };
 	if (is === 'ready') {
 		const [all, has, frozen] = await Promise.all([
@@ -379,19 +425,91 @@ export async function hideSpam(
 	const about = (await asksSpam(db, by, id)) && (await readNamed(db, id));
 	if (!about) return undefined;
 	const done = await setPostHidden(db, by, boardOf(about.kind), id, true, now);
-	if (done !== 'done') return undefined;
-	const mine = and(
-		eq(decision.postId, id),
-		eq(decision.what, 'hide'),
-		eq(decision.personId, by.id)
-	);
+	return done === 'done' ? readHiding(db, by, { postId: id }) : undefined;
+}
+
+/** What this person just hid. */
+async function readHiding(
+	db: Database,
+	by: By,
+	{ postId, commentId }: ReportedThing
+): Promise<Decided | undefined> {
+	const it = commentId
+		? and(eq(decision.commentId, commentId), eq(decision.what, 'hide-comment'))
+		: and(eq(decision.postId, postId), eq(decision.what, 'hide'));
 	const [made] = await db
 		.select({ id: decision.id })
 		.from(decision)
-		.where(and(mine, isOpen))
+		.where(and(it, eq(decision.personId, by.id), isOpen))
 		.orderBy(desc(decision.id))
 		.limit(1);
 	return made && readDecided(db, made.id);
+}
+
+/** The same as for spam: someone else may have answered meanwhile. */
+const asksReport = async (db: Database, by: Moderator, { postId, commentId }: ReportedThing) =>
+	(await readWaitingReports(db, by)).some(
+		(one) => one.id === postId && one.commentId === (commentId ?? null)
+	);
+
+/** "Hide this post", or "Hide this comment", of what someone reported: the same as from its page. */
+export async function hideReported(
+	db: Database,
+	by: Moderator,
+	about: ReportedThing,
+	now = new Date()
+): Promise<Decided | undefined> {
+	const { postId, commentId } = about;
+	const found = (await asksReport(db, by, about)) && (await readNamed(db, postId));
+	if (!found) return undefined;
+	const done = commentId
+		? await setCommentHidden(db, by, postId, commentId, true, now)
+		: await setPostHidden(db, by, boardOf(found.kind), postId, true, now);
+	return done === 'done' ? readHiding(db, by, about) : undefined;
+}
+
+/** "It's fine", of what someone reported. It is asked about again when someone else reports it. */
+export async function keepReported(
+	db: Database,
+	by: Moderator,
+	{ postId, commentId }: ReportedThing,
+	now = new Date()
+): Promise<Decided | undefined> {
+	return db.transaction(async (step) => {
+		if (!(await asksReport(step, by, { postId, commentId }))) return undefined;
+		const what = commentId ? ('keep-comment' as const) : ('keep' as const);
+		const made = await decide(step, { postId, commentId, what, personId: by.id, createdAt: now });
+		if (made) await answerReports(step, { postId, commentId }, made.id);
+		return made;
+	});
+}
+
+/** "Mark it 18+", of what someone reported: all its pictures, and then it can stay. */
+export async function markReported(
+	db: Database,
+	by: Moderator,
+	about: ReportedThing,
+	now = new Date()
+): Promise<Decided | undefined> {
+	return db.transaction(async (step) => {
+		if (!(await asksReport(step, by, about))) return undefined;
+		const { postId, commentId } = about;
+		const its = commentId ? eq(picture.commentId, commentId) : eq(picture.postId, postId);
+		const marked = await step
+			.update(picture)
+			.set({ adult: true })
+			.where(and(its, eq(picture.adult, false)))
+			.returning({ id: picture.id });
+		// Somebody marked them meanwhile.
+		if (marked.length === 0) return undefined;
+		await keepReported(step, by, about, now);
+		let made: Decided | undefined;
+		for (const { id: pictureId } of marked) {
+			const one = { postId, what: 'adult' as const, pictureId };
+			made = await decide(step, { ...one, personId: by.id, createdAt: now });
+		}
+		return made;
+	});
 }
 
 /** "It's fine", of a post that may be spam: nobody is asked again. */
@@ -495,6 +613,7 @@ export async function mergePosts(
 			.update(picture)
 			.set({ postId: null, commentId: said.id })
 			.where(eq(picture.postId, id));
+		await moveReports(step, id, said.id);
 
 		await issueFollows(step, id, 'merged');
 		return decide(step, {
@@ -564,6 +683,7 @@ async function unmerge(
 			.update(picture)
 			.set({ postId: id, commentId: null })
 			.where(eq(picture.commentId, commentId));
+		await moveReportsBack(step, id, commentId);
 		await step.delete(comment).where(eq(comment.id, commentId));
 	}
 	await step
@@ -589,7 +709,8 @@ export async function undoDecision(
 			.where(and(eq(decision.id, id), isOpen, inArray(decision.what, IN_QUEUE)))
 			.for('update');
 		if (!found || !mayUndo(found, by, now)) return undefined;
-		const { postId, otherId, pictureId, what } = found;
+		const { postId, otherId, pictureId, commentId, what } = found;
+		let undone = eq(decision.id, id);
 
 		if (what === 'merge') {
 			// The post it is in has to be in the lists itself, or the comments are somewhere else.
@@ -607,7 +728,25 @@ export async function undoDecision(
 			await unmerge(step, postId, there.id, found);
 		} else if (what === 'adult') {
 			if (!pictureId) return undefined;
-			await step.update(picture).set({ adult: false }).where(eq(picture.id, pictureId));
+			// With the others of a post that was reported, and with what was said about it.
+			undone = sql`${and(
+				eq(decision.postId, postId),
+				eq(decision.personId, by.id),
+				eq(decision.createdAt, found.createdAt),
+				isOpen
+			)}`;
+			const pictures = step.select({ id: decision.pictureId }).from(decision).where(undone);
+			await step.update(picture).set({ adult: false }).where(inArray(picture.id, pictures));
+		} else if (what === 'hide-comment') {
+			// Shown again from its page since.
+			const since = and(eq(decision.commentId, commentId ?? 0), aboutComment, isOpen);
+			if ((await step.$count(decision, and(since, gt(decision.id, id)))) > 0) return undefined;
+			const done = await step
+				.update(comment)
+				.set({ hiddenAt: null })
+				.where(and(eq(comment.id, commentId ?? 0), isNotNull(comment.hiddenAt)))
+				.returning({ id: comment.id });
+			if (done.length === 0) return undefined;
 		} else if (what === 'publish' || what === 'reject' || what === 'hide') {
 			// It was hidden or published from its page since: that is where it is changed now. One that is
 			// hidden may have been published by the queue before.
@@ -622,7 +761,7 @@ export async function undoDecision(
 				.returning({ id: post.id });
 			if (done.length === 0) return undefined;
 		}
-		await step.update(decision).set({ undoneAt: now }).where(eq(decision.id, id));
+		await step.update(decision).set({ undoneAt: now }).where(undone);
 		return readDecided(step, id);
 	});
 }

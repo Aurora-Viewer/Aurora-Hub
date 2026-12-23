@@ -6,6 +6,7 @@ import { isTeam, type Role } from '../roles.ts';
 import { keepChange } from './activity.ts';
 import type { Database } from './db/index.ts';
 import { comment, decision, person, photo, post } from './db/schema.ts';
+import { answerReports } from './reports.ts';
 import type { Person } from './sign-in/sessions.ts';
 
 // What a moderator takes away from everyone, and gives back (docs/SPEC.md, section 7.1). A post or a
@@ -22,7 +23,7 @@ const isTheirs = (by: By, authorId: string | null, role: Role | null) =>
 
 /** What says whether everyone sees a post, and whether everyone sees a comment. */
 export const aboutPost = inArray(decision.what, ['publish', 'reject', 'hide']);
-const aboutComment = inArray(decision.what, ['hide-comment', 'show-comment']);
+export const aboutComment = inArray(decision.what, ['hide-comment', 'show-comment']);
 
 type Decision = typeof decision.$inferSelect;
 
@@ -56,7 +57,13 @@ async function decide(
 	if (last && (what === 'publish' || what === 'show-comment') && isUndo(last, by.id, now)) {
 		await step.update(decision).set({ undoneAt: now }).where(eq(decision.id, last.id));
 	} else {
-		await step.insert(decision).values({ ...made, personId: by.id, createdAt: now });
+		const [added] = await step
+			.insert(decision)
+			.values({ ...made, personId: by.id, createdAt: now })
+			.returning({ id: decision.id });
+		if (added && (what === 'hide' || what === 'hide-comment')) {
+			await answerReports(step, { postId, commentId }, added.id);
+		}
 	}
 }
 

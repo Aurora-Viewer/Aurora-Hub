@@ -14,8 +14,11 @@ import { allowed } from '#lib/server/guard.ts';
 import {
 	decideHeld,
 	decidePicture,
+	hideReported,
 	hideSpam,
 	keepApart,
+	keepReported,
+	markReported,
 	mergePosts,
 	notSpam,
 	putOff,
@@ -93,6 +96,14 @@ async function start(event: RequestEvent, what: 'started' | 'opened-again') {
 	return { answered, undone: false };
 }
 
+/** What someone reported: the post, or a comment of it. */
+async function aboutReport(event: RequestEvent, answer: typeof hideReported) {
+	const person = allowed(event, 'moderation');
+	const { form, id: postId } = await readForm(event);
+	const commentId = readNumbers(typed(form, 'comment'))[0];
+	return said(await answer(await database(), person, { postId, commentId }));
+}
+
 async function aboutPicture(event: RequestEvent, what: 'adult' | 'not-adult') {
 	const person = allowed(event, 'moderation');
 	const { form, id } = await readForm(event);
@@ -135,6 +146,10 @@ export const actions: Actions = {
 		const { id } = await readForm(event);
 		return said(await notSpam(await database(), person, id));
 	},
+
+	hideReported: (event) => aboutReport(event, hideReported),
+	keep: (event) => aboutReport(event, keepReported),
+	markReported: (event) => aboutReport(event, markReported),
 
 	adult: (event) => aboutPicture(event, 'adult'),
 	notAdult: (event) => aboutPicture(event, 'not-adult'),
