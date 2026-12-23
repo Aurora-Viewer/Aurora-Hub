@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { another, isPhone, isReadable, nameFor, open, ready, signIn } from './open.ts';
+import { another, isPhone, isReadable, nameFor, open, ready, signIn, write } from './open.ts';
 
 // The team moves a post along, and whoever follows it hears about it. Each screen has its own
 // posts: the two run at the same time on one hub.
@@ -212,8 +212,8 @@ test('what just came shows by itself, once', async ({ page, browser }) => {
 
 	// They are on the post: it follows by itself, and they are told all the same.
 	await page.waitForLoadState('networkidle');
-	const writing = page.getByRole('textbox').first();
-	await writing.fill('A comment they have not finished');
+	const writing = page.getByRole('textbox', { name: 'Add a comment' });
+	await write(writing, 'A comment they have not finished');
 	await say('It is in the next beta.');
 	await look();
 	await expect(progress(page)).toContainText('It is in the next beta.');
@@ -229,8 +229,8 @@ test('a page that is open keeps what they write while the hub restarts', async (
 		page,
 		isPhone(page) ? 'Mini-map forgets its zoom' : 'Search results lose my place when'
 	);
-	const writing = page.getByRole('textbox').first();
-	await writing.fill('A comment they have not finished');
+	const writing = page.getByRole('textbox', { name: 'Add a comment' });
+	await write(writing, 'A comment they have not finished');
 	await page.route(/\/(?:health|__data\.json)/, (asked) => asked.fulfill({ status: 502 }));
 	const asked = page.waitForResponse(/\/health$/);
 	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
