@@ -42,6 +42,7 @@ let db: Database;
 let connection: Connection;
 interface Someone {
 	id: string;
+	username: string;
 	role: Role;
 	rights: ReturnType<typeof rightsOf>;
 }
@@ -101,7 +102,7 @@ beforeAll(async () => {
 			.insert(person)
 			.values({ username: `${name}.test`, role })
 			.returning({ id: person.id });
-		people[name] = { id: one!.id, role, rights: rightsOf(role) };
+		people[name] = { id: one!.id, username: `${name}.test`, role, rights: rightsOf(role) };
 	}
 	await keepApp(db, means, 'word');
 	await findPlace(db, (await readConnection(db, means))!, people.founder);

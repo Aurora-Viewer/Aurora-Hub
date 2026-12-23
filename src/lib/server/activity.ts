@@ -111,6 +111,10 @@ function readChange(
 		return was && is && { is: 'role', username, before: was, after: is };
 	}
 	if (what === 'photo') return { is: 'photo', username };
+	if (what === 'feed') {
+		const removed = known(['post', 'comment'], name);
+		return removed && { is: 'feed', what: removed, username, undone: after === 'back' };
+	}
 	if (what === 'right') {
 		const right = known(Object.values(SWITCHES).flat(), name);
 		return right && role ? { is: 'right', role, right, has: after === 'yes' } : undefined;

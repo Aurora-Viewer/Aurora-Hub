@@ -26,6 +26,8 @@ async function openPost(page: Page, title: string) {
 }
 
 test('during a freeze, only some posts start', async ({ browser }) => {
+	// Several people, each on their own page.
+	test.setTimeout(90_000);
 	const founder = await visit(browser, 'founder.freeze');
 	const developer = await visit(browser, 'developer.freeze');
 	await connectGitHub(founder, true);

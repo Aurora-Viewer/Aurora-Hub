@@ -48,6 +48,7 @@ export const fr: Messages = {
 	},
 
 	teamPages: {
+		feed: 'Fil de l’équipe',
 		work: 'Mon travail',
 		moderation: 'Modération',
 		inbox: 'Boîte de réception',
@@ -1470,6 +1471,72 @@ export const fr: Messages = {
 			failed: 'GitHub ne répond pas. Réessayez dans un instant.',
 			refused: 'GitHub a refusé. Essayez là-bas pour voir pourquoi.',
 			unlinked: 'GitHub ne connaît plus ce lien. Liez votre compte à nouveau.'
+		}
+	},
+
+	feed: {
+		only: 'Seule l’équipe voit cette page.',
+		ask: 'Sur quoi travaillez-vous\u202f?',
+		example:
+			'ex. La nouvelle fenêtre de caméra\u00a0: les curseurs marchent, je passe aux boutons.',
+		hint: 'Écrivez @ et un nom d’utilisateur pour prévenir quelqu’un de l’équipe.',
+		about: 'À propos d’un problème ou d’une idée\u202f?',
+		aboutExample: 'Son numéro ou son adresse',
+		send: 'Publier',
+		sending: 'Publication…',
+		none: 'Rien pour le moment.',
+		noneHint:
+			'C’est ici que l’équipe dit sur quoi elle travaille. Écrivez le premier message\u00a0: une ligne suffit.',
+		gone: 'Ce message n’est plus là.',
+		goneHint: 'La personne qui l’a écrit l’a retiré, ou un chef de projet.',
+		pinned: 'Épinglé',
+		pin: 'Épingler en haut',
+		unpin: 'Ne plus épingler',
+		edit: 'Modifier votre message',
+		save: 'Enregistrer',
+		saving: 'Enregistrement…',
+		remove: 'Retirer ce message',
+		removeComment: 'Retirer ce commentaire',
+		asks: {
+			post: (comments) =>
+				comments === 0
+					? 'Retirer ce message\u202f? Vous aurez une heure pour le remettre.'
+					: `Retirer ce message et ${comments === 1 ? 'son commentaire' : `ses ${number.format(comments)} commentaires`}\u202f? Vous aurez une heure pour le remettre.`,
+			comment: 'Retirer ce commentaire\u202f? Vous aurez une heure pour le remettre.'
+		},
+		yes: 'Retirer',
+		removed: 'Vous avez retiré ce message.',
+		like: 'J’aime',
+		likes: (count) => plural(count, 'personne', 'personnes'),
+		names: (names) => list.format(names),
+		comments: 'Commentaires',
+		all: (count) => `Voir les ${number.format(count)} commentaires`,
+		comment: 'Commenter',
+		commentExample: 'ex. Ça marche ici. @nova.wren, tu peux essayer sous Linux\u202f?',
+		noSuch: 'Aucun problème ni aucune idée n’a ce numéro ou cette adresse.',
+		did: {
+			posted: 'Votre message est dans le fil.',
+			commented: 'Votre commentaire est publié.',
+			saved: 'Vos changements sont enregistrés.',
+			removed: 'C’est retiré.',
+			back: 'C’est remis.',
+			liked: 'Vous aimez ce message.',
+			unliked: 'Vous n’aimez plus ce message.',
+			pinned: 'Épinglé en haut du fil.',
+			unpinned: 'Il n’est plus épinglé.'
+		},
+		news: {
+			commented: (by) => `${by} a commenté votre message dans le fil de l’équipe`,
+			named: (by) => `${by} a écrit votre nom dans le fil de l’équipe`
+		},
+		picture: 'Une image',
+		chat: {
+			commented: 'Quelqu’un a commenté votre message dans le fil de l’équipe.',
+			named: 'Quelqu’un a écrit votre nom dans le fil de l’équipe.'
+		},
+		log: {
+			post: (name) => `A retiré un message de ${name} du fil de l’équipe`,
+			comment: (name) => `A retiré un commentaire de ${name} du fil de l’équipe`
 		}
 	},
 

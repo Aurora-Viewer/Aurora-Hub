@@ -56,7 +56,21 @@ export interface RequestNews {
 	by: string;
 }
 
-export type BellLine = BellRow | RequestNews | PullNews;
+/** One line about a post of the team's wall. */
+export interface FeedNews {
+	kind: 'feed';
+	id: number;
+	/** How it starts. Empty when it is a picture without a word. */
+	title: string;
+	at: Date;
+	unread: boolean;
+	/** Someone wrote under their post, or wrote their name. */
+	what: 'commented' | 'named';
+	/** Who did. Nobody's name once their account is deleted. */
+	by: string | null;
+}
+
+export type BellLine = BellRow | RequestNews | PullNews | FeedNews;
 
 export const MOST_ROWS_IN_BELL = 30;
 

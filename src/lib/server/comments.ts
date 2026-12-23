@@ -270,7 +270,7 @@ export async function editComment(
 	return db.transaction(async (step) => {
 		const [found] = await step.select({ body: comment.body }).from(comment).where(mine);
 		if (!found) return false;
-		const changed = pictures ? await changePictures(step, id, pictures) : false;
+		const changed = pictures ? await changePictures(step, { commentId: id }, pictures) : false;
 		if (changed || found.body !== body) {
 			await step.update(comment).set({ body, editedAt: now }).where(mine);
 		}

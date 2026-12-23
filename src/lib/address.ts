@@ -13,6 +13,7 @@ import {
 	type BoardSearch,
 	type Kind
 } from './board.ts';
+import { writeFeedPlace, type FeedPlace } from './feed.ts';
 import type { GitHubCame, LinkingCame } from './github.ts';
 import { writeMemberSearch, type MemberSearch } from './members.ts';
 import { writeInboxSearch, type InboxSearch, type Topic } from './requests.ts';
@@ -286,3 +287,9 @@ export const reviewsAddress = (number?: number): ResolvedPathname =>
 
 export const readPull = (params: Pick<URLSearchParams, 'get'>): number | undefined =>
 	readNumbers(params.get('pr') ?? '')[0];
+
+/** The wall of the team, with what is open on it. */
+export function feedAddress(place: Partial<FeedPlace> = {}): ResolvedPathname {
+	const text = writeFeedPlace(place);
+	return resolve(text ? `/feed?${text}` : '/feed');
+}

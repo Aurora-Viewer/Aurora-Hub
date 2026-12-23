@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
+	import IconNamed from '@tabler/icons-svelte/icons/at';
 	import IconBell from '@tabler/icons-svelte/icons/bell';
 	import IconPublished from '@tabler/icons-svelte/icons/circle-check';
 	import IconRejected from '@tabler/icons-svelte/icons/eye-off';
@@ -12,20 +13,21 @@
 	import IconMessage from '@tabler/icons-svelte/icons/message';
 	import IconThumb from '@tabler/icons-svelte/icons/thumb-up';
 	import {
+		feedAddress,
 		inboxAddress,
 		postAddress,
 		profileAddress,
 		pullsAddress,
 		requestsAddress
 	} from '#lib/address.ts';
-	import { BELL, type BellLine, type News } from '#lib/bell.ts';
+	import { BELL, type BellLine, type FeedNews, type News } from '#lib/bell.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { tellRead } from '#lib/read.ts';
 	import { LOOKS, PULL_LOOKS, type Look } from './looks.ts';
 	import Popup from './Popup.svelte';
 
-	// What happened to the posts someone follows, to their private requests and to their pull requests: one line for each
-	// (docs/SPEC.md, section 10).
+	// What happened to the posts someone follows, to their private requests, to their pull requests and
+	// on the wall of the team: one line for each (docs/SPEC.md, section 10).
 	let { rows, at }: { rows: BellLine[]; at: Date } = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.bell);
@@ -68,6 +70,10 @@
 		merged: 'merged'
 	} as const;
 	const REQUEST: Look = { icon: IconRequest, color: 'var(--violet-text)' };
+	const FEED: Record<FeedNews['what'], Look> = {
+		commented: { icon: IconMessage, color: 'var(--violet-text)' },
+		named: { icon: IconNamed, color: 'var(--violet-text)' }
+	};
 	const lookOf = (news: News | undefined) =>
 		news?.what === 'status' ? LOOKS[news.status] : LOOKS_LIKE[news?.what ?? 'update'];
 
@@ -81,6 +87,10 @@
 			const { said, someone, wasMerged } = i18n.t.pulls;
 			const words = row.what === 'merged' ? wasMerged : said[row.what](row.by ?? someone);
 			return { address: pullsAddress(row.id), look: PULL_LOOKS[STEP_OF[row.what]], words };
+		}
+		if (row.kind === 'feed') {
+			const words = i18n.t.feed.news[row.what](row.by ?? i18n.t.comments.deleted);
+			return { address: feedAddress({ post: row.id }), look: FEED[row.what], words };
 		}
 		const words = row.news.map((one) => t.news(row.kind, one)).join(' · ');
 		return { address: postAddress(row), look: lookOf(row.news[0]), words };
@@ -132,7 +142,7 @@
 							<Icon size={20} aria-hidden="true" />
 						</span>
 						<span class="text">
-							<span class="title">{row.title}</span>
+							<span class="title">{row.title || i18n.t.feed.picture}</span>
 							<span class="news">{words}</span>
 							<time datetime={row.at.toISOString()}>{i18n.t.ago(row.at, at)}</time>
 						</span>

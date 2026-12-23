@@ -136,7 +136,8 @@ export async function checkPictures(): Promise<void> {
 	if (!(await makeAgain(file))) throw new Error('The hub cannot read pictures here');
 }
 
-type Owner = { postId: number } | { commentId: number } | { messageId: number };
+type Owner =
+	{ postId: number } | { commentId: number } | { messageId: number } | { feedPostId: number };
 
 export async function savePictures(
 	db: Database,
@@ -150,20 +151,20 @@ export async function savePictures(
 		.values(pictures.map((one, index) => ({ ...one, ...owner, place: from + index })));
 }
 
-/** Brings the pictures of a comment to what its author sent. True when something changed. */
+/** Brings the pictures of a text to what its author sent. True when something changed. */
 export async function changePictures(
 	db: Database,
-	commentId: number,
+	owner: { commentId: number } | { feedPostId: number },
 	{ added, kept }: SentPictures
 ): Promise<boolean> {
-	const before = await readPictureRows(db, eq(picture.commentId, commentId));
+	const its =
+		'commentId' in owner
+			? eq(picture.commentId, owner.commentId)
+			: eq(picture.feedPostId, owner.feedPostId);
+	const before = await readPictureRows(db, its);
 	const stay = kept.filter((one) => before.some((each) => each.id === one.id));
 	const ids = stay.map((one) => one.id);
-	await db
-		.delete(picture)
-		.where(
-			and(eq(picture.commentId, commentId), ids.length ? notInArray(picture.id, ids) : undefined)
-		);
+	await db.delete(picture).where(and(its, ids.length ? notInArray(picture.id, ids) : undefined));
 	const marked = stay.filter(
 		(one) => before.find((each) => each.id === one.id)?.adult !== one.adult
 	);
@@ -171,13 +172,13 @@ export async function changePictures(
 		await db
 			.update(picture)
 			.set({ adult })
-			.where(and(eq(picture.id, id), eq(picture.commentId, commentId)));
+			.where(and(eq(picture.id, id), its));
 	}
 	const [last] = await db
 		.select({ place: max(picture.place) })
 		.from(picture)
-		.where(eq(picture.commentId, commentId));
-	await savePictures(db, { commentId }, added, (last?.place ?? -1) + 1);
+		.where(its);
+	await savePictures(db, owner, added, (last?.place ?? -1) + 1);
 	return added.length > 0 || marked.length > 0 || stay.length !== before.length;
 }
 
@@ -185,12 +186,19 @@ export async function changePictures(
 export async function readPictureRows(
 	db: Database,
 	where: SQL | undefined
-): Promise<(PictureRow & { commentId: number | null; messageId: number | null })[]> {
+): Promise<
+	(PictureRow & {
+		commentId: number | null;
+		messageId: number | null;
+		feedPostId: number | null;
+	})[]
+> {
 	return db
 		.select({
 			id: picture.id,
 			commentId: picture.commentId,
 			messageId: picture.messageId,
+			feedPostId: picture.feedPostId,
 			adult: picture.adult,
 			width: picture.width,
 			height: picture.height
@@ -202,8 +210,8 @@ export async function readPictureRows(
 
 /**
  * One picture. Those of a removed comment are gone with it, and those of a post or a comment that
- * everyone does not see are for its author and the moderators. Those of a private request are never
- * found here: src/lib/server/requests.ts.
+ * everyone does not see are for its author and the moderators. Those of a private request and of the
+ * wall of the team are never found here: src/lib/server/requests.ts, src/lib/server/feed.ts.
  */
 export async function readPicture(
 	db: Database,

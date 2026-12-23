@@ -9,6 +9,7 @@ import { harmless, LONGEST_MESSAGE, setChatNews, tellNews, writeNews } from './c
 import type { Database } from './db/index.ts';
 import { githubAccount, person, post, pull, reviewRequest, setting } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
+import { addFeedComment, addFeedPost } from './feed.ts';
 import { giveTo, highlight } from './giving.ts';
 import { markRequestRead, openRequest, say, takeRequest } from './requests.ts';
 import { ObjectAway } from './sign-in/relay.ts';
@@ -30,11 +31,12 @@ beforeAll(async () => {
 
 async function newPerson(name: string) {
 	const key = `a0000000-0000-4000-8000-${String(++turn).padStart(12, '0')}`;
+	const username = `${name}${String(turn)}.test`;
 	const [one] = await db
 		.insert(person)
-		.values({ username: `${name}${String(turn)}.test`, avatarKey: key, role: 'founder' })
+		.values({ username, avatarKey: key, role: 'founder' })
 		.returning({ id: person.id });
-	return { id: one?.id ?? '', key };
+	return { id: one?.id ?? '', key, username };
 }
 
 async function newPost(title: string, author = nova.id) {
@@ -77,6 +79,9 @@ async function wait(minutes: number) {
 		pull: ['reviewed_at', 'ended_at'],
 		review_request: ['answered_at'],
 		github_account: ['read_at'],
+		feed_post: ['created_at'],
+		feed_comment: ['created_at'],
+		feed_read: ['at'],
 		person: ['all_read_at', 'told_until', 'told_at']
 	};
 	for (const [table, columns] of Object.entries(times)) {
@@ -265,6 +270,30 @@ describe('the news in local chat', () => {
 		expect(await tell(70)).toBe(0);
 	});
 
+	it('says that something is said to them on the wall of the team, and not a word of it', async () => {
+		const [dev, named] = [await newPerson('wall'), await newPerson('named')];
+		await moment();
+		const wall = await addFeedPost(db, dev.id, { body: 'A secret camera' });
+		expect(await tell(11)).toBe(0);
+		await moment();
+		await addFeedComment(db, team.id, wall, `Whisper to @${named.username}`);
+		expect(await tell(11)).toBe(2);
+		const place = `\n${SITE}/feed?post=${String(wall)}\n`;
+		expect(texts(dev)).toEqual([
+			expect.stringContaining(`Someone commented on your post in the Team feed.${place}`)
+		]);
+		expect(texts(named)).toEqual([
+			expect.stringContaining(`Someone named you in the Team feed.${place}`)
+		]);
+		expect(texts(dev)[0]).not.toMatch(/secret|Whisper/);
+
+		// Out of the team, they hear nothing of it any more.
+		await wait(60);
+		await db.update(person).set({ role: 'resident' }).where(eq(person.id, dev.id));
+		await addFeedComment(db, team.id, wall, 'Another');
+		expect(await tell(11)).toBe(0);
+	});
+
 	it('says nothing to someone made up, who is nobody in Second Life', async () => {
 		await db.update(person).set({ avatarKey: null }).where(eq(person.id, nova.id));
 		await move('new', 'planned');
@@ -308,7 +337,7 @@ describe('one message', () => {
 
 	it('begins with the private requests, and counts them too', async () => {
 		const rows = [1, 2, 3].map((number) => row(`Post ${String(number)}`, [update('Ok')]));
-		const text = await writeNews(rows, 'en', SITE, [{ id: 7, what: 'answered' }]);
+		const text = await writeNews(rows, 'en', SITE, { requests: [{ id: 7, what: 'answered' }] });
 		expect(text).toMatch(/^News from the hub\nThe team answered .*\n.*\/requests\/7\n“Post 1”/);
 		expect(text).toContain('And 1 more, in the bell of the hub.');
 	});

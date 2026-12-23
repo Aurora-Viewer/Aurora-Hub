@@ -1,5 +1,5 @@
 import { and, eq, isNotNull, isNull, lte, or, sql, type Column, type SQL } from 'drizzle-orm';
-import type { BellRow, News, RequestNews } from '../bell.ts';
+import type { BellRow, FeedNews, News, RequestNews } from '../bell.ts';
 import { boardOf } from '../board.ts';
 import type { PullNews } from '../pulls.ts';
 import { loadMessages, type Locale } from '../i18n/index.ts';
@@ -20,6 +20,7 @@ import {
 	vote,
 	work
 } from './db/schema.ts';
+import { readFeedNews, toldByFeed } from './feed.ts';
 import { readChoices } from './members.ts';
 import { readRequestNews } from './requests.ts';
 import { readPullNews } from './reviews.ts';
@@ -85,16 +86,22 @@ function harmlessNews(news: News): News {
 	}
 }
 
+interface Mine {
+	requests?: Pick<RequestNews, 'id' | 'what'>[];
+	pulls?: Pick<PullNews, 'id' | 'title' | 'what' | 'by'>[];
+	feed?: Pick<FeedNews, 'id' | 'what'>[];
+}
+
 /**
- * The message, in their language. Of a private request it says that something is new, and where: not a
- * word of it, not even its subject.
+ * The message, in their language. Of a private request and of the wall of the team it says that
+ * something is new, and where: not a word of it, not even its subject.
  */
 export async function writeNews(
 	rows: Pick<BellRow, 'id' | 'kind' | 'title' | 'news'>[],
 	locale: Locale,
 	site: string,
-	requests: Pick<RequestNews, 'id' | 'what'>[] = [],
-	pulls: Pick<PullNews, 'id' | 'title' | 'what' | 'by'>[] = []
+	/** What is theirs alone. */
+	{ requests = [], pulls = [], feed = [] }: Mine = {}
 ): Promise<string> {
 	const t = await loadMessages(locale);
 	const letters = requests.map(({ id, what }) => {
@@ -112,8 +119,11 @@ export async function writeNews(
 		const words = what === 'merged' ? wasMerged : said[what](by ?? someone);
 		return `${named} ${words}\n${site}/pull-requests?pr=${String(id)}`;
 	});
+	const onWall = feed.map(
+		({ id, what }) => `${t.feed.chat[what]}\n${site}/feed?post=${String(id)}`
+	);
 	// What is for them alone comes first.
-	const lines = [...letters, ...changes, ...posts];
+	const lines = [...letters, ...changes, ...onWall, ...posts];
 	// Not every font of a viewer has the narrow spaces of French.
 	const all = (count: number) =>
 		[
@@ -181,6 +191,8 @@ async function findConcerned(db: Database, now: number): Promise<string[]> {
 				union all
 				select ${pull.endedAt}, ${pull.personId}
 				from ${pull} where state = 'merged' and ${lately(pull.endedAt)}
+				union all
+				${toldByFeed(lately)}
 			) as lately`
 		)
 		.innerJoin(person, eq(person.id, sql`lately.person_id`))
@@ -225,6 +237,7 @@ export async function tellNews(
 					key: person.avatarKey,
 					locale: person.locale,
 					toldUntil: person.toldUntil,
+					username: person.username,
 					role: person.role
 				})
 				.from(person)
@@ -236,9 +249,12 @@ export async function tellNews(
 			const rows = await readFresh(db, id, after, until);
 			const requests = await readRequestNews(db, { id, rights }, { after, until });
 			const pulls = await readPullNews(db, id, { after, until });
-			const some = rows.length + requests.length + pulls.length > 0;
+			const { username, role } = who;
+			const feed = await readFeedNews(db, { id, username, role }, { after, until });
+			const mine = { requests, pulls, feed };
+			const some = [rows, ...Object.values(mine)].some((news) => news.length > 0);
 			if (some) {
-				const news = await writeNews(rows, who.locale ?? 'en', site, requests, pulls);
+				const news = await writeNews(rows, who.locale ?? 'en', site, mine);
 				await world.tellLater(who.key, news);
 			}
 			// Written once the object has it: when it is away, the next round tries again.

@@ -5,6 +5,7 @@ import type { Holder } from '../roles.ts';
 import { isShown } from './board.ts';
 import type { Database } from './db/index.ts';
 import { comment, decision, follow, lastRead, person, post, postStep, vote } from './db/schema.ts';
+import { readFeedNews, type Teammate } from './feed.ts';
 import { readRequestNews } from './requests.ts';
 import { readPullNews } from './reviews.ts';
 import { highlighted, holding } from './work.ts';
@@ -160,17 +161,15 @@ export async function readBell(db: Database, me: string): Promise<BellRow[]> {
 	});
 }
 
-/** The whole bell: the posts, their private requests and their pull requests. */
-export async function readWholeBell(
-	db: Database,
-	who: Holder & { id: string }
-): Promise<BellLine[]> {
-	const [posts, requests, pulls] = await Promise.all([
+/** The whole bell: the posts, their private requests and pull requests, and the wall of the team. */
+export async function readWholeBell(db: Database, who: Holder & Teammate): Promise<BellLine[]> {
+	const [posts, requests, pulls, feed] = await Promise.all([
 		readBell(db, who.id),
 		readRequestNews(db, who),
-		readPullNews(db, who.id)
+		readPullNews(db, who.id),
+		readFeedNews(db, who)
 	]);
-	return [...posts, ...requests, ...pulls]
+	return [...posts, ...requests, ...pulls, ...feed]
 		.sort((a, b) => b.at.getTime() - a.at.getTime())
 		.slice(0, MOST_ROWS_IN_BELL);
 }

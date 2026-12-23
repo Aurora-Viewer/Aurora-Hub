@@ -4,6 +4,7 @@ import { COMMENTS_SHOWN, LONGEST_TITLE } from './board.ts';
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
 const {
 	contactAddress,
+	feedAddress,
 	inboxAddress,
 	moderationAddress,
 	postAddress,
@@ -146,6 +147,16 @@ describe('writing to the team', () => {
 		expect(inboxAddress()).toBe('inbox');
 		expect(inboxAddress({ show: 'mine', text: 'two pcs' }, 7)).toBe('inbox/7?q=two+pcs&show=mine');
 		expect(repliesAddress('new')).toBe('/inbox/replies?edit=new');
+	});
+});
+
+describe('the wall of the team', () => {
+	it('has an address for each post on it, and for what is open', () => {
+		expect(feedAddress()).toBe('/feed');
+		expect(feedAddress({ post: 12 })).toBe('/feed?post=12');
+		expect(feedAddress({ rows: 40, open: { what: 'comment', id: 7 } })).toBe(
+			'/feed?rows=40&open=comment-7'
+		);
 	});
 });
 

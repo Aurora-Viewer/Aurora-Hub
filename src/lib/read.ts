@@ -3,19 +3,22 @@ import { invalidate } from '$app/navigation';
 import { BELL } from './bell.ts';
 
 /**
- * Tells the hub what this person has read: one post, one private request, their pull requests, or
- * everything. Gives when they had read everything before, for Undo. Nothing when it did not work: the bell stays as it was.
+ * Tells the hub what this person has read: one post, one private request, their pull requests, one
+ * post of the wall of the team, or everything. Gives when they had read everything before, for Undo.
+ * Nothing when it did not work: the bell stays as it was.
  */
 export async function tellRead(what: {
 	post?: number;
 	request?: number;
 	pulls?: true;
+	feed?: number;
 	at: Date | null;
 }): Promise<{ before: Date | null } | undefined> {
 	const body = new URLSearchParams({ at: what.at?.toISOString() ?? '' });
 	if (what.post) body.set('post', String(what.post));
 	if (what.pulls) body.set('pulls', 'yes');
 	if (what.request) body.set('request', String(what.request));
+	if (what.feed) body.set('feed', String(what.feed));
 	try {
 		const response = await fetch(resolve('/notifications'), { method: 'POST', body });
 		if (!response.ok) return undefined;

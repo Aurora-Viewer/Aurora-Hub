@@ -1,17 +1,28 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { Kind, Status } from '../../board.ts';
-import { rightsOf } from '../../roles.ts';
+import { rightsOf, type Role } from '../../roles.ts';
 import { mergePosts } from '../moderation.ts';
 import { addPost } from '../posting.ts';
 import { wordsToKeep } from '../words.ts';
 import type { Database } from './index.ts';
-import { comment, person, post, postStep, setting, vote, work } from './schema.ts';
+import {
+	comment,
+	feedComment,
+	feedLike,
+	feedPost,
+	person,
+	post,
+	postStep,
+	setting,
+	vote,
+	work
+} from './schema.ts';
 
 // Made-up posts, so that the hub looks alive on a PC and in the tests. Nobody here exists, and
 // nothing was really reported: never copy a real post, name or place into this file.
 
 /** Change it with what is below: a PC and the test site then get the new posts for the old ones. */
-const EDITION = '6';
+const EDITION = '7';
 
 interface MadeUpPost {
 	kind: Kind;
@@ -453,6 +464,77 @@ const COMMENTS: Record<Kind, { said: string[]; team: string }> = {
 		team: 'We like it. Would a first simple version already help you?'
 	}
 };
+
+// The wall of the team. The oldest first, as above.
+const TEAMMATES = {
+	'vesper.oak': 'qa',
+	'tilda.reed': 'community',
+	'marlow.pine': 'moderator'
+} as const satisfies Record<string, Role>;
+type Teammate = keyof typeof TEAMMATES | typeof TEAM;
+const FEED: {
+	by: Teammate;
+	body: string;
+	/** So many hours ago. */
+	ago: number;
+	pinned?: true;
+	/** The title of the post of the hub it is about. */
+	about?: string;
+	likes?: Teammate[];
+	comments?: { by: Teammate; body: string }[];
+}[] = [
+	{
+		by: 'tilda.reed',
+		body: 'Hello everyone! This wall is for us: say here **what you are working on**, even in one line.\n\nWhat we decide about a problem still goes on its page, so that people can read it.',
+		ago: 190,
+		pinned: true,
+		likes: [TEAM, 'vesper.oak', 'marlow.pine', 'tilda.reed'],
+		comments: [{ by: 'marlow.pine', body: 'Good idea, I never know who does what.' }]
+	},
+	{
+		by: 'marlow.pine',
+		body: 'I am sorting the posts of the weekend. Two people say the same thing about the search, I am asking them for details.',
+		ago: 74,
+		likes: ['tilda.reed']
+	},
+	{
+		by: TEAM,
+		body: 'Back on the outfits. I can make it happen here now: the shoe stays when the new outfit has none.\n\n- The fix is written\n- I am checking it with old outfits today',
+		ago: 51,
+		about: 'Loading a saved outfit leaves one shoe behind',
+		likes: ['vesper.oak', 'tilda.reed'],
+		comments: [
+			{ by: 'vesper.oak', body: 'I have outfits from 2012, if you want to try with those.' },
+			{ by: TEAM, body: 'Yes please, @vesper.oak! The older the better.' },
+			{ by: 'vesper.oak', body: 'Three of them are on their way.' },
+			{ by: 'marlow.pine', body: 'Someone in the comments says it also happens with gloves.' },
+			{ by: TEAM, body: 'It is the same cause, so the same fix.' },
+			{ by: 'tilda.reed', body: 'Tell me when it is out, I will answer everyone at once.' }
+		]
+	},
+	{
+		by: 'vesper.oak',
+		body: 'Trying the beta on my old laptop this evening. Everything starts, I am writing down what is slow.',
+		ago: 28,
+		likes: [TEAM],
+		comments: [{ by: TEAM, body: 'Thank you! Please note the size of your screen too.' }]
+	},
+	{
+		by: 'tilda.reed',
+		body: 'I am writing the news of the next version. @kai.lumen, may I say that the 360° pictures are coming, or is it too early?',
+		ago: 7,
+		comments: [
+			{ by: TEAM, body: 'A little too early. Next week I will know.' },
+			{ by: 'tilda.reed', body: 'Then I keep it for the one after.' }
+		]
+	},
+	{
+		by: 'marlow.pine',
+		body: 'Away until Monday. The queue is empty, enjoy it while it lasts.',
+		ago: 2,
+		likes: ['vesper.oak', TEAM]
+	}
+];
 const VOTERS = Math.max(...POSTS.map((made) => made.votes));
 const HOUR = 3_600_000;
 
@@ -472,6 +554,8 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 		// What a person posted on the test site stays.
 		const them = step.select({ id: person.id }).from(person).where(nobody);
 		await step.delete(post).where(inArray(post.authorId, them));
+		await step.delete(feedPost).where(inArray(feedPost.authorId, them));
+		await step.delete(feedComment).where(inArray(feedComment.authorId, them));
 		await step.delete(person).where(nobody);
 
 		const usernames = [
@@ -622,6 +706,47 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 				.where(eq(post.title, mergedInto ?? ''));
 			if (into && team)
 				await mergePosts(step, { id: team.id, rights: rightsOf('developer') }, id, into.id);
+		}
+
+		const teammates = await step
+			.insert(person)
+			.values(Object.entries(TEAMMATES).map(([username, role]) => ({ username, role })))
+			.returning({ id: person.id, username: person.username });
+		const idOf = (name: Teammate) =>
+			name === TEAM ? team?.id : teammates.find(({ username }) => username === name)?.id;
+		for (const { by, body, ago, pinned, about, likes = [], comments = [] } of FEED) {
+			const createdAt = new Date(now - ago * HOUR);
+			const later = (turn: number, of: number) =>
+				new Date(createdAt.getTime() + ((turn + 1) * ago * HOUR) / (of + 1));
+			const [made] = await step
+				.insert(feedPost)
+				.values({
+					authorId: idOf(by),
+					body,
+					postId: posts[POSTS.findIndex(({ title }) => title === about)]?.id,
+					pinnedAt: pinned && createdAt,
+					createdAt
+				})
+				.returning({ id: feedPost.id });
+			if (!made) continue;
+			const on = { feedPostId: made.id };
+			if (likes.length > 0)
+				await step.insert(feedLike).values(
+					likes.map((name, turn) => ({
+						...on,
+						personId: idOf(name) ?? '',
+						createdAt: later(turn, likes.length)
+					}))
+				);
+			if (comments.length > 0)
+				await step.insert(feedComment).values(
+					comments.map((one, turn) => ({
+						...on,
+						authorId: idOf(one.by),
+						body: one.body,
+						createdAt: later(turn, comments.length)
+					}))
+				);
 		}
 	});
 }

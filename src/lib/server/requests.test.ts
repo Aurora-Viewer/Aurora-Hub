@@ -41,7 +41,7 @@ let community: Someone;
 async function newPerson(role: Role = 'resident') {
 	const username = `request${String(++turn)}.test`;
 	const [one] = await db.insert(person).values({ username, role }).returning({ id: person.id });
-	return { id: one?.id ?? '', username, rights: rightsOf(role) };
+	return { id: one?.id ?? '', username, role, rights: rightsOf(role) };
 }
 
 beforeAll(async () => {
