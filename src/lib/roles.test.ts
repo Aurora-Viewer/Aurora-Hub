@@ -96,11 +96,13 @@ describe('a right a founder switched', () => {
 	});
 
 	it('never changes a founder', () => {
-		const choices = [...SWITCHES.moderating, ...SWITCHES.posts].map((right) => ({
-			role: 'founder' as const,
-			right,
-			has: false
-		}));
+		const choices = Object.values(SWITCHES)
+			.flat()
+			.map((right) => ({
+				role: 'founder' as const,
+				right,
+				has: false
+			}));
 		expect(rightsOf('founder', choices)).toEqual(rightsOf('founder'));
 		expect(SWITCHED_ROLES).toEqual(['qa', 'moderator', 'community', 'developer', 'manager']);
 	});

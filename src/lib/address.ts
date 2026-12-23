@@ -14,6 +14,7 @@ import {
 	type Kind
 } from './board.ts';
 import type { EventKind, Which } from './calendar.ts';
+import { writeCrashPlace, type CrashPlace } from './crashes.ts';
 import { writeFeedPlace, type FeedPlace } from './feed.ts';
 import { GITHUB_ASKS, type GitHubCame, type LinkingCame } from './github.ts';
 import { writeMemberSearch, type MemberSearch } from './members.ts';
@@ -371,3 +372,13 @@ export function eventAddress(
 	const text = params.toString();
 	return resolve(text ? `/calendar/event?${text}` : '/calendar/event');
 }
+
+/** The crashes of the viewer, with what is searched in them, and one group open. */
+export function crashesAddress(place: Partial<CrashPlace> = {}): ResolvedPathname {
+	const text = writeCrashPlace(place);
+	return resolve(text ? `/crashes?${text}` : '/crashes');
+}
+
+/** One group, from another page: it is open, and in sight. */
+export const crashAddress = (id: number): ResolvedPathname =>
+	resolve(`/crashes?${writeCrashPlace({ group: id })}#crash-${String(id)}`);

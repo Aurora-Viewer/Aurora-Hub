@@ -5,6 +5,7 @@ import type { Database } from '../db/index.ts';
 import { aiLook, decision, picture, post } from '../db/schema.ts';
 import { everything } from '../posting.ts';
 import { askAi, mayAsk, readAiMeans, type AiMeans, type Heard } from './connection.ts';
+import { nameNextCrash } from './crash.ts';
 import type { Texts } from './english.ts';
 import { askSame, keepSame, oneLine } from './same.ts';
 
@@ -216,7 +217,7 @@ const WAIT = 10_000;
 // Like the database: "npm run dev" starts the hub again after each change to it.
 const kept = globalThis as typeof globalThis & { auroraHubLooks?: true };
 
-/** Looks at the new posts by itself, one after the other. */
+/** Looks at the new posts and at the crashes by itself, one after the other. */
 export function startLooks(db: Database): void {
 	if (kept.auroraHubLooks) return;
 	kept.auroraHubLooks = true;
@@ -226,9 +227,13 @@ export function startLooks(db: Database): void {
 	const round = async () => {
 		try {
 			let more = true;
-			while (more && !stopped) more = await lookAtNext(db, await readAiMeans());
+			while (more && !stopped) {
+				const means = await readAiMeans();
+				// A post comes before a crash: someone may wait for it.
+				more = (await lookAtNext(db, means)) || (await nameNextCrash(db, means));
+			}
 		} catch (problem) {
-			if (!stopped) console.error('The look at new posts:', problem);
+			if (!stopped) console.error('The look at new posts and crashes:', problem);
 		}
 		if (!stopped) next();
 	};

@@ -1,6 +1,7 @@
 import type { LabelChange } from '../activity.ts';
 import type { Kind, Status } from '../board.ts';
 import type { EventKind, WrongField } from '../calendar.ts';
+import type { Common, Counted, CrashAsk, CrashKind } from '../crashes.ts';
 import type { Mark } from '../progress.ts';
 import type { Repeat, RhythmName, Unit } from '../repeat.ts';
 import type { Role, Switched } from '../roles.ts';
@@ -78,6 +79,7 @@ export const en = {
 		reviews: 'Pull requests',
 		calendar: 'Calendar',
 		releases: 'Releases',
+		crashes: 'Crashes',
 		members: 'Members & roles',
 		settings: 'Settings'
 	},
@@ -771,7 +773,13 @@ export const en = {
 		intro: 'What each role of the team can do. A founder can do everything, always.',
 		see: 'See them',
 		nobody: 'Nobody has this role yet.',
-		groups: { moderating: 'Moderating', posts: 'Posts', tasks: 'Tasks', planning: 'Planning' },
+		groups: {
+			moderating: 'Moderating',
+			posts: 'Posts',
+			tasks: 'Tasks',
+			planning: 'Planning',
+			viewer: 'The viewer'
+		},
 		rights: {
 			moderation: {
 				title: 'Moderation queue',
@@ -824,6 +832,10 @@ export const en = {
 			releases: {
 				title: 'Releases',
 				hint: 'See the next release, and what goes in it.'
+			},
+			crashes: {
+				title: 'Crashes',
+				hint: 'Read the reports that Aurora sends after a crash, and say where each one stands.'
 			}
 		} satisfies Record<Switched, { title: string; hint: string }>,
 		needs: (right: string) => `Switch on “${right}” first.`
@@ -862,6 +874,11 @@ export const en = {
 				title: 'Most to spend on AI in a month',
 				hint: 'Past that, the hub does without it until the next month.',
 				choice: (most: number) => dollars.format(most)
+			},
+			'crash-months': {
+				title: 'Keep crash reports',
+				hint: 'Then each report is deleted. The number of crashes stays.',
+				choice: (months: number) => plural(months, 'month', 'months')
 			}
 		} satisfies Record<SettingName, SettingTexts>,
 		freeze: {
@@ -902,7 +919,7 @@ export const en = {
 
 		ai: {
 			title: 'AI',
-			hint: 'It finds posts that say the same thing in other words, points out possible spam and pictures for adults, and puts posts in English for the team. It only suggests: people decide.',
+			hint: 'It finds posts that say the same thing in other words, points out possible spam and pictures for adults, puts posts in English for the team, and names the crashes. It only suggests: people decide.',
 			key: 'Key of the team’s Anthropic account',
 			keyHint: 'It is kept locked on this server. Nobody can read it here again.',
 			connect: 'Connect',
@@ -2021,6 +2038,122 @@ export const en = {
 		silentHint: 'Open this page again in a few minutes.',
 		unconnected: 'The hub isn’t connected to GitHub yet.',
 		unconnectedHint: 'A founder connects it in Settings.'
+	},
+
+	/** The crashes of the viewer: src/routes/crashes. */
+	crashes: {
+		intro: 'What Aurora sends after a crash. The reports of the same crash are together.',
+		all: 'All crashes',
+		reports: (count: number) => plural(count, 'report', 'reports'),
+		figures: { reports: 'Reports', groups: 'Different crashes', fresh: 'New this week' },
+		charts: {
+			version: 'Aurora version',
+			vendor: 'Graphics card',
+			system: 'System'
+		} satisfies Record<Counted, string>,
+		/** The rows of a chart that are no name. */
+		names: { other: 'Another one', others: 'Older or rarer', unknown: 'Not said' },
+		groups: 'Different crashes, the most frequent first',
+		search: 'Search the crashes',
+		example: 'e.g. teleport, RTX 40, out of memory',
+		hint: 'The title, the kind of crash, the place in the code or the graphics card.',
+		version: 'Version',
+		everyVersion: 'All',
+		none: 'No crash yet.',
+		noneHint: 'The reports show up here once Aurora sends one.',
+		notFound: 'No crash like this.',
+		notFoundHint: 'Try fewer words, or another version.',
+		kinds: {
+			panic: 'Rust panic',
+			exception: 'Windows exception',
+			signal: 'Native signal',
+			memory: 'Out of memory',
+			freeze: 'Freeze',
+			'gpu-stall': 'Graphics card not answering',
+			'gpu-lost': 'Graphics card lost',
+			shutdown: 'Unexpected shutdown',
+			'window-refused': 'Window refused by the driver',
+			'start-failed': 'Failed to start'
+		} satisfies Record<CrashKind, string>,
+		versions: (count: number) => plural(count, 'version', 'versions'),
+		/** Only of the version that is chosen. */
+		inVersion: (version: string) => `in ${version}`,
+		first: (ago: string) => `First seen ${ago}`,
+		last: (ago: string) => `Last seen ${ago}`,
+		states: {
+			open: 'Open',
+			driver: 'Driver bug',
+			fixed: (version: string) => `Fixed in ${version}`,
+			back: (version: string) => `Back in ${version}`
+		},
+		backHint: 'It was fixed, then a report came from this version.',
+		linked: 'It is about this problem:',
+		shared: 'What these reports have in common',
+		groupedBy: 'Grouped by',
+		unsure: 'These reports say too little to be sure that it is one crash.',
+		common: {
+			settings: 'Settings on',
+			cards: 'Cards',
+			drivers: 'Driver versions'
+		} satisfies Record<Common, string>,
+		share: (name: string, percent: number) => `${name} (${number.format(percent)}%)`,
+		newest: 'Newest reports',
+		erased: 'The reports themselves are deleted after a while. The counts stay.',
+		problem: (id: number) => `Problem #${String(id)}`,
+		stack: 'Stack',
+		details: 'Details',
+		ask: {
+			problem: {
+				open: 'Link to a problem',
+				label: 'Which problem is it about?',
+				hint: 'Its page then leads here, for those who see the crashes.',
+				example: 'e.g. 6412, or its address',
+				send: 'Link',
+				wrong: 'No problem has this number or this address.'
+			},
+			version: {
+				open: 'Fixed in a version',
+				label: 'Which version has the fix?',
+				hint: 'If a report comes from it or from a newer one, the crash opens again by itself.',
+				example: 'e.g. 0.9.17',
+				send: 'Save',
+				wrong: 'Write its number, like 0.9.17.'
+			},
+			title: {
+				open: 'Write another title',
+				label: 'What should this crash be called?',
+				hint: 'In a few plain words: what happens, and where.',
+				example: 'e.g. The driver resets the card in a busy region',
+				send: 'Save',
+				wrong: 'Write a title first.'
+			}
+		} satisfies Record<CrashAsk, object>,
+		tooLong: (most: number) => `Write ${number.format(most)} characters at most.`,
+		driver: 'It’s a driver bug',
+		reopen: 'Open again',
+		unlink: 'Not about this problem',
+		did: {
+			named: 'The title is saved.',
+			linked: 'The problem is saved.',
+			unlinked: 'It is linked to no problem.',
+			driver: 'Marked as a driver bug.',
+			fixed: 'Marked as fixed.',
+			open: 'It is open again.',
+			undone: 'Undone.'
+		},
+		gone: 'This crash is not there any more.',
+		late: 'It’s too late to undo this, or someone changed it since.',
+		/** On the page of the problem. */
+		onProblem: (reports: number) => plural(reports, 'crash report', 'crash reports'),
+		/** In the activity log. */
+		log: {
+			named: (title: string) => `Called a crash “${title}”`,
+			linked: (problem: number | null) =>
+				problem === null ? 'Unlinked a crash' : `Linked a crash to problem #${String(problem)}`,
+			driver: 'Marked a crash as a driver bug',
+			fixed: (version: string) => `Marked a crash as fixed in ${version}`,
+			open: 'Opened a crash again'
+		}
 	},
 
 	soon: {

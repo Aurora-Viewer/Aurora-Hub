@@ -1,4 +1,5 @@
 import type { Kind, Status } from './board.ts';
+import type { CrashDecision, CrashName } from './crashes.ts';
 import type { DECISIONS } from './moderation.ts';
 import type { Role, Switched } from './roles.ts';
 import type { SettingName } from './settings.ts';
@@ -91,7 +92,18 @@ export type Deed =
 	| { is: 'task-moved'; column: Column; task: TaskNamed; undone: boolean }
 	| { is: 'epic-made' | 'epic-closed'; epic: EpicNamed }
 	/** Developers can take work themselves, or not any more. */
-	| { is: 'take-work'; on: boolean };
+	| { is: 'take-work'; on: boolean }
+	/** What was said about a group of crashes. */
+	| {
+			is: 'crash';
+			what: Exclude<CrashDecision, 'back'>;
+			crash: CrashName & { id: number };
+			/** The title, or the version. */
+			text: string | null;
+			/** The problem it was linked to. None when it was let go. */
+			problem: number | null;
+			undone: boolean;
+	  };
 
 export interface ActivityRow {
 	/** It tells the rows apart. */

@@ -28,7 +28,8 @@ const usual = {
 	'most-waiting': 3,
 	'posts-an-hour': 10,
 	'votes-ready': 10,
-	'ai-dollars': 20
+	'ai-dollars': 20,
+	'crash-months': 6
 };
 
 it('is the usual value until a founder changes it', async () => {

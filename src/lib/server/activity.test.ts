@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, expect, it } from 'vitest';
 import { rightsOf, type Holder } from '../roles.ts';
 import { readActivity } from './activity.ts';
 import type { Database } from './db/index.ts';
-import { change, epic, person, post, task } from './db/schema.ts';
+import { change, crash, epic, person, post, task } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
 import { addEpic, closeEpic, reopenEpic } from './epics.ts';
 import { giveTo } from './giving.ts';
@@ -39,6 +39,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
 	await db.delete(post);
+	await db.delete(crash);
 	await db.delete(change);
 	await db.delete(task);
 	await db.delete(epic);

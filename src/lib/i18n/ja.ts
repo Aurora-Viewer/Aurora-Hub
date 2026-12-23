@@ -50,6 +50,7 @@ export const ja: Messages = {
 		reviews: 'プルリクエスト',
 		calendar: 'カレンダー',
 		releases: 'リリース',
+		crashes: 'クラッシュ',
 		members: 'メンバーと役割',
 		settings: '設定'
 	},
@@ -709,7 +710,13 @@ export const ja: Messages = {
 		intro: 'チームの役割ごとにできることです。創設者はいつでもすべてできます。',
 		see: '見る',
 		nobody: 'この役割の人はまだいません。',
-		groups: { moderating: 'モデレーション', posts: '投稿', tasks: 'タスク', planning: '予定' },
+		groups: {
+			moderating: 'モデレーション',
+			posts: '投稿',
+			tasks: 'タスク',
+			planning: '予定',
+			viewer: 'ビューア'
+		},
 		rights: {
 			moderation: {
 				title: 'モデレーションの確認',
@@ -762,6 +769,10 @@ export const ja: Messages = {
 			releases: {
 				title: 'リリース',
 				hint: '次のリリースと、その内容を見られます。'
+			},
+			crashes: {
+				title: 'クラッシュ',
+				hint: 'クラッシュのあとに Aurora が送る報告を読み、それぞれの状況を決めます。'
 			}
 		},
 		needs: (right) => `先に「${right}」をオンにしてください。`
@@ -798,6 +809,11 @@ export const ja: Messages = {
 				title: 'AI に使う月の上限',
 				hint: '上限に達すると、翌月まで AI なしで動きます。',
 				choice: (most) => dollars.format(most)
+			},
+			'crash-months': {
+				title: 'クラッシュ報告を残す期間',
+				hint: '期間を過ぎた報告は削除されます。クラッシュの件数は残ります。',
+				choice: (months) => `${number.format(months)}か月`
 			}
 		},
 		freeze: {
@@ -838,7 +854,7 @@ export const ja: Messages = {
 
 		ai: {
 			title: 'AI',
-			hint: '別の言い方で書かれた同じ内容の投稿を見つけ、スパムやアダルト画像の可能性を知らせ、チームのために投稿を英語に訳します。提案するだけで、決めるのは人です。',
+			hint: '別の言い方で書かれた同じ内容の投稿を見つけ、スパムやアダルト画像の可能性を知らせ、チームのために投稿を英語に訳し、クラッシュに名前を付けます。提案するだけで、決めるのは人です。',
 			key: 'チームの Anthropic アカウントのキー',
 			keyHint: 'このサーバーに暗号化して保管します。ここで再び見ることはできません。',
 			connect: '接続',
@@ -1897,6 +1913,119 @@ export const ja: Messages = {
 		silentHint: '数分後にこのページをもう一度開いてください。',
 		unconnected: 'ハブはまだGitHubに接続されていません。',
 		unconnectedHint: '創設者が設定で接続します。'
+	},
+
+	crashes: {
+		intro: 'クラッシュのあとに Aurora が送る報告です。同じクラッシュの報告はまとめてあります。',
+		all: 'すべてのクラッシュ',
+		reports: (count) => cases(count),
+		figures: { reports: '報告', groups: 'クラッシュの種類', fresh: '今週の新着' },
+		charts: {
+			version: 'Aurora のバージョン',
+			vendor: 'グラフィックカード',
+			system: 'システム'
+		},
+		names: { other: 'その他', others: '古いもの・少ないもの', unknown: '不明' },
+		groups: 'クラッシュの種類（多い順）',
+		search: 'クラッシュを検索',
+		example: '例：teleport、RTX 40、メモリ不足',
+		hint: 'タイトル、クラッシュの種類、コードの場所、グラフィックカードで探せます。',
+		version: 'バージョン',
+		everyVersion: 'すべて',
+		none: 'クラッシュはまだありません。',
+		noneHint: 'Aurora から報告が届くと、ここに表示されます。',
+		notFound: '該当するクラッシュはありません。',
+		notFoundHint: '言葉を減らすか、別のバージョンでお試しください。',
+		kinds: {
+			panic: 'Rust パニック',
+			exception: 'Windows の例外',
+			signal: 'ネイティブシグナル',
+			memory: 'メモリ不足',
+			freeze: 'フリーズ',
+			'gpu-stall': 'グラフィックカードの応答なし',
+			'gpu-lost': 'グラフィックカードの消失',
+			shutdown: '予期しない終了',
+			'window-refused': 'ドライバーがウィンドウを拒否',
+			'start-failed': '起動に失敗'
+		},
+		versions: (count) => `${number.format(count)} バージョン`,
+		inVersion: (version) => `${version} で`,
+		first: (ago) => `最初：${ago}`,
+		last: (ago) => `最後：${ago}`,
+		states: {
+			open: '未解決',
+			driver: 'ドライバーの不具合',
+			fixed: (version) => `${version} で修正済み`,
+			back: (version) => `${version} で再発`
+		},
+		backHint: '修正済みでしたが、このバージョンから報告が届きました。',
+		linked: '関連する不具合：',
+		shared: 'これらの報告に共通すること',
+		groupedBy: '分類の基準',
+		unsure: '情報が少なく、同じクラッシュかどうかは確かではありません。',
+		common: {
+			settings: 'オンの設定',
+			cards: 'カード',
+			drivers: 'ドライバーのバージョン'
+		},
+		share: (name, percent) => `${name}（${number.format(percent)}%）`,
+		newest: '新しい報告',
+		erased: '報告そのものは一定期間で削除されます。件数は残ります。',
+		problem: (id) => `不具合 #${String(id)}`,
+		stack: 'スタック',
+		details: '詳細',
+		ask: {
+			problem: {
+				open: '不具合とつなぐ',
+				label: 'どの不具合ですか？',
+				hint: 'クラッシュを見られる人には、不具合のページからここへのリンクが表示されます。',
+				example: '例：6412、またはアドレス',
+				send: 'つなぐ',
+				wrong: 'この番号やアドレスの不具合はありません。'
+			},
+			version: {
+				open: 'このバージョンで修正済み',
+				label: 'どのバージョンで修正されましたか？',
+				hint: 'そのバージョン以降から報告が届くと、自動で未解決に戻ります。',
+				example: '例：0.9.17',
+				send: '保存',
+				wrong: '0.9.17 のように番号を書いてください。'
+			},
+			title: {
+				open: '別のタイトルを書く',
+				label: 'このクラッシュを何と呼びますか？',
+				hint: '何が、どこで起きるかを短くわかりやすく。',
+				example: '例：混んだリージョンでドライバーがカードをリセットする',
+				send: '保存',
+				wrong: '先にタイトルを書いてください。'
+			}
+		},
+		tooLong: (most) => `${number.format(most)} 文字以内で書いてください。`,
+		driver: 'ドライバーの不具合にする',
+		reopen: '未解決に戻す',
+		unlink: 'この不具合とのつながりを外す',
+		did: {
+			named: 'タイトルを保存しました。',
+			linked: '不具合を保存しました。',
+			unlinked: 'どの不具合ともつながっていません。',
+			driver: 'ドライバーの不具合にしました。',
+			fixed: '修正済みにしました。',
+			open: '未解決に戻しました。',
+			undone: '元に戻しました。'
+		},
+		gone: 'このクラッシュはもうありません。',
+		late: '時間が過ぎたか、ほかの人が変更したため、元に戻せません。',
+		onProblem: (reports) => `クラッシュ報告 ${cases(reports)}`,
+		log: {
+			named: (title) => `クラッシュに「${title}」と名前を付けた`,
+			linked: (problem) =>
+				problem === null
+					? 'クラッシュと不具合のつながりを外した'
+					: `クラッシュを不具合 #${String(problem)} とつないだ`,
+			driver: 'クラッシュをドライバーの不具合にした',
+			fixed: (version) => `クラッシュを ${version} で修正済みにした`,
+			open: 'クラッシュを未解決に戻した'
+		}
 	},
 
 	soon: {

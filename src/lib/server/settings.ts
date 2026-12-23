@@ -28,7 +28,8 @@ export async function readSettings(db: Database): Promise<Settings> {
 		'most-waiting': read('most-waiting'),
 		'posts-an-hour': read('posts-an-hour'),
 		'votes-ready': read('votes-ready'),
-		'ai-dollars': read('ai-dollars')
+		'ai-dollars': read('ai-dollars'),
+		'crash-months': read('crash-months')
 	};
 }
 

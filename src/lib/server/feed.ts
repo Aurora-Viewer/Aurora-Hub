@@ -83,7 +83,7 @@ const hasPost = async (db: Database, id: number) =>
 	(await db.$count(feedPost, and(eq(feedPost.id, id), isNull(feedPost.removedAt)))) > 0;
 
 /** The post of the hub that was typed, by its number or its address. One that was merged is where it is now. */
-async function findAbout(db: Database, text: string): Promise<number | undefined> {
+export async function findAbout(db: Database, text: string): Promise<number | undefined> {
 	const id = readPostNumber(text);
 	if (!id) return undefined;
 	if ((await db.$count(post, and(eq(post.id, id), isShown))) > 0) return id;
@@ -290,7 +290,7 @@ export async function setPinned(
 }
 
 /** The posts of the hub that these are about: only what everyone can see. */
-async function readLinked(db: Database, ids: number[]): Promise<Map<number, LinkedPost>> {
+export async function readLinked(db: Database, ids: number[]): Promise<Map<number, LinkedPost>> {
 	if (ids.length === 0) return new Map();
 	const read = (some: number[]) =>
 		db

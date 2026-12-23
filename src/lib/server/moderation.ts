@@ -489,7 +489,7 @@ export async function mergePosts(
 }
 
 /** This post, and those that were merged into it before. */
-const family = (id: number) => sql`(
+export const family = (id: number) => sql`(
 	with recursive family as (
 		select id from ${post} where id = ${id}
 		union

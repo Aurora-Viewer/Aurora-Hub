@@ -12,6 +12,7 @@ import {
 	change,
 	comment,
 	decision,
+	crash,
 	epic,
 	person,
 	photo,
@@ -73,6 +74,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
 	await db.delete(post);
+	await db.delete(crash);
 	await db.delete(change);
 	await db.delete(task);
 	await db.delete(epic);

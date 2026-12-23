@@ -184,7 +184,10 @@ for (const locale of ['en', 'fr', 'ja']) {
 			await page.locator('.progress summary').click();
 			await page.locator('li summary').click();
 			await isReadable(page, 'every step, and an answered question');
+		});
 
+		test('the team’s pages', async ({ page }) => {
+			await signIn(page, `manager.${locale}${isOnPhone(page) ? 'p' : 'd'}`.padEnd(39, 'n'));
 			for (const address of [
 				'/moderation',
 				'/moderation?pair=14.11',
