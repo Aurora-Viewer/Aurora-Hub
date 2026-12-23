@@ -1064,9 +1064,10 @@ Nothing changes on GitHub or Fider before step 4.
 ### What residents read about it
 
 - **Privacy** (`/privacy`) says, in plain words, what the hub keeps, why, who sees it and for how long;
-  who else gets something (Second Life, GitHub, Anthropic); the cookies; and what one can do. It is exact:
-  a vague word looks like something to hide. A change of one of these changes the page and its day, in
-  the same pull request. How long a crash report stays is read from the settings.
+  who else gets something (the host and its country, Second Life, GitHub, Anthropic); the cookies; and
+  what one can do. It is exact: a vague word looks like something to hide. A change of one of these
+  changes the page and its day, in the same pull request. How long a crash report stays is read from the
+  settings.
 - **Help** (`/help`) has short answers, one open at a time. The address of an answer opens it:
   `/help#no-code`. It gives no number that a founder can change.
 - Both open without an account, and work without JavaScript.

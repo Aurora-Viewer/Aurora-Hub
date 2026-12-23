@@ -40,6 +40,7 @@ test('a resident reads what the hub keeps', async ({ page }) => {
 	await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('Privacy');
 	const row = main(page).getByRole('row').filter({ hasText: 'Crash reports of Aurora Viewer' });
 	await expect(row).toContainText('6 months');
+	await expect(main(page)).toContainText('a server rented from OVHcloud, in France');
 	await expect(main(page).getByRole('link', { name: 'See the code' })).toHaveAttribute(
 		'rel',
 		/noopener/

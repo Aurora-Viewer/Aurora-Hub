@@ -2828,11 +2828,15 @@ export const en = {
 			nobody:
 				'“Nobody” means that the hub never shows it to anyone. Whoever looks after the server can open its database, to repair it.',
 			copies:
-				'Every ten minutes, the hub erases what has reached the end of its time. Every night, it makes a copy of everything, in case something breaks. One stays on the server; another, locked, goes to another place of the same host. Each is kept for two weeks: what you delete leaves the last copy after that.'
+				'Every ten minutes, the hub erases what has reached the end of its time. Every night, it makes a copy of everything, in case something breaks. One stays on the server; another, locked, goes to another place at OVHcloud, which hosts the hub. Each is kept for two weeks: what you delete leaves the last copy after that.'
 		},
 		others: {
 			title: 'Who else gets something',
 			rows: {
+				host: {
+					name: 'OVHcloud, for the server',
+					text: 'The hub runs on a server rented from OVHcloud, in France. Everything it keeps is there.'
+				},
 				'second-life': {
 					name: 'Second Life',
 					text: 'Our object there looks up the name you type: your avatar, the age of your account, and whether it has payment info on file. It says your code in your local chat, and your news from the hub if you leave that on. Linden Lab carries these messages, like any chat.'
