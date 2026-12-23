@@ -107,6 +107,10 @@ export interface CommentRow {
 	answers?: CommentRow[];
 }
 
+/** Its author can still change it: nobody of the team started on it, and nobody hid it. */
+export const isCorrectable = (post: { status: Status; hidden: Hidden | null }): boolean =>
+	post.status === 'new' && (post.hidden === null || post.hidden === 'held');
+
 /** What people say under a post. */
 export interface PostComments {
 	/** The question the team waits an answer for. It comes before the others. */
@@ -130,6 +134,8 @@ export type Done =
 	/** They just posted it, or added their details to it. */
 	| 'created'
 	| 'joined'
+	/** They changed their own post. */
+	| 'corrected'
 	/** The team changed the status, posted an update, or took one back. */
 	| 'moved'
 	| 'updated'

@@ -244,6 +244,8 @@ export interface PostPage extends Omit<PostRow, 'excerpt' | 'whyNot' | 'hidden' 
 	/** Its author is of the team. */
 	fromTeam: boolean;
 	createdAt: Date;
+	/** Its author changed it since. */
+	edited: boolean;
 	followed: boolean;
 	/** It waits for a moderator, or one hid it: only its author and the moderators get it. */
 	hidden: Exclude<Hidden, 'merged'> | null;
@@ -273,6 +275,7 @@ export async function readPost(
 			author: person.username,
 			role: person.role,
 			createdAt: post.createdAt,
+			edited: sql<boolean>`${post.editedAt} is not null`,
 			hidden: post.hidden,
 			mine: viewer ? sql<boolean>`${eq(post.authorId, viewer)} is true` : sql<boolean>`false`,
 			voted: votedBy(viewer),

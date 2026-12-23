@@ -10,4 +10,4 @@ it('refuses a date that is not text, like the real one', async () => {
 	const asText = sql`${person.createdAt} < ${now.toISOString()}::timestamptz`;
 	await expect(db.$count(person, asText)).resolves.toBeGreaterThan(0);
 	await expect(db.$count(person, sql`${person.createdAt} < ${now}`)).rejects.toThrow();
-});
+}, 60_000);

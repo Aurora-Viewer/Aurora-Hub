@@ -20,6 +20,15 @@ export interface Written {
 	pictures: number;
 }
 
+/** What PostFields.svelte holds of a post, until it is sent. */
+export interface PostDraft {
+	body: string;
+	steps: string;
+	viewer: string;
+	why: string;
+	pictures: number;
+}
+
 /** What Editor.svelte asks its page for an article: its pictures are in its text. */
 export interface ArticleBox {
 	/** Whether a picture of this number was added to it. */

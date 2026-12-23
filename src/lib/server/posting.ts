@@ -1,4 +1,15 @@
-import { LONGEST_BODY, LONGEST_MORE, readTyped, type Board, type Kind } from '../board.ts';
+import { and, eq } from 'drizzle-orm';
+import {
+	isCorrectable,
+	kindOf,
+	LONGEST_BODY,
+	LONGEST_MORE,
+	readTyped,
+	type Board,
+	type Kind,
+	type PictureRow,
+	type SimilarPost
+} from '../board.ts';
 import { typed } from '../form.ts';
 import type { Messages } from '../i18n/en.ts';
 import { readViewer } from '../viewer.ts';
@@ -6,8 +17,14 @@ import { keepSame, type Same } from './ai/same.ts';
 import { setVote } from './board.ts';
 import { addComment, isEmpty } from './comments.ts';
 import type { Database } from './db/index.ts';
-import { aiLook, lookAlike, post, vote } from './db/schema.ts';
-import { savePictures, type ReadyPicture } from './pictures.ts';
+import { aiLook, lookAlike, picture, post, vote } from './db/schema.ts';
+import {
+	changePictures,
+	readPictureRows,
+	savePictures,
+	type ReadyPicture,
+	type SentPictures
+} from './pictures.ts';
 import { findSimilar } from './similar.ts';
 import { wordsToKeep } from './words.ts';
 
@@ -57,8 +74,8 @@ export async function addPost(
 ): Promise<number> {
 	return db.transaction(async (step) => {
 		const text = everything({ body, steps, viewer, why });
-		// The team looks at those that say the same thing, even when their author said they do not.
-		const alike = (await findSimilar(step, { kind, title, text })).filter((one) => one.very);
+		// Before it is there itself.
+		const alike = await findSimilar(step, { kind, title, text });
 		const [added] = await step
 			.insert(post)
 			.values({
@@ -76,19 +93,93 @@ export async function addPost(
 		if (!added) throw new Error('The database kept no post');
 		await step.insert(vote).values({ postId: added.id, personId: authorId });
 		await savePictures(step, { postId: added.id }, pictures);
-		if (alike.length > 0) {
-			await step
-				.insert(lookAlike)
-				.values(
-					alike.map(({ id, shared }, place) => ({ postId: added.id, otherId: id, place, shared }))
-				);
-		}
+		await keepAlike(step, added.id, alike);
 		if (same) {
 			// The AI said it while they wrote: ai/look.ts does not ask again.
 			await keepSame(step, added.id, same);
 			await step.insert(aiLook).values({ postId: added.id, comparedAt: new Date() });
 		}
 		return added.id;
+	});
+}
+
+/** The team looks at those that say the same thing, even when their author said they do not. */
+async function keepAlike(step: Database, postId: number, found: SimilarPost[]): Promise<void> {
+	const pairs = found
+		.filter((one) => one.very)
+		.map(({ id, shared }, place) => ({ postId, otherId: id, place, shared }));
+	if (pairs.length > 0) await step.insert(lookAlike).values(pairs);
+}
+
+/** What someone wrote in a post, as they typed it, for them to change it. */
+export interface Correctable extends Details {
+	title: string;
+	pictures: PictureRow[];
+}
+
+/** One post of theirs, whatever the page asks. */
+const own = (board: Board, id: number, authorId: string) =>
+	and(eq(post.id, id), eq(post.kind, kindOf(board)), eq(post.authorId, authorId));
+
+/** Nothing when it is not theirs, or when it cannot change any more: isCorrectable. */
+export async function readCorrectable(
+	db: Database,
+	board: Board,
+	id: number,
+	authorId: string
+): Promise<Correctable | undefined> {
+	const [[found], pictures] = await Promise.all([
+		db
+			.select()
+			.from(post)
+			.where(own(board, id, authorId)),
+		readPictureRows(db, eq(picture.postId, id))
+	]);
+	if (!found || !isCorrectable(found)) return undefined;
+	const { title, body, steps, viewer, why } = found;
+	return { title, body, steps: steps ?? '', viewer: viewer ?? '', why: why ?? '', pictures };
+}
+
+/**
+ * Changes a post for its author, for as long as nobody of the team started on it. Everyone sees that it
+ * was changed; the text of before is not kept. False when it cannot change any more.
+ */
+export async function correctPost(
+	db: Database,
+	board: Board,
+	id: number,
+	authorId: string,
+	{ title, body, steps, viewer, why }: Details & { title: string },
+	pictures: SentPictures,
+	now = new Date()
+): Promise<boolean> {
+	return db.transaction(async (step) => {
+		// The team may be starting on it at this very moment: steps.ts takes the same lock.
+		const [found] = await step
+			.select()
+			.from(post)
+			.where(own(board, id, authorId))
+			.for('update');
+		if (!found || !isCorrectable(found)) return false;
+		const drawn = await changePictures(step, { postId: id }, pictures);
+		const said = { title, body, steps: steps || null, why: why || null };
+		const saysElse = (Object.keys(said) as (keyof typeof said)[]).some(
+			(one) => said[one] !== found[one]
+		);
+		if (!drawn && !saysElse && (viewer || null) === found.viewer) return true;
+		const text = everything({ body, steps, viewer, why });
+		await step
+			.update(post)
+			.set({ ...said, viewer: viewer || null, ...wordsToKeep(title, text), editedAt: now })
+			.where(eq(post.id, id));
+		if (!drawn && !saysElse) return true;
+		// What the AI said of it, and the ones that looked the same, were about the text of before. The AI
+		// looks again: ai/look.ts.
+		await step.delete(aiLook).where(eq(aiLook.postId, id));
+		await step.delete(lookAlike).where(eq(lookAlike.postId, id));
+		const alike = await findSimilar(step, { kind: found.kind, title, text, not: [id] });
+		await keepAlike(step, id, alike);
+		return true;
 	});
 }
 

@@ -3,9 +3,10 @@
 	import { afterNavigate, beforeNavigate, snapshot } from '$app/navigation';
 	import NotYet from '#lib/components/NotYet.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
+	import type { PostDraft } from '#lib/writing/box.ts';
 	import type { PageProps } from './$types';
 	import DetailsStep from './DetailsStep.svelte';
-	import type { Draft, Step } from './draft.ts';
+	import type { Step } from './draft.ts';
 	import NameStep from './NameStep.svelte';
 
 	let { data, form }: PageProps = $props();
@@ -20,9 +21,9 @@
 	let detailsStep: Step & { open: (text: string) => void };
 	let sent = $state(false);
 	// Both steps stay on the page, so what is written in one is still there after the other.
-	const empty: Draft = { body: '', steps: '', viewer: '', why: '', pictures: 0 };
-	const start = untrack((): Draft => ({ ...empty, ...data.failed }));
-	let draft = $state<Draft>({ ...start });
+	const empty: PostDraft = { body: '', steps: '', viewer: '', why: '', pictures: 0 };
+	const start = untrack((): PostDraft => ({ ...empty, ...data.failed }));
+	let draft = $state<PostDraft>({ ...start });
 
 	let seen = untrack(() => data.step);
 	afterNavigate(({ type, from }) => {
@@ -36,7 +37,7 @@
 	});
 
 	// What was typed comes back after a reload, without the pictures.
-	snapshot<Draft>({
+	snapshot<PostDraft>({
 		id: 'draft',
 		capture: () => $state.snapshot(draft),
 		restore: (kept) => {

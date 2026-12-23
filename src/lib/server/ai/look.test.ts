@@ -32,7 +32,7 @@ import {
 	readQueue,
 	undoDecision
 } from '../moderation.ts';
-import { addPost } from '../posting.ts';
+import { addPost, correctPost } from '../posting.ts';
 import { SiteAway, type Asked, type WayOut } from '../way-out.ts';
 import { connectAi, disconnectAi, readAiState, type AiMeans } from './connection.ts';
 import { readInEnglish } from './english.ts';
@@ -133,6 +133,13 @@ async function write({
 	return id;
 }
 
+/** Its author changes it. */
+const correct = (id: number, title: string, at = now) => {
+	const details = { title, body: 'x', steps: '', viewer: 'Aurora 1.2', why: '' };
+	const pictures = { added: [], kept: [] };
+	return correctPost(db, 'problems', id, people.resident.id, details, pictures, at);
+};
+
 const next = (at = now) => lookAtNext(db, means, at);
 /** Looks until nothing is left. Gives the titles it asked about, each question once. */
 async function all(at = now) {
@@ -203,6 +210,14 @@ describe('what is looked at', () => {
 		expect(await all()).toEqual([]);
 		await decideHeld(db, people.moderator, id, 'publish', now);
 		expect(await all()).toEqual(['Waited']);
+	});
+
+	it('is one again when its author changes what it says, however old it is', async () => {
+		const id = await write({ title: 'Teh kettle', at: later(-30 * DAY) });
+		expect(await all()).toEqual([]);
+		await correct(id, 'The kettle');
+		expect(await all()).toEqual(['The kettle']);
+		expect(await all()).toEqual([]);
 	});
 
 	it('is nothing without the AI, nor over the limit of the month', async () => {
@@ -442,6 +457,17 @@ describe('what may be spam', () => {
 		const other = await suspect();
 		await setPostHidden(db, people.moderator, 'problems', other, true, now);
 		await setPostHidden(db, people.founder, 'problems', other, false, now);
+		expect(await queue()).toBeUndefined();
+	});
+
+	it('is asked again when its author changed it after the answer', async () => {
+		const fine = await suspect();
+		await notSpam(db, people.moderator, fine, now);
+		await correct(fine, 'Hats, cheap', later(HOUR));
+		look = { ...nothing, spam: 'It sells hats.' };
+		await all(later(HOUR));
+		expect(await queue()).toMatchObject({ id: fine, is: 'spam' });
+		expect(await notSpam(db, people.moderator, fine, later(2 * HOUR))).toBeDefined();
 		expect(await queue()).toBeUndefined();
 	});
 

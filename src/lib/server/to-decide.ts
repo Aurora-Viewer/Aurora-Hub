@@ -10,6 +10,7 @@ import {
 	isNotNull,
 	isNull,
 	not,
+	or,
 	sql
 } from 'drizzle-orm';
 import { mayHide } from '../moderation.ts';
@@ -40,8 +41,8 @@ export async function readNamed(db: Database, id: number) {
 }
 
 /**
- * The AI says that it may be spam. Never a post that a person already published or kept, nor one that
- * this person may not hide.
+ * The AI says that it may be spam. Never a post that a person already published or kept, as long as its
+ * author did not change it since, nor one that this person may not hide.
  */
 export async function readSpam(
 	db: Database,
@@ -50,7 +51,8 @@ export async function readSpam(
 	const judged = and(
 		eq(decision.postId, post.id),
 		inArray(decision.what, ['publish', 'not-spam']),
-		isNull(decision.undoneAt)
+		isNull(decision.undoneAt),
+		or(isNull(post.editedAt), gt(decision.createdAt, post.editedAt))
 	);
 	const found = await db
 		.select({

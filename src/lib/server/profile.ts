@@ -313,11 +313,12 @@ export async function collectData(db: Database, me: string, site: string) {
 		knownBrowsers: browsers,
 		agents,
 		posts: posts.map(
-			({ id, kind, title, body, steps, viewer, why, status, hidden, createdAt }) => ({
+			({ id, kind, title, body, steps, viewer, why, status, hidden, createdAt, editedAt }) => ({
 				kind,
 				title,
 				address: address(id, kind),
 				writtenOn: createdAt,
+				changedOn: editedAt,
 				status: hidden ?? status,
 				body,
 				steps,
