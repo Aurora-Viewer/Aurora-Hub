@@ -153,6 +153,7 @@ describe('a number', () => {
 		expect(typed[0]).toBe(id);
 		expect(typed).toContain(newest?.id);
 		expect(await found(`#${String(id)}`)).toEqual([id]);
+		expect(await found(`https://hub.example/problems/${String(id)}`)).toEqual([id]);
 		await rename(newest?.title);
 	});
 

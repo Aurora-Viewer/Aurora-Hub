@@ -64,6 +64,8 @@ test('a search finds a word in another form, and a post by its number', async ({
 
 	await open(page, '/ideas');
 	await page.getByRole('searchbox').fill(`#${number}`);
+	await expect(page.getByRole('status')).toHaveText('No idea has this number.');
+	await expect(page.getByRole('link', { name: 'Sign in to post it' })).toHaveCount(0);
 	await page.getByRole('link', { name: 'See 1 match in Problems' }).click();
 	await expect(page.getByRole('article')).toHaveCount(1);
 	await expect(page.getByRole('article')).toContainText('Teleport sometimes ends');
@@ -75,7 +77,10 @@ test('a search with no exact match shows the closest posts', async ({ page }) =>
 	await expect(page.getByText('You may be the first')).toHaveCount(0);
 	const closest = page.getByRole('region', { name: 'The closest ones' });
 	await expect(closest.getByRole('article').first()).toContainText('on a grey screen');
-	await expect(page.getByRole('link', { name: 'Sign in to post it' })).toBeVisible();
+	// The way to post comes after them.
+	const toPost = page.getByRole('link', { name: 'Sign in to post it' });
+	await expect(toPost).toHaveCount(1);
+	await expect(closest.getByRole('link', { name: 'Sign in to post it' })).toBeVisible();
 	await isReadable(page, 'the closest posts');
 
 	await open(page, '/problems?q=zebra');

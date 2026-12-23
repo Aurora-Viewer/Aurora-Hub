@@ -112,6 +112,10 @@ export const ja: Messages = {
 		signInToPost: 'サインインして投稿する',
 		post: '投稿する',
 		emptySearch: '該当するものはまだありません。',
+		noNumber: {
+			problem: 'この番号の不具合はありません。',
+			idea: 'この番号のアイデアはありません。'
+		},
 		closest: {
 			none: '完全に一致するものはありません。',
 			text: {

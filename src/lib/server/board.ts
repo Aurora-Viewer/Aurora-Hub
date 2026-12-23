@@ -9,6 +9,7 @@ import {
 	type PostRow,
 	type Sort
 } from '../board.ts';
+import { readPostNumber } from '../address.ts';
 import { isTeam } from '../roles.ts';
 import { plainText, readWritten, type Block } from '../writing/written.ts';
 import type { Database } from './db/index.ts';
@@ -59,12 +60,6 @@ function says(word: string): SQL | undefined {
 	return forms.length > 0 ? or(typed, and(...forms.map(hasWord))) : typed;
 }
 
-/** "14" and "#14" are also the number of a post. It is the one of the hub, never the one of GitHub. */
-export function numberIn(text: string): number | undefined {
-	const digits = /^#?(\d{1,9})$/.exec(text.trim())?.[1];
-	return digits === undefined ? undefined : Number(digits);
-}
-
 /** The post with this number, and those a merge took it to. The one of them in the lists has it now. */
 export const isOnTheWayOf = (id: number): SQL => sql`${post.id} in (
 	with recursive way as (
@@ -75,9 +70,12 @@ export const isOnTheWayOf = (id: number): SQL => sql`${post.id} in (
 	) select id from way
 )`;
 
-/** What a search asks of a post: every word, or its number. Nothing when it has neither. */
+/**
+ * What a search asks of a post: every word, or its number on the hub, never the one of GitHub.
+ * Nothing when it has neither.
+ */
 export function askedOf(text: string): SQL | undefined {
-	const number = numberIn(text);
+	const number = readPostNumber(text);
 	return or(
 		number === undefined ? undefined : isOnTheWayOf(number),
 		and(...searchWords(text).map(says))
@@ -150,7 +148,7 @@ export async function readRows(
 		sort
 	];
 	// Whoever typed the number of a post wants that one.
-	const number = numberIn(text);
+	const number = readPostNumber(text);
 	const numbered = number === undefined ? [] : [desc(isOnTheWayOf(number))];
 	const found = await db
 		.select({

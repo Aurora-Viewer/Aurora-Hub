@@ -166,12 +166,14 @@ and for the time before the import (section 12) or a repair.
 - The home page opens on Problems, with Ideas beside it, a search box, and one small
   sort menu. Search covers both.
 - **Search** wants every word, in the title or the text. A piece of a word is enough, and so is another
-  form of it: "telep" and "teleports" find "Teleport". "14" or "#14" puts the post with that number
-  first, or the one it was merged into: it is the number of the hub, never the one of GitHub. A sign
-  alone, or one letter, shows the whole list.
+  form of it: "telep" and "teleports" find "Teleport". A sign alone, or one letter, shows the whole
+  list.
+- **By number**: "14", "#14" or its address puts the post with that number first, or the one it was
+  merged into. It is the number of the hub, never the one of GitHub. When no post of the list has
+  "#14", the page says just that.
 - When no post has every word, the page says so, leads to the other list when that one has a match, and
-  shows the closest posts of its own list, four at most. A word that no post has is left out of it: it
-  may be typed wrong.
+  shows the closest posts of its own list, four at most. The way to post comes after them. A word that
+  no post has does not count: it may be typed wrong.
 - Each row: the vote box on the left with its count, then the title, one short line
   (number, comments, status), and a one-line excerpt.
 

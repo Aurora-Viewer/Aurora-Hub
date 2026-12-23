@@ -142,6 +142,7 @@ export const en = {
 		signInToPost: 'Sign in to post it',
 		post: 'Post it',
 		emptySearch: 'Nothing like this yet.',
+		noNumber: { problem: 'No problem has this number.', idea: 'No idea has this number.' },
 		closest: {
 			none: 'No exact match.',
 			text: {

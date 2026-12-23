@@ -19,10 +19,18 @@
 	);
 	const address = (text: string, sort: string) =>
 		boardAddress(data.board, { text, sort: sort as Sort });
-	const isNear = $derived(data.closest.length > 0);
-	const nothing = $derived(
-		isNear ? i18n.t.board.closest.none : i18n.t.board[data.asked ? 'emptySearch' : 'empty']
-	);
+	/** "#14", and nothing here has it: there is nothing to post either. */
+	const isNumber = $derived(/^#\d+$/.test(data.search.text) && data.notFixedYet === 0);
+	const isNear = $derived(!isNumber && data.closest.length > 0);
+	const nothing = $derived.by(() => {
+		if (isNumber) return i18n.t.board.noNumber[kind];
+		if (isNear) return i18n.t.board.closest.none;
+		return i18n.t.board[data.asked ? 'emptySearch' : 'empty'];
+	});
+	const hint = $derived.by(() => {
+		if (isNear) return i18n.t.board.closest.text[kind];
+		return data.readOnly || isNumber ? undefined : i18n.t.board.emptyText[kind];
+	});
 	const more = $derived(data.total > data.posts.length && data.search.rows < MOST_ROWS);
 </script>
 
@@ -30,6 +38,17 @@
 	<title>{i18n.t.header[data.board]} · {i18n.t.siteName}</title>
 	<meta name="description" content={i18n.t.board.intro} />
 </svelte:head>
+
+{#snippet notFound()}
+	{#if !data.readOnly}
+		<p class="not-found">
+			{i18n.t.board.notFound[kind]}
+			<a class="text-link" href={toPost}>
+				{data.person ? i18n.t.board.post : i18n.t.board.signInToPost}
+			</a>
+		</p>
+	{/if}
+{/snippet}
 
 <div class="heading">
 	<h1>{i18n.t.board.title}</h1>
@@ -62,17 +81,8 @@
 			</p>
 
 			{#if data.total === 0}
-				<EmptyList
-					icon={IconEmpty}
-					title={nothing}
-					text={isNear
-						? i18n.t.board.closest.text[kind]
-						: data.readOnly
-							? undefined
-							: i18n.t.board.emptyText[kind]}
-					said
-				>
-					{#if !data.readOnly}
+				<EmptyList icon={IconEmpty} title={nothing} text={hint} said>
+					{#if !data.readOnly && !isNear && !isNumber}
 						<a class="button" href={toPost}>
 							{#if data.person}
 								<IconPlus size={20} aria-hidden="true" />{i18n.t.board.post}
@@ -101,14 +111,7 @@
 						? boardAddress(data.board, { ...data.search, rows: data.search.rows + ROWS_PER_PAGE })
 						: undefined}
 				/>
-				{#if data.asked && !data.readOnly}
-					<p class="not-found">
-						{i18n.t.board.notFound[kind]}
-						<a class="text-link" href={toPost}>
-							{data.person ? i18n.t.board.post : i18n.t.board.signInToPost}
-						</a>
-					</p>
-				{/if}
+				{#if data.asked}{@render notFound()}{/if}
 			{/if}
 		</section>
 
@@ -116,6 +119,7 @@
 			<section class="closest" aria-labelledby="closest-title">
 				<h2 id="closest-title">{i18n.t.board.closest.title}</h2>
 				<PostList posts={data.closest} more={undefined} />
+				{@render notFound()}
 			</section>
 		{/if}
 	</div>
