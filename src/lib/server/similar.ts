@@ -1,9 +1,9 @@
-import { and, desc, inArray, notInArray, sql, type SQL } from 'drizzle-orm';
-import type { Kind, SimilarPost } from '../board.ts';
+import { and, desc, eq, inArray, notInArray, sql, type SQL } from 'drizzle-orm';
+import type { Kind, PostRow, SimilarPost } from '../board.ts';
 import { plainText } from '../writing/written.ts';
-import { isShown, readRows } from './board.ts';
+import { hasWord, isShown, readRows } from './board.ts';
 import type { Database } from './db/index.ts';
-import { post } from './db/schema.ts';
+import { post, vote } from './db/schema.ts';
 import { MOST_WORDS, wordsOf } from './words.ts';
 
 // Finds the posts that say the same thing, by their words. Two people never write the same
@@ -22,6 +22,23 @@ const MOST_SHOWN = 4;
 /** A word of a text says less than one of a title. */
 const IN_TEXT = 0.5;
 
+/** How many of these posts have each word, for the words that one of them has. */
+async function countWords(db: Database, words: string[], among: SQL | undefined) {
+	const list = sql.join(
+		words.map((word) => sql`${word}`),
+		sql`, `
+	);
+	const counted = await db
+		.select({ word: sql<string>`word`, known: sql<number>`count(*)`.mapWith(Number) })
+		.from(post)
+		.innerJoin(sql`unnest(array[${list}]::text[]) as asked(word)`, hasWord(sql`word`))
+		.where(among)
+		.groupBy(sql`word`);
+	return new Map(counted.map((row) => [row.word, row.known]));
+}
+
+const rarityOf = (known: number, total: number) => Math.log(1 + total / (1 + known));
+
 /** The posts that may say the same thing, the closest first. */
 export async function findSimilar(
 	db: Database,
@@ -33,24 +50,9 @@ export async function findSimilar(
 	const typed = new Map([...inText, ...inTitle].slice(0, 2 * MOST_WORDS));
 	if (typed.size === 0) return [];
 
-	const has = (word: SQL) => {
-		const one = sql`array[${word}]::text[]`;
-		return sql`(${post.titleWords} @> ${one} or ${post.bodyWords} @> ${one})`;
-	};
-	const list = sql.join(
-		[...typed.keys()].map((word) => sql`${word}`),
-		sql`, `
-	);
-	const asked = sql`unnest(array[${list}]::text[]) as asked(word)`;
-	const counted = await db
-		.select({ word: sql<string>`word`, known: sql<number>`count(*)`.mapWith(Number) })
-		.from(post)
-		.innerJoin(asked, has(sql`word`))
-		.where(isShown)
-		.groupBy(sql`word`);
-	const known = new Map(counted.map((row) => [row.word, row.known]));
+	const known = await countWords(db, [...typed.keys()], isShown);
 	const total = await db.$count(post, isShown);
-	const rarity = (word: string) => Math.log(1 + total / (1 + (known.get(word) ?? 0)));
+	const rarity = (word: string) => rarityOf(known.get(word) ?? 0, total);
 
 	const weights = sql.join(
 		[...typed.keys()].map(
@@ -68,7 +70,7 @@ export async function findSimilar(
 			shared: sql<string>`string_agg(word, ' ' order by weight desc)`
 		})
 		.from(post)
-		.innerJoin(sql`(values ${weights}) as asked(word, weight)`, has(sql`word`))
+		.innerJoin(sql`(values ${weights}) as asked(word, weight)`, hasWord(sql`word`))
 		.where(and(isShown, not.length > 0 ? notInArray(post.id, not) : undefined))
 		.groupBy(post.id)
 		.orderBy(desc(score), desc(post.id))
@@ -112,4 +114,45 @@ export async function findSimilar(
 		const shared = one.words.map((word) => typed.get(word)?.toLowerCase() ?? word).slice(0, 4);
 		return row ? [{ ...row, very: one.very, shared }] : [];
 	});
+}
+
+/**
+ * The posts of one list that share the most with a search no post answers whole, the most wanted
+ * first when they share as much. A word nobody wrote says nothing here: it may be typed wrong.
+ */
+export async function findClosest(
+	db: Database,
+	kind: Kind,
+	text: string,
+	viewer?: string
+): Promise<PostRow[]> {
+	const typed = [...wordsOf(text).keys()];
+	if (typed.length === 0) return [];
+	const inList = and(isShown, eq(post.kind, kind));
+	const known = await countWords(db, typed, inList);
+	if (known.size === 0) return [];
+	const total = await db.$count(post, inList);
+
+	const weights = sql.join(
+		[...known].map(([word, count]) => sql`(${word}::text, ${rarityOf(count, total)}::float8)`),
+		sql`, `
+	);
+	const titled = sql`word = any(${post.titleWords})`;
+	const votes = sql`(select count(*) from ${vote} where ${eq(vote.postId, post.id)})`;
+	const found = await db
+		.select({ id: post.id })
+		.from(post)
+		.innerJoin(sql`(values ${weights}) as asked(word, weight)`, hasWord(sql`word`))
+		.where(inList)
+		.groupBy(post.id)
+		.orderBy(
+			desc(sql`sum(weight * case when ${titled} then 1 else ${IN_TEXT}::float8 end)`),
+			desc(votes),
+			desc(post.id)
+		)
+		.limit(MOST_SHOWN);
+
+	const ids = found.map((row) => row.id);
+	const rows = await readRows(db, viewer, inArray(post.id, ids));
+	return rows.toSorted((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
 }

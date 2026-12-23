@@ -120,6 +120,15 @@ export const fr: Messages = {
 		signInToPost: 'Se connecter pour l’ajouter',
 		post: 'L’ajouter',
 		emptySearch: 'Rien de tel pour l’instant.',
+		noNumber: { problem: 'Aucun problème n’a ce numéro.', idea: 'Aucune idée n’a ce numéro.' },
+		closest: {
+			none: 'Pas de résultat exact.',
+			text: {
+				problem: 'Aucun problème ne contient tous ces mots. Les plus proches sont plus bas.',
+				idea: 'Aucune idée ne contient tous ces mots. Les plus proches sont plus bas.'
+			},
+			title: 'Les plus proches'
+		},
 		empty: 'Rien ici pour l’instant.',
 		emptyText: {
 			problem:

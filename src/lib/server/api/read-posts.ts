@@ -1,4 +1,4 @@
-import { and, eq, ilike, inArray, ne, or } from 'drizzle-orm';
+import { and, eq, inArray, ne } from 'drizzle-orm';
 import {
 	boardOf,
 	KINDS,
@@ -9,7 +9,7 @@ import {
 	STATUSES
 } from '../../board.ts';
 import { can, isTeam } from '../../roles.ts';
-import { contains, isShown, readPost, readRows, searchWords } from '../board.ts';
+import { askedOf, isShown, readPost, readRows } from '../board.ts';
 import { readComments } from '../comments.ts';
 import { readCrashesOf } from '../crashes/groups.ts';
 import type { Database } from '../db/index.ts';
@@ -160,7 +160,7 @@ export const readsPosts = [
 		name: 'search_posts',
 		title: 'Search problems and ideas',
 		about:
-			'Lists the problems residents reported and the ideas they asked for. Every word of "text" has to be in the title or the text. Without "text" or "status", what is not planned is left out.',
+			'Lists the problems residents reported and the ideas they asked for. Every word of "text" has to be in the title or the text, in any form: "teleports" finds "teleport". "14" or "#14" also finds the post with that number on the hub, which is not its number on GitHub. Without "text" or "status", what is not planned is left out.',
 		method: 'GET',
 		path: '/posts',
 		takes: {
@@ -175,18 +175,15 @@ export const readsPosts = [
 			rows: { is: 'number', most: 100, about: 'How many, 20 without it.' }
 		},
 		run: async ({ db, site }, { text = '', kind, status, sort = 'popular', rows = 20 }) => {
-			const words = searchWords(text);
+			const asked = askedOf(text);
 			const where = and(
 				isShown,
 				kind && eq(post.kind, kind),
 				status && eq(post.status, status),
-				words.length === 0 && !status ? ne(post.status, 'declined') : undefined,
-				...words.map((word) =>
-					or(ilike(post.title, contains(word)), ilike(post.body, contains(word)))
-				)
+				asked ?? (status ? undefined : ne(post.status, 'declined'))
 			);
 			const [found, total] = await Promise.all([
-				readRows(db, undefined, where, { sort, rows }),
+				readRows(db, undefined, where, { sort, rows, text }),
 				db.$count(post, where)
 			]);
 			return { total, posts: found.map((one) => showPost(site, one)) };
