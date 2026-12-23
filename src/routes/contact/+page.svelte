@@ -13,6 +13,7 @@
 	import IconHub from '@tabler/icons-svelte/icons/users';
 	import { postingAddress, requestsAddress } from '#lib/address.ts';
 	import { LONGEST_TITLE, MOST_PICTURES } from '#lib/board.ts';
+	import NotYet from '#lib/components/NotYet.svelte';
 	import { sayWhy } from '#lib/components/refused.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { MOST_OPEN, TOPICS, type Topic } from '#lib/requests.ts';
@@ -102,7 +103,9 @@
 	<p {id} class="error" role="alert"><IconAlert size={20} aria-hidden="true" />{words}</p>
 {/snippet}
 
-{#if data.full}
+{#if data.readOnly && form?.why !== 'read-only'}
+	<NotYet title={i18n.t.maintenance.noRequests} />
+{:else if data.full}
 	<h1>{t.full.title(data.full)}</h1>
 	<p class="full">{t.full.text}</p>
 	<a class="button" href={requestsAddress()}>{t.full.see}</a>

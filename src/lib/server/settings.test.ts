@@ -1,10 +1,11 @@
 import { beforeAll, beforeEach, expect, it } from 'vitest';
+import { ROLES } from '../roles.ts';
 import { readChoice, SETTING_NAMES, SETTINGS } from '../settings.ts';
 import { readActivity } from './activity.ts';
 import type { Database } from './db/index.ts';
 import { change, person, setting } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
-import { readSettings, setSetting } from './settings.ts';
+import { onlyReads, readMaintenance, readSettings, setSetting } from './settings.ts';
 
 let db: Database;
 let founder: { id: string };
@@ -24,6 +25,7 @@ beforeEach(async () => {
 });
 
 const usual = {
+	'read-only': 0,
 	'hold-days': 7,
 	'most-waiting': 3,
 	'posts-an-hour': 10,
@@ -48,6 +50,25 @@ it('tells the activity log what it was and what it is', async () => {
 		{ who: 'ada.stone', deed: { is: 'setting', name: 'posts-an-hour', before: 10, after: 20 } }
 	]);
 	expect(await db.$count(change)).toBe(1);
+});
+
+it('lets residents and visitors only read, and nobody else', async () => {
+	const residents = [undefined, { role: 'resident' as const }];
+	const others = ROLES.filter((role) => role !== 'resident').map((role) => ({ role }));
+	for (const who of [...residents, ...others]) {
+		expect(await readMaintenance(db, who)).toEqual({ on: false, readOnly: false });
+	}
+	await setSetting(db, founder, 'read-only', 1);
+	for (const who of residents) {
+		expect(await readMaintenance(db, who)).toEqual({ on: true, readOnly: true });
+	}
+	for (const who of others) {
+		expect(await readMaintenance(db, who)).toEqual({ on: true, readOnly: false });
+		expect(await onlyReads(db, who)).toBe(false);
+	}
+	expect(await onlyReads(db, { role: 'resident' })).toBe(true);
+	await setSetting(db, founder, 'read-only', 0);
+	expect(await onlyReads(db, { role: 'resident' })).toBe(false);
 });
 
 it('never comes from something else in the table', async () => {

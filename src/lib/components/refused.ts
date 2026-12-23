@@ -17,6 +17,8 @@ export function sayWhy(t: Messages, refused: MessageRefused): string {
 			return t.editor.wrongPicture(refused.name);
 		case 'changed':
 			return t.requests.changed;
+		case 'read-only':
+			return t.maintenance.strip;
 		case 'failed':
 			return t.comments.failed;
 	}

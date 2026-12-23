@@ -6,7 +6,8 @@
 	interface Props {
 		icon: Look['icon'];
 		title: string;
-		text: string;
+		/** Not there while what it proposes cannot be done. */
+		text: string | undefined;
 		/** The title is already said elsewhere, for screen readers. */
 		said?: boolean;
 		children?: Snippet;
@@ -18,7 +19,7 @@
 	<span class="icon"><Icon size={26} aria-hidden="true" /></span>
 	<div class="text">
 		<p class="title" aria-hidden={said ? 'true' : undefined}>{title}</p>
-		<p>{text}</p>
+		{#if text}<p>{text}</p>{/if}
 		{#if children}<div class="actions">{@render children()}</div>{/if}
 	</div>
 </div>
@@ -65,6 +66,10 @@
 		align-items: center;
 		gap: 12px 20px;
 		margin-top: 8px;
+	}
+
+	.actions:empty {
+		display: none;
 	}
 
 	@media (max-width: 700px) {

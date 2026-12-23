@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { goto, refreshAll } from '$app/navigation';
+	import { page } from '$app/state';
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
 	import IconDone from '@tabler/icons-svelte/icons/circle-check';
 	import IconOutside from '@tabler/icons-svelte/icons/external-link';
@@ -167,7 +168,7 @@
 		<section class="mine" aria-labelledby="mine">
 			<h3 id="mine">{t.yours}</h3>
 			<p><VerdictLabel verdict={mine.verdict} /></p>
-			{#if mine.verdict === 'failed'}
+			{#if mine.verdict === 'failed' && !page.data.readOnly}
 				<a
 					class="button quiet report"
 					href={postingAddress({ kind: 'problem', title: test.title, test: test.id })}

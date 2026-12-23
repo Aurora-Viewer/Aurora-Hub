@@ -7,7 +7,8 @@
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { stay } from '#lib/stay.ts';
 
-	// "Me too" and "I want this". A visitor goes to Sign in, then comes back to the post.
+	// "Me too" and "I want this". A visitor goes to Sign in, then comes back to the post. While the
+	// hub is read-only, it is a number.
 	interface Props {
 		post: { id: number; kind: Kind; votes: number; voted: boolean };
 		describedby: string;
@@ -23,7 +24,13 @@
 	<span>{post.votes}</span>
 {/snippet}
 
-{#if page.data.person}
+{#if page.data.readOnly}
+	<p class="vote box" class:mine={post.voted}>
+		<IconUp size={20} stroke={2.4} aria-hidden="true" />
+		<span aria-hidden="true">{post.votes}</span>
+		<span class="read-out">{i18n.t.post.vote[post.kind](post.votes)}</span>
+	</p>
+{:else if page.data.person}
 	<!-- From a list too: the vote is counted where the person is. -->
 	<form class="vote" method="POST" action="{address}?/vote" use:enhance={stay(ondone)}>
 		<input type="hidden" name="wanted" value={post.voted ? 'no' : 'yes'} />
@@ -69,12 +76,18 @@
 		cursor: pointer;
 	}
 
-	.box:hover {
+	p.box {
+		border-color: transparent;
+		cursor: default;
+	}
+
+	.box:not(p):hover {
 		border-color: var(--border-hover);
 		background: var(--surface-2-hover);
 		text-decoration: none;
 	}
 
+	.box.mine,
 	.box[aria-pressed='true'] {
 		border-color: var(--violet);
 		background: var(--violet-soft);

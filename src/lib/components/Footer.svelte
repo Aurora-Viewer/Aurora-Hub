@@ -7,7 +7,9 @@
 	const i18n = getI18n();
 	/** These pages lead there by themselves, or are the place. */
 	const LEAD_THERE = ['/contact', '/help', '/post', '/privacy', '/requests'];
-	const contact = $derived(!LEAD_THERE.some((one) => page.route.id?.startsWith(one)));
+	const contact = $derived(
+		!page.data.readOnly && !LEAD_THERE.some((one) => page.route.id?.startsWith(one))
+	);
 </script>
 
 <footer>

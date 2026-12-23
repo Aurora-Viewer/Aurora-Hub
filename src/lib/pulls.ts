@@ -140,7 +140,8 @@ export interface PullNews {
 
 /** What a button of the author did. */
 export type AskAnswer =
-	{ did: 'asked' | 'cancelled'; number: number } | { why: 'changed' | 'long'; number: number };
+	| { did: 'asked' | 'cancelled'; number: number }
+	| { why: 'changed' | 'long' | 'read-only'; number: number };
 
 /** What came of an answer to a pull request. */
 export type ReviewAnswer =

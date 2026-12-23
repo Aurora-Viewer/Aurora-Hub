@@ -8,6 +8,7 @@
 	import Footer from '#lib/components/Footer.svelte';
 	import FreezeStrip from '#lib/components/FreezeStrip.svelte';
 	import Header from '#lib/components/Header.svelte';
+	import MaintenanceStrip from '#lib/components/MaintenanceStrip.svelte';
 	import NextEvent from '#lib/components/NextEvent.svelte';
 	import { isTeamPage } from '#lib/components/team-pages.ts';
 	import { ZONE_COOKIE } from '#lib/days.ts';
@@ -58,8 +59,10 @@
 		gitHub={data.gitHub}
 		next={data.next}
 		hoursKnown={data.hours?.known ?? false}
+		readOnly={data.readOnly}
 		bench={data.bench}
 	/>
+	{#if data.maintenance}<MaintenanceStrip readOnly={data.readOnly} />{/if}
 	<FreezeStrip freeze={data.freeze} person={data.person} />
 	{#if data.next}
 		<nav class="next" aria-label={data.messages.teamPages.calendar}>

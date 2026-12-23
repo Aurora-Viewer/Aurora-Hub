@@ -32,6 +32,7 @@
 	const said = $derived(answer && 'did' in answer ? t.did[answer.did] : undefined);
 	const wrong = $derived.by(() => {
 		if (why === 'changed') return t.changed;
+		if (why === 'read-only') return i18n.t.maintenance.strip;
 		return why === 'failed' ? i18n.t.teamHalf.failed : undefined;
 	});
 	let heading = $state<HTMLElement>();
@@ -104,7 +105,7 @@
 				<input type="hidden" name="number" value={pull.number} />
 				<button class="button quiet" aria-disabled={busy}>{t.cancel}</button>
 			</form>
-		{:else if mayAsk(pull.step)}
+		{:else if mayAsk(pull.step) && !data.readOnly}
 			<form method="POST" action="?/ask&pr={pull.number}" use:enhance={send}>
 				<input type="hidden" name="number" value={pull.number} />
 				<label for="ask-text">{t.message}</label>

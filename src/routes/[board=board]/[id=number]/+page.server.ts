@@ -24,6 +24,7 @@ import type { PostLabels } from '#lib/labels.ts';
 import { readSentences, readVersion } from '#lib/progress.ts';
 import { isFrozen } from '#lib/server/freeze.ts';
 import { allowed, inTeam, signedIn } from '#lib/server/guard.ts';
+import { onlyReads } from '#lib/server/settings.ts';
 import {
 	justHidPost,
 	removePhoto,
@@ -190,9 +191,15 @@ async function turnComment(event: Event, wanted: boolean) {
 	return outcome === 'gone' ? gone(id) : answer(outcome, wanted ? 'hidden' : 'shown');
 }
 
+/** A page that was open before the hub became read-only. What was typed stays on it. */
+const readOnly = (sent: { text?: string; comment?: number } = {}) =>
+	fail(403, { ...sent, why: 'read-only' as const });
+
 export const actions: Actions = {
 	vote: async (event) => {
-		const { id } = signedIn(event);
+		const person = signedIn(event);
+		const { id } = person;
+		if (await onlyReads(await database(), person)) return readOnly();
 		const { board, id: postId } = event.params;
 		const wanted = typed(await event.request.formData(), 'wanted') === 'yes';
 		if (!(await setVote(await database(), board, postId, id, wanted))) error(404, 'No such post');
@@ -210,10 +217,12 @@ export const actions: Actions = {
 	},
 
 	comment: async (event) => {
-		const { id } = signedIn(event);
+		const person = signedIn(event);
+		const { id } = person;
 		const { board, id: postId } = event.params;
 		const form = await event.request.formData();
 		const text = typed(form, 'body');
+		if (await onlyReads(await database(), person)) return readOnly({ text });
 		const pictures = await readPictures(form, id);
 		if ('why' in pictures) return fail(400, { text, ...pictures });
 		const read = readComment(text, pictures.added.length);
@@ -231,6 +240,7 @@ export const actions: Actions = {
 	edit: async (event) => {
 		const person = signedIn(event);
 		const { form, id } = await aboutComment(event);
+		if (await onlyReads(await database(), person)) return readOnly({ comment: id });
 		const pictures = await readPictures(form, person.id);
 		if ('why' in pictures) return fail(400, { comment: id, ...pictures });
 		const read = readComment(typed(form, 'body'), pictures.added.length + pictures.kept.length);

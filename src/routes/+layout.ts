@@ -4,6 +4,8 @@ import type { LayoutLoad } from './$types';
 export const load: LayoutLoad = async ({ data }) => ({
 	locale: data.locale,
 	testSite: data.testSite,
+	maintenance: data.maintenance,
+	readOnly: data.readOnly,
 	person: data.person,
 	bell: data.bell,
 	waiting: data.waiting,

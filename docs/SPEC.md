@@ -149,6 +149,16 @@ The team menu shows only the pages a person's role opens. A page someone cannot
 open says so in plain words. The server checks every right again: hiding a button is
 never the protection.
 
+**Maintenance**: with one switch in Settings, founders let residents only read. It is off by default,
+and for the time before the import (section 12) or a repair.
+
+- Residents and visitors see everything, and cannot post, vote, comment, change a comment, write to
+  the team or ask for a review. They can still follow, remove their own comment, answer a test the
+  team asked of them, and change their own profile. Testers and the team go on as usual.
+- One line on top of every page says so, to everyone: the residents and visitors read what they
+  cannot do, the others that it is for residents. Buttons that would be refused are not there.
+- What someone was writing when it started is refused, and stays on their page.
+
 ## 5. Problems and ideas
 
 ### 5.1 Lists
@@ -699,8 +709,9 @@ page there; videos; a first translation by the AI; comments and figures.
 
 ### 7.11 Settings, members, activity log
 
-- **Settings** (founders): sections, triage and spam, the votes that make the queue ask, request
-  topics, Second Life login object, GitHub, bugfix freeze, API limits, crash reports, activity log.
+- **Settings** (founders): maintenance (section 4), sections, triage and spam, the votes that make
+  the queue ask, request topics, Second Life login object, GitHub, bugfix freeze, API limits, crash
+  reports, activity log.
   Changes save at once and are logged. A setting is on the page only once what it changes exists.
 - Each value is chosen in a short list, never typed: nobody can break the hub with a wrong number.
   Undo puts the last one back.
@@ -920,6 +931,7 @@ How it works:
 
 Done once, from one page, before the hub becomes the only place:
 
+0. The hub is in maintenance (section 4): nobody posts what the import is about to bring.
 1. Import the user reports of GitHub, the Fider posts with their votes (e-mail addresses are
    not imported), the crash reports, and the old task list.
 2. The AI translates and groups likely duplicates.

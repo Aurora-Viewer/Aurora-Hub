@@ -107,7 +107,7 @@ export type RequestDone =
 
 /** Why what someone wrote did not go. Their words come back with it, and that they were a note. */
 export type MessageRefused = { text?: string; note?: boolean } & (
-	| { why: 'empty' | 'long' | 'pictures' | 'changed' | 'failed' }
+	| { why: 'empty' | 'long' | 'pictures' | 'changed' | 'read-only' | 'failed' }
 	| { why: 'picture'; name: string }
 	| { why: 'too-many'; minutes: number }
 );

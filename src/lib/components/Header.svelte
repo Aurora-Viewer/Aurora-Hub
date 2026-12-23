@@ -40,8 +40,11 @@
 		hoursKnown: boolean;
 		/** Tests ask for them, and no menu of the team leads there. */
 		bench: boolean;
+		/** They cannot post for now. */
+		readOnly: boolean;
 	}
-	let { locale, person, bell, waiting, gitHub, next, hoursKnown, bench }: Props = $props();
+	let { locale, person, bell, waiting, gitHub, next, hoursKnown, bench, readOnly }: Props =
+		$props();
 	const i18n = getI18n();
 
 	const sections: { board: Board; icon: typeof IconBug }[] = [
@@ -115,7 +118,7 @@
 		{#if next}<div class="next"><NextEvent {next} known={hoursKnown} /></div>{/if}
 		<div class="right">
 			<div class="wide"><LanguageMenu {locale} /></div>
-			{#if person && page.route.id !== '/post'}
+			{#if person && !readOnly && page.route.id !== '/post'}
 				<a class="button post" href={postingAddress({ kind })}>
 					<IconPlus size={20} aria-hidden="true" />{i18n.t.header.post}
 				</a>

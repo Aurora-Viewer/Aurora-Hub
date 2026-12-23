@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { afterNavigate, beforeNavigate, snapshot } from '$app/navigation';
+	import NotYet from '#lib/components/NotYet.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { PageProps } from './$types';
 	import DetailsStep from './DetailsStep.svelte';
@@ -10,6 +11,10 @@
 	let { data, form }: PageProps = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.posting);
+	/** What was refused because the hub is read-only stays there. */
+	const readOnly = $derived(data.readOnly && !form?.readOnly);
+	/** Nothing can be written: the steps stay out of sight. */
+	const closed = $derived(readOnly || data.hold.full);
 
 	let nameStep: Step & { read: () => void };
 	let detailsStep: Step & { open: (text: string) => void };
@@ -55,17 +60,19 @@
 	<title>{t.kinds[data.posting.kind]} · {i18n.t.siteName}</title>
 </svelte:head>
 
-{#if data.hold.full}
+{#if readOnly}
+	<NotYet title={i18n.t.maintenance.noPosts} />
+{:else if data.hold.full}
 	<h1>{t.full.title}</h1>
 	<p class="full">{t.full.text}</p>
 {/if}
-<div class="progress" hidden={data.hold.full}>
+<div class="progress" hidden={closed}>
 	<p>{t.step(data.step)}</p>
 	<span class="bar" aria-hidden="true"><span class:whole={data.step === 2}></span></span>
 </div>
 
-<div hidden={data.step === 2 || data.hold.full}><NameStep bind:this={nameStep} {data} /></div>
-<div hidden={data.step === 1 || data.hold.full}>
+<div hidden={data.step === 2 || closed}><NameStep bind:this={nameStep} {data} /></div>
+<div hidden={data.step === 1 || closed}>
 	<DetailsStep
 		bind:this={detailsStep}
 		bind:draft
