@@ -73,8 +73,9 @@ nobody waiting.
 | What | How much |
 |---|---|
 | A code | 10 minutes, once, only in the browser that asked for it |
-| Wrong codes | 5, then the account waits until the code is over |
-| Codes for one avatar | 3 an hour, 10 a day; those that served do not count |
+| Wrong codes | 5, then whoever typed them waits until the code is over |
+| Codes for one avatar, from one browser where they signed in before, or else from one address | 3 an hour, 6 a day; those that served do not count |
+| Codes for one avatar, from everyone else together | 6 an hour, 12 a day |
 | Names looked up from one address | 20 an hour |
 | News for one person | one message an hour |
 

@@ -123,6 +123,10 @@ for (const part of [
 ]) {
 	assert.match(session, part);
 }
+const browser = entered.set.find((line) => line.startsWith('browser=')) ?? '';
+for (const part of [/; Path=\/sign-in(;|$)/, /; HttpOnly/, /; Secure/, /; Max-Age=31536000/]) {
+	assert.match(browser, part);
+}
 const page = await visit(post);
 assert.match(page.text, /nova\.wren/);
 assert.match(page.text, /aria-pressed="true"/);

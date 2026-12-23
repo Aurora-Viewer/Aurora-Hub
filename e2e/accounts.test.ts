@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { askCode, CODE, holdBack, isPhone, nameFor, open, typeCode } from './open.ts';
+import { askCode, CODE, holdBack, isPhone, nameFor, open, signIn, typeCode } from './open.ts';
 
 /** The account in the header, or in the menu on a phone. */
 async function openAccount(page: Page) {
@@ -66,7 +66,7 @@ test('each mistake is said in plain words, next to its field', async ({ page }) 
 	await expect(alert).toContainText('Too many wrong codes.');
 	await expect(page.getByRole('button', { name: /^Send a new code in \d+:\d\d$/ })).toBeDisabled();
 
-	// The lock is the account's: a new code would go around it.
+	// Whoever typed them waits: a new code would go around it.
 	await page.getByRole('button', { name: 'Change username' }).click();
 	await expect(page.getByRole('textbox', { name: 'Your Second Life username' })).toBeFocused();
 	await askCode(page, name);
@@ -98,6 +98,28 @@ test('a reload stays at the code, and signing out leaves the page open', async (
 	await page.getByRole('button', { name: 'Sign out' }).click();
 	await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
 	await expect(page).toHaveURL('/problems/14');
+});
+
+test('nobody uses up the codes of someone in the browser they know', async ({ browser, page }) => {
+	const name = nameFor(page, 'regular');
+	await signIn(page, name);
+	await openAccount(page);
+	await page.getByRole('button', { name: 'Sign out' }).click();
+	await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
+
+	const stranger = await (await browser.newContext({ viewport: page.viewportSize() })).newPage();
+	for (let turn = 0; turn < 3; turn++) {
+		await open(stranger, '/sign-in');
+		await askCode(stranger, name);
+		await expect(stranger.getByLabel('Your 6-digit code')).toBeFocused();
+		await stranger.context().clearCookies();
+	}
+	await open(stranger, '/sign-in');
+	await askCode(stranger, name);
+	await expect(stranger.getByRole('alert')).toContainText('That’s a lot of codes in a short time.');
+	await stranger.context().close();
+
+	await signIn(page, name);
 });
 
 test('what is typed before the page is ready stays', async ({ page }) => {

@@ -48,9 +48,15 @@ most.
 - Every account starts with Second Life. The resident types their username, and the
   in-world object "Aurora Hub Login" says a 6-digit code in their local chat. The
   code is valid for 10 minutes, works once, and only in the browser that asked for it;
-  only the newest one works. Five wrong codes lock the sign-in of that account until the
-  code is over. An avatar gets 3 codes an hour and 10 a day at most, those that served not
-  counted. The hub never asks for a password or an e-mail address.
+  only the newest one works. The hub never asks for a password or an e-mail address.
+- **Anyone can type anyone's name**, so what a stranger does must not keep an avatar out. Whoever asks
+  gets 3 codes an hour and 6 a day for one avatar, those that served not counted, and five wrong
+  codes make them alone wait until the code is over. "Whoever asks" is a browser where this
+  avatar signed in before, which has codes of its own; or else a home, by its address. All those the hub
+  does not know get 6 an hour and 12 a day together, so that nobody is sent code after code.
+- A browser is known by a random mark that it keeps for a year after the last sign-in there. The
+  mark signs nobody in, and the hub has another fingerprint of it for each avatar: nothing says that two
+  of them share a browser. Addresses stay in the memory of the server, a day at most.
 - The object calls the hub, never the other way round: it has no address that a restart of
   its region would change ([LOGIN_OBJECT.md](LOGIN_OBJECT.md)). When it does not answer, the
   page says so.
@@ -991,9 +997,9 @@ Nothing changes on GitHub or Fider before step 4.
 
 ## 14. Still open
 
-- Someone could ask for codes in another person's name on purpose, until that person has
-  none left for the day (section 3). Nothing is stolen, and an open session goes on, but
-  a limit that tells the two apart may be needed.
+- Two strangers in two homes can still use up the codes of a name for the day (section 3). It only
+  stops that person in a browser where they never signed in. A code asked for in Second Life, by touching
+  the object, would close that too.
 - The legal notice, and the start of the Privacy page, still need who runs the hub, how to reach them
   without an account, and the country of the server.
 - Whether reading through the API is for every member, or only for those with a linked

@@ -3,12 +3,13 @@ import { readPostAddress, readReason, readReturn } from '#lib/address.ts';
 import { typed } from '#lib/form.ts';
 import { loadMessages, type Locale } from '#lib/i18n/index.ts';
 import { setFollow, setVote } from '#lib/server/board.ts';
-import { sessionCookie } from '#lib/server/cookies.ts';
+import { browserCookie, sessionCookie } from '#lib/server/cookies.ts';
 import { database } from '#lib/server/db/index.ts';
 import { checkCode, readSentCode, sendCode } from '#lib/server/sign-in/codes.ts';
 import { countryOf } from '#lib/server/sign-in/device.ts';
 import { secondLife } from '#lib/server/sign-in/in-world.ts';
 import { HourlyLimit } from '#lib/server/limit.ts';
+import { newSecret } from '#lib/server/sign-in/secret.ts';
 import { openSession, readSession } from '#lib/server/sign-in/sessions.ts';
 import { readCode, readUsername } from '#lib/server/sign-in/username.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -20,7 +21,7 @@ const TICKET = { name: 'sign-in', path: '/sign-in' };
 /** A little longer than a code and its lock, to be able to say that they are over. */
 const TICKET_LASTS = 30 * 60;
 
-/** Names looked up from one address. A code has its own limits, for each avatar. */
+/** Names looked up from one address. A code has its own limits: src/lib/server/sign-in/codes.ts. */
 const lookUps = new HourlyLimit(20);
 
 async function send(name: string, locale: Locale, address: string, cookies: Cookies) {
@@ -30,7 +31,10 @@ async function send(name: string, locale: Locale, address: string, cookies: Cook
 	const code = import.meta.env.DEV
 		? (await import('#lib/server/sign-in/pretend.ts')).PC_CODE
 		: undefined;
-	const sent = await sendCode(await database(), await secondLife(), name, signIn.message, { code });
+	const asker = { address, browser: browserCookie.read(cookies) };
+	const sent = await sendCode(await database(), await secondLife(), name, asker, signIn.message, {
+		code
+	});
 	if ('why' in sent) return sent;
 	cookies.set(TICKET.name, sent.ticket, { path: TICKET.path, maxAge: TICKET_LASTS });
 	return undefined;
@@ -86,12 +90,16 @@ export const actions: Actions = {
 		const role = import.meta.env.DEV
 			? (await import('#lib/server/sign-in/pretend.ts')).roleOnPc(checked.avatar.username)
 			: undefined;
+		// One mark for a browser, whoever signs in there: many people have several avatars.
+		const browser = browserCookie.read(cookies) ?? newSecret();
 		const token = await openSession(db, checked.avatar, {
 			role,
+			browser,
 			userAgent: request.headers.get('user-agent'),
 			country: countryOf(typed(form, 'zone'))
 		});
 		sessionCookie.keep(cookies, token);
+		browserCookie.keep(cookies, browser);
 		cookies.delete(TICKET.name, { path: TICKET.path });
 
 		const to = readReturn(url.searchParams.get('to'), url.origin);
