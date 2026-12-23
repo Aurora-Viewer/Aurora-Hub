@@ -1363,6 +1363,10 @@ export const ja: Messages = {
 		noneHint:
 			'フォローした投稿、一票を入れた投稿、自分の投稿の動きと、チームからの返信がここに届きます。',
 		all: 'フォロー中の投稿をすべて見る',
+		popup: {
+			close: '閉じる',
+			more: (count) => `ほか${cases(count)}はベルにあります`
+		},
 		news: (kind, news) => {
 			switch (news.what) {
 				case 'rejected':
@@ -2530,7 +2534,8 @@ export const ja: Messages = {
 				zone: { what: '正しい時刻を表示するためのタイムゾーン', until: '1 年' },
 				goodbye: { what: 'アカウントを削除したばかりであること', until: '1 分' }
 			},
-			draft: '投稿の本文は、送るかタブを閉じるまで、お使いのブラウザにだけ残ります。'
+			draft:
+				'投稿の本文は、送るかタブを閉じるまで、お使いのブラウザにだけ残ります。また、最後にお知らせを表示した時刻もブラウザに残ります。'
 		},
 		choices: {
 			title: 'あなたにできること',

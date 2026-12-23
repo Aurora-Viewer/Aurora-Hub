@@ -1455,6 +1455,11 @@ export const en = {
 		noneHint:
 			'News of the posts you follow, voted for or wrote comes here, and the answers of the team.',
 		all: 'See all you follow',
+		/** What just came shows for a few seconds. */
+		popup: {
+			close: 'Close',
+			more: (count: number) => `${number.format(count)} more in the bell`
+		},
 		news: (kind: Kind, news: News): string => {
 			switch (news.what) {
 				case 'rejected':
@@ -2674,7 +2679,8 @@ export const en = {
 				zone: { what: 'Your time zone, to show the right hours', until: 'One year' },
 				goodbye: { what: 'That you just deleted your account', until: 'One minute' }
 			},
-			draft: 'The text of a post stays in your browser until you send it or close the tab.'
+			draft:
+				'The text of a post stays in your browser until you send it or close the tab. Your browser also keeps when it last showed you news.'
 		},
 		choices: {
 			title: 'What you can do',

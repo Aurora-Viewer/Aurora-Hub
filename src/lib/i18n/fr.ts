@@ -1411,6 +1411,10 @@ export const fr: Messages = {
 		noneHint:
 			'Les nouvelles des sujets que vous suivez, soutenez ou avez écrits arrivent ici, et les réponses de l’équipe.',
 		all: 'Voir tout ce que vous suivez',
+		popup: {
+			close: 'Fermer',
+			more: (count) => `${plural(count, 'autre', 'autres')} dans la cloche`
+		},
 		news: (kind, news) => {
 			switch (news.what) {
 				case 'rejected':
@@ -2596,7 +2600,7 @@ export const fr: Messages = {
 				goodbye: { what: 'Que vous venez de supprimer votre compte', until: 'Une minute' }
 			},
 			draft:
-				'Le texte d’un sujet reste dans votre navigateur jusqu’à ce que vous l’envoyiez ou fermiez l’onglet.'
+				'Le texte d’un sujet reste dans votre navigateur jusqu’à ce que vous l’envoyiez ou fermiez l’onglet. Il garde aussi l’heure de la dernière nouvelle qu’il vous a montrée.'
 		},
 		choices: {
 			title: 'Ce que vous pouvez faire',

@@ -24,8 +24,9 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 7. **Use the width.** A desktop page is never one narrow centred column. Only running text is
    limited, to 720 px.
 8. **Colours have a job.** Violet: the main action and the selected state. Teal: links and
-   "live". Status colours: statuses only. Yellow: a highlighted item only. Amber strip: the
-   bugfix freeze, and the maintenance. Amber frame: an internal note.
+   "live". Red: the count on the bell, errors, and what cannot be undone. Status colours:
+   statuses only. Yellow: a highlighted item only. Amber strip: the bugfix freeze, and the
+   maintenance. Amber frame: an internal note.
 
 ## 2. Tokens
 
@@ -51,6 +52,7 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 | `indigo` | `#A5B4FC` on `rgba(129,140,248,.16)` | planned |
 | `danger` | `#F87171` on `rgba(248,113,113,.12)` | errors, destructive |
 | `warn` | `#FB923C` | team counts |
+| `unread` | `#DC2626`, white text | the count on the bell |
 | `highlight` | `#FACC15`, fill `rgba(250,204,21,.06)` | highlighted items |
 
 - **Radius**: 8 px for cards and panels, 6 px for buttons, inputs and chips. Nothing else.
@@ -220,7 +222,9 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 - **Inputs**: 52 px high, label above, hint below, a real example as placeholder.
 - **Notifications panel**: 400 px, anchored under the bell; a full-width sheet on a phone. One row
   per post: the icon and colour of what happened, the title on one line, the age, then what changed.
-  Unread titles are bold. The count on the bell stops at "9+".
+  Unread titles are bold. The count on the bell is red, and stops at "9+".
+- **News that just came**: the same rows, 400 px, in the bottom right corner, with a violet outline and
+  a cross. It is the only thing that comes over a page by itself, and it leaves by itself.
 - **AI**: a small "Suggested by AI" label with the sparkles icon in `violet-text`, right under the
   reason it gives. Never a robot, never its own colour scheme.
 - **A post in another language**, for the team: "Read it in English" is the last fact of the meta line.
