@@ -9,7 +9,8 @@ import { nameNextCrash } from './crash.ts';
 import type { Texts } from './english.ts';
 import { askSame, keepSame, oneLine } from './same.ts';
 
-// The hub looks once, by itself, at each new post that everyone sees: may it be spam, does a picture
+// The hub looks once, by itself, at each new post that everyone sees, and again when its author changes
+// what it says: may it be spam, does a picture
 // look like one for adults, what does it say in English, and is there one that says the same? Only the
 // team gets what the AI answers, and a person decides. Nothing on the hub waits for it.
 
@@ -91,7 +92,7 @@ export function readLook(answer: unknown, from: Texts, pictures: number): Look |
 
 /**
  * The oldest post whose turn it is. One that waited for a moderator has its turn once it is published,
- * and one that is hidden has none.
+ * one that its author changed has it again, and one that is hidden has none.
  */
 async function readNext(db: Database, now: Date) {
 	const ago = (time: number) => new Date(now.getTime() - time);
@@ -103,6 +104,7 @@ async function readNext(db: Database, now: Date) {
 	);
 	const isNew = or(
 		gt(post.createdAt, ago(LASTS)),
+		gt(post.editedAt, ago(LASTS)),
 		exists(db.select({ id: decision.id }).from(decision).where(published))
 	);
 	const mayTry = or(

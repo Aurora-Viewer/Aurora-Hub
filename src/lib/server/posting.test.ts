@@ -6,9 +6,9 @@ import { plainText } from '../writing/written.ts';
 import { readPost } from './board.ts';
 import { readComments } from './comments.ts';
 import type { Database } from './db/index.ts';
-import { person, picture } from './db/schema.ts';
+import { aiLook, lookAlike, person, picture, post } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
-import { addPost, joinPost, readDetails } from './posting.ts';
+import { addPost, correctPost, joinPost, readCorrectable, readDetails } from './posting.ts';
 import { findSimilar } from './similar.ts';
 
 const sent = (fields: Record<string, string>) => {
@@ -112,5 +112,107 @@ describe('posting', () => {
 			`Same. ${en.post.steps} Look up ${en.post.viewer} Aurora_Viewer 0.9.16`
 		);
 		expect(await db.$count(picture, eq(picture.commentId, comment?.id ?? 0))).toBe(1);
+	});
+
+	describe('and changing it afterwards', () => {
+		const now = new Date('2026-06-15T12:00:00Z');
+		const nothing = { added: [], kept: [] };
+		const same = {
+			title: 'Kites fall at midnight',
+			body: 'They fall.',
+			steps: 'Look up',
+			viewer: '0.9.16',
+			why: ''
+		};
+		const first = { kind: 'problem' as const, ...same };
+		const add = (held = false) => addPost(db, someone, first, [drawn], { held });
+		const read = (id: number) => readPost(db, 'problems', id, someone);
+
+		it('is for its author, who gets what they typed', async () => {
+			const id = await add();
+			expect(await readCorrectable(db, 'problems', id, someone)).toMatchObject({
+				...same,
+				pictures: [{ adult: true }]
+			});
+			expect(await readCorrectable(db, 'ideas', id, someone)).toBeUndefined();
+			const [other] = await db
+				.insert(person)
+				.values({ username: 'not.theirs', role: 'founder' })
+				.returning({ id: person.id });
+			expect(await readCorrectable(db, 'problems', id, other!.id)).toBeUndefined();
+			const theirs = { ...same, title: 'Mine now' };
+			expect(await correctPost(db, 'problems', id, other!.id, theirs, nothing)).toBe(false);
+			expect(await read(id)).toMatchObject({ title: first.title, edited: false });
+		});
+
+		it('says that it was edited, and finds it by its new words only', async () => {
+			const id = await add();
+			const [before] = (await read(id))!.pictures;
+			const better = { ...same, title: 'Lanterns sink', body: 'They **sink**.', steps: '' };
+			const pictures = { added: [], kept: [{ id: before!.id, adult: false }] };
+			expect(await correctPost(db, 'problems', id, someone, better, pictures, now)).toBe(true);
+			expect(await read(id)).toMatchObject({
+				title: 'Lanterns sink',
+				edited: true,
+				steps: [],
+				viewer: '0.9.16',
+				votes: 1,
+				pictures: [{ id: before!.id, adult: false }]
+			});
+			const find = async (title: string) =>
+				(await findSimilar(db, { kind: 'problem', title })).some((one) => one.id === id);
+			expect(await find('A lantern sinks')).toBe(true);
+			expect(await find('A kite falls at midnight')).toBe(false);
+		});
+
+		it('is no change when nothing is different', async () => {
+			const id = await add();
+			const [drawing] = (await read(id))!.pictures;
+			const kept = [{ id: drawing!.id, adult: true }];
+			expect(await correctPost(db, 'problems', id, someone, same, { added: [], kept })).toBe(true);
+			expect(await read(id)).toMatchObject({ edited: false });
+			expect(await correctPost(db, 'problems', id, someone, same, nothing)).toBe(true);
+			expect(await read(id)).toMatchObject({ edited: true, pictures: [] });
+		});
+
+		it('is over once the team started on it, or hid it, and not while it waits', async () => {
+			const id = await add(true);
+			const better = { ...same, body: 'They fall, one by one.' };
+			const change = () => correctPost(db, 'problems', id, someone, better, nothing);
+			expect(await change()).toBe(true);
+			for (const set of [
+				{ status: 'review' as const, hidden: null },
+				{ status: 'declined' as const, hidden: null },
+				{ status: 'new' as const, hidden: 'rejected' as const },
+				{ status: 'new' as const, hidden: 'merged' as const }
+			]) {
+				await db.update(post).set(set).where(eq(post.id, id));
+				expect(await readCorrectable(db, 'problems', id, someone)).toBeUndefined();
+				expect(await change()).toBe(false);
+			}
+		});
+
+		it('looks again for the ones that say the same, and forgets those of before', async () => {
+			const twin = await add();
+			const id = await add();
+			const pairs = () => db.select().from(lookAlike).where(eq(lookAlike.postId, id));
+			expect((await pairs()).map((one) => one.otherId)).toContain(twin);
+			await db.insert(aiLook).values({ postId: id, lookedAt: now, title: 'In English' });
+
+			// The computer it was seen on says nothing new.
+			const kept = (await read(id))!.pictures;
+			const elsewhere = { ...same, viewer: '0.9.17' };
+			await correctPost(db, 'problems', id, someone, elsewhere, { added: [], kept });
+			expect(await db.$count(aiLook, eq(aiLook.postId, id))).toBe(1);
+
+			const other = { ...same, title: 'Violins hum', body: 'All day.', steps: '' };
+			await correctPost(db, 'problems', id, someone, other, { added: [], kept });
+			expect((await pairs()).map((one) => one.otherId)).not.toContain(twin);
+			expect(await db.$count(aiLook, eq(aiLook.postId, id))).toBe(0);
+			await correctPost(db, 'problems', id, someone, same, { added: [], kept });
+			const found = (await pairs()).map((one) => one.otherId);
+			expect(found).toContain(twin);
+			expect(found).not.toContain(id);
+		});
 	});
 });
