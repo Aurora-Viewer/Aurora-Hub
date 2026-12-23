@@ -158,8 +158,6 @@ test('the team asks, someone answers, and it helps', async ({ page, browser }) =
 
 test('what just came shows by itself, once', async ({ page, browser }) => {
 	const title = isPhone(page) ? 'Mini-map forgets its zoom' : 'Search results lose my place when';
-	// It is not on its way when it is looked at.
-	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await signIn(page, nameFor(page, 'watcher'));
 	const address = await openPost(page, title);
 	await page.getByRole('button', { name: 'Me too' }).click();
