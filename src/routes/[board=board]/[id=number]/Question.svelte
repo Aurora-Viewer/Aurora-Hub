@@ -6,10 +6,10 @@
 	import IconComment from '@tabler/icons-svelte/icons/message';
 	import { signInFor } from '#lib/address.ts';
 	import type { Answer, CommentRow, Kind } from '#lib/board.ts';
+	import CommentBox from '#lib/components/CommentBox.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { Reader } from '#lib/moderation.ts';
 	import { isTeam } from '#lib/roles.ts';
-	import CommentBox from './CommentBox.svelte';
 	import CommentLine from './CommentLine.svelte';
 
 	// A question from the team, with its answers (docs/SPEC.md, 5.8). It waits above the comments

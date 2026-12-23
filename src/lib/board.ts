@@ -136,6 +136,8 @@ export type Done =
 	| 'unlinked'
 	/** The team put a label on it, or took one off. */
 	| 'labelled'
+	/** It is in another epic, or in none. */
+	| 'grouped'
 	/** The team asked, someone answered, the team said that it helps, or no more. */
 	| 'asked'
 	| 'answered'

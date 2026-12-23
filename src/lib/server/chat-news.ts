@@ -1,5 +1,5 @@
 import { and, eq, isNotNull, isNull, lte, or, sql, type Column, type SQL } from 'drizzle-orm';
-import type { BellRow, FeedNews, News, RequestNews } from '../bell.ts';
+import type { BellRow, FeedNews, News, RequestNews, TaskNews } from '../bell.ts';
 import { boardOf } from '../board.ts';
 import type { PullNews } from '../pulls.ts';
 import { loadMessages, type Locale } from '../i18n/index.ts';
@@ -17,6 +17,8 @@ import {
 	pull,
 	request,
 	reviewRequest,
+	task,
+	taskComment,
 	vote,
 	work
 } from './db/schema.ts';
@@ -25,6 +27,7 @@ import { readChoices } from './members.ts';
 import { readRequestNews } from './requests.ts';
 import { readPullNews } from './reviews.ts';
 import { ObjectAway, type InWorld } from './sign-in/relay.ts';
+import { readTaskNews } from './task-news.ts';
 
 // The news of the bell, said in local chat in Second Life (docs/SPEC.md, section 10). Nothing waits
 // in a list: like the bell, it is read from what is there. So nobody is told about what was taken
@@ -89,6 +92,7 @@ function harmlessNews(news: News): News {
 interface Mine {
 	requests?: Pick<RequestNews, 'id' | 'what'>[];
 	pulls?: Pick<PullNews, 'id' | 'title' | 'what' | 'by'>[];
+	tasks?: Pick<TaskNews, 'id' | 'title' | 'news'>[];
 	feed?: Pick<FeedNews, 'id' | 'what'>[];
 }
 
@@ -101,17 +105,26 @@ export async function writeNews(
 	locale: Locale,
 	site: string,
 	/** What is theirs alone. */
-	{ requests = [], pulls = [], feed = [] }: Mine = {}
+	{ requests = [], pulls = [], tasks = [], feed = [] }: Mine = {}
 ): Promise<string> {
 	const t = await loadMessages(locale);
 	const letters = requests.map(({ id, what }) => {
 		const place = what === 'answered' ? 'requests' : 'inbox';
 		return `${t.requests.chat[what]}\n${site}/${place}/${String(id)}`;
 	});
-	const posts = rows.map(({ id, kind, title, news }) => {
+	const say = (title: string, what: string[], address: string) => {
 		const named = t.chat.post(cut(harmless(title), LONGEST_TITLE));
-		const what = news.map((one) => t.bell.news(kind, harmlessNews(one))).join(' · ');
-		return `${named} ${cut(what, LONGEST_NEWS)}\n${site}/${boardOf(kind)}/${String(id)}`;
+		return `${named} ${cut(what.join(' · '), LONGEST_NEWS)}\n${site}/${address}`;
+	};
+	const given = tasks.map(({ id, title, news }) => {
+		const what = news.map((one) =>
+			t.tasks.news(one.what === 'highlighted' ? { ...one, why: one.why && harmless(one.why) } : one)
+		);
+		return say(title, what, `tasks/${String(id)}`);
+	});
+	const posts = rows.map(({ id, kind, title, news }) => {
+		const what = news.map((one) => t.bell.news(kind, harmlessNews(one)));
+		return say(title, what, `${boardOf(kind)}/${String(id)}`);
 	});
 	const changes = pulls.map(({ id, title, what, by }) => {
 		const { said, someone, wasMerged } = t.pulls;
@@ -123,7 +136,7 @@ export async function writeNews(
 		({ id, what }) => `${t.feed.chat[what]}\n${site}/feed?post=${String(id)}`
 	);
 	// What is for them alone comes first.
-	const lines = [...letters, ...changes, ...onWall, ...posts];
+	const lines = [...letters, ...changes, ...given, ...onWall, ...posts];
 	// Not every font of a viewer has the narrow spaces of French.
 	const all = (count: number) =>
 		[
@@ -139,7 +152,7 @@ export async function writeNews(
 	return all(count);
 }
 
-/** Who may have something to hear: something happened on a post of theirs since they were told. */
+/** Who may have something to hear: something happened on a post or a task of theirs since they were told. */
 async function findConcerned(db: Database, now: number): Promise<string[]> {
 	const at = (time: number) => sql`${new Date(time).toISOString()}::timestamptz`;
 	const lately = (when: Column | SQL) =>
@@ -193,6 +206,19 @@ async function findConcerned(db: Database, now: number): Promise<string[]> {
 				from ${pull} where state = 'merged' and ${lately(pull.endedAt)}
 				union all
 				${toldByFeed(lately)}
+				union all
+				select touched.created_at, theirs.person_id
+				from (
+					select task_id, created_at from ${work}
+					where task_id is not null and ${lately(work.createdAt)}
+					union all
+					select task_id, created_at from ${taskComment} where ${lately(taskComment.createdAt)}
+				) as touched
+				join (
+					select id as task_id, author_id as person_id from ${task}
+					union all
+					select task_id, about_id from ${work} where task_id is not null
+				) as theirs using (task_id)
 			) as lately`
 		)
 		.innerJoin(person, eq(person.id, sql`lately.person_id`))
@@ -249,9 +275,10 @@ export async function tellNews(
 			const rows = await readFresh(db, id, after, until);
 			const requests = await readRequestNews(db, { id, rights }, { after, until });
 			const pulls = await readPullNews(db, id, { after, until });
+			const tasks = await readTaskNews(db, { id, rights }, { after, until });
 			const { username, role } = who;
 			const feed = await readFeedNews(db, { id, username, role }, { after, until });
-			const mine = { requests, pulls, feed };
+			const mine = { requests, pulls, tasks, feed };
 			const some = [rows, ...Object.values(mine)].some((news) => news.length > 0);
 			if (some) {
 				const news = await writeNews(rows, who.locale ?? 'en', site, mine);

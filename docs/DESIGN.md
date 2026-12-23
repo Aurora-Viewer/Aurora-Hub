@@ -138,8 +138,17 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   it on the right, as a menu for who gives work. On a phone, one under the other. A highlighted row
   has its frame and fill, and "Super important" with the reason under the title.
 - **Board card**: title, one quiet meta line, the holder's avatar, and at most one signal (Urgent,
-  High, a failed check, or the highlight, which wins). Everything else is in the side panel, which
-  never repeats the card.
+  High, a failed check, or the highlight, which wins). Everything else is on its page.
+- **Tasks**: one line of controls over everything: the field that adds one, the search, one menu, and
+  two icons for the board and the list. No main button: Enter adds. The columns have no box, only
+  their name and count; the one a card is dragged over gets a fill. On a phone they are one under the
+  other, and the backlog shows three. What was done is said at the bottom of the window, with Undo,
+  because the task may be far down the page.
+- **A task**: a decision card. The text is on the left. On the right, its few facts, each a word and
+  the menu that changes it, then the labels, then the quiet actions. Comments and the history are
+  under it, on the page background.
+- **Epics**: rows, with who answers for it and a thin bar with "4 of 9 done". The page of an epic is
+  a decision card too; under it are its items in rows, and what looks for others to add.
 - **Tabs**: 17/24 600, a 3 px violet line on a `divider` baseline, arrow keys. Tabs with an address
   of their own, as in the profile, are links.
 - **Members**: one row each, with the photo, the name, one meta line, and the menu of their role on the

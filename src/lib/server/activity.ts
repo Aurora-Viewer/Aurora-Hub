@@ -1,10 +1,21 @@
-import { desc, eq, isNull } from 'drizzle-orm';
+import { desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { LABEL_CHANGES, type ActivityRow, type Deed } from '../activity.ts';
 import { ROLES, SWITCHES } from '../roles.ts';
 import { SETTING_NAMES } from '../settings.ts';
 import type { Database } from './db/index.ts';
-import { change, decision, issue, person, post, postStep, work } from './db/schema.ts';
+import {
+	change,
+	decision,
+	epic,
+	issue,
+	person,
+	post,
+	postStep,
+	task,
+	taskStep,
+	work
+} from './db/schema.ts';
 
 // The activity log. What the team does with posts is read where it is already kept, so that nothing is
 // written twice; what the founders change has a table of its own, and so have the photos removed.
@@ -22,6 +33,18 @@ export async function keepChange(
 const other = alias(post, 'other');
 const about = alias(person, 'about');
 const named = { id: post.id, kind: post.kind, title: post.title };
+const taskNamed = { id: task.id, title: task.title, removedAt: task.removedAt };
+const nameTask = ({
+	removedAt,
+	...one
+}: {
+	id: number;
+	title: string;
+	removedAt: Date | null;
+}) => ({
+	...one,
+	removed: removedAt !== null
+});
 
 async function readStepsDone(db: Database, rows: number): Promise<ActivityRow[]> {
 	const found = await db
@@ -80,21 +103,85 @@ async function readIssues(db: Database, rows: number): Promise<ActivityRow[]> {
 
 async function readWorkDone(db: Database, rows: number): Promise<ActivityRow[]> {
 	const found = await db
-		.select({ work, post: named, username: about.username, who: person.username })
+		.select({ work, post: named, task: taskNamed, username: about.username, who: person.username })
 		.from(work)
-		.innerJoin(post, eq(post.id, work.postId))
+		.leftJoin(post, eq(post.id, work.postId))
+		.leftJoin(task, eq(task.id, work.taskId))
 		.leftJoin(about, eq(about.id, work.aboutId))
 		.leftJoin(person, eq(person.id, work.personId))
 		// What came with a merge is said by the merge.
 		.where(isNull(work.cameFrom))
 		.orderBy(desc(work.createdAt), desc(work.id))
 		.limit(rows);
-	return found.map(({ work: { id, what, createdAt, undoneAt }, post, username, who }) => ({
-		key: `work ${String(id)}`,
-		who,
-		at: createdAt,
-		deed: { is: what, post, username, undone: undoneAt !== null }
-	}));
+	return found.flatMap(({ work: { id, what, createdAt, undoneAt }, post, task, username, who }) => {
+		const it = post ? { post } : task && { task: nameTask(task) };
+		if (!it) return [];
+		const deed = { is: what, username, undone: undoneAt !== null, ...it };
+		return { key: `work ${String(id)}`, who, at: createdAt, deed };
+	});
+}
+
+/** The tasks written, the ones removed, and those that are over. */
+async function readTasksDone(db: Database, rows: number): Promise<ActivityRow[]> {
+	const [made, removed, moved] = await Promise.all([
+		db
+			.select({ task: taskNamed, at: task.createdAt, who: person.username })
+			.from(task)
+			.leftJoin(person, eq(person.id, task.authorId))
+			.orderBy(desc(task.createdAt), desc(task.id))
+			.limit(rows),
+		db
+			.select({ task: taskNamed, at: task.removedAt, who: person.username })
+			.from(task)
+			.leftJoin(person, eq(person.id, task.removedBy))
+			.where(isNotNull(task.removedAt))
+			.orderBy(desc(task.removedAt), desc(task.id))
+			.limit(rows),
+		db
+			.select({ step: taskStep, task: taskNamed, who: person.username })
+			.from(taskStep)
+			.innerJoin(task, eq(task.id, taskStep.taskId))
+			.leftJoin(person, eq(person.id, taskStep.personId))
+			.where(inArray(taskStep.column, ['done', 'cancelled']))
+			.orderBy(desc(taskStep.createdAt), desc(taskStep.id))
+			.limit(rows)
+	]);
+	const about = (is: 'task-made' | 'task-removed', all: typeof removed): ActivityRow[] =>
+		all.flatMap(({ task, at, who }) => {
+			const key = `${is} ${String(task.id)}`;
+			return at ? { key, who, at, deed: { is, task: nameTask(task) } } : [];
+		});
+	return [
+		...about('task-made', made),
+		...about('task-removed', removed),
+		...moved.map(({ step: { id, column, createdAt, undoneAt }, task, who }): ActivityRow => ({
+			key: `task-step ${String(id)}`,
+			who,
+			at: createdAt,
+			deed: { is: 'task-moved', column, task: nameTask(task), undone: undoneAt !== null }
+		}))
+	];
+}
+
+/** The epics started, and those that are closed. */
+async function readEpicsDone(db: Database, rows: number): Promise<ActivityRow[]> {
+	const select = (is: 'epic-made' | 'epic-closed') => {
+		const [at, by] =
+			is === 'epic-made' ? [epic.createdAt, epic.authorId] : [epic.closedAt, epic.closedBy];
+		return db
+			.select({ epic: { id: epic.id, title: epic.title }, at, who: person.username })
+			.from(epic)
+			.leftJoin(person, eq(person.id, by))
+			.where(isNotNull(at))
+			.orderBy(desc(at), desc(epic.id))
+			.limit(rows)
+			.then((found) =>
+				found.flatMap(({ epic, at, who }): ActivityRow[] =>
+					at ? [{ key: `${is} ${String(epic.id)}`, who, at, deed: { is, epic } }] : []
+				)
+			);
+	};
+	return (await Promise.all([select('epic-made'), select('epic-closed')])).flat();
 }
 
 type Changed = typeof change.$inferSelect;
@@ -162,7 +249,9 @@ export async function readActivity(
 		readDecisions(db, rows + 1),
 		readChanges(db, rows + 1),
 		readIssues(db, rows + 1),
-		readWorkDone(db, rows + 1)
+		readWorkDone(db, rows + 1),
+		readTasksDone(db, rows + 1),
+		readEpicsDone(db, rows + 1)
 	]);
 	const all = found.flat().sort((a, b) => b.at.getTime() - a.at.getTime());
 	return { rows: all.slice(0, rows), more: all.length > rows };

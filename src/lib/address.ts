@@ -18,6 +18,7 @@ import type { GitHubCame, LinkingCame } from './github.ts';
 import { writeMemberSearch, type MemberSearch } from './members.ts';
 import { writeInboxSearch, type InboxSearch, type Topic } from './requests.ts';
 import type { Role } from './roles.ts';
+import { writeTaskSearch, type TaskSearch } from './tasks.ts';
 
 /** The address of a list, with what is searched in it. */
 export function boardAddress(board: Board, search: Partial<BoardSearch>): ResolvedPathname {
@@ -182,6 +183,41 @@ export function profileAddress(
 /** "My work". */
 export function workAddress(rows = 0): ResolvedPathname {
 	return resolve(rows > ROWS_PER_PAGE ? `/work?rows=${String(rows)}` : '/work');
+}
+
+/** The team's tasks, with what is searched in them. Whoever removed one can put it back from there. */
+export function tasksAddress(search: Partial<TaskSearch> = {}, removed?: number): ResolvedPathname {
+	const params = new URLSearchParams(writeTaskSearch(search));
+	if (removed) params.set('removed', String(removed));
+	const text = params.toString();
+	return resolve(text ? `/tasks?${text}` : '/tasks');
+}
+
+/** What the page of a task or of an epic asks, one thing at a time. */
+export const TASK_ASKS = ['edit', 'highlight', 'link', 'close'] as const;
+export type TaskAsk = (typeof TASK_ASKS)[number];
+
+export const readTaskAsk = (params: Pick<URLSearchParams, 'get'>): TaskAsk | undefined =>
+	TASK_ASKS.find((one) => one === params.get('ask'));
+
+export function taskAddress(id: number, ask?: TaskAsk): ResolvedPathname {
+	return resolve(`tasks/${String(id)}${ask ? (`?ask=${ask}` as const) : ''}`);
+}
+
+/** The epics that are open, or those that are over. */
+export const epicsAddress = (closed = false): ResolvedPathname =>
+	resolve(closed ? '/tasks/epics?closed=yes' : '/tasks/epics');
+
+/** An epic, with what someone looks for to add to it. */
+export function epicAddress(
+	id: number,
+	{ ask, find }: { ask?: TaskAsk; find?: string } = {}
+): ResolvedPathname {
+	const params = new URLSearchParams();
+	if (find) params.set('find', find);
+	if (ask) params.set('ask', ask);
+	const text = params.toString();
+	return resolve(`tasks/epics/${String(id)}${text && (`?${text}` as const)}`);
 }
 
 /** The founders' pages. */

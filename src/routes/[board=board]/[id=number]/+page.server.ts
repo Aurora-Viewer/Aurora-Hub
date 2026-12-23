@@ -36,14 +36,17 @@ import {
 	type Outcome
 } from '#lib/server/hiding.ts';
 import { giveTo, highlight, readGiving, undoWork, type Given } from '#lib/server/giving.ts';
+import { readEpicNames, readEpicOf, setEpic } from '#lib/server/epics.ts';
 import { readPictures } from '#lib/server/pictures.ts';
 import { addLabel, readLabels, readLabelsOf, removeLabel, setLabel } from '#lib/server/labels.ts';
 import { HourlyLimit } from '#lib/server/limit.ts';
 import { readMerged, readPair, undoDecision, whereIsNow } from '#lib/server/moderation.ts';
 import { hurry } from '#lib/server/github/watch.ts';
 import { moveTo, postUpdate, readSteps, startWork, takeBack } from '#lib/server/steps.ts';
+import { readTasksFor } from '#lib/server/tasks.ts';
 import { SiteAway } from '#lib/server/way-out.ts';
 import { readHolder, readPostWork } from '#lib/server/work.ts';
+import type { PostPlan } from '#lib/tasks.ts';
 import type { Actions, PageServerLoad, PageServerLoadEvent } from './$types';
 
 type Event = RequestEvent<PageServerLoadEvent['params']>;
@@ -65,7 +68,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		if (there) redirect(302, `/${boardOf(there.kind)}/${String(there.id)}`);
 		error(404, 'No such post');
 	}
-	const [progress, comments, merged, github, labels, holder, work, justHid, translated] =
+	const [progress, comments, merged, github, labels, holder, work, plan, justHid, translated] =
 		await Promise.all([
 			readSteps(db, post.id, viewer),
 			readComments(db, post.id, readCommentsShown(url.searchParams), viewer, moderates),
@@ -75,6 +78,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 			readHolder(db, post.id),
 			// What matters most, and who may give it, stay in the team.
 			person && isTeam(person.role) ? readPostWork(db, post.id, person, now) : undefined,
+			readPlan(db, post.id, person),
 			moderates && post.hidden === 'rejected' && justHidPost(db, viewer, post.id),
 			// For the team only.
 			isTeam(person?.role) ? readInEnglish(db, [post.id]) : undefined
@@ -86,6 +90,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		github,
 		labels,
 		work,
+		plan,
 		english: translated?.get(post.id),
 		now
 	};
@@ -101,6 +106,21 @@ async function readGitHub(
 	if (!person || !(can(person, 'approve-posts') || can(person, 'link-github'))) return undefined;
 	const [place, issue] = await Promise.all([readPlace(db), readIssue(db, id, person, now)]);
 	return { connected: place !== undefined, issue };
+}
+
+/** The tasks for this post, and its epic. Nobody who does not manage tasks gets any of it. */
+async function readPlan(
+	db: Database,
+	id: number,
+	person: App.Locals['person']
+): Promise<PostPlan | undefined> {
+	if (!can(person, 'tasks')) return undefined;
+	const [tasks, epic, epics] = await Promise.all([
+		readTasksFor(db, id),
+		readEpicOf(db, id),
+		can(person, 'epics') ? readEpicNames(db) : []
+	]);
+	return { tasks, epic, epics };
 }
 
 async function readItsLabels(db: Database, id: number, now: Date): Promise<PostLabels> {
@@ -331,6 +351,17 @@ export const actions: Actions = {
 		if (done === 'frozen') return fail(409, { team: done });
 		await tellGitHubNow(db, await readMeans());
 		return did('labelled');
+	},
+
+	/** Puts the post in an epic, or takes it out of the one it is in. */
+	epic: async (event) => {
+		const person = allowed(event, 'epics');
+		const form = await event.request.formData();
+		const read = (field: string) => readId(form, field) || undefined;
+		const wanted = { from: read('from'), to: read('to') };
+		const done = await setEpic(await database(), person, event.params.id, wanted);
+		if (done === 'changed') return fail(409, { team: 'held' as const });
+		return done === 'done' ? did('grouped') : refuse(done);
 	},
 
 	/** The list of labels, for all posts. */

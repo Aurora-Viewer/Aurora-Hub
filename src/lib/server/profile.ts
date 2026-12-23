@@ -12,6 +12,8 @@ import {
 	picture,
 	post,
 	session,
+	task,
+	taskComment,
 	vote,
 	work
 } from './db/schema.ts';
@@ -122,6 +124,9 @@ export async function deleteAccount(db: Database, me: string): Promise<boolean> 
 				and(eq(comment.authorId, me), or(isNotNull(comment.removedAt), isNotNull(comment.hiddenAt)))
 			);
 		await forgetInFeed(step, me);
+		await step
+			.delete(taskComment)
+			.where(and(eq(taskComment.authorId, me), isNotNull(taskComment.removedAt)));
 		// The tables say what goes with it: the sessions, the photo, the votes, the stars,
 		// the private requests, the GitHub account, the likes on the wall of the team.
 		await step.delete(person).where(eq(person.id, me));
@@ -141,6 +146,7 @@ export async function collectData(db: Database, me: string, site: string) {
 			.where(where)
 			.orderBy(asc(picture.place));
 	const about = { id: post.id, kind: post.kind, title: post.title };
+	const aboutTask = { id: task.id, title: task.title };
 
 	const [
 		[who],
@@ -156,7 +162,10 @@ export async function collectData(db: Database, me: string, site: string) {
 		requests,
 		[onGitHub],
 		pulls,
-		teamFeed
+		teamFeed,
+		tasks,
+		saidOfTasks,
+		givenTasks
 	] = await Promise.all([
 		db.select().from(person).where(eq(person.id, me)),
 		db.select().from(change).where(eq(change.aboutId, me)).orderBy(asc(change.id)),
@@ -191,7 +200,26 @@ export async function collectData(db: Database, me: string, site: string) {
 		collectRequests(db, me, site),
 		db.select().from(githubAccount).where(eq(githubAccount.personId, me)),
 		collectPulls(db, me),
-		collectFeed(db, me, site)
+		collectFeed(db, me, site),
+		db
+			.select()
+			.from(task)
+			.where(and(eq(task.authorId, me), isNull(task.removedAt)))
+			.orderBy(asc(task.id)),
+		db
+			.select({ about: aboutTask, comment: taskComment })
+			.from(taskComment)
+			.innerJoin(task, eq(task.id, taskComment.taskId))
+			.where(
+				and(eq(taskComment.authorId, me), isNull(taskComment.removedAt), isNull(task.removedAt))
+			)
+			.orderBy(asc(taskComment.id)),
+		db
+			.select({ about: aboutTask, on: work.createdAt, what: work.what })
+			.from(work)
+			.innerJoin(task, eq(task.id, work.taskId))
+			.where(and(eq(work.aboutId, me), isNull(work.undoneAt), isNull(task.removedAt)))
+			.orderBy(asc(work.id))
 	]);
 	if (!who) return undefined;
 
@@ -199,6 +227,10 @@ export async function collectData(db: Database, me: string, site: string) {
 	const named = ({ id, kind, title }: Pick<PostRow, 'id' | 'kind' | 'title'>) => ({
 		title,
 		address: address(id, kind)
+	});
+	const namedTask = ({ id, title }: { id: number; title: string }) => ({
+		title,
+		address: `${site}/tasks/${String(id)}`
 	});
 	return {
 		account: {
@@ -253,7 +285,22 @@ export async function collectData(db: Database, me: string, site: string) {
 		})),
 		votes: votes.map(({ about, on }) => ({ ...named(about), votedOn: on })),
 		follows: follows.map(({ about, on, follows }) => ({ ...named(about), follows, chosenOn: on })),
-		work: given.map(({ about, on, what }) => ({ ...named(about), what, on })),
+		work: [
+			...given.map(({ about, on, what }) => ({ ...named(about), what, on })),
+			...givenTasks.map(({ about, on, what }) => ({ ...namedTask(about), what, on }))
+		].sort((a, b) => a.on.getTime() - b.on.getTime()),
+		// For the team only, and theirs all the same.
+		tasks: tasks.map(({ id, title, body, createdAt }) => ({
+			...namedTask({ id, title }),
+			writtenOn: createdAt,
+			body
+		})),
+		commentsOnTasks: saidOfTasks.map(({ about, comment: { body, createdAt, editedAt } }) => ({
+			on: namedTask(about),
+			writtenOn: createdAt,
+			changedOn: editedAt,
+			body
+		})),
 		requests,
 		...pulls,
 		...(teamFeed && { teamFeed })

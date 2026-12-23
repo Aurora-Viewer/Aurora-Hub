@@ -8,7 +8,14 @@
 	import EmptyList from '#lib/components/EmptyList.svelte';
 	import SwitchSetting from '#lib/components/SwitchSetting.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
-	import type { WorkAnswer, WorkRow } from '#lib/work.ts';
+	import {
+		fieldOf,
+		isSame,
+		thingOf,
+		type Thing,
+		type WorkAnswer,
+		type WorkRow
+	} from '#lib/work.ts';
 	import type { PageProps } from './$types';
 	import WorkLine from './WorkLine.svelte';
 
@@ -16,20 +23,21 @@
 	const i18n = getI18n();
 	const t = $derived(i18n.t.work);
 
-	// A post that is given to someone stays where it is until the page is opened again: whoever gives
+	// What is given to someone stays where it is until the page is opened again: whoever gives
 	// work is in the middle of a list.
 	const read = $derived({ ...data.work, workers: data.workers });
 	const came = $derived<WorkAnswer | undefined>(form ?? undefined);
 	let shown = $derived({ ...read, answer: came });
 	const about = $derived.by(() => {
 		const { answer } = shown;
-		return answer && ('row' in answer ? answer.row.id : answer.post);
+		return answer && ('row' in answer ? thingOf(answer.row) : answer.about);
 	});
 
 	/** What took the place of the button that was pressed. */
-	async function focusRow(id: number) {
+	async function focusRow(about: Thing) {
 		await tick();
-		const row = document.getElementById(`work-${String(id)}`);
+		const { name, id } = fieldOf(about);
+		const row = document.getElementById(`${name}-${String(id)}`);
 		const found = ['.undo', 'select, button', 'a'].map((what) =>
 			row?.querySelector<HTMLElement>(what)
 		);
@@ -40,12 +48,14 @@
 		({ submitter, formData }) =>
 		async ({ result, update }) => {
 			if (result.type === 'redirect') return update();
-			const post = Number(formData.get('post'));
+			const task = Number(formData.get('task'));
+			const about: Thing = task ? { task } : Number(formData.get('post'));
 			const answer =
-				result.type === 'error' ? { why: 'failed' as const, post } : (result.data as WorkAnswer);
+				result.type === 'error' ? { why: 'failed' as const, about } : (result.data as WorkAnswer);
 			if ('row' in answer) {
 				const { row, workers = shown.workers } = answer;
-				const put = (rows: WorkRow[]) => rows.map((one) => (one.id === row.id ? row : one));
+				const put = (rows: WorkRow[]) =>
+					rows.map((one) => (isSame(thingOf(one), thingOf(row)) ? row : one));
 				const { mine, team, free } = shown;
 				shown = {
 					mine: mine && put(mine),
@@ -60,7 +70,7 @@
 				shown = { ...read, answer };
 			}
 			// A menu that was used is still there.
-			if (submitter) await focusRow(post);
+			if (submitter) await focusRow(about);
 		};
 
 	const flip: SubmitFunction =
@@ -77,14 +87,14 @@
 
 {#snippet list(rows: WorkRow[])}
 	<ul>
-		{#each rows as row (row.id)}
+		{#each rows as row (`${row.kind}-${String(row.id)}`)}
 			<li class:important={row.highlight}>
 				<WorkLine
 					{row}
 					me={data.me}
 					workers={shown.workers}
 					mayTake={data.mayTake}
-					answer={row.id === about ? shown.answer : undefined}
+					answer={about !== undefined && isSame(thingOf(row), about) ? shown.answer : undefined}
 					{send}
 				/>
 			</li>

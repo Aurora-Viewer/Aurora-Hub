@@ -50,6 +50,7 @@ export const fr: Messages = {
 	teamPages: {
 		feed: 'Fil de l’équipe',
 		work: 'Mon travail',
+		tasks: 'Tâches et epics',
 		moderation: 'Modération',
 		inbox: 'Boîte de réception',
 		reviews: 'Pull requests',
@@ -377,7 +378,7 @@ export const fr: Messages = {
 		known: 'Celle-ci existe déjà.',
 		remove: (label) => `Supprimer «\u00a0${label}\u00a0»`,
 		ask: (label) =>
-			`Supprimer «\u00a0${label}\u00a0»\u202f? Les sujets qui l’ont la perdent. Elle reste sur GitHub.`,
+			`Supprimer «\u00a0${label}\u00a0»\u202f? Les sujets et les tâches qui l’ont la perdent. Elle reste sur GitHub.`,
 		yes: 'Oui, supprimer',
 		back: 'Retour'
 	},
@@ -400,7 +401,7 @@ export const fr: Messages = {
 			status === 'new' || status === 'review' ? `${name} regarde ce sujet` : `${name} y travaille`,
 		assign: 'Confier à…',
 		nobody: 'Personne',
-		worker: (name, holds) => `${name} · ${plural(holds, 'sujet', 'sujets')}`,
+		worker: (name, holds) => `${name} · ${plural(holds, 'élément', 'éléments')}`,
 		who: 'Qui s’en occupe',
 		whoOn: (title) => `Qui s’occupe de «\u00a0${title}\u00a0»`,
 		take: 'Je m’en occupe',
@@ -427,8 +428,8 @@ export const fr: Messages = {
 		mineNone: 'Rien ne vous est confié en ce moment.',
 		mineNoneHint: 'Ce qu’on vous confie arrive ici, et la cloche vous prévient.',
 		free: 'Pas encore confié',
-		freeHint: 'L’équipe a dit oui à ces sujets.',
-		freeNone: 'Tout ce que l’équipe a accepté est confié à quelqu’un.',
+		freeHint: 'Les sujets que l’équipe a acceptés, et les tâches à faire.',
+		freeNone: 'Tout ce qu’il y a à faire est confié à quelqu’un.',
 		team: 'Ce dont l’équipe s’occupe',
 		teamNone: 'Rien n’est confié à quelqu’un d’autre en ce moment.',
 		taking: {
@@ -446,6 +447,195 @@ export const fr: Messages = {
 			taking: (on) =>
 				`Les développeurs peuvent prendre du travail eux-mêmes\u00a0: ${on ? 'oui' : 'non'}`
 		}
+	},
+
+	tasks: {
+		tasks: 'Tâches',
+		epics: 'Epics',
+		columns: {
+			backlog: 'Pour plus tard',
+			todo: 'À faire',
+			doing: 'En cours',
+			check: 'À vérifier sur SL',
+			done: 'Fait',
+			cancelled: 'Annulé'
+		},
+		priorities: { low: 'Basse', medium: 'Moyenne', high: 'Haute', urgent: 'Urgente' },
+
+		add: 'Écrire une nouvelle tâche',
+		example: 'Écrivez une tâche, puis Entrée',
+		send: 'Ajouter',
+		empty: 'Écrivez d’abord ce qu’il y a à faire.',
+		search: 'Chercher dans les tâches',
+		searchExample: 'Chercher',
+		only: 'Afficher',
+		all: 'Toutes les tâches',
+		who: 'Qui',
+		mine: 'Les miennes',
+		nobody: 'À personne',
+		column: 'Colonne',
+		view: 'Présentation des tâches',
+		board: 'Tableau',
+		list: 'Liste',
+		seeAll: 'Les voir toutes',
+		older: 'Voir les plus anciennes',
+		nothing: 'Rien ici.',
+		none: 'Aucune tâche trouvée',
+		noneHint: 'Essayez d’autres mots, ou affichez-les toutes.',
+		showAll: 'Afficher toutes les tâches',
+		comments: (count) => plural(count, 'commentaire', 'commentaires'),
+
+		move: (title) => `Déplacer «\u00a0${title}\u00a0»`,
+		moveTo: 'Déplacer vers',
+		did: {
+			added: (title) => `«\u00a0${title}\u00a0» est dans «\u00a0Pour plus tard\u00a0».`,
+			moved: (title, column) =>
+				`«\u00a0${title}\u00a0» est maintenant dans «\u00a0${column}\u00a0».`,
+			back: (title) => `«\u00a0${title}\u00a0» est de retour.`,
+			removed: (title) => `«\u00a0${title}\u00a0» est supprimée.`,
+			movedHere: (column) => `Elle est maintenant dans «\u00a0${column}\u00a0».`,
+			undone: 'C’est annulé.',
+			saved: 'C’est enregistré.'
+		},
+		open: 'L’ouvrir',
+
+		wrote: (name) => `Écrite par ${name}`,
+		edit: 'Changer le titre ou le texte',
+		noText: 'Pas encore de détails.',
+		title: 'Titre',
+		text: 'Détails',
+		textHint: 'Ce qu’il faut faire, et à quoi on voit que c’est fait. Vous pouvez laisser vide.',
+		save: 'Enregistrer',
+		wrong: {
+			title: 'Il faut un titre.',
+			long: (most) => `C’est trop long\u00a0: ${number.format(most)} caractères au maximum.`,
+			changed:
+				'Quelqu’un l’a changée pendant que vous écriviez. Votre texte est toujours là, et le sien est dessous\u00a0: réunissez les deux, puis enregistrez.'
+		},
+		theirs: 'Ce qu’elle dit maintenant',
+
+		about: 'En bref',
+		holder: 'Qui s’en occupe',
+		priority: 'Priorité',
+		noPriority: 'Pas indiquée',
+		epic: 'Epic',
+		noEpic: 'Aucun',
+		post: 'Problème ou idée',
+		link: {
+			open: 'Lier un problème ou une idée',
+			label: 'Pour quel problème ou quelle idée\u202f?',
+			hint: 'Son numéro ou son adresse. La tâche est alors aussi sur sa page, pour l’équipe seulement.',
+			example: 'ex. 214',
+			send: 'Lier',
+			wrong: 'Aucun problème et aucune idée n’a ce numéro.',
+			remove: 'Ne plus lier'
+		},
+		remove: 'Supprimer cette tâche',
+		said: 'Commentaires',
+		sayExample: 'ex. Vérifié sur deux régions, ça tient.',
+		commented: 'Votre commentaire est là.',
+		history: 'Historique',
+		events: {
+			made: (who) => `${who} a écrit la tâche`,
+			moved: (who, column) => `${who} l’a mise dans «\u00a0${column}\u00a0»`,
+			assigned: (who, whom) => `${who} l’a confiée à ${whom}`,
+			taken: (who) => `${who} s’en occupe`,
+			'let-go': (who) => `${who} ne s’en occupe plus`,
+			unassigned: (who, whom) => `${who} l’a retirée à ${whom}`
+		},
+
+		ofPost: 'Tâches',
+
+		log: {
+			made: 'A écrit une tâche',
+			removed: 'A supprimé une tâche',
+			moved: (column) => `A mis une tâche dans «\u00a0${column}\u00a0»`,
+			assigned: (name) => `Confiée à ${name}`,
+			taken: () => 'A pris une tâche',
+			'let-go': () => 'A laissé une tâche',
+			unassigned: (name) => `N’est plus confiée à ${name}`,
+			highlighted: 'A mis une tâche en avant',
+			unhighlighted: 'Ne met plus une tâche en avant',
+			epicMade: 'A commencé un epic',
+			epicClosed: 'A fermé un epic'
+		},
+		news: (news) => {
+			switch (news.what) {
+				case 'assigned':
+					return 'On vous l’a confiée';
+				case 'highlighted':
+					return news.why ? `Mise en avant\u00a0: ${news.why}` : 'Mise en avant';
+				case 'commented':
+					return news.count === 1
+						? `${news.by ?? 'Quelqu’un'} a commenté`
+						: `${number.format(news.count)} nouveaux commentaires`;
+			}
+		}
+	},
+
+	epics: {
+		add: 'Commencer un nouvel epic',
+		example: 'Nommez un nouvel epic, puis Entrée',
+		send: 'Commencer',
+		none: 'Pas encore d’epic',
+		noneHint: 'Un epic réunit les tâches, les problèmes et les idées d’un gros chantier.',
+		closed: (count) => `Epics fermés (${number.format(count)})`,
+		open: 'Revenir à ceux qui sont ouverts',
+		closedTitle: 'Epics fermés',
+		progress: (done, total) =>
+			total === 0
+				? 'Encore rien dedans'
+				: `${plural(done, 'fait', 'faits')} sur ${number.format(total)}`,
+		closedOn: (day) => `Fermé le ${day}`,
+
+		edit: 'Changer cet epic',
+		title: 'Titre',
+		goal: 'But',
+		goalHint: 'Ce que ça change pour les gens, en une phrase ou deux.',
+		goalExample: 'ex. Les ombres sont justes partout, sans rien ralentir.',
+		noGoal: 'Pas encore de but.',
+		owner: 'Responsable',
+		release: 'Version visée',
+		releaseExample: 'ex. 1.0',
+		noRelease: 'Pas indiquée',
+		wrong: {
+			title: 'Il faut un titre.',
+			goal: (most) => `Le but est trop long\u00a0: ${number.format(most)} caractères au maximum.`,
+			release: 'Écrivez une version, comme 1.0 ou 0.9.17.',
+			changed: 'Quelqu’un l’a changé pendant que vous écriviez. Voici ce qu’il dit maintenant.'
+		},
+
+		left: 'À finir',
+		over: 'Fait',
+		empty: 'Encore rien dedans.',
+		emptyHint: 'Cherchez des tâches, des problèmes et des idées, puis ajoutez-les.',
+		emptyRead: 'Le chef de projet y ajoute des tâches, des problèmes et des idées.',
+		find: 'Y ajouter quelque chose',
+		findHint: 'Cherchez parmi les tâches, les problèmes et les idées à faire.',
+		findExample: 'ex. ombres',
+		notFound: 'Rien trouvé parmi ce qui reste à faire.',
+		found: (count) => plural(count, 'élément trouvé', 'éléments trouvés'),
+		elsewhere: (epic) => `Pour l’instant dans «\u00a0${epic}\u00a0»`,
+		put: 'Ajouter',
+		putThis: (title) => `Ajouter «\u00a0${title}\u00a0»`,
+		takeOut: (title) => `Sortir «\u00a0${title}\u00a0» de l’epic`,
+		did: {
+			put: (title) => `«\u00a0${title}\u00a0» est dans l’epic.`,
+			out: (title) => `«\u00a0${title}\u00a0» n’est plus dans l’epic.`,
+			closed: 'L’epic est fermé.',
+			opened: 'L’epic est de nouveau ouvert.',
+			saved: 'C’est enregistré.',
+			highlighted: 'C’est mis en avant.',
+			unhighlighted: 'Ce n’est plus mis en avant.'
+		},
+
+		close: 'Fermer l’epic',
+		ask: (count) =>
+			count === 1
+				? 'Le fermer alors qu’il reste une chose à faire\u202f? Elle reste ouverte et quitte l’epic.'
+				: `Le fermer alors qu’il reste ${number.format(count)} choses à faire\u202f? Elles restent ouvertes et quittent l’epic.`,
+		yes: 'Oui, le fermer',
+		reopen: 'Le rouvrir'
 	},
 
 	moderation: {
@@ -530,7 +720,7 @@ export const fr: Messages = {
 		intro: 'Ce que chaque rôle de l’équipe peut faire. Un fondateur peut toujours tout faire.',
 		see: 'Voir qui',
 		nobody: 'Personne n’a encore ce rôle.',
-		groups: { moderating: 'Modération', posts: 'Sujets' },
+		groups: { moderating: 'Modération', posts: 'Sujets', tasks: 'Tâches' },
 		rights: {
 			moderation: {
 				title: 'File de modération',
@@ -562,7 +752,19 @@ export const fr: Messages = {
 			},
 			assign: {
 				title: 'Donner du travail aux autres',
-				hint: 'Dire qui s’occupe d’un sujet, et mettre en avant ce qui compte le plus.'
+				hint: 'Dire qui s’occupe de quoi, et mettre en avant ce qui compte le plus.'
+			},
+			tasks: {
+				title: 'Gérer les tâches',
+				hint: 'Écrire les tâches de l’équipe, les changer, les déplacer, et lire les epics.'
+			},
+			'task-priority': {
+				title: 'Choisir la priorité d’une tâche',
+				hint: 'Dire à quel point elle compte, de basse à urgente.'
+			},
+			epics: {
+				title: 'Gérer les epics',
+				hint: 'Commencer un epic, choisir ce qu’il contient, et le fermer.'
 			}
 		},
 		needs: (right) => `Activez d’abord «\u00a0${right}\u00a0».`

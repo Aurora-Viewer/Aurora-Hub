@@ -29,7 +29,9 @@ const RIGHTS = {
 	'approve-posts': ['developer', 'manager'],
 	assign: ['manager'],
 	tasks: ['developer', 'manager'],
-	priorities: ['manager'],
+	'task-priority': ['manager'],
+	epics: ['manager'],
+	// The list of labels. Its name is from before epics had a right of their own.
 	'labels-and-epics': ['manager'],
 	'create-tests': ['manager'],
 	'answer-reviews': ['manager'],
@@ -50,13 +52,17 @@ export const NEEDS: Partial<Record<Right, Right>> = {
 	// To decide is to give a post another status.
 	'approve-posts': 'change-posts',
 	// The list is behind the labels of a post.
-	'labels-and-epics': 'change-posts'
+	'labels-and-epics': 'change-posts',
+	// Both are about tasks, on their pages.
+	'task-priority': 'tasks',
+	epics: 'tasks'
 };
 
 /** What founders can switch, role by role. A right is here once what it opens exists. */
 export const SWITCHES = {
 	moderating: ['moderation', 'merge-duplicates', 'requests'],
-	posts: ['change-posts', 'approve-posts', 'link-github', 'assign', 'labels-and-epics']
+	posts: ['change-posts', 'approve-posts', 'link-github', 'assign', 'labels-and-epics'],
+	tasks: ['tasks', 'task-priority', 'epics']
 } as const satisfies Record<string, readonly Right[]>;
 export type Switched = (typeof SWITCHES)[keyof typeof SWITCHES][number];
 

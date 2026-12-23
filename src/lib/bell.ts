@@ -70,7 +70,26 @@ export interface FeedNews {
 	by: string | null;
 }
 
-export type BellLine = BellRow | RequestNews | PullNews | FeedNews;
+/** What is new on a task, for who has it or wrote it. */
+export type TaskWhat =
+	/** Someone gave it to them. */
+	| { what: 'assigned' }
+	| { what: 'highlighted'; why: string | null }
+	/** The last one to say something, and how many comments they did not read. */
+	| { what: 'commented'; by: string | null; count: number };
+
+/** One line about a task, however much happened to it. */
+export interface TaskNews {
+	kind: 'task';
+	id: number;
+	title: string;
+	at: Date;
+	unread: boolean;
+	/** The most important first. */
+	news: TaskWhat[];
+}
+
+export type BellLine = BellRow | RequestNews | PullNews | TaskNews | FeedNews;
 
 export const MOST_ROWS_IN_BELL = 30;
 

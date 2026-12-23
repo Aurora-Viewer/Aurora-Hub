@@ -5,8 +5,10 @@ import { mergePosts } from '../moderation.ts';
 import { addPost } from '../posting.ts';
 import { wordsToKeep } from '../words.ts';
 import type { Database } from './index.ts';
+import { addMadeUpTasks } from './made-up-tasks.ts';
 import {
 	comment,
+	epic,
 	feedComment,
 	feedLike,
 	feedPost,
@@ -14,6 +16,7 @@ import {
 	post,
 	postStep,
 	setting,
+	task,
 	vote,
 	work
 } from './schema.ts';
@@ -21,8 +24,11 @@ import {
 // Made-up posts, so that the hub looks alive on a PC and in the tests. Nobody here exists, and
 // nothing was really reported: never copy a real post, name or place into this file.
 
-/** Change it with what is below: a PC and the test site then get the new posts for the old ones. */
-const EDITION = '7';
+/**
+ * Change it with what is below, and in made-up-tasks.ts: a PC and the test site then get the new posts
+ * for the old ones.
+ */
+const EDITION = '8';
 
 interface MadeUpPost {
 	kind: Kind;
@@ -556,6 +562,8 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 		await step.delete(post).where(inArray(post.authorId, them));
 		await step.delete(feedPost).where(inArray(feedPost.authorId, them));
 		await step.delete(feedComment).where(inArray(feedComment.authorId, them));
+		await step.delete(task).where(inArray(task.authorId, them));
+		await step.delete(epic).where(inArray(epic.authorId, them));
 		await step.delete(person).where(nobody);
 
 		const usernames = [
@@ -685,6 +693,8 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 				}))
 			);
 		}
+
+		await addMadeUpTasks(step, team?.id ?? '', now);
 
 		const [newcomer] = await step
 			.insert(person)

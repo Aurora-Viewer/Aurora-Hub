@@ -14,6 +14,7 @@ import { giveTo, highlight } from './giving.ts';
 import { markRequestRead, openRequest, say, takeRequest } from './requests.ts';
 import { ObjectAway } from './sign-in/relay.ts';
 import { moveTo, takeBack } from './steps.ts';
+import { addTask, addTaskComment } from './tasks.ts';
 
 const SITE = 'https://hub.example';
 
@@ -82,6 +83,8 @@ async function wait(minutes: number) {
 		feed_post: ['created_at'],
 		feed_comment: ['created_at'],
 		feed_read: ['at'],
+		task: ['created_at'],
+		task_comment: ['created_at'],
 		person: ['all_read_at', 'told_until', 'told_at']
 	};
 	for (const [table, columns] of Object.entries(times)) {
@@ -132,6 +135,30 @@ describe('the news in local chat', () => {
 			expect.stringContaining('“Slow doors”: Assigned to you · Highlighted: See evil. example now')
 		]);
 		expect(texts(team)).toEqual([]);
+	});
+
+	it('tells the team about their tasks', async () => {
+		const [dev, by] = [
+			await newPerson('dev'),
+			{ id: team.id, role: 'founder' as const, rights: rightsOf('founder') }
+		];
+		const about = await addTask(db, by, 'Ask evil.example too');
+		await moment();
+		await giveTo(db, by, { task: about }, { from: undefined, to: dev.id });
+		await tell(11);
+		expect(texts(dev)).toEqual([
+			expect.stringContaining(
+				`“Ask evil. example too”: Assigned to you\n${SITE}/tasks/${String(about)}\n`
+			)
+		]);
+		expect(texts(team)).toEqual([]);
+		// Whoever wrote it hears what is said about it.
+		await addTaskComment(db, dev, about, 'Done.');
+		await tell(61);
+		expect(texts(team)).toEqual([
+			expect.stringMatching(/“Ask evil\. example too”: dev\d+\.test commented\n/)
+		]);
+		expect(texts(dev)).toHaveLength(1);
 	});
 
 	it('tells whoever voted or follows, each in their language, and nobody else', async () => {

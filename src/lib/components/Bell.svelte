@@ -18,16 +18,17 @@
 		postAddress,
 		profileAddress,
 		pullsAddress,
-		requestsAddress
+		requestsAddress,
+		taskAddress
 	} from '#lib/address.ts';
-	import { BELL, type BellLine, type FeedNews, type News } from '#lib/bell.ts';
+	import { BELL, type BellLine, type FeedNews, type News, type TaskWhat } from '#lib/bell.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { tellRead } from '#lib/read.ts';
 	import { LOOKS, PULL_LOOKS, type Look } from './looks.ts';
 	import Popup from './Popup.svelte';
 
-	// What happened to the posts someone follows, to their private requests, to their pull requests and
-	// on the wall of the team: one line for each (docs/SPEC.md, section 10).
+	// What happened to the posts someone follows, to their private requests, to their pull requests, to
+	// the tasks they have and on the wall of the team: one line for each (docs/SPEC.md, section 10).
 	let { rows, at }: { rows: BellLine[]; at: Date } = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.bell);
@@ -50,7 +51,7 @@
 		undo = undefined;
 	}
 
-	const LOOKS_LIKE: Record<Exclude<News['what'], 'status'>, Look> = {
+	const LOOKS_LIKE: Record<Exclude<News['what'], 'status'> | TaskWhat['what'], Look> = {
 		rejected: { icon: IconRejected, color: 'var(--text-3)' },
 		hidden: { icon: IconRejected, color: 'var(--text-3)' },
 		assigned: { icon: IconUser, color: 'var(--violet-text)' },
@@ -61,7 +62,8 @@
 		published: { icon: IconPublished, color: 'var(--success)' },
 		helped: { icon: IconThumb, color: 'var(--success)' },
 		update: { icon: IconMessage, color: 'var(--text-2)' },
-		answer: { icon: IconMessage, color: 'var(--text-2)' }
+		answer: { icon: IconMessage, color: 'var(--text-2)' },
+		commented: { icon: IconMessage, color: 'var(--text-2)' }
 	};
 	const STEP_OF = {
 		approved: 'approved',
@@ -74,7 +76,7 @@
 		commented: { icon: IconMessage, color: 'var(--violet-text)' },
 		named: { icon: IconNamed, color: 'var(--violet-text)' }
 	};
-	const lookOf = (news: News | undefined) =>
+	const lookOf = (news: News | TaskWhat | undefined) =>
 		news?.what === 'status' ? LOOKS[news.status] : LOOKS_LIKE[news?.what ?? 'update'];
 
 	/** Where a line leads, what it looks like and what it says. */
@@ -92,7 +94,12 @@
 			const words = i18n.t.feed.news[row.what](row.by ?? i18n.t.comments.deleted);
 			return { address: feedAddress({ post: row.id }), look: FEED[row.what], words };
 		}
-		const words = row.news.map((one) => t.news(row.kind, one)).join(' · ');
+		if (row.kind === 'task') {
+			const words = row.news.map(i18n.t.tasks.news).join(' · ');
+			return { address: taskAddress(row.id), look: lookOf(row.news[0]), words };
+		}
+		const { kind } = row;
+		const words = row.news.map((one) => t.news(kind, one)).join(' · ');
 		return { address: postAddress(row), look: lookOf(row.news[0]), words };
 	}
 

@@ -260,7 +260,7 @@ describe('the holder of a post', () => {
 		await follow();
 		expect(await holder()).toBeUndefined();
 		await follow();
-		expect(await db.$count(work)).toBe(3);
+		expect(await db.$count(work, eq(work.postId, id))).toBe(3);
 	});
 
 	it('is what the team said here, when both changed', async () => {

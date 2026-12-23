@@ -5,19 +5,31 @@
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
 	import IconEdit from '@tabler/icons-svelte/icons/pencil';
 	import IconRemove from '@tabler/icons-svelte/icons/x';
-	import LabelButton from '#lib/components/LabelButton.svelte';
-	import LabelList from '#lib/components/LabelList.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { LONGEST_LABEL, type Freeze, type Label, type PostLabels } from '#lib/labels.ts';
 	import { can, type Holder } from '#lib/roles.ts';
+	import LabelButton from './LabelButton.svelte';
+	import LabelList from './LabelList.svelte';
 
-	// The labels of a post: one line, that opens to choose them, and to change the list of all posts.
+	// The labels of a post, a task or an epic: one line, that opens to choose them, and to change the
+	// list for all of them.
 	interface Props {
 		labels: PostLabels;
 		who: Holder;
-		freeze: Freeze | undefined;
+		/** It is about posts only: nothing else starts on GitHub. */
+		freeze?: Freeze | undefined;
+		/** Chooses those it has. */
+		mayChoose?: boolean;
+		/** Changes the list, where the page can. */
+		mayEdit?: boolean;
 	}
-	let { labels, who, freeze }: Props = $props();
+	let {
+		labels,
+		who,
+		freeze,
+		mayChoose = can(who, 'change-posts'),
+		mayEdit = can(who, 'labels-and-epics')
+	}: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.labels);
 
@@ -26,7 +38,6 @@
 		{ title: t.kinds, labels: labels.all.filter(({ isKind }) => isKind) },
 		{ title: t.parts, labels: labels.all.filter(({ isKind }) => !isKind) }
 	]);
-	const mayChoose = $derived(can(who, 'change-posts'));
 	/** During the freeze, these would let the post start. */
 	const isLocked = ({ id, inFreeze }: Label) =>
 		!!freeze && inFreeze && !can(who, 'freeze') && !labels.has.includes(id);
@@ -168,7 +179,7 @@
 					<button type="button" class="text-link" onclick={() => void show(undefined, '.change')}>
 						{t.done}
 					</button>
-					{#if can(who, 'labels-and-epics')}
+					{#if mayEdit}
 						<button type="button" class="text-link" onclick={() => void show('list', 'input')}>
 							{t.edit}
 						</button>

@@ -2,6 +2,7 @@ import type { Kind, Status } from './board.ts';
 import type { DECISIONS } from './moderation.ts';
 import type { Role, Switched } from './roles.ts';
 import type { SettingName } from './settings.ts';
+import type { Column } from './tasks.ts';
 import type { Work } from './work.ts';
 
 // The activity log: who did what in the team (docs/SPEC.md, section 7.11).
@@ -29,6 +30,16 @@ interface PostNamed {
 	kind: Kind;
 	title: string;
 }
+
+/** Its page is there until someone removes it. */
+interface TaskNamed {
+	id: number;
+	title: string;
+	removed: boolean;
+}
+
+/** A post or a task that someone works on. */
+type WorkNamed = { post: PostNamed } | { task: TaskNamed };
 
 /** One thing someone of the team did. */
 export type Deed =
@@ -64,14 +75,12 @@ export type Deed =
 	/** Until a day, or until a founder turns it off. */
 	| { is: 'freeze'; on: boolean; until: Date | null }
 	| { is: 'label'; name: string; did: LabelChange }
-	/** Who works on a post, and whose work it was about. */
-	| {
-			is: Exclude<Work, 'highlighted' | 'unhighlighted'>;
-			post: PostNamed;
-			username: string | null;
-			undone: boolean;
-	  }
-	| { is: 'highlighted' | 'unhighlighted'; post: PostNamed; undone: boolean }
+	/** Who works on something, and whose work it was about. */
+	| ({ is: Work; username: string | null; undone: boolean } & WorkNamed)
+	| { is: 'task-made' | 'task-removed'; task: TaskNamed }
+	/** Only once it is over: the small moves are in the history of the task. */
+	| { is: 'task-moved'; column: Column; task: TaskNamed; undone: boolean }
+	| { is: 'epic-made' | 'epic-closed'; epic: { id: number; title: string } }
 	/** Developers can take work themselves, or not any more. */
 	| { is: 'take-work'; on: boolean };
 

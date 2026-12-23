@@ -3,6 +3,7 @@ import IconModeration from '@tabler/icons-svelte/icons/clipboard-check';
 import IconReviews from '@tabler/icons-svelte/icons/git-pull-request';
 import IconInbox from '@tabler/icons-svelte/icons/inbox';
 import IconWork from '@tabler/icons-svelte/icons/list-check';
+import IconTasks from '@tabler/icons-svelte/icons/layout-kanban';
 import IconFeed from '@tabler/icons-svelte/icons/messages';
 import IconMembers from '@tabler/icons-svelte/icons/users';
 import type { Reader } from '#lib/moderation.ts';
@@ -13,6 +14,7 @@ import { seesWork } from '#lib/work.ts';
 const PAGES = [
 	{ name: 'feed', address: '/feed', icon: IconFeed },
 	{ name: 'work', address: '/work', right: 'assign', icon: IconWork },
+	{ name: 'tasks', address: '/tasks', right: 'tasks', icon: IconTasks },
 	{ name: 'moderation', address: '/moderation', right: 'moderation', icon: IconModeration },
 	{ name: 'inbox', address: '/inbox', right: 'requests', icon: IconInbox },
 	{ name: 'reviews', address: '/reviews', right: 'answer-reviews', icon: IconReviews },

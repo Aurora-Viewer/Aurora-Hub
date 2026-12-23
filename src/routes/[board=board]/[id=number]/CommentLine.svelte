@@ -10,13 +10,13 @@
 	import logo from '#lib/assets/aurora-logo.svg';
 	import type { Answer, CommentRow, Kind } from '#lib/board.ts';
 	import Asking from '#lib/components/Asking.svelte';
+	import CommentBox from '#lib/components/CommentBox.svelte';
 	import Pictures from '#lib/components/Pictures.svelte';
 	import Photo from '#lib/components/Photo.svelte';
 	import WrittenText from '#lib/components/WrittenText.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { mayHide, type Reader } from '#lib/moderation.ts';
 	import { stay } from '#lib/stay.ts';
-	import CommentBox from './CommentBox.svelte';
 	import { askAddress, bring, leave, readAsked } from './hiding.ts';
 
 	interface Props {

@@ -8,7 +8,17 @@ import { readBell, readFresh } from './bell.ts';
 import { readBoard, readPost, setFollow, setVote } from './board.ts';
 import { addComment, readComments, setHelped } from './comments.ts';
 import type { Database } from './db/index.ts';
-import { change, comment, decision, person, photo, picture, post } from './db/schema.ts';
+import {
+	change,
+	comment,
+	decision,
+	epic,
+	person,
+	photo,
+	picture,
+	post,
+	task
+} from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
 import {
 	justHidPost,
@@ -64,6 +74,8 @@ beforeAll(async () => {
 beforeEach(async () => {
 	await db.delete(post);
 	await db.delete(change);
+	await db.delete(task);
+	await db.delete(epic);
 	[author, moderator, another, manager] = await Promise.all([
 		newPerson(),
 		newPerson('moderator'),

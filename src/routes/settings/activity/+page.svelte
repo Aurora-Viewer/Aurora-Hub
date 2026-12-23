@@ -1,7 +1,7 @@
 <script lang="ts">
 	import IconEmpty from '@tabler/icons-svelte/icons/history';
 	import type { Deed } from '#lib/activity.ts';
-	import { postAddress, settingsAddress } from '#lib/address.ts';
+	import { epicAddress, postAddress, settingsAddress, taskAddress } from '#lib/address.ts';
 	import { ROWS_PER_PAGE } from '#lib/board.ts';
 	import EmptyList from '#lib/components/EmptyList.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
@@ -13,7 +13,7 @@
 	const t = $derived(i18n.t.settings.log);
 
 	function say(deed: Deed): string {
-		const { roles, members, settings, status, work } = i18n.t;
+		const { roles, members, settings, status, work, tasks } = i18n.t;
 		switch (deed.is) {
 			case 'status':
 				return t.status(status(deed.post.kind, deed.status, deed.releasedIn));
@@ -57,10 +57,20 @@
 			case 'taken':
 			case 'let-go':
 			case 'unassigned':
-				return work.log[deed.is](deed.username ?? t.deleted);
+				return ('task' in deed ? tasks : work).log[deed.is](deed.username ?? t.deleted);
 			case 'highlighted':
 			case 'unhighlighted':
-				return work.log[deed.is];
+				return ('task' in deed ? tasks : work).log[deed.is];
+			case 'task-made':
+				return tasks.log.made;
+			case 'task-removed':
+				return tasks.log.removed;
+			case 'task-moved':
+				return tasks.log.moved(tasks.columns[deed.column]);
+			case 'epic-made':
+				return tasks.log.epicMade;
+			case 'epic-closed':
+				return tasks.log.epicClosed;
 			case 'take-work':
 				return work.log.taking(deed.on);
 		}
@@ -83,7 +93,15 @@
 						{say(deed)}
 						{#if 'undone' in deed && deed.undone}<span class="undone">{t.undone}</span>{/if}
 					</p>
-					{#if 'post' in deed}<a href={postAddress(deed.post)}>{deed.post.title}</a>{/if}
+					{#if 'post' in deed}
+						<a href={postAddress(deed.post)}>{deed.post.title}</a>
+					{:else if 'epic' in deed}
+						<a href={epicAddress(deed.epic.id)}>{deed.epic.title}</a>
+					{:else if 'task' in deed && !deed.task.removed}
+						<a href={taskAddress(deed.task.id)}>{deed.task.title}</a>
+					{:else if 'task' in deed}
+						<p class="gone">{deed.task.title}</p>
+					{/if}
 				</div>
 				<time datetime={at.toISOString()}>{i18n.t.ago(at, data.now)}</time>
 			</li>
@@ -120,6 +138,10 @@
 
 	.what {
 		min-width: 0;
+	}
+
+	.gone {
+		color: var(--text-2);
 	}
 
 	.undone {

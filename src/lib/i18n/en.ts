@@ -3,10 +3,11 @@ import type { Kind, Status } from '../board.ts';
 import type { Mark } from '../progress.ts';
 import type { Role, Switched } from '../roles.ts';
 import type { SettingName } from '../settings.ts';
-import type { News } from '../bell.ts';
+import type { News, TaskWhat } from '../bell.ts';
 import type { DeviceName } from '../profile.ts';
 import type { MyPull } from '../pulls.ts';
 import type { RequestState, Shown, Topic } from '../requests.ts';
+import type { Column, Priority } from '../tasks.ts';
 import { agoIn, countryIn, dayIn, monthIn, usedIn, weekdayIn } from './ago.ts';
 
 // The hub's texts in English, the language the others follow. Words: docs/SPEC.md, section 2.
@@ -64,6 +65,7 @@ export const en = {
 	teamPages: {
 		feed: 'Team feed',
 		work: 'My work',
+		tasks: 'Tasks & epics',
 		moderation: 'Moderation queue',
 		inbox: 'Inbox',
 		reviews: 'Pull requests',
@@ -369,7 +371,7 @@ export const en = {
 		failed: 'That didn’t work. Try again in a moment.'
 	},
 
-	/** The labels of the team's work: src/lib/components/PostLabels.svelte. */
+	/** The labels of the team's work: src/lib/components/Labels.svelte. */
 	labels: {
 		title: 'Labels',
 		none: 'None yet',
@@ -387,7 +389,7 @@ export const en = {
 		known: 'This one is there already.',
 		remove: (label: string) => `Remove “${label}”`,
 		ask: (label: string) =>
-			`Remove “${label}”? The posts that have it lose it. It stays on GitHub.`,
+			`Remove “${label}”? The posts and tasks that have it lose it. It stays on GitHub.`,
 		yes: 'Yes, remove it',
 		back: 'Back'
 	},
@@ -413,7 +415,7 @@ export const en = {
 			`${name} is ${status === 'new' || status === 'review' ? 'looking into' : 'working on'} it`,
 		assign: 'Assign to…',
 		nobody: 'Nobody',
-		worker: (name: string, holds: number) => `${name} · ${plural(holds, 'post', 'posts')}`,
+		worker: (name: string, holds: number) => `${name} · ${plural(holds, 'item', 'items')}`,
 		/** The name of the menu, for screen readers. */
 		who: 'Who works on it',
 		whoOn: (title: string) => `Who works on “${title}”`,
@@ -441,8 +443,8 @@ export const en = {
 		mineNone: 'Nothing is assigned to you right now.',
 		mineNoneHint: 'When something is, it comes here, and the bell tells you.',
 		free: 'Not assigned yet',
-		freeHint: 'The team said yes to them.',
-		freeNone: 'Everything the team said yes to is assigned.',
+		freeHint: 'The posts the team said yes to, and the tasks to do.',
+		freeNone: 'Everything there is to do is assigned.',
 		team: 'What the team works on',
 		teamNone: 'Nothing is assigned to anyone else right now.',
 		taking: {
@@ -460,6 +462,202 @@ export const en = {
 			unhighlighted: 'Removed a highlight',
 			taking: (on: boolean) => `Developers can take work themselves: ${on ? 'on' : 'off'}`
 		}
+	},
+
+	/** The team's own list of what there is to do: src/routes/tasks. */
+	tasks: {
+		tasks: 'Tasks',
+		epics: 'Epics',
+		columns: {
+			backlog: 'Backlog',
+			todo: 'To do',
+			doing: 'In progress',
+			check: 'Grid check',
+			done: 'Done',
+			cancelled: 'Cancelled'
+		} satisfies Record<Column, string>,
+		priorities: {
+			low: 'Low',
+			medium: 'Medium',
+			high: 'High',
+			urgent: 'Urgent'
+		} satisfies Record<Priority, string>,
+
+		add: 'Write a new task',
+		example: 'Write a task, then press Enter',
+		send: 'Add',
+		empty: 'Write what there is to do first.',
+		search: 'Search the tasks',
+		searchExample: 'Search',
+		only: 'Show',
+		all: 'All tasks',
+		who: 'Who',
+		mine: 'Mine',
+		nobody: 'Nobody’s',
+		column: 'Column',
+		view: 'How the tasks are shown',
+		board: 'Board',
+		list: 'List',
+		seeAll: 'See them all',
+		older: 'See the older ones',
+		nothing: 'Nothing here.',
+		none: 'No task found',
+		noneHint: 'Try other words, or show them all.',
+		showAll: 'Show all tasks',
+		comments: (count: number) => plural(count, 'comment', 'comments'),
+
+		move: (title: string) => `Move “${title}”`,
+		moveTo: 'Move to',
+		did: {
+			added: (title: string) => `“${title}” is in the backlog.`,
+			moved: (title: string, column: string) => `“${title}” is now in “${column}”.`,
+			back: (title: string) => `“${title}” is back.`,
+			removed: (title: string) => `“${title}” is removed.`,
+			movedHere: (column: string) => `It’s now in “${column}”.`,
+			undone: 'Undone.',
+			saved: 'Saved.'
+		},
+		open: 'Open it',
+
+		wrote: (name: string) => `${name} wrote it`,
+		edit: 'Change the title or the text',
+		noText: 'No details yet.',
+		title: 'Title',
+		text: 'Details',
+		textHint: 'What has to be done, and how to see that it is. You can leave it empty.',
+		save: 'Save',
+		wrong: {
+			title: 'It needs a title.',
+			long: (most: number) => `That’s too long: ${number.format(most)} characters at most.`,
+			changed:
+				'Someone else changed it while you were writing. Your text is still here, and theirs is under it: put both together, then save.'
+		},
+		theirs: 'What it says now',
+
+		/** Over what stands beside its text, for who listens to the page. */
+		about: 'At a glance',
+		holder: 'Who does it',
+		priority: 'Priority',
+		noPriority: 'Not said',
+		epic: 'Epic',
+		noEpic: 'None',
+		post: 'Problem or idea',
+		link: {
+			open: 'Link a problem or an idea',
+			label: 'Which problem or idea is it for?',
+			hint: 'Its number or its address. The task is then on its page too, for the team only.',
+			example: 'e.g. 214',
+			send: 'Link it',
+			wrong: 'There is no problem or idea with this number.',
+			remove: 'Unlink it'
+		},
+		remove: 'Remove this task',
+		said: 'Comments',
+		sayExample: 'e.g. Checked on two regions, it holds.',
+		commented: 'Your comment is there.',
+		history: 'History',
+		events: {
+			made: (who: string) => `${who} wrote the task`,
+			moved: (who: string, column: string) => `${who} moved it to “${column}”`,
+			assigned: (who: string, whom: string) => `${who} assigned it to ${whom}`,
+			taken: (who: string) => `${who} took it`,
+			'let-go': (who: string) => `${who} let it go`,
+			unassigned: (who: string, whom: string) => `${who} took it from ${whom}`
+		},
+
+		/** On the page of a post, for the team. */
+		ofPost: 'Tasks',
+
+		/** The activity log. */
+		log: {
+			made: 'Wrote a task',
+			removed: 'Removed a task',
+			moved: (column: string) => `Moved a task to “${column}”`,
+			assigned: (name: string) => `Assigned to ${name}`,
+			taken: () => 'Took a task',
+			'let-go': () => 'Let go of a task',
+			unassigned: (name: string) => `Not assigned to ${name} any more`,
+			highlighted: 'Highlighted a task',
+			unhighlighted: 'Removed a highlight',
+			epicMade: 'Started an epic',
+			epicClosed: 'Closed an epic'
+		},
+		/** The bell, and local chat in Second Life. */
+		news: (news: TaskWhat): string => {
+			switch (news.what) {
+				case 'assigned':
+					return 'Assigned to you';
+				case 'highlighted':
+					return news.why ? `Highlighted: ${news.why}` : 'Highlighted';
+				case 'commented':
+					return news.count === 1
+						? `${news.by ?? 'Someone'} commented`
+						: `${number.format(news.count)} new comments`;
+			}
+		}
+	},
+
+	/** Big pieces of work that group tasks, problems and ideas: src/routes/tasks/epics. */
+	epics: {
+		add: 'Start a new epic',
+		example: 'Name a new epic, then press Enter',
+		send: 'Start it',
+		none: 'No epic yet',
+		noneHint: 'An epic groups the tasks, problems and ideas of one big piece of work.',
+		closed: (count: number) => `Closed epics (${number.format(count)})`,
+		open: 'Back to the open ones',
+		closedTitle: 'Closed epics',
+		progress: (done: number, total: number) =>
+			total === 0 ? 'Nothing in it yet' : `${number.format(done)} of ${number.format(total)} done`,
+		closedOn: (day: string) => `Closed ${day}`,
+
+		edit: 'Change this epic',
+		title: 'Title',
+		goal: 'Goal',
+		goalHint: 'What it changes for people, in a sentence or two.',
+		goalExample: 'e.g. Shadows look right everywhere, without slowing anything down.',
+		noGoal: 'No goal yet.',
+		owner: 'Owner',
+		release: 'Target release',
+		releaseExample: 'e.g. 1.0',
+		noRelease: 'Not said',
+		wrong: {
+			title: 'It needs a title.',
+			goal: (most: number) => `The goal is too long: ${number.format(most)} characters at most.`,
+			release: 'Write a version, like 1.0 or 0.9.17.',
+			changed: 'Someone else changed it while you were writing. Here is what it says now.'
+		},
+
+		left: 'To finish',
+		over: 'Done',
+		empty: 'Nothing in it yet.',
+		emptyHint: 'Look for tasks, problems and ideas, and add them.',
+		emptyRead: 'The project manager adds tasks, problems and ideas to it.',
+		find: 'Add something to it',
+		findHint: 'Search among the open tasks, problems and ideas.',
+		findExample: 'e.g. shadows',
+		notFound: 'Nothing open says these words.',
+		found: (count: number) => `${plural(count, 'thing', 'things')} found`,
+		/** Under something that would leave another epic. */
+		elsewhere: (epic: string) => `Now in “${epic}”`,
+		put: 'Add',
+		putThis: (title: string) => `Add “${title}”`,
+		takeOut: (title: string) => `Take “${title}” out of the epic`,
+		did: {
+			put: (title: string) => `“${title}” is in the epic.`,
+			out: (title: string) => `“${title}” isn’t in the epic any more.`,
+			closed: 'The epic is closed.',
+			opened: 'The epic is open again.',
+			saved: 'Saved.',
+			highlighted: 'It’s highlighted.',
+			unhighlighted: 'It isn’t highlighted any more.'
+		},
+
+		close: 'Close the epic',
+		ask: (count: number) =>
+			`Close it with ${plural(count, 'thing', 'things')} still open? ${count === 1 ? 'It stays open and leaves' : 'They stay open and leave'} the epic.`,
+		yes: 'Yes, close it',
+		reopen: 'Open it again'
 	},
 
 	/** The moderation queue. */
@@ -545,7 +743,7 @@ export const en = {
 		intro: 'What each role of the team can do. A founder can do everything, always.',
 		see: 'See them',
 		nobody: 'Nobody has this role yet.',
-		groups: { moderating: 'Moderating', posts: 'Posts' },
+		groups: { moderating: 'Moderating', posts: 'Posts', tasks: 'Tasks' },
 		rights: {
 			moderation: {
 				title: 'Moderation queue',
@@ -577,7 +775,19 @@ export const en = {
 			},
 			assign: {
 				title: 'Give work to others',
-				hint: 'Say who works on a post, and highlight what matters most.'
+				hint: 'Say who works on something, and highlight what matters most.'
+			},
+			tasks: {
+				title: 'Manage tasks',
+				hint: 'Write the team’s tasks, change them, move them, and read the epics.'
+			},
+			'task-priority': {
+				title: 'Set the priority of a task',
+				hint: 'Say how much it matters, from low to urgent.'
+			},
+			epics: {
+				title: 'Manage epics',
+				hint: 'Start an epic, choose what is in it, and close it.'
 			}
 		} satisfies Record<Switched, { title: string; hint: string }>,
 		needs: (right: string) => `Switch on “${right}” first.`

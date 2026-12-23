@@ -4,6 +4,7 @@ import { database } from '#lib/server/db/index.ts';
 import { readFeedPicture } from '#lib/server/feed.ts';
 import { readPicture } from '#lib/server/pictures.ts';
 import { readRequestPicture } from '#lib/server/requests.ts';
+import { readTaskPicture } from '#lib/server/tasks.ts';
 import type { RequestHandler } from './$types';
 
 // A picture never changes: another one has another address.
@@ -18,6 +19,7 @@ export const GET: RequestHandler = async ({ locals: { person }, params }) => {
 		seen || !person
 			? undefined
 			: ((await readRequestPicture(db, id, size, person)) ??
+				(await readTaskPicture(db, id, size, person)) ??
 				(await readFeedPicture(db, id, size, person)));
 	const file = seen ?? own;
 	if (!file) error(404, 'No such picture');

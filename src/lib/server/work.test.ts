@@ -7,7 +7,7 @@ import { readActivity } from './activity.ts';
 import { readBell, readFresh } from './bell.ts';
 import { readPost } from './board.ts';
 import type { Database } from './db/index.ts';
-import { change, person, post, postStep, setting } from './db/schema.ts';
+import { change, epic, person, post, postStep, setting, task } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
 import { giveTo, highlight, readGiving, undoWork } from './giving.ts';
 import { setPostHidden } from './hiding.ts';
@@ -65,6 +65,8 @@ beforeAll(async () => {
 
 beforeEach(async () => {
 	await db.delete(post);
+	await db.delete(task);
+	await db.delete(epic);
 	await db.delete(change);
 	await db.delete(setting).where(eq(setting.name, 'take-work'));
 	await db.update(person).set({ role: 'resident' });
@@ -90,7 +92,10 @@ const move = async (to: Status, more = {}, about = id) => {
 	const done = await moveTo(db, 'problems', about, manager, { from, to, ...more }, next());
 	return 'step' in done ? done.step : 0;
 };
-const statusOf = async (about = id) => (await readWorkRow(db, about))?.status;
+const statusOf = async (about = id) => {
+	const row = await readWorkRow(db, about);
+	return row?.kind === 'task' ? undefined : row?.status;
+};
 const undo = async (by: Someone, about = id, now = next()) => {
 	const done = await readDone(db, about, by.id, now);
 	return done ? undoWork(db, by, done.id, now) : false;

@@ -136,8 +136,23 @@ export async function checkPictures(): Promise<void> {
 	if (!(await makeAgain(file))) throw new Error('The hub cannot read pictures here');
 }
 
+/** The text a picture is of. */
 type Owner =
-	{ postId: number } | { commentId: number } | { messageId: number } | { feedPostId: number };
+	| { postId: number }
+	| { commentId: number }
+	| { messageId: number }
+	| { taskId: number }
+	| { taskCommentId: number }
+	| { feedPostId: number };
+
+function isOf(owner: Owner): SQL {
+	if ('postId' in owner) return eq(picture.postId, owner.postId);
+	if ('commentId' in owner) return eq(picture.commentId, owner.commentId);
+	if ('messageId' in owner) return eq(picture.messageId, owner.messageId);
+	if ('taskId' in owner) return eq(picture.taskId, owner.taskId);
+	if ('taskCommentId' in owner) return eq(picture.taskCommentId, owner.taskCommentId);
+	return eq(picture.feedPostId, owner.feedPostId);
+}
 
 export async function savePictures(
 	db: Database,
@@ -151,20 +166,18 @@ export async function savePictures(
 		.values(pictures.map((one, index) => ({ ...one, ...owner, place: from + index })));
 }
 
-/** Brings the pictures of a text to what its author sent. True when something changed. */
+/** Brings the pictures of a text to what was sent with it. True when something changed. */
 export async function changePictures(
 	db: Database,
-	owner: { commentId: number } | { feedPostId: number },
+	owner: Owner,
 	{ added, kept }: SentPictures
 ): Promise<boolean> {
-	const its =
-		'commentId' in owner
-			? eq(picture.commentId, owner.commentId)
-			: eq(picture.feedPostId, owner.feedPostId);
-	const before = await readPictureRows(db, its);
+	const before = await readPictureRows(db, isOf(owner));
 	const stay = kept.filter((one) => before.some((each) => each.id === one.id));
 	const ids = stay.map((one) => one.id);
-	await db.delete(picture).where(and(its, ids.length ? notInArray(picture.id, ids) : undefined));
+	await db
+		.delete(picture)
+		.where(and(isOf(owner), ids.length ? notInArray(picture.id, ids) : undefined));
 	const marked = stay.filter(
 		(one) => before.find((each) => each.id === one.id)?.adult !== one.adult
 	);
@@ -172,33 +185,36 @@ export async function changePictures(
 		await db
 			.update(picture)
 			.set({ adult })
-			.where(and(eq(picture.id, id), its));
+			.where(and(eq(picture.id, id), isOf(owner)));
 	}
 	const [last] = await db
 		.select({ place: max(picture.place) })
 		.from(picture)
-		.where(its);
+		.where(isOf(owner));
 	await savePictures(db, owner, added, (last?.place ?? -1) + 1);
 	return added.length > 0 || marked.length > 0 || stay.length !== before.length;
+}
+
+/** The one a picture is of, when it is one of many on a page. */
+interface OfMany {
+	commentId: number | null;
+	messageId: number | null;
+	taskCommentId: number | null;
+	feedPostId: number | null;
 }
 
 /** What a page needs to know about pictures, never the pictures themselves. */
 export async function readPictureRows(
 	db: Database,
 	where: SQL | undefined
-): Promise<
-	(PictureRow & {
-		commentId: number | null;
-		messageId: number | null;
-		feedPostId: number | null;
-	})[]
-> {
+): Promise<(PictureRow & OfMany)[]> {
 	return db
 		.select({
 			id: picture.id,
 			commentId: picture.commentId,
 			messageId: picture.messageId,
 			feedPostId: picture.feedPostId,
+			taskCommentId: picture.taskCommentId,
 			adult: picture.adult,
 			width: picture.width,
 			height: picture.height
@@ -210,8 +226,8 @@ export async function readPictureRows(
 
 /**
  * One picture. Those of a removed comment are gone with it, and those of a post or a comment that
- * everyone does not see are for its author and the moderators. Those of a private request and of the
- * wall of the team are never found here: src/lib/server/requests.ts, src/lib/server/feed.ts.
+ * everyone does not see are for its author and the moderators. Those of a private request, of a task and
+ * of the wall of the team are never found here: src/lib/server/requests.ts, tasks.ts and feed.ts.
  */
 export async function readPicture(
 	db: Database,
