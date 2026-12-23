@@ -46,6 +46,9 @@
 			field.focus();
 			return;
 		}
+		// Enter came before the address had the title: Back has to find it there.
+		if (title.trim() !== data.posting.title || kind !== data.posting.kind)
+			await goto(address(1), { replace: true, reset: false });
 		await goto(address(2));
 		askTitle?.focus();
 	}

@@ -218,6 +218,8 @@ select {
 	font-size: 16px;
 	line-height: 24px;
 	font-weight: 600;
+	/* A title can be one long word. */
+	overflow-wrap: anywhere;
 }
 
 .result:empty {

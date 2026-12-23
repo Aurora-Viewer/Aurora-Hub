@@ -54,6 +54,21 @@ test('someone who finds the same problem votes for it', async ({ page }) => {
 	await expect(page.getByText('Thanks! Your vote is counted.')).toBeVisible();
 });
 
+test('Back finds the title again, however fast Enter came after it', async ({ page }) => {
+	await signIn(page, nameFor(page, 'hasty'));
+	await open(page, '/problems');
+	await page.getByRole('link', { name: 'Post', exact: true }).click();
+	await title(page).fill('Silver spoons sing at noon');
+	await title(page).press('Enter');
+	await expect(page.getByRole('heading', { name: 'Tell us more' })).toBeFocused();
+	await page.goBack();
+	await expect(title(page)).toBeVisible();
+	await expect(title(page)).toHaveValue('Silver spoons sing at noon');
+	// One step back is the list, not the first step again.
+	await page.goBack();
+	await expect(page).toHaveURL('/problems');
+});
+
 test('someone reports a new problem, with its pictures', async ({ page, browser }) => {
 	const name = isPhone(page) ? 'Purple squirrels eat my sandwich' : 'Yellow kites vanish overnight';
 	await signIn(page, nameFor(page, 'reporter'));
