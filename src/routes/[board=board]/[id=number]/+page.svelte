@@ -10,7 +10,7 @@
 	import VoteBox from '#lib/components/VoteBox.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { isOver } from '#lib/progress.ts';
-	import { tellRead } from '#lib/read.ts';
+	import { readHere } from '#lib/read-here.svelte.ts';
 	import { isTeam } from '#lib/roles.ts';
 	import type { PageProps } from './$types';
 	import Comments from './Comments.svelte';
@@ -42,18 +42,7 @@
 	const shown = $derived(!post.hidden);
 	let body = $state<HTMLElement>();
 
-	// Its news is read once the page is there: pointing at a link already asks for the page.
-	let told = '';
-	$effect(() => {
-		const { now } = data;
-		const news = data.bell?.rows.some(
-			(row) => row.kind === post.kind && row.id === post.id && row.unread
-		);
-		const once = `${String(post.id)} ${now.toISOString()}`;
-		if (!news || told === once) return;
-		told = once;
-		void tellRead({ post: post.id, at: now });
-	});
+	readHere(() => ({ bell: data.bell, now: data.now, kind: post.kind, id: post.id }));
 </script>
 
 <svelte:head>

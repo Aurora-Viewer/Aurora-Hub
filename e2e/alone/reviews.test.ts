@@ -116,7 +116,15 @@ test('a pull request is asked for a review, and approved', async ({ browser, pag
 	);
 	await looksGood(manager, 'no review left');
 
-	// Its author hears it, and reads it.
+	// Its author has the page open: it follows by itself, and they are told.
+	await author.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+	await expect(main(author)).toContainText('the team merges it');
+	const corner = author
+		.getByRole('status')
+		.filter({ has: author.getByRole('button', { name: 'Close', exact: true }) });
+	await expect(corner).toContainText('manager.reviews approved it');
+
+	// The bell keeps it.
 	await open(author, '/ideas');
 	await author.getByRole('button', { name: /^Notifications/ }).click();
 	await author.getByRole('link', { name: 'manager.reviews approved it' }).click();

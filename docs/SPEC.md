@@ -745,8 +745,8 @@ page there; videos; a first translation by the AI; comments and figures.
 ### 8.1 How
 
 - A GitHub App on the organization, never a personal token. GitHub sends signed webhooks;
-  the hub checks the signature and updates open pages at once. A check every 10 minutes
-  catches a missed event.
+  the hub checks the signature and asks GitHub again. Open pages follow within some 10 seconds. A
+  check every 10 minutes catches a missed event.
 - The app **reads** pull requests, checks, runs, the merge queue, contents, releases and
   metadata. By itself, it **writes issues only**: each pass it asks GitHub for says so. It writes a
   review only in the name of the person who wrote it on the hub (8.3). It never writes code, never
@@ -855,9 +855,12 @@ Later:
 
 - A bell in the header, for everyone signed in, with a count of unread rows, in red.
 - What comes also shows once in a corner of the page, for ten seconds: the same rows, three at most,
-  then how many more are in the bell. It waits while the mouse is on it. An open page looks for news
-  every 30 seconds, and as soon as someone comes back to its tab. News that came while they were away
-  shows when they arrive. The browser remembers when the last one was shown, and nothing else.
+  then how many more are in the bell. It waits while the mouse is on it. The browser remembers when
+  the last one was shown, and nothing else.
+- An open page looks for news every 10 seconds, and as soon as someone comes back to its tab. News
+  about the page they are on changes the page by itself, and the corner says it too. News that came
+  while they were away shows when they arrive, unless the page they open says it. While the hub
+  restarts, an open page waits: it keeps what they were writing.
 - **One row per post** or task, never one per event: the title, then one line of what changed
   since the last look, the most important first.
 - What notifies, for posts someone follows, voted for or wrote: a status change, a team question, an

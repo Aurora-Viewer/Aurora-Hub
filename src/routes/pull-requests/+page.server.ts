@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { backFromLinking, readPull } from '#lib/address.ts';
+import { BELL } from '#lib/bell.ts';
 import { typed } from '#lib/form.ts';
 import type { AskAnswer } from '#lib/pulls.ts';
 import { database } from '#lib/server/db/index.ts';
@@ -12,6 +13,8 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
 	const { id } = signedIn(event);
+	// Where each one stands moves without them: an open page follows, like the bell.
+	event.depends(BELL);
 	const db = await database();
 	const [pulls, login] = await Promise.all([readMyPulls(db, id), readLogin(db, id)]);
 	// They link it in their settings first.

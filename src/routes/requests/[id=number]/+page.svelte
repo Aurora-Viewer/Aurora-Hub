@@ -10,7 +10,7 @@
 	import { sayWhy } from '#lib/components/refused.ts';
 	import ReplyBox from '#lib/components/ReplyBox.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
-	import { tellRead } from '#lib/read.ts';
+	import { readHere } from '#lib/read-here.svelte.ts';
 	import type { RequestAnswer } from '#lib/requests.ts';
 	import type { PageProps } from './$types';
 
@@ -47,19 +47,7 @@
 			(closed ?? box)?.focus();
 		};
 
-	// Its news is read once the page is there: pointing at a link already asks for the page.
-	let told = '';
-	$effect(() => {
-		const { now } = data;
-		const { id } = request;
-		const news = data.bell?.rows.some(
-			(row) => row.kind === 'request' && row.id === id && row.unread
-		);
-		const once = `${String(id)} ${now.toISOString()}`;
-		if (!news || told === once) return;
-		told = once;
-		void tellRead({ request: id, at: now });
-	});
+	readHere(() => ({ bell: data.bell, now: data.now, kind: 'request', id: request.id }));
 </script>
 
 <svelte:head>

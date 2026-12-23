@@ -1,5 +1,6 @@
 import { fail, type RequestEvent } from '@sveltejs/kit';
 import { readNumbers } from '#lib/address.ts';
+import { BELL } from '#lib/bell.ts';
 import { boardOf } from '#lib/board.ts';
 import { typed } from '#lib/form.ts';
 import type { Answered, Decided } from '#lib/moderation.ts';
@@ -40,6 +41,8 @@ export const load: PageServerLoad = async (event) => {
 		one && other ? readPair(db, one, other, person.id) : undefined,
 		readQueue(db, person, skipped, now)
 	]);
+	// Nothing waits: the next one shows by itself. What they decide about stays as it is.
+	if (!pair && !queue.now) event.depends(BELL);
 	const item = queue.now?.item;
 	const both = pair ?? (item?.is === 'double' ? item.pair : undefined);
 	const alone = item && item.is !== 'double' ? [item.post] : [];

@@ -209,4 +209,32 @@ test('what just came shows by itself, once', async ({ page, browser }) => {
 	await expect(progress(page)).toContainText('It is ready.');
 	await expect(popup).toHaveCount(0);
 	await expect(bell(page)).toHaveAccessibleName('Notifications');
+
+	// They are on the post: it follows by itself, and they are told all the same.
+	await page.waitForLoadState('networkidle');
+	const writing = page.getByRole('textbox').first();
+	await writing.fill('A comment they have not finished');
+	await say('It is in the next beta.');
+	await look();
+	await expect(progress(page)).toContainText('It is in the next beta.');
+	await expect(popup).toContainText('It is in the next beta.');
+	await expect(bell(page)).toHaveAccessibleName('Notifications');
+	await expect(popup).toBeVisible();
+	await expect(writing).toHaveText('A comment they have not finished');
+});
+
+test('a page that is open keeps what they write while the hub restarts', async ({ page }) => {
+	await signIn(page, nameFor(page, 'patient'));
+	await openPost(
+		page,
+		isPhone(page) ? 'Mini-map forgets its zoom' : 'Search results lose my place when'
+	);
+	const writing = page.getByRole('textbox').first();
+	await writing.fill('A comment they have not finished');
+	await page.route(/\/(?:health|__data\.json)/, (asked) => asked.fulfill({ status: 502 }));
+	const asked = page.waitForResponse(/\/health$/);
+	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+	await asked;
+	await page.waitForTimeout(500);
+	await expect(writing).toHaveText('A comment they have not finished');
 });

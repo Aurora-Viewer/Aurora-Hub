@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { readPull } from '#lib/address.ts';
+import { BELL } from '#lib/bell.ts';
 import { typed } from '#lib/form.ts';
 import { LINKING_CAME } from '#lib/github.ts';
 import { REVIEWS } from '#lib/pulls.ts';
@@ -26,6 +27,8 @@ export const load: PageServerLoad = async (event) => {
 		// The oldest one that they can say yes to.
 		waiting.find((one) => !one.mine && mayDecide(person, one)) ??
 		waiting[0];
+	// Nothing waits: the next one shows by itself. One that they answer stays as it is.
+	if (!pull) event.depends(BELL);
 	return {
 		pull: pull && {
 			...pull,
