@@ -57,8 +57,9 @@
 			} else if (result.type === 'redirect') {
 				return update();
 			} else {
-				latest = result.type === 'error' ? { failed: true } : (result.data as Answer);
+				// The list first: a reply that comes back is a new one, and its old line must not answer.
 				if (result.type === 'success') await refreshAll();
+				latest = result.type === 'error' ? { failed: true } : (result.data as Answer);
 			}
 			await tick();
 			if (latest?.why && action.search === '?/save') {

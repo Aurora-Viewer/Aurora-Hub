@@ -76,6 +76,9 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   its photo alone. A phone has the next event first in its menu.
 - **Footer**: one slim line with the disclaimer, Help, Contact the team, Privacy, Legal notice.
   "Contact the team" is not there on a page that already has it.
+- **Help**: a heading for each moment (signing in, posting, after, the account), in two columns that
+  fill by themselves, and one folded line per question. **Privacy**: four short sentences first, each with
+  its icon, then one table; on a phone, each of its lines is a title with its three answers under it.
 
 ## 4. Components
 

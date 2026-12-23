@@ -911,10 +911,22 @@ Nothing changes on GitHub or Fider before step 4.
 - The activity log keeps who did what for every team decision, except in private requests. It never
   has an avatar's key, an address or a session. Once an account is deleted, what it did stays without its name.
 
+### What residents read about it
+
+- **Privacy** (`/privacy`) says, in plain words, what the hub keeps, why, who sees it and for how long;
+  who else gets something (Second Life, GitHub, Anthropic); the cookies; and what one can do. A change of
+  one of these changes the page and its day, in the same pull request. How long a crash report stays is
+  read from the settings.
+- **Help** (`/help`) has short answers, one open at a time. The address of an answer opens it:
+  `/help#no-code`. It gives no number that a founder can change.
+- Both open without an account, and work without JavaScript.
+
 ## 14. Still open
 
 - Someone could ask for codes in another person's name on purpose, until that person has
   none left for the day (section 3). Nothing is stolen, and an open session goes on, but
   a limit that tells the two apart may be needed.
+- The legal notice, and the start of the Privacy page, still need who runs the hub, how to reach them
+  without an account, and the country of the server.
 - Whether reading through the API is for every member, or only for those with a linked
   GitHub account.

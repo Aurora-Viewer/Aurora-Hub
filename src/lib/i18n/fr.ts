@@ -2332,10 +2332,260 @@ export const fr: Messages = {
 		}
 	},
 
+	help: {
+		title: 'Aide',
+		intro: 'Des réponses courtes aux questions les plus fréquentes.',
+		ask: 'Pas trouvé\u202f? Demandez à l’équipe',
+		groups: {
+			signIn: 'Se connecter',
+			posting: 'Publier',
+			after: 'Après avoir publié',
+			account: 'Votre compte'
+		},
+		answers: {
+			'sign-in': {
+				title: 'Comment me connecter\u202f?',
+				text: [
+					'Connectez-vous à Second Life, avec n’importe quel viewer. Tapez ensuite votre nom d’utilisateur sur le hub et appuyez sur «\u00a0Envoyez-moi un code\u00a0».',
+					'Notre objet, «\u00a0Aurora Hub Login\u00a0», dit un code à 6 chiffres dans votre chat local. Vous seul le voyez. Tapez-le sur le hub, et c’est fait.',
+					'Il n’y a pas de mot de passe, et le hub n’en demande jamais.'
+				]
+			},
+			'no-code': {
+				title: 'Le code n’arrive pas',
+				text: [
+					'Soyez connecté à Second Life avec le même avatar, et remontez dans votre chat local\u00a0: le code est peut-être quelques lignes plus haut.',
+					'Si vous avez un jour bloqué «\u00a0Aurora Hub Login\u00a0» dans Second Life, débloquez-le.',
+					'Vous pouvez ensuite demander un nouveau code. Seul le dernier fonctionne, pendant 10 minutes.'
+				]
+			},
+			'not-asked': {
+				title: 'J’ai reçu un code sans rien demander',
+				text: [
+					'Quelqu’un a tapé votre nom, peut-être par erreur. Personne n’entre sans le code\u00a0: ne le donnez à personne, et oubliez-le.'
+				]
+			},
+			kind: {
+				title: 'C’est un problème ou une idée\u202f?',
+				text: [
+					'Un problème\u00a0: quelque chose est cassé dans Aurora, ou ne fait pas ce qu’il devrait.',
+					'Une idée\u00a0: quelque chose que vous aimeriez avoir dans Aurora.',
+					'Tout le reste va à l’équipe, en privé.'
+				]
+			},
+			same: {
+				title: 'Quelqu’un l’a déjà publié',
+				text: [
+					'Dites «\u00a0Moi aussi\u00a0» sur le problème, ou «\u00a0Je le veux\u00a0» sur l’idée. Un sujet avec beaucoup de votes aide plus que beaucoup de sujets.',
+					'Vous le suivez dès ce moment\u00a0: nous vous prévenons quand il change.'
+				]
+			},
+			language: {
+				title: 'Puis-je écrire dans ma langue\u202f?',
+				text: [
+					'Oui. Écrivez dans la langue qui vous vient facilement\u00a0: l’équipe peut la traduire.'
+				]
+			},
+			waiting: {
+				title: 'Mon sujet n’est pas dans la liste',
+				text: [
+					'Quand un compte Second Life est tout neuf, son premier sujet attend que quelqu’un de l’équipe l’ait lu. En attendant, il est dans votre profil, et la cloche vous dit quand il est publié.'
+				]
+			},
+			mistake: {
+				title: 'J’ai fait une erreur dans mon sujet',
+				text: [
+					'Corrigez-la dans un commentaire. Vous pouvez modifier ou retirer vos propres commentaires.',
+					'Si quelque chose doit disparaître d’un sujet, par exemple un détail sur vous, écrivez à l’équipe.'
+				]
+			},
+			adult: {
+				title: 'Mon image a un contenu adulte',
+				text: [
+					'Cochez «\u00a0Contenu adulte\u00a0» dessous quand vous l’ajoutez. Les lecteurs la voient floue tant qu’ils ne demandent pas à la voir.'
+				]
+			},
+			words: { title: 'Que veut dire le mot sous un sujet\u202f?', text: [] },
+			dates: {
+				title: 'Ce sera prêt quand\u202f?',
+				text: [
+					'L’équipe ne promet pas de date. La page d’un sujet montre où il en est, et elle avance toute seule.'
+				]
+			},
+			news: {
+				title: 'Comment savoir quand ça change\u202f?',
+				text: [
+					'La cloche, en haut, a les nouvelles des sujets que vous suivez. L’étoile d’un sujet permet de le suivre, ou d’arrêter.',
+					'Le hub vous prévient aussi dans votre chat local dans Second Life, une fois par heure au plus. Vous pouvez couper ces messages dans vos réglages.'
+				]
+			},
+			decide: {
+				title: 'Qui décide\u202f?',
+				text: [
+					'Des personnes de l’équipe d’Aurora. Vos votes leur montrent ce qui compte le plus pour les résidents.',
+					'Une IA aide à trouver les sujets qui disent la même chose. Elle propose seulement\u00a0: elle ne ferme, ne change et ne refuse jamais un sujet.'
+				]
+			},
+			known: {
+				title: 'Que sait le hub sur moi\u202f?',
+				text: ['Votre nom Second Life, ce que vous écrivez ici, et presque rien d’autre.']
+			},
+			leave: {
+				title: 'Comment avoir mes données, ou supprimer mon compte\u202f?',
+				text: [
+					'Les deux sont dans vos réglages.',
+					'Quand vous supprimez votre compte, vos votes et vos demandes privées partent. Vos sujets et vos commentaires restent pour les autres, sans votre nom.'
+				]
+			}
+		},
+		words: {
+			new: 'Personne de l’équipe ne l’a encore regardé.',
+			review: 'L’équipe le regarde.',
+			planned: 'L’équipe a dit oui. Personne n’a encore commencé.',
+			working: 'Quelqu’un s’en occupe.',
+			fixed: 'C’est fait, et ça arrive avec la prochaine mise à jour d’Aurora.',
+			released: 'C’est dans Aurora\u00a0: mettez votre viewer à jour pour l’avoir.',
+			declined:
+				'L’équipe ne le fera pas, et dit pourquoi. Les votes comptent toujours\u00a0: elle peut changer d’avis.'
+		}
+	},
+
+	privacy: {
+		title: 'Confidentialité',
+		intro: 'Ce que le hub sait de vous, qui le voit, et pendant combien de temps.',
+		changed: (day) => `Dernière modification le ${days.full(day)}`,
+		short: {
+			password: 'Ni mot de passe, ni adresse e-mail\u00a0: le hub ne les demande jamais.',
+			ads: 'Pas de publicité, pas de pistage, et rien n’est jamais vendu.',
+			public:
+				'Ce que vous publiez est public, avec votre nom Second Life. Vos demandes privées ne le sont pas.',
+			choice: 'Vous pouvez emporter vos données, ou supprimer votre compte, quand vous voulez.'
+		},
+		kept: {
+			title: 'Ce que le hub garde',
+			what: 'Quoi',
+			why: 'Pourquoi',
+			seen: 'Qui le voit',
+			until: 'Combien de temps',
+			rows: {
+				name: {
+					what: 'Votre nom Second Life, et la clé de votre avatar',
+					why: 'Pour savoir que c’est vous',
+					seen: 'Le nom\u00a0: tout le monde. La clé\u00a0: personne',
+					until: 'Tant que vous avez un compte ici'
+				},
+				age: {
+					what: 'L’âge de votre compte Second Life, et s’il a un moyen de paiement enregistré',
+					why: 'Pour vérifier les premiers sujets des comptes tout neufs',
+					seen: 'Les modérateurs voient l’âge, quand un sujet les attend',
+					until: 'Tant que vous avez un compte ici'
+				},
+				writing: {
+					what: 'Vos sujets, vos commentaires et vos images',
+					why: 'Le hub est fait pour ça',
+					seen: 'Tout le monde',
+					until:
+						'Ils restent quand vous supprimez votre compte, sans votre nom. Un commentaire que vous retirez est effacé au bout d’une heure'
+				},
+				votes: {
+					what: 'Vos votes, les sujets que vous suivez, votre photo et vos réglages',
+					why: 'Pour compter, vous donner les nouvelles, et montrer le hub comme vous l’aimez',
+					seen: 'Votre photo et le nombre de votes\u00a0: tout le monde. Le reste\u00a0: personne',
+					until: 'Tant que vous avez un compte ici'
+				},
+				requests: {
+					what: 'Vos demandes privées à l’équipe',
+					why: 'Pour vous répondre',
+					seen: 'Vous, et ceux de l’équipe qui y répondent',
+					until: 'Un an après la fermeture d’une demande'
+				},
+				sessions: {
+					what: 'Où vous êtes connecté\u00a0: le genre d’appareil, le navigateur, le pays et la dernière visite',
+					why: 'Pour que vous puissiez en repérer un qui n’est pas à vous',
+					seen: 'Vous seul',
+					until: 'Jusqu’à votre déconnexion, ou 30\u00a0jours après votre dernière visite'
+				},
+				github: {
+					what: 'Si vous reliez votre compte GitHub\u00a0: son nom, son numéro et vos pull requests',
+					why: 'Pour vous montrer où elles en sont, et demander des relectures',
+					seen: 'Vous, et ceux de l’équipe qui les relisent',
+					until: 'Jusqu’à ce que vous le déliiez. Une pull request\u00a0: un mois après sa fin'
+				},
+				agents: {
+					what: 'Si vous connectez un agent IA\u00a0: le nom que vous lui donnez, et sa dernière visite',
+					why: 'Pour le laisser entrer, et dire ce qu’il a écrit',
+					seen: 'Son nom\u00a0: ceux qui lisent ce qu’il a écrit. Le reste\u00a0: vous seul',
+					until: 'Jusqu’à son dernier jour, ou jusqu’à ce que vous l’arrêtiez'
+				},
+				crashes: {
+					what: 'Les rapports de crash d’Aurora Viewer\u00a0: sa version, l’ordinateur, et ce qui s’est passé. Pas qui les a envoyés',
+					why: 'Pour corriger les crashs',
+					seen: 'Les développeurs, les chefs de projet et les fondateurs'
+				},
+				team: {
+					what: 'Si vous êtes dans l’équipe\u00a0: ce que vous décidez, et ce que vous écrivez sur ses pages',
+					why: 'Pour savoir qui a fait quoi',
+					seen: 'L’équipe, et tout le monde pour ce qu’elle publie. Le journal des décisions\u00a0: les fondateurs',
+					until: 'Cela reste quand vous supprimez votre compte, sans votre nom'
+				},
+				address: {
+					what: 'L’adresse IP d’où vous venez',
+					why: 'Pour arrêter ceux qui demandent code sur code',
+					seen: 'Personne',
+					until:
+						'Une heure au plus, et jamais avec votre nom. Le serveur peut la noter quand quelque chose casse, jusqu’à ce que des notes plus récentes prennent sa place'
+				}
+			},
+			months: (count) => plural(count, 'mois', 'mois'),
+			copies:
+				'Chaque nuit, le hub fait une copie de tout, au cas où quelque chose casserait. Il garde chacune deux semaines\u00a0: ensuite, ce que vous avez supprimé quitte la dernière copie.'
+		},
+		others: {
+			title: 'Qui d’autre reçoit quelque chose',
+			rows: {
+				'second-life': {
+					name: 'Second Life',
+					text: 'Notre objet y dit votre code dans votre chat local, et les nouvelles de vos sujets si vous les laissez activées. Linden Lab transporte ces messages, comme tout chat.'
+				},
+				github: {
+					name: 'GitHub',
+					text: 'Quand l’équipe commence à travailler sur un sujet, son titre et son texte vont sur GitHub, où tout le monde peut les lire. Ni votre nom, ni vos images.'
+				},
+				ai: {
+					name: 'Anthropic, pour son IA, Claude',
+					text: 'Elle lit les titres, les textes et les images des sujets, et le titre de celui que vous écrivez, pour trouver ceux qui disent la même chose, repérer le spam et traduire pour l’équipe. Elle ne reçoit jamais votre nom, une demande privée, ni une image marquée adulte. Elle reçoit aussi l’allure de chaque sorte de crash, jamais les rapports.'
+				}
+			},
+			nobody:
+				'Personne d’autre ne reçoit quoi que ce soit, et le hub ne charge rien depuis un autre site.'
+		},
+		cookies: {
+			title: 'Cookies',
+			intro: 'Seulement ceux sans lesquels le hub ne peut pas fonctionner. Aucun ne vous suit.',
+			rows: {
+				session: { what: 'Que vous êtes connecté', until: '30 jours' },
+				code: { what: 'Que vous êtes en train de taper votre code', until: '30 minutes' },
+				language: { what: 'La langue que vous avez choisie', until: 'Un an' },
+				zone: { what: 'Votre fuseau horaire, pour afficher les bonnes heures', until: 'Un an' },
+				goodbye: { what: 'Que vous venez de supprimer votre compte', until: 'Une minute' }
+			},
+			draft:
+				'Le texte d’un sujet reste dans votre navigateur jusqu’à ce que vous l’envoyiez ou fermiez l’onglet.'
+		},
+		choices: {
+			title: 'Ce que vous pouvez faire',
+			settings: 'Télécharger ce que le hub a sur vous, ou supprimer votre compte',
+			toSettings: 'Vos réglages',
+			ask: 'Faire corriger ou retirer quelque chose, ou poser une question',
+			complain:
+				'Si notre réponse ne suffit pas, vous pouvez vous plaindre à l’autorité qui protège les données personnelles dans votre pays (en France, la CNIL).',
+			source: 'Le code du hub est public\u00a0: chacun peut vérifier ce que dit cette page.',
+			toSource: 'Voir le code'
+		}
+	},
+
 	soon: {
 		titles: {
-			help: 'Aide',
-			privacy: 'Confidentialité',
 			legal: 'Mentions légales'
 		},
 		text: 'Cette page n’est pas encore prête.',
