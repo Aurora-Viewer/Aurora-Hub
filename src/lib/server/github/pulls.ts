@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, lt } from 'drizzle-orm';
+import { and, eq, lt } from 'drizzle-orm';
 import type { Checks } from '../../pulls.ts';
 import type { Database } from '../db/index.ts';
 import { githubAccount, pull, reviewRequest } from '../db/schema.ts';
@@ -308,7 +308,11 @@ export async function followPulls(db: Database, there: There, now: Date): Promis
 			if (one) await keep(db, there, one.id, seen, owners);
 		}
 	}
-	await db
-		.delete(pull)
-		.where(and(isNotNull(pull.endedAt), lt(pull.endedAt, new Date(now.getTime() - KEPT))));
+	// What the hub just heard can be an old story.
+	await eraseOldPulls(db, now);
+}
+
+/** Those that are over for a month, whether GitHub answers or not. */
+export async function eraseOldPulls(db: Database, now: Date): Promise<void> {
+	await db.delete(pull).where(lt(pull.endedAt, new Date(now.getTime() - KEPT)));
 }

@@ -5,6 +5,7 @@ import { startLooks } from '#lib/server/ai/look.ts';
 import { startChatNews } from '#lib/server/chat-news.ts';
 import { sessionCookie } from '#lib/server/cookies.ts';
 import { database } from '#lib/server/db/index.ts';
+import { startErasing } from '#lib/server/erase.ts';
 import { startFreezes } from '#lib/server/freeze-week.ts';
 import { startGitHub } from '#lib/server/github/watch.ts';
 import { checkPictures } from '#lib/server/pictures.ts';
@@ -20,6 +21,7 @@ export const init: ServerInit = async () => {
 	startGitHub(db);
 	startLooks(db);
 	startFreezes(db);
+	startErasing(db);
 };
 
 /**

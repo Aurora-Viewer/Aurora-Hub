@@ -69,7 +69,7 @@ export type Written = keyof typeof TABLES;
 const TEAM = ROLES.filter((role) => isTeam(role));
 
 /** Nobody gets them back any more. */
-async function eraseRemoved(db: Database, now: Date): Promise<void> {
+export async function eraseRemovedFromFeed(db: Database, now: Date): Promise<void> {
 	const late = new Date(now.getTime() - REMOVED_LASTS);
 	await db.delete(feedPost).where(lte(feedPost.removedAt, late));
 	await db.delete(feedComment).where(lte(feedComment.removedAt, late));
@@ -117,7 +117,6 @@ export async function addFeedPost(
 	now = new Date()
 ): Promise<number> {
 	return db.transaction(async (step) => {
-		await eraseRemoved(step, now);
 		const [made] = await step
 			.insert(feedPost)
 			.values({ authorId: me, body, postId, createdAt: now })
@@ -161,7 +160,6 @@ export async function addFeedComment(
 	now = new Date()
 ): Promise<boolean> {
 	return db.transaction(async (step) => {
-		await eraseRemoved(step, now);
 		if (!(await hasPost(step, feedPostId))) return false;
 		await step.insert(feedComment).values({ feedPostId, authorId: me, body, createdAt: now });
 		return true;
@@ -201,7 +199,6 @@ export async function removeFromFeed(
 ): Promise<boolean> {
 	const table = TABLES[what];
 	return db.transaction(async (step) => {
-		await eraseRemoved(step, now);
 		const [gone] = await step
 			.update(table)
 			.set({ removedAt: now, removedBy: me })

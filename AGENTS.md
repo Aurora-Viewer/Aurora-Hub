@@ -56,6 +56,7 @@ GitHub runs the same checks, on a real PostgreSQL, and plays the life of the ser
 | `src/lib/server/ai`           | What the AI is asked, its look at new posts, and a made-up AI for a PC                         |
 | `src/lib/server/way-out.ts`   | The only way to another site. The hub has no network: `docs/SERVER.md`                         |
 | `src/lib/server/sealed.ts`    | The secrets the hub keeps, locked                                                              |
+| `src/lib/server/erase.ts`     | The round that erases, every ten minutes, what is kept for a while only                        |
 | `src/lib/roles.ts`            | Who may do what: the table of `docs/SPEC.md`, section 4                                        |
 | `src/lib/settings.ts`         | What founders set for the whole hub, and what they can choose                                  |
 | `src/lib/activity.ts`         | What the activity log tells: a new team decision goes there                                    |

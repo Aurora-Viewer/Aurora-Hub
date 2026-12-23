@@ -7,6 +7,7 @@ import { agentToken, person, roleRight } from '../db/schema.ts';
 import { openForTests } from '../db/testing.ts';
 import {
 	collectTokens,
+	eraseOldTokens,
 	makeToken,
 	readAgent,
 	readTokens,
@@ -106,9 +107,8 @@ it('stops at once, and starts again within the hour, for its owner only', async 
 	expect(await readAgent(db, token, at(4))).toBeDefined();
 	await stopToken(db, ids.developer, id, at(5));
 	expect(await startTokenAgain(db, ids.developer, id, at(66))).toBeUndefined();
-	// The next one made takes the old rows away.
-	await make('manager', true, 90, at(70));
-	expect(await db.$count(agentToken)).toBe(1);
+	await eraseOldTokens(db, at(66));
+	expect(await db.$count(agentToken)).toBe(0);
 });
 
 it('has a most for each person', async () => {

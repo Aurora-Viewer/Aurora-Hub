@@ -10,7 +10,7 @@
 
 	// What the hub does with what it knows. A change of what is kept, of who sees it or of who gets it
 	// changes this page too, and its day.
-	const CHANGED = '2026-12-23';
+	const CHANGED = '2026-12-24';
 
 	let { data }: PageProps = $props();
 	const i18n = getI18n();
@@ -68,6 +68,7 @@
 			{/each}
 		</tbody>
 	</table>
+	<p class="note">{t.kept.nobody}</p>
 	<p class="note">{t.kept.copies}</p>
 </section>
 

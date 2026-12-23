@@ -259,6 +259,12 @@ export interface Removed extends Asked {
 	skipped: string[];
 }
 
+/** Nobody can take them back any more. */
+export async function eraseRemovedEvents(db: Database, now: Date): Promise<void> {
+	const late = new Date(now.getTime() - UNDO_LASTS);
+	await db.delete(calendarEvent).where(lt(calendarEvent.removedAt, late));
+}
+
 export async function removeEvent(
 	db: Database,
 	me: Me,
@@ -272,9 +278,7 @@ export async function removeEvent(
 		const which = meant(row, asked);
 		await keepRelease(step, me, planFrom(row, on, which), undefined, now);
 
-		// Those that nobody can take back any more.
-		const old = new Date(now.getTime() - UNDO_LASTS);
-		await step.delete(calendarEvent).where(lt(calendarEvent.removedAt, old));
+		await eraseRemovedEvents(step, now);
 		const gone = step.update(calendarEvent).set({ removedAt: now });
 		const there = isNull(calendarEvent.removedAt);
 		if (which === 'one') await skip(step, row, on);

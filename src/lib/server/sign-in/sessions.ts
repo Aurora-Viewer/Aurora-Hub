@@ -71,9 +71,6 @@ export async function openSession(
 			.onConflictDoUpdate({ target: person.avatarKey, set: known })
 			.returning({ id: person.id });
 		if (!signedIn) throw new Error('The account was not kept');
-		await step
-			.delete(session)
-			.where(lte(session.lastSeenAt, new Date(now.getTime() - SESSION_LASTS)));
 		await step.insert(session).values({
 			tokenHash: fingerprint(token),
 			personId: signedIn.id,
@@ -87,6 +84,11 @@ export async function openSession(
 		if (browser) await keepBrowser(step, browser, them, now);
 	});
 	return token;
+}
+
+/** Those that ended by themselves. */
+export async function eraseOldSessions(db: Database, now: Date): Promise<void> {
+	await db.delete(session).where(lte(session.lastSeenAt, new Date(now.getTime() - SESSION_LASTS)));
 }
 
 /** What is read of someone, besides their rights. */

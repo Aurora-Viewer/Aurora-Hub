@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { rightsOf, type Holder, type Role } from '../roles.ts';
+import { markAllRead, markRead } from './bell.ts';
 import { readBoard, readPost, setFollow, setVote } from './board.ts';
 import { addComment, readComments, removeComment } from './comments.ts';
 import type { Database } from './db/index.ts';
@@ -156,6 +157,13 @@ describe('my data', () => {
 		await addComment(db, 'problems', theirs, other.id, 'Not a word of mine');
 		await setVote(db, 'problems', theirs, me.id, true);
 		await setFollow(db, 'problems', theirs, me.id, false);
+		const [readAt, allReadAt] = [
+			new Date('2026-12-02T10:00:00Z'),
+			new Date('2026-12-01T10:00:00Z')
+		];
+		await markRead(db, me.id, theirs, readAt);
+		await markRead(db, other.id, mine, readAt);
+		await markAllRead(db, me.id, allReadAt);
 		await setPhoto(db, me.id, file);
 		await setShowAdult(db, me.id, true);
 		await setRole(db, moderator, me.id, 'tester');
@@ -193,7 +201,8 @@ describe('my data', () => {
 				{ title: 'Rain falls upwards', status: 'held' }
 			],
 			comments: [{ on: { title: 'Hats float' }, body: 'Here too' }],
-			follows: [{ title: 'Hats float', follows: false }]
+			follows: [{ title: 'Hats float', follows: false }],
+			newsRead: { allOfItOn: allReadAt, posts: [{ title: 'Hats float', readOn: readAt }] }
 		});
 		expect(data?.votes).toHaveLength(3);
 		expect(data?.posts[0]?.pictures).toHaveLength(1);

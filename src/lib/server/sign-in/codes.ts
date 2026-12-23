@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, lte, sql } from 'drizzle-orm';
 import type { Database } from '../db/index.ts';
 import { signInCode } from '../db/schema.ts';
 import { homeOf } from '../limit.ts';
@@ -44,16 +44,17 @@ export interface Asker {
 }
 
 /** The codes each home asked for in a day. Kept in memory: no address is ever written down. */
-const askedFrom = new Map<string, { code: string; at: number }[]>();
+export const askedFrom = new Map<string, { code: string; at: number }[]>();
 
-function codesOf(home: string, now: Date): Set<string> {
+/** After a day, a code counts for nothing any more, nor does the address it was asked from. */
+export async function eraseOldCodes(db: Database, now: Date): Promise<void> {
 	const dayAgo = now.getTime() - DAY * MINUTE;
-	for (const [known, codes] of askedFrom) {
+	for (const [home, codes] of askedFrom) {
 		const recent = codes.filter(({ at }) => at > dayAgo);
-		if (recent.length > 0) askedFrom.set(known, recent);
-		else askedFrom.delete(known);
+		if (recent.length > 0) askedFrom.set(home, recent);
+		else askedFrom.delete(home);
 	}
-	return new Set(askedFrom.get(home)?.map(({ code }) => code));
+	await db.delete(signInCode).where(lte(signInCode.createdAt, new Date(dayAgo)));
 }
 
 export type SendResult =
@@ -108,14 +109,11 @@ async function keepCode(
 	return db.transaction(async (step) => {
 		// One at a time for each avatar, so that ten questions at once do not get ten codes.
 		await step.execute(sql`select pg_advisory_xact_lock(hashtext(${avatar.key}))`);
-		await step
-			.delete(signInCode)
-			.where(lt(signInCode.createdAt, new Date(now.getTime() - DAY * MINUTE)));
 
 		// The browser can send anything as its mark, nothing too.
 		const known = browser ? await findBrowser(step, browser, avatar.key, now) : undefined;
 		const home = homeOf(address);
-		const fromHome = codesOf(home, now);
+		const fromHome = new Set(askedFrom.get(home)?.map(({ code }) => code));
 		const codes = await step
 			.select()
 			.from(signInCode)

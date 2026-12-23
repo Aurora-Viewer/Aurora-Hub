@@ -56,7 +56,7 @@ most.
   does not know get 6 an hour and 12 a day together, so that nobody is sent code after code.
 - A browser is known by a random mark that it keeps for a year after the last sign-in there. The
   mark signs nobody in, and the hub has another fingerprint of it for each avatar: nothing says that two
-  of them share a browser. Addresses stay in the memory of the server, a day at most.
+  of them share a browser. Addresses stay in the memory of the server, for a day, then they go.
 - The object calls the hub, never the other way round: it has no address that a restart of
   its region would change ([LOGIN_OBJECT.md](LOGIN_OBJECT.md)). When it does not answer, the
   page says so.
@@ -484,8 +484,9 @@ What is already published is hidden from the page of the post, by who has this r
   comment it is about, never who the person is. The queue leads there as long as someone is blocked.
 - Deleting the account does not end it: a fingerprint of the avatar's key stays until the block ends,
   and it counts again when the same avatar signs in. Meanwhile it is in the list as a deleted account.
-- A block that is over is forgotten after a year, at once without an account. It is in the data of
-  whoever it was about, without the name of the moderator.
+- A block that is over is forgotten after a year. Without an account, it is forgotten at once, or once
+  its Undo is over when a moderator ended it. It is in the data of whoever it was about, without the
+  name of the moderator.
 
 ### 7.2 Giving and taking work
 
@@ -1043,12 +1044,22 @@ Nothing changes on GitHub or Fider before step 4.
 - The activity log keeps who did what for every team decision, except in private requests. It never
   has an avatar's key, an address or a session. Once an account is deleted, what it did stays without its name.
 
+### What is kept for a while only
+
+- **A round erases, every ten minutes**, whatever has reached the end of its time, also on a day when
+  nobody comes: `src/lib/server/erase.ts`. How long each thing stays is said in its own section. What
+  is over is not shown any more, erased yet or not.
+- The round takes: comments, posts of the feed and of the blog, and events that were removed; photos
+  that were changed; closed requests; sessions, known browsers and codes; blocks; the tokens of agents;
+  pull requests; crash reports; and the addresses in the memory of the server.
+- What a new thing keeps for a while goes in that round, and on the Privacy page.
+
 ### What residents read about it
 
 - **Privacy** (`/privacy`) says, in plain words, what the hub keeps, why, who sees it and for how long;
-  who else gets something (Second Life, GitHub, Anthropic); the cookies; and what one can do. A change of
-  one of these changes the page and its day, in the same pull request. How long a crash report stays is
-  read from the settings.
+  who else gets something (Second Life, GitHub, Anthropic); the cookies; and what one can do. It is exact:
+  a vague word looks like something to hide. A change of one of these changes the page and its day, in
+  the same pull request. How long a crash report stays is read from the settings.
 - **Help** (`/help`) has short answers, one open at a time. The address of an answer opens it:
   `/help#no-code`. It gives no number that a founder can change.
 - Both open without an account, and work without JavaScript.

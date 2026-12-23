@@ -25,6 +25,7 @@ import {
 	follow,
 	knownBrowser,
 	githubAccount,
+	lastRead,
 	person,
 	picture,
 	post,
@@ -181,6 +182,7 @@ export async function collectData(db: Database, me: string, site: string) {
 		comments,
 		votes,
 		follows,
+		read,
 		given,
 		ofPosts,
 		ofComments,
@@ -221,6 +223,12 @@ export async function collectData(db: Database, me: string, site: string) {
 			.innerJoin(post, eq(post.id, follow.postId))
 			.where(eq(follow.personId, me))
 			.orderBy(asc(follow.createdAt)),
+		db
+			.select({ about, on: lastRead.at })
+			.from(lastRead)
+			.innerJoin(post, eq(post.id, lastRead.postId))
+			.where(eq(lastRead.personId, me))
+			.orderBy(asc(lastRead.at)),
 		db
 			.select({ about, on: work.createdAt, what: work.what })
 			.from(work)
@@ -336,6 +344,10 @@ export async function collectData(db: Database, me: string, site: string) {
 		})),
 		votes: votes.map(({ about, on }) => ({ ...named(about), votedOn: on })),
 		follows: follows.map(({ about, on, follows }) => ({ ...named(about), follows, chosenOn: on })),
+		newsRead: {
+			allOfItOn: who.allReadAt,
+			posts: read.map(({ about, on }) => ({ ...named(about), readOn: on }))
+		},
 		work: [
 			...given.map(({ about, on, what }) => ({ ...named(about), what, on })),
 			...givenTasks.map(({ about, on, what }) => ({ ...namedTask(about), what, on }))

@@ -10,6 +10,9 @@ export function homeOf(address: string): string {
 	return [...first, ...(end === undefined ? [] : zeros), ...last].slice(0, 4).join(':');
 }
 
+/** Each one is made where it is used. */
+const limits = new Set<HourlyLimit>();
+
 /** So many times an hour from one address. Kept in memory: no address is ever written down. */
 export class HourlyLimit {
 	#times = new Map<string, number[]>();
@@ -17,13 +20,23 @@ export class HourlyLimit {
 
 	constructor(most: number) {
 		this.#most = most;
+		limits.add(this);
+	}
+
+	/** How many addresses it knows. */
+	get size(): number {
+		return this.#times.size;
+	}
+
+	/** Those that did nothing for an hour. */
+	forget(now: number): void {
+		for (const [known, times] of this.#times) {
+			if ((times.at(-1) ?? 0) <= now - HOUR) this.#times.delete(known);
+		}
 	}
 
 	/** Counts this time, or says how many minutes to wait. A founder can set how many are too many. */
 	take(address: string, now = Date.now(), most = this.#most): { minutes: number } | undefined {
-		for (const [known, times] of this.#times) {
-			if ((times.at(-1) ?? 0) <= now - HOUR) this.#times.delete(known);
-		}
 		const home = homeOf(address);
 		const times = (this.#times.get(home) ?? []).filter((time) => time > now - HOUR);
 		if (times.length >= most) {
@@ -34,6 +47,11 @@ export class HourlyLimit {
 		this.#times.set(home, [...times, now]);
 		return undefined;
 	}
+}
+
+/** Every limit forgets the addresses that came more than an hour ago. */
+export function forgetAddresses(now: Date): void {
+	for (const limit of limits) limit.forget(now.getTime());
 }
 
 const MINUTE = 60_000;

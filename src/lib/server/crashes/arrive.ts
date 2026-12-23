@@ -90,7 +90,6 @@ export async function receiveCrash(
 	name?: NameFrame
 ): Promise<Received> {
 	const { group, row, names } = sortReport(report, name);
-	await eraseOldReports(db, now);
 	return db.transaction(async (step) => {
 		// The same one can come twice at the same time.
 		await step.execute(sql`select pg_advisory_xact_lock(hashtext(${`crash ${row.digest}`}))`);

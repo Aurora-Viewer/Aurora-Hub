@@ -22,11 +22,19 @@ const DAY = 24 * 60 * MINUTE;
 const TO_READ: readonly Right[] = ['tasks', 'crashes', 'test-bench'];
 const TO_WRITE: readonly Right[] = ['change-posts', 'link-github', 'write-api'];
 
-/** Those that end by themselves or were stopped are kept no longer than their Undo. */
-const isOver = (now: Date) =>
-	or(lte(agentToken.endsAt, now), lte(agentToken.stoppedAt, new Date(now.getTime() - UNDO_LASTS)));
 const isTheirs = (me: string, now: Date) =>
 	and(eq(agentToken.personId, me), isNull(agentToken.stoppedAt), gt(agentToken.endsAt, now));
+
+/**
+ * One that was stopped is kept no longer than its Undo. What its agent wrote has the name of the agent
+ * by itself.
+ */
+export async function eraseOldTokens(db: Database, now: Date): Promise<void> {
+	const late = new Date(now.getTime() - UNDO_LASTS);
+	await db
+		.delete(agentToken)
+		.where(or(lte(agentToken.endsAt, now), lte(agentToken.stoppedAt, late)));
+}
 
 /** Makes one, and gives it: the hub only keeps its fingerprint. Nothing when they have enough. */
 export async function makeToken(
@@ -39,7 +47,6 @@ export async function makeToken(
 	return db.transaction(async (step) => {
 		// One at a time for a person, so that nobody has more than the most.
 		await step.select({ id: person.id }).from(person).where(eq(person.id, me.id)).for('update');
-		await step.delete(agentToken).where(isOver(now));
 		if ((await step.$count(agentToken, isTheirs(me.id, now))) >= MOST_TOKENS) return undefined;
 		await step.insert(agentToken).values({
 			tokenHash: fingerprint(token),

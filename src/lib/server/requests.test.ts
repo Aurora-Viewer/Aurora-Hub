@@ -14,6 +14,7 @@ import { collectData, deleteAccount } from './profile.ts';
 import {
 	closeRequest,
 	countForTeam,
+	eraseOldRequests,
 	leaveRequest,
 	markRequestRead,
 	openRequest,
@@ -337,7 +338,7 @@ describe('a request that is over', () => {
 		expect(await readMyRequest(db, nova.id, id, day(366))).toBeUndefined();
 		expect(await readForTeam(db, moderator.id, id, day(366))).toBeUndefined();
 		expect(await inbox(moderator, { show: 'closed' }, day(366))).toEqual([]);
-		await ask(other, 'Another one', day(366));
+		await eraseOldRequests(db, day(366));
 		expect(await db.$count(request, eq(request.id, id))).toBe(0);
 		expect(await db.$count(message, eq(message.requestId, id))).toBe(0);
 	});

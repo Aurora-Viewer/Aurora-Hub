@@ -62,7 +62,7 @@ const openTo = ({ id, team }: Party, now: Date): SQL | undefined =>
 	and(team ? ne(request.authorId, id) : eq(request.authorId, id), isKept(now));
 
 /** Those that were closed a year ago go, with all that was said in them. */
-async function eraseOld(db: Database, now: Date): Promise<void> {
+export async function eraseOldRequests(db: Database, now: Date): Promise<void> {
 	await db.delete(request).where(lte(request.closedAt, new Date(now.getTime() - CLOSED_LASTS)));
 }
 
@@ -110,7 +110,6 @@ export async function openRequest(
 	now = new Date()
 ): Promise<number | undefined> {
 	return db.transaction(async (step) => {
-		await eraseOld(step, now);
 		// One at a time for each person, so that two sent together do not both find room.
 		await step.select({ id: person.id }).from(person).where(eq(person.id, me)).for('update');
 		if (await isFull(step, me)) return undefined;
@@ -165,7 +164,6 @@ export async function say(
 	pictures: ReadyPicture[] = [],
 	now = new Date()
 ): Promise<'done' | 'closed' | 'gone'> {
-	await eraseOld(db, now);
 	return db.transaction(async (step) => {
 		const [found] = await step
 			.select({ closedAt: request.closedAt, holder: holder.id })
@@ -211,13 +209,12 @@ async function change(
 }
 
 /** It is over. */
-export async function closeRequest(
+export function closeRequest(
 	db: Database,
 	party: Party,
 	id: number,
 	now = new Date()
 ): Promise<boolean> {
-	await eraseOld(db, now);
 	const to = { closedAt: now, solved: !party.team };
 	return change(db, party, id, to, isNull(request.closedAt), now);
 }

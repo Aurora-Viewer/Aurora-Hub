@@ -57,7 +57,7 @@ const versionOf = (one: { editedAt: Date | null }) => one.editedAt?.toISOString(
 const dayOf = (at: Date) => clockAt(at, TEAM_ZONE).day;
 
 /** Nobody gets them back any more. */
-async function eraseRemoved(db: Database, now: Date): Promise<void> {
+export async function eraseRemovedFromBlog(db: Database, now: Date): Promise<void> {
 	const late = new Date(now.getTime() - REMOVED_LASTS);
 	await db.delete(blogPost).where(lte(blogPost.removedAt, late));
 	await db.delete(blogText).where(lte(blogText.removedAt, late));
@@ -171,7 +171,6 @@ export async function addBlogPost(
 	now = new Date()
 ): Promise<number> {
 	return db.transaction(async (step) => {
-		await eraseRemoved(step, now);
 		const [empty] = await step
 			.select({ id: blogPost.id })
 			.from(blogPost)
@@ -375,7 +374,8 @@ export async function addBlogText(
 	now = new Date()
 ): Promise<boolean> {
 	return db.transaction(async (step) => {
-		await eraseRemoved(step, now);
+		// One from longer ago does not come back: the language starts empty.
+		await eraseRemovedFromBlog(step, now);
 		if (!(await lockPost(step, id))) return false;
 		await step
 			.insert(blogText)
@@ -396,7 +396,6 @@ export async function removeBlogText(
 ): Promise<boolean> {
 	if (language === FIRST_LANGUAGE) return false;
 	return db.transaction(async (step) => {
-		await eraseRemoved(step, now);
 		if (!(await lockPost(step, id))) return false;
 		const gone = await step
 			.update(blogText)
@@ -610,7 +609,6 @@ export async function removeBlogPost(
 	now = new Date()
 ): Promise<boolean> {
 	return db.transaction(async (step) => {
-		await eraseRemoved(step, now);
 		const post = await lockPost(step, id);
 		if (!post || post.publishedAt) return false;
 		await step

@@ -248,7 +248,6 @@ export async function addComment(
 			.returning({ id: comment.id });
 		if (added) await savePictures(step, { commentId: added.id }, pictures);
 	});
-	await eraseRemoved(db);
 	return true;
 }
 
@@ -281,7 +280,7 @@ export async function setHelped(
 }
 
 /** Nobody sees them any more, not even their author. */
-async function eraseRemoved(db: Database, now = new Date()): Promise<void> {
+export async function eraseRemovedComments(db: Database, now: Date): Promise<void> {
 	await db.delete(comment).where(lte(comment.removedAt, new Date(now.getTime() - REMOVED_LASTS)));
 }
 
@@ -320,7 +319,6 @@ export async function removeComment(
 	authorId: string,
 	now = new Date()
 ): Promise<boolean> {
-	await eraseRemoved(db, now);
 	const done = await db
 		.update(comment)
 		.set({ removedAt: now })
