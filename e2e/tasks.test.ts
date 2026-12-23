@@ -64,6 +64,12 @@ test('a developer writes a task, finds it and moves it', async ({ page }) => {
 	await page.keyboard.press('Escape');
 	await expect(card(page, title).getByRole('button')).toHaveCount(0);
 	await expect(face).toBeFocused();
+	// Even before the browser says that the menu is open.
+	await face.evaluate((summary: HTMLElement) => {
+		summary.click();
+		summary.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+	});
+	await expect(card(page, title).getByRole('button')).toHaveCount(0);
 
 	await main(page).getByRole('link', { name: 'List' }).click();
 	await expect(page).toHaveURL(/view=list/);

@@ -20,15 +20,17 @@
 	let face = $state<HTMLElement>();
 	const others = $derived(COLUMNS.filter((column) => column !== task.column));
 
+	/** The browser says that it is open a moment after it is: a quick Escape does not wait for that. */
+	function closeOnEscape({ key }: KeyboardEvent) {
+		if (key !== 'Escape' || !whole?.open) return;
+		whole.open = false;
+		face?.focus();
+	}
+
 	$effect(() => {
 		if (!open) return;
 		const closeElsewhere = ({ target }: Event) => {
 			if (target instanceof Node && !whole?.contains(target)) open = false;
-		};
-		const closeOnEscape = ({ key }: KeyboardEvent) => {
-			if (key !== 'Escape') return;
-			open = false;
-			face?.focus();
 		};
 		addEventListener('pointerdown', closeElsewhere);
 		addEventListener('focusin', closeElsewhere);
@@ -46,7 +48,8 @@
 	};
 </script>
 
-<details bind:this={whole} bind:open>
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<details bind:this={whole} bind:open onkeydown={closeOnEscape}>
 	<summary bind:this={face} aria-label={t.move(task.title)} title={t.moveTo}>
 		<IconMore size={20} aria-hidden="true" />
 	</summary>
