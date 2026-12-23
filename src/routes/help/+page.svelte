@@ -16,7 +16,7 @@
 	const GROUPS: [keyof Messages['help']['groups'], Answer[]][] = [
 		['signIn', ['sign-in', 'no-code', 'not-asked']],
 		['posting', ['kind', 'same', 'language', 'waiting', 'mistake', 'adult']],
-		['after', ['words', 'dates', 'news', 'decide']],
+		['after', ['words', 'dates', 'news', 'decide', 'report']],
 		['account', ['known', 'leave']]
 	];
 	/** Where one can do what the answer says. */

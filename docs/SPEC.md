@@ -159,8 +159,8 @@ never the protection.
 and for the time before the import (section 12) or a repair.
 
 - Residents and visitors see everything, and cannot post, vote, comment, change a comment, write to
-  the team or ask for a review. They can still follow, remove their own comment, answer a test the
-  team asked of them, and change their own profile. Testers and the team go on as usual.
+  the team or ask for a review. They can still follow, remove their own comment, report what others
+  wrote, answer a test the team asked of them, and change their own profile. Testers and the team go on as usual.
 - One line on top of every page says so, to everyone: the residents and visitors read what they
   cannot do, the others that it is for residents. Buttons that would be refused are not there.
 - What someone was writing when it started is refused, and stays on their page.
@@ -395,12 +395,16 @@ within a minute or so. Nothing waits for it.
 
 ### 7.1 Moderation queue
 
-One post at a time: decide, and the next one comes. It holds held posts, possible
-duplicates (side by side), possible spam, pictures that may be for adults, posts closed on GitHub
-without a reason, and posts ready for development. They come in this order, the oldest first, and the
+One post at a time: decide, and the next one comes. It holds what someone reported, held posts,
+possible duplicates (side by side), possible spam, pictures that may be for adults, posts closed on
+GitHub without a reason, and posts ready for development. They come in this order, the oldest first, and the
 most wanted first for those that are ready. A post raises one question at a time. "Skip" puts a post
 at the end of the line, for the person who skips only.
 
+- **Reported**: a post, or a comment alone, with what each person says is wrong with it (below) and
+  their names. "Hide this post" or "Hide this comment", the same as from its page; "Mark it 18+", for
+  all its pictures at once; or "It's fine". Only who may hide it is asked. The answer counts for
+  everyone, until someone else reports it; hiding it from its page is an answer too.
 - **A held post**: "Publish" or "Reject". A rejected post stays visible to its author and the
   moderators, nobody else.
 - **A possible duplicate** is a post that someone published although the hub found one "Very
@@ -413,7 +417,7 @@ at the end of the line, for the person who skips only.
   one of the team.
 - **A picture may be for adults**: the picture, whole. "Mark it 18+": readers then see it blurred
   (5.3). Or "It's fine". One question for each picture.
-- "It's fine" counts for everyone, for good.
+- "It's fine", about what the AI saw, counts for everyone, for good.
 - **Closed on GitHub**: someone closed its issue there as not planned, or as a duplicate, and the
   residents were not told. "Say not planned" with the reason that everyone reads (5.7), or "Do it
   after all", which opens the issue again. An issue that the hub closed itself asks nothing.
@@ -444,6 +448,20 @@ What is already published is hidden from the page of the post, by who has this r
 - **Undo** for an hour, by who hid it, as if it never was. After that, or for another moderator, the
   page says "Publish it" on a post, a rejected one too, and "Show it again" on a comment.
 - Someone new whose only published post is hidden waits for a moderator again (5.2).
+
+**Reporting**: whoever is signed in tells the moderators about a post or a comment that is not theirs.
+
+- The flag beside it asks what is wrong, in its place: insulting or hurtful, advertising or spam,
+  someone's private details, adult content, or something else, which wants a few words. 300 characters
+  at most, and 10 reports an hour for one person.
+- Who may hide it has the crossed-out eye there, and no flag. A moderator has the flag on what the
+  team wrote. The team's questions have none: the team removes them.
+- Its author never learns who reported it, nor that someone did. Who reported it reads one line in
+  its place: a moderator will look at it, then they have looked at it. It never says what they
+  thought of it. A problem is "reported by" its author: the pages never say that of a report.
+- One report for each person and each thing: what they said first stays. It goes with their account.
+- What was said about a post goes along when it is merged into another, with its text.
+- It works during a maintenance too (section 4).
 
 ### 7.2 Giving and taking work
 

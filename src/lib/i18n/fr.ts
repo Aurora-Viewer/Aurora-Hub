@@ -878,6 +878,11 @@ export const fr: Messages = {
 				`«\u00a0${title}\u00a0» et «\u00a0${other}\u00a0» restent deux sujets. On ne vous le demandera plus.`,
 			'not-yet': (title) => `«\u00a0${title}\u00a0» attend plus de votes.`,
 			hide: (title) => `«\u00a0${title}\u00a0» est masqué. Son auteur le voit encore.`,
+			keep: (title) =>
+				`«\u00a0${title}\u00a0» reste. On ne vous le redemandera que si quelqu’un d’autre le signale.`,
+			'keep-comment': (title) =>
+				`Le commentaire sur «\u00a0${title}\u00a0» reste. On ne vous le redemandera que si quelqu’un d’autre le signale.`,
+			'hide-comment': (title) => `Le commentaire sur «\u00a0${title}\u00a0» est masqué.`,
 			'not-spam': (title) => `«\u00a0${title}\u00a0» reste. On ne vous le demandera plus.`,
 			adult: (title) => `L’image de «\u00a0${title}\u00a0» est marquée 18+.`,
 			'not-adult': (title) =>
@@ -1158,6 +1163,8 @@ export const fr: Messages = {
 			'not-yet': 'A dit «\u00a0Pas encore\u00a0» pour un sujet',
 			hide: 'A masqué un sujet',
 			'hide-comment': 'A masqué un commentaire',
+			keep: 'A dit qu’un sujet peut rester',
+			'keep-comment': 'A dit qu’un commentaire peut rester',
 			'not-spam': 'A dit qu’un sujet n’est pas du spam',
 			adult: 'A marqué une image 18+',
 			'not-adult': 'A dit qu’une image n’est pas pour adultes',
@@ -1411,6 +1418,37 @@ export const fr: Messages = {
 			shown: 'Tout le monde voit à nouveau le commentaire.',
 			'photo-removed': 'Sa photo est retirée.'
 		}
+	},
+
+	reporting: {
+		post: 'Signaler ce sujet aux modérateurs',
+		comment: 'Signaler ce commentaire aux modérateurs',
+		ask: 'Qu’est-ce qui ne va pas\u202f?',
+		faults: {
+			rude: 'Insultant ou blessant',
+			spam: 'Publicité ou spam',
+			private: 'Détails privés de quelqu’un',
+			adult: 'Contenu adulte',
+			other: 'Autre chose'
+		},
+		words: 'Quelque chose à ajouter\u202f?',
+		who: 'Seuls les modérateurs lisent ce que vous envoyez. La personne qui a écrit ceci n’est pas prévenue.',
+		send: 'Envoyer',
+		waits: 'Vous avez prévenu les modérateurs. L’un d’eux va regarder.',
+		kept: 'Vous avez prévenu les modérateurs. Ils ont regardé.',
+		wrong: {
+			fault: 'Choisissez d’abord ce qui ne va pas.',
+			words: 'Dites en quelques mots ce qui ne va pas.',
+			failed: 'Ça n’a pas marché. Réessayez dans un instant.',
+			tooMany: (minutes) =>
+				`Ça fait beaucoup de signalements en peu de temps. Réessayez dans ${plural(minutes, 'minute', 'minutes')}.`
+		},
+		on: (title) => `Un commentaire sur «\u00a0${title}\u00a0»`,
+		by: (count) =>
+			count === 1
+				? 'Quelqu’un dit que ça ne va pas'
+				: `${number.format(count)} personnes disent que ça ne va pas`,
+		hint: 'La personne qui l’a écrit ne sait jamais que quelqu’un vous a prévenu.'
 	},
 
 	looks: {
@@ -2462,6 +2500,13 @@ export const fr: Messages = {
 					'Cochez «\u00a0Contenu adulte\u00a0» dessous quand vous l’ajoutez. Les lecteurs la voient floue tant qu’ils ne demandent pas à la voir.'
 				]
 			},
+			report: {
+				title: 'Quelqu’un a écrit quelque chose de blessant',
+				text: [
+					'Appuyez sur le drapeau à côté, et dites ce qui ne va pas. Les modérateurs regardent, et la personne qui l’a écrit ne sait jamais que c’était vous.',
+					'Le drapeau est là une fois que vous êtes connecté.'
+				]
+			},
 			words: { title: 'Que veut dire le mot sous un sujet\u202f?', text: [] },
 			dates: {
 				title: 'Ce sera prêt quand\u202f?',
@@ -2548,6 +2593,12 @@ export const fr: Messages = {
 					what: 'Vos votes, les sujets que vous suivez, votre photo et vos réglages',
 					why: 'Pour compter, vous donner les nouvelles, et montrer le hub comme vous l’aimez',
 					seen: 'Votre photo et le nombre de votes\u00a0: tout le monde. Le reste\u00a0: personne',
+					until: 'Tant que vous avez un compte ici'
+				},
+				reports: {
+					what: 'Ce que vous signalez aux modérateurs',
+					why: 'Pour qu’ils puissent regarder',
+					seen: 'Les modérateurs, avec votre nom',
 					until: 'Tant que vous avez un compte ici'
 				},
 				requests: {

@@ -5,7 +5,8 @@ import { can, leads, type Holder, type Role } from './roles.ts';
 
 /**
  * Everyone may see it, nobody else will, it says the same as another post, or it does not. It is too
- * early to say that the team will do it. It is spam or not, and a picture is for adults or not.
+ * early to say that the team will do it. It is spam or not, and a picture is for adults or not. What
+ * someone reported stays, or a comment does not.
  */
 export const IN_QUEUE = [
 	'publish',
@@ -16,13 +17,13 @@ export const IN_QUEUE = [
 	'hide',
 	'not-spam',
 	'adult',
-	'not-adult'
+	'not-adult',
+	'keep',
+	'keep-comment',
+	'hide-comment'
 ] as const;
-/**
- * And what is only decided on the page of a post: to hide one of its comments, or to show it again. A
- * post is hidden from both, and published.
- */
-export const DECISIONS = [...IN_QUEUE, 'hide-comment', 'show-comment'] as const;
+/** And what is only decided on the page of a post: everyone sees one of its comments again. */
+export const DECISIONS = [...IN_QUEUE, 'show-comment'] as const;
 
 const DAY = 24 * 60 * 60 * 1000;
 /** How long a merge can be undone. */
@@ -45,6 +46,14 @@ export function mayHide(
 	{ mine, fromTeam }: { mine: boolean; fromTeam: boolean }
 ): boolean {
 	return who !== undefined && can(who, 'moderation') && !mine && (!fromTeam || leads(who.role));
+}
+
+/** Who may tell the moderators about it: whoever is signed in and may not hide it themselves. */
+export function mayReport(
+	who: Reader | undefined,
+	by: { mine: boolean; fromTeam: boolean }
+): boolean {
+	return who !== undefined && !by.mine && !mayHide(who, by);
 }
 
 /** What was just decided, for the page to say it and to offer Undo. */

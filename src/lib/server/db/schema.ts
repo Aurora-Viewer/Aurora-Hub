@@ -28,6 +28,7 @@ import { DECISIONS } from '../../moderation.ts';
 import { MARKS } from '../../progress.ts';
 import { CHECKS, PULL_STATES, REVIEWS } from '../../pulls.ts';
 import type { Repeat } from '../../repeat.ts';
+import { FAULTS } from '../../reports.ts';
 import { TOPICS } from '../../requests.ts';
 import { ROLES } from '../../roles.ts';
 import { COLUMNS, PRIORITIES } from '../../tasks.ts';
@@ -742,6 +743,32 @@ export const decision = pgTable(
 			'decision_about_two_posts',
 			sql`(${table.what} in ('merge', 'separate')) = (${table.otherId} is not null)`
 		)
+	]
+);
+
+/** What someone told the moderators about a post or a comment: src/lib/server/reports.ts. */
+export const report = pgTable(
+	'report',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		/** A post, or else a comment. */
+		postId: integer('post_id').references(() => post.id, { onDelete: 'cascade' }),
+		commentId: integer('comment_id').references(() => comment.id, { onDelete: 'cascade' }),
+		personId: uuid('person_id')
+			.notNull()
+			.references(() => person.id, { onDelete: 'cascade' }),
+		fault: text('fault', { enum: FAULTS }).notNull(),
+		words: text('words'),
+		/** What answered it. Once that is undone, it waits again. */
+		decisionId: integer('decision_id').references(() => decision.id, { onDelete: 'set null' }),
+		createdAt
+	},
+	(table) => [
+		uniqueIndex('report_post_idx').on(table.postId, table.personId),
+		uniqueIndex('report_comment_idx').on(table.commentId, table.personId),
+		index('report_person_idx').on(table.personId),
+		index('report_decision_idx').on(table.decisionId),
+		check('report_about_one_thing', sql`num_nonnulls(${table.postId}, ${table.commentId}) = 1`)
 	]
 );
 

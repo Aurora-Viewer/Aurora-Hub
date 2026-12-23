@@ -16,6 +16,7 @@ import {
 } from '#lib/server/comments.ts';
 import { database, type Database } from '#lib/server/db/index.ts';
 import { typed } from '#lib/form.ts';
+import { readReport } from '#lib/reports.ts';
 import { readMeans, readPlace } from '#lib/server/github/connection.ts';
 import { leaveIssue, readIssue } from '#lib/server/github/issues.ts';
 import { findIssue } from '#lib/server/github/link.ts';
@@ -46,6 +47,7 @@ import {
 	whereIsNow
 } from '#lib/server/moderation.ts';
 import { hurry } from '#lib/server/github/watch.ts';
+import { addReport, readMyReports } from '#lib/server/reports.ts';
 import { moveTo, postUpdate, readSteps, startWork, takeBack } from '#lib/server/steps.ts';
 import { readTasksFor } from '#lib/server/tasks.ts';
 import { readTestsFor } from '#lib/server/tests.ts';
@@ -57,6 +59,8 @@ type Event = RequestEvent<PageServerLoadEvent['params']>;
 
 /** Comments one person writes. */
 const written = new HourlyLimit(30);
+/** What one person reports. */
+const reported = new HourlyLimit(10);
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const db = await database();
@@ -85,7 +89,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		justHid,
 		translated,
 		crashes,
-		doubles
+		doubles,
+		mine
 	] = await Promise.all([
 		readSteps(db, post.id, viewer),
 		readComments(db, post.id, readCommentsShown(url.searchParams), viewer, moderates),
@@ -101,10 +106,17 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		// For the team only.
 		isTeam(person?.role) ? readInEnglish(db, [post.id]) : undefined,
 		can(person, 'crashes') ? readCrashesOf(db, post.id) : [],
-		can(person, 'merge-duplicates') ? readDoubles(db, post.id) : []
+		can(person, 'merge-duplicates') ? readDoubles(db, post.id) : [],
+		readMyReports(db, viewer, post.id, [])
 	]);
 	return {
-		post: { ...post, progress, justHid, holder: holder?.username },
+		post: {
+			...post,
+			progress,
+			justHid,
+			holder: holder?.username,
+			reported: mine.get('post') ?? null
+		},
 		comments,
 		merged,
 		github,
@@ -272,6 +284,21 @@ export const actions: Actions = {
 		const { id } = await aboutComment(event);
 		if (!(await putCommentBack(await database(), event.params.id, id, person.id))) return gone(id);
 		return did('back');
+	},
+
+	/** Tells the moderators about the post, or about one of its comments. */
+	report: async (event) => {
+		const person = signedIn(event);
+		const { form, id } = await aboutComment(event);
+		const sent = { fault: typed(form, 'fault'), words: typed(form, 'words') };
+		const read = readReport(sent.fault, sent.words);
+		if ('why' in read) return fail(400, { ...sent, report: read.why });
+		const wait = reported.take(person.id);
+		if (wait) return fail(429, { ...sent, report: 'too-many' as const, ...wait });
+		const { board, id: postId } = event.params;
+		const about = { postId, commentId: id || undefined };
+		const outcome = await addReport(await database(), person, board, about, read);
+		return outcome === 'gone' && id ? gone(id) : answer(outcome, 'reported');
 	},
 
 	// What the team does: TeamHalf.svelte.

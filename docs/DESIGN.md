@@ -90,8 +90,8 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 - **Post row**: vote box on the left (56 × 64, arrow over the number, violet when voted), then the
   title, one meta line ending with the status, and a one-line excerpt. Nothing on the right, but
   the star in the list of what one follows.
-- **Post page**: one card with the vote box, the title, who wrote it and when, the star on the
-  right, then how it is going. Everything under it is on the page background. For the team, the card
+- **Post page**: one card with the vote box, the title, who wrote it and when, the star and the
+  flag on the right, then how it is going. Everything under it is on the page background. For the team, the card
   is a decision card, in a 2 px `highlight` frame when the post is highlighted.
 - **How it is going**: six thin bars, `primary` for what is done, `violet` for now, each with its
   word and its day. The status is there and nowhere else on the page. On a phone the bars keep only
@@ -107,8 +107,11 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 - **Comment**: a 40 px square with the first letter of the name, violet for one's own; the name, the
   "Aurora team" chip, the age; then the text. A line between two comments, no boxes. Pencil and trash
   on one's own only. The comment is changed in its place. A moderator has a crossed-out eye there on
-  those of others; its question opens under the text. A hidden comment is one folded line, with Undo
+  those of others, and whoever else is signed in a flag; its question opens under the text. A hidden comment is one folded line, with Undo
   beside it, or under it when there is no room.
+- **Reporting**: "What is wrong with it?" and the reasons as buttons that wrap, the chosen one with a
+  `violet` border on `violet-soft`; one line to add something; then "Send" and "Cancel". Once it is
+  sent, one quiet line with a filled flag takes its place, and the flag that opened it is gone.
 - **Private requests**: a list as wide as the page; once one is open, the list stays beside it, 340 px
   wide, and the open one is a `surface` card. Under 1000 px they take turns, with a link back. A row
   is the subject, one meta line that starts with the state, and the start of the last message.
@@ -132,7 +135,8 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   decided is said above the card, with Undo. Two posts to compare share the content zone, side by
   side. Every answer is a full-width button, the main one first; the question that creates an issue
   takes the place of the buttons. A picture to decide about is shown whole, across the content zone,
-  in place of the text.
+  in place of the text. A reported comment is there alone, with its pictures; on
+  the right, one short block for each report: what is wrong, their words, then who and when.
 - **Team feed**: one card per post, the post on the left three fifths and its comments on the right,
   behind a `divider` line; under it on a phone. The box on top is one line that looks like a field
   and opens where it is. "Pinned" is a `violet-text` fact of the meta line. What one can do with a

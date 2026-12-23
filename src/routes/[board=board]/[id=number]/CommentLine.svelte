@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import IconChevron from '@tabler/icons-svelte/icons/chevron-down';
 	import IconHide from '@tabler/icons-svelte/icons/eye-off';
+	import IconFlag from '@tabler/icons-svelte/icons/flag';
 	import IconHelp from '@tabler/icons-svelte/icons/help-circle';
 	import IconPencil from '@tabler/icons-svelte/icons/pencil';
 	import IconThumb from '@tabler/icons-svelte/icons/thumb-up';
@@ -16,9 +17,11 @@
 	import Photo from '#lib/components/Photo.svelte';
 	import WrittenText from '#lib/components/WrittenText.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
-	import { mayHide, type Reader } from '#lib/moderation.ts';
+	import { mayHide, mayReport, type Reader } from '#lib/moderation.ts';
 	import { stay } from '#lib/stay.ts';
+	import type { ActionData } from './$types';
 	import { askAddress, bring, leave, readAsked } from './hiding.ts';
+	import Report from './Report.svelte';
 
 	interface Props {
 		post: { id: number; kind: Kind };
@@ -60,6 +63,10 @@
 
 	const mayHideIt = $derived(!asked && mayHide(who, comment));
 	const hiding = $derived(mayHideIt && !comment.hidden && readAsked() === comment.id);
+	const mayReportIt = $derived(
+		!asked && !comment.hidden && !comment.reported && mayReport(who, comment)
+	);
+	const reporting = $derived(mayReportIt && readAsked('report') === comment.id);
 	/** The question of who hides it can also remove the photo. Then it is still there. */
 	const hide: SubmitFunction = (input) =>
 		input.action.search === '?/removePhoto'
@@ -153,6 +160,20 @@
 						<IconHide size={20} aria-hidden="true" />
 					</a>
 				</div>
+			{:else if mayReportIt && !reporting}
+				<div class="own">
+					<a
+						id="report-{comment.id}"
+						title={i18n.t.reporting.comment}
+						aria-label={i18n.t.reporting.comment}
+						href={askAddress(post, { report: comment.id })}
+						rel="nofollow"
+						data-sveltekit-reset="false"
+						data-sveltekit-replacestate
+					>
+						<IconFlag size={20} aria-hidden="true" />
+					</a>
+				</div>
 			{/if}
 		</div>
 		{#if editing}
@@ -206,6 +227,15 @@
 						{/if}
 					</button>
 				</form>
+			{/if}
+			{#if reporting || (comment.reported && !comment.hidden)}
+				<Report
+					{post}
+					about={comment.id}
+					reported={comment.reported}
+					refused={page.form as ActionData}
+					{ondone}
+				/>
 			{/if}
 		{/if}
 	</div>

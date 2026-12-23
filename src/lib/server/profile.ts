@@ -1,4 +1,15 @@
-import { and, asc, eq, inArray, isNotNull, isNull, notInArray, or, type SQL } from 'drizzle-orm';
+import {
+	and,
+	asc,
+	eq,
+	inArray,
+	isNotNull,
+	isNull,
+	notInArray,
+	or,
+	sql,
+	type SQL
+} from 'drizzle-orm';
 import { boardOf, type Kind, type PostRow } from '../board.ts';
 import { collectTokens } from './api/tokens.ts';
 import { isFollowed, isShown, readRows } from './board.ts';
@@ -16,6 +27,7 @@ import {
 	person,
 	picture,
 	post,
+	report,
 	session,
 	task,
 	taskComment,
@@ -181,7 +193,8 @@ export async function collectData(db: Database, me: string, site: string) {
 		tests,
 		agents,
 		blogPosts,
-		browsers
+		browsers,
+		reports
 	] = await Promise.all([
 		db.select().from(person).where(eq(person.id, me)),
 		db.select().from(change).where(eq(change.aboutId, me)).orderBy(asc(change.id)),
@@ -244,7 +257,14 @@ export async function collectData(db: Database, me: string, site: string) {
 			.select({ lastSignedInOn: knownBrowser.lastUsedAt })
 			.from(knownBrowser)
 			.where(eq(knownBrowser.personId, me))
-			.orderBy(asc(knownBrowser.lastUsedAt))
+			.orderBy(asc(knownBrowser.lastUsedAt)),
+		db
+			.select({ about, report })
+			.from(report)
+			.leftJoin(comment, eq(comment.id, report.commentId))
+			.innerJoin(post, eq(post.id, sql`coalesce(${report.postId}, ${comment.postId})`))
+			.where(eq(report.personId, me))
+			.orderBy(asc(report.id))
 	]);
 	if (!who) return undefined;
 
@@ -327,6 +347,13 @@ export async function collectData(db: Database, me: string, site: string) {
 			writtenOn: createdAt,
 			changedOn: editedAt,
 			body
+		})),
+		reports: reports.map(({ about, report: { commentId, fault, words, createdAt } }) => ({
+			on: named(about),
+			what: commentId ? 'a comment' : 'the post',
+			fault,
+			words,
+			reportedOn: createdAt
 		})),
 		requests,
 		calendar,
