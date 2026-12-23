@@ -15,11 +15,19 @@ import {
 	wrappingInputRule
 } from 'prosemirror-inputrules';
 import { keymap } from 'prosemirror-keymap';
-import { Slice, type Attrs, type MarkType, type Node, type NodeType } from 'prosemirror-model';
+import {
+	Fragment,
+	Slice,
+	type Attrs,
+	type MarkType,
+	type Node,
+	type NodeType
+} from 'prosemirror-model';
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from 'prosemirror-schema-list';
 import { EditorState, Selection, type Command } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
-import { fromMarkdown, schema, toMarkdown } from './document.ts';
+import { articlePaste, fromArticle, fromMarkdown, schema, toMarkdown } from './document.ts';
+import { Figure, type Article } from './figure.ts';
 import { isWebAddress } from './markdown.ts';
 import { goOn } from './resume.ts';
 
@@ -28,7 +36,17 @@ import { goOn } from './resume.ts';
 
 const { nodes, marks } = schema;
 
-export const TOOLS = ['bold', 'italic', 'strike', 'bullets', 'numbers', 'quote', 'code'] as const;
+export const TOOLS = [
+	'bold',
+	'italic',
+	'strike',
+	'heading',
+	'subheading',
+	'bullets',
+	'numbers',
+	'quote',
+	'code'
+] as const;
 export type Tool = (typeof TOOLS)[number];
 
 /** What the buttons and the form need to know, after each change. */
@@ -100,10 +118,23 @@ const toCode: Command = (state, dispatch) => {
 		: toggleMark(marks.code)(state, dispatch);
 };
 
+const isHeading = (state: EditorState, level: 1 | 2) =>
+	state.selection.$from.parent.hasMarkup(nodes.heading, { level });
+
+/** A heading of this level, or a paragraph again. */
+const toHeading =
+	(level: 1 | 2): Command =>
+	(state, dispatch) =>
+		isHeading(state, level)
+			? setBlockType(nodes.paragraph)(state, dispatch)
+			: setBlockType(nodes.heading, { level })(state, dispatch);
+
 const COMMANDS: Record<Tool, Command> = {
 	bold: toggleMark(marks.bold),
 	italic: toggleMark(marks.italic),
 	strike: toggleMark(marks.strike),
+	heading: toHeading(1),
+	subheading: toHeading(2),
 	bullets: toList(nodes.bullets),
 	numbers: toList(nodes.numbers),
 	quote: toQuote,
@@ -130,30 +161,39 @@ function markRule(pattern: RegExp, type: MarkType, attrs?: (match: RegExpMatchAr
 	});
 }
 
-const rules = inputRules({
+const RULES = [
+	wrappingInputRule(/^\s*[-*]\s$/, nodes.bullets),
+	wrappingInputRule(
+		/^(\d{1,4})\.\s$/,
+		nodes.numbers,
+		(match) => ({ order: Number(match[1]) }),
+		(match, node) => node.childCount + Number(node.attrs.order) === Number(match[1])
+	),
+	wrappingInputRule(/^\s*>\s$/, nodes.quote),
+	textblockTypeInputRule(/^```$/, nodes.code_block),
+	markRule(/(^|[^*])\*\*([^\s*](?:[^*]*[^\s*])?)\*\*$/, marks.bold),
+	markRule(/(^|[^*\w])\*([^\s*](?:[^*]*[^\s*])?)\*$/, marks.italic),
+	markRule(/(^|[^_\w])_([^\s_](?:[^_]*[^\s_])?)_$/, marks.italic),
+	markRule(/(^|[^~])~~([^\s~](?:[^~]*[^\s~])?)~~$/, marks.strike),
+	markRule(/(^|[^`])`([^`]+)`$/, marks.code),
+	markRule(/(^|[^!])\[([^\][]+)\]\((https?:\/\/[^\s()]+)\)$/, marks.link, (match) => ({
+		href: match[3]
+	}))
+];
+const rules = inputRules({ rules: RULES });
+const articleRules = inputRules({
 	rules: [
-		wrappingInputRule(/^\s*[-*]\s$/, nodes.bullets),
-		wrappingInputRule(
-			/^(\d{1,4})\.\s$/,
-			nodes.numbers,
-			(match) => ({ order: Number(match[1]) }),
-			(match, node) => node.childCount + Number(node.attrs.order) === Number(match[1])
-		),
-		wrappingInputRule(/^\s*>\s$/, nodes.quote),
-		textblockTypeInputRule(/^```$/, nodes.code_block),
-		markRule(/(^|[^*])\*\*([^\s*](?:[^*]*[^\s*])?)\*\*$/, marks.bold),
-		markRule(/(^|[^*\w])\*([^\s*](?:[^*]*[^\s*])?)\*$/, marks.italic),
-		markRule(/(^|[^_\w])_([^\s_](?:[^_]*[^\s_])?)_$/, marks.italic),
-		markRule(/(^|[^~])~~([^\s~](?:[^~]*[^\s~])?)~~$/, marks.strike),
-		markRule(/(^|[^`])`([^`]+)`$/, marks.code),
-		markRule(/(^|[^!])\[([^\][]+)\]\((https?:\/\/[^\s()]+)\)$/, marks.link, (match) => ({
-			href: match[3]
+		...RULES,
+		textblockTypeInputRule(/^(#{1,6})\s$/, nodes.heading, ([, signs = '']) => ({
+			level: signs.length < 3 ? 1 : 2
 		}))
 	]
 });
 
 interface Around {
 	text: string;
+	/** A whole article, with headings, and with its pictures in its text. */
+	article?: Article | undefined;
 	/** What a screen reader says of the box. */
 	attributes: () => Record<string, string>;
 	/** It is being sent: what is typed meanwhile would be lost, so it does not show. */
@@ -184,6 +224,20 @@ function partOf(doc: Node): Slice {
 	return new Slice(doc.content, open, open);
 }
 
+/** Without the pictures of another article: this one does not have them. */
+function withoutOthers(slice: Slice, { has }: Article): Slice {
+	const kept: Node[] = [];
+	slice.content.forEach((node) => {
+		if (node.type !== nodes.picture || has(node.attrs.id as string)) kept.push(node);
+	});
+	return kept.length === slice.content.childCount ? slice : Slice.maxOpen(Fragment.from(kept));
+}
+
+/** Where a picture that is being sent will go. It moves with what is written meanwhile. */
+export interface Place {
+	at: number;
+}
+
 /** The pictures of what is pasted, when it is not a text that has some. */
 function picturesOf(data: DataTransfer | null): File[] {
 	if (!data || data.getData('text/plain')) return [];
@@ -192,10 +246,15 @@ function picturesOf(data: DataTransfer | null): File[] {
 
 export class Writer {
 	readonly #view: EditorView;
+	readonly #read: typeof fromMarkdown;
+	readonly #places = new Set<Place>();
 
 	constructor(place: HTMLElement, around: Around) {
+		const { article } = around;
+		const read = article ? fromArticle : fromMarkdown;
+		this.#read = read;
 		const plugins = [
-			rules,
+			article ? articleRules : rules,
 			keymap({
 				'Mod-b': COMMANDS.bold,
 				'Mod-i': COMMANDS.italic,
@@ -229,15 +288,19 @@ export class Writer {
 			keymap(baseKeymap),
 			history()
 		];
-		const open = (text: string) => EditorState.create({ doc: fromMarkdown(text), plugins });
 		this.#view = new EditorView(place, {
-			state: open(around.text),
+			state: EditorState.create({ doc: read(around.text), plugins }),
 			attributes: around.attributes,
+			...(article && {
+				nodeViews: { picture: (node, view, at) => new Figure(node, view, at, article) },
+				clipboardParser: articlePaste,
+				transformPasted: (slice: Slice) => withoutOthers(slice, article)
+			}),
 			// A phone writes what was copied, or said aloud, as if it was typed at once.
 			handleTextInput: (view, from, to, text) => {
 				const { state } = view;
 				if (text.length < 4 || state.doc.resolve(from).parent.type.spec.code) return false;
-				const written = fromMarkdown(text);
+				const written = read(text);
 				const only = written.childCount === 1 ? written.firstChild : undefined;
 				if (
 					only?.type === nodes.paragraph &&
@@ -250,8 +313,7 @@ export class Writer {
 				view.dispatch(step.scrollIntoView());
 				return true;
 			},
-			clipboardTextParser: (text, _context, plain) =>
-				partOf(plain ? asTyped(text) : fromMarkdown(text)),
+			clipboardTextParser: (text, _context, plain) => partOf(plain ? asTyped(text) : read(text)),
 			clipboardTextSerializer: (slice) =>
 				toMarkdown(nodes.doc.createAndFill(null, slice.content) ?? nodes.doc.create()),
 			handlePaste: (view, event) => {
@@ -268,7 +330,9 @@ export class Writer {
 			},
 			dispatchTransaction: (step) => {
 				const { state } = this.#view;
-				this.#view.updateState(step.docChanged && around.busy() ? state : state.apply(step));
+				const stays = step.docChanged && around.busy();
+				if (!stays) for (const one of this.#places) one.at = step.mapping.map(one.at);
+				this.#view.updateState(stays ? state : state.apply(step));
 				around.onchange(this.now());
 			}
 		});
@@ -282,6 +346,8 @@ export class Writer {
 			bold: hasMark(state, marks.bold),
 			italic: hasMark(state, marks.italic),
 			strike: hasMark(state, marks.strike),
+			heading: isHeading(state, 1),
+			subheading: isHeading(state, 2),
 			bullets: list === nodes.bullets,
 			numbers: list === nodes.numbers,
 			quote: !!around(state, [nodes.quote]),
@@ -299,12 +365,12 @@ export class Writer {
 	/** Takes another text, without a way back to the one before. */
 	open(text: string) {
 		const { state } = this.#view;
-		this.#view.updateState(EditorState.create({ doc: fromMarkdown(text), plugins: state.plugins }));
+		this.#view.updateState(EditorState.create({ doc: this.#read(text), plugins: state.plugins }));
 	}
 
 	/** Goes on after what was typed before the editor was there. */
 	goOn(text: string, from: number, to: number) {
-		this.#view.dispatch(goOn(this.#view.state, text, from, to).scrollIntoView());
+		this.#view.dispatch(goOn(this.#view.state, text, from, to, this.#read).scrollIntoView());
 		this.focus();
 	}
 
@@ -337,6 +403,43 @@ export class Writer {
 		const old = linkAt(state);
 		if (old) this.#view.dispatch(state.tr.removeMark(old.from, old.to, marks.link));
 		this.focus();
+	}
+
+	/** Keeps the place for a picture: where the cursor is, or where it was dropped. */
+	keepPlace(dropped?: { clientX: number; clientY: number }): Place {
+		const under =
+			dropped && this.#view.posAtCoords({ left: dropped.clientX, top: dropped.clientY });
+		const place = { at: under?.pos ?? this.#view.state.selection.to };
+		this.#places.add(place);
+		return place;
+	}
+
+	freePlace(place: Place) {
+		this.#places.delete(place);
+	}
+
+	/** Puts a picture between two paragraphs. The next one in that place comes after it. */
+	putPicture(place: Place, id: string) {
+		const { state } = this.#view;
+		const step = state.tr;
+		const picture = nodes.picture.create({ id });
+		const $at = state.doc.resolve(Math.min(place.at, state.doc.content.size));
+		let at = $at.pos;
+		const line = $at.depth > 0 ? $at.node(1) : undefined;
+		const isEmpty = line?.type === nodes.paragraph && line.childCount === 0;
+		if (isEmpty) {
+			at = $at.before(1);
+			step.replaceWith(at, $at.after(1), picture);
+		} else {
+			if (line) at = $at.pos === $at.start(1) ? $at.before(1) : $at.after(1);
+			step.insert(at, picture);
+		}
+		const after = at + picture.nodeSize;
+		// One can always write under it.
+		if (after === step.doc.content.size) step.insert(after, nodes.paragraph.create());
+		if (isEmpty) step.setSelection(Selection.near(step.doc.resolve(after), 1));
+		this.#view.dispatch(step.scrollIntoView());
+		place.at = after;
 	}
 
 	/** Says again to the box what is around it: its words for a screen reader, or that it waits. */

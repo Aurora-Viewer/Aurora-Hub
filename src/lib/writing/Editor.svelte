@@ -5,6 +5,8 @@
 	import IconBold from '@tabler/icons-svelte/icons/bold';
 	import IconCode from '@tabler/icons-svelte/icons/code';
 	import IconHidden from '@tabler/icons-svelte/icons/eye-off';
+	import IconHeading from '@tabler/icons-svelte/icons/h-2';
+	import IconSubheading from '@tabler/icons-svelte/icons/h-3';
 	import IconItalic from '@tabler/icons-svelte/icons/italic';
 	import IconLink from '@tabler/icons-svelte/icons/link';
 	import IconBullets from '@tabler/icons-svelte/icons/list';
@@ -16,8 +18,8 @@
 	import { resolve } from '$app/paths';
 	import { MOST_PICTURES, type PictureRow } from '#lib/board.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
-	import type { Written } from './box.ts';
-	import type { Now, Tool, Writer } from './edit.ts';
+	import type { ArticleBox, Written } from './box.ts';
+	import type { Now, Place, Tool, Writer } from './edit.ts';
 	import { isWebAddress } from './markdown.ts';
 	import { PICTURE_TYPES, shrink } from './shrink.ts';
 	import './written.css';
@@ -41,6 +43,8 @@
 		tall?: boolean;
 		/** Words only. */
 		noPictures?: boolean;
+		/** A whole article, with headings, and with its pictures in its text. */
+		article?: ArticleBox | undefined;
 		/** What its last line says, when it is not how to add a picture. */
 		hint?: string | undefined;
 		onchange?: (what: Written) => void;
@@ -60,6 +64,7 @@
 		busy = false,
 		tall = false,
 		noPictures = false,
+		article,
 		hint,
 		onchange,
 		actions
@@ -67,17 +72,22 @@
 	const i18n = getI18n();
 	const t = $derived(i18n.t.editor);
 
-	const TOOLS: { tool: Tool; icon: typeof IconBold; keys: string }[] = [
+	const TOOLS: { tool: Tool; icon: typeof IconBold; keys?: string; sign?: string }[] = [
 		{ tool: 'bold', icon: IconBold, keys: 'B' },
 		{ tool: 'italic', icon: IconItalic, keys: 'I' },
 		{ tool: 'strike', icon: IconStrike, keys: 'Shift+X' }
 	];
-	const BLOCKS: typeof TOOLS = [
+	const HEADINGS: typeof TOOLS = [
+		{ tool: 'heading', icon: IconHeading, sign: '##' },
+		{ tool: 'subheading', icon: IconSubheading, sign: '###' }
+	];
+	const BLOCKS = $derived<typeof TOOLS>([
+		...(article ? HEADINGS : []),
 		{ tool: 'bullets', icon: IconBullets, keys: 'Shift+8' },
 		{ tool: 'numbers', icon: IconNumbers, keys: 'Shift+7' },
 		{ tool: 'quote', icon: IconQuote, keys: 'Shift+9' },
 		{ tool: 'code', icon: IconCode, keys: 'E' }
-	];
+	]);
 
 	interface Picture {
 		key: string;
@@ -150,6 +160,12 @@
 			const { value, selectionStart, selectionEnd } = area;
 			writer = new Open(paper, {
 				text: value,
+				article: article && {
+					has: article.has,
+					address: (picture) =>
+						resolve('/pictures/[id=uuid]/[size=size]', { id: picture, size: 'large' }),
+					words: { describe: t.describe, remove: t.remove }
+				},
 				attributes,
 				busy: () => busy,
 				onchange: (what) => {
@@ -209,9 +225,35 @@
 		if (file) URL.revokeObjectURL(from);
 	}
 
-	async function add(chosen: Iterable<File>) {
+	async function add(chosen: Iterable<File>, dropped?: DragEvent) {
 		if (busy || noPictures) return;
 		problem = '';
+		if (article) await addIn(article, chosen, writer?.keepPlace(dropped));
+		else await addUnder(chosen);
+		if (reading > 0) return;
+		const send = whenRead;
+		whenRead = undefined;
+		await tick();
+		// An article goes without the picture that was refused.
+		if (!problem || article) send?.();
+	}
+
+	/** In the text, one after the other. */
+	async function addIn({ send }: ArticleBox, chosen: Iterable<File>, place: Place | undefined) {
+		if (!place) return;
+		for (const file of chosen) {
+			reading++;
+			const ready = await shrink(file);
+			const sent = ready ? await send(ready) : { wrong: t.wrongPicture(file.name) };
+			reading--;
+			if ('id' in sent) writer?.putPicture(place, sent.id);
+			else problem = sent.wrong;
+		}
+		writer?.freePlace(place);
+	}
+
+	/** Under the text. */
+	async function addUnder(chosen: Iterable<File>) {
 		for (const file of chosen) {
 			if (shown.length + reading >= MOST_PICTURES) {
 				problem = t.tooManyPictures(MOST_PICTURES);
@@ -233,11 +275,6 @@
 			if (file.type === 'image/gif') said = t.still;
 		}
 		tell();
-		if (reading > 0) return;
-		const send = whenRead;
-		whenRead = undefined;
-		await tick();
-		if (!problem) send?.();
 	}
 
 	/** The pictures can be dropped anywhere in the box. */
@@ -252,7 +289,7 @@
 		if (!dropped?.length) return;
 		event.preventDefault();
 		event.stopPropagation();
-		void add([...dropped]);
+		void add([...dropped], event);
 	}
 
 	async function remove(place: number) {
@@ -340,7 +377,7 @@
 		tabindex={reached === place ? 0 : -1}
 		aria-pressed={now.on.includes(one.tool)}
 		aria-label={t[one.tool]}
-		title="{t[one.tool]} ({keysOf(one.keys)})"
+		title="{t[one.tool]} ({one.sign ?? keysOf(one.keys ?? '')})"
 		onclick={() => {
 			writer?.press(one.tool);
 		}}
@@ -349,120 +386,137 @@
 	</button>
 {/snippet}
 
+{#snippet wrong()}
+	{#if problem}
+		<p class="problem" role="alert"><IconAlert size={20} aria-hidden="true" />{problem}</p>
+	{/if}
+{/snippet}
+
 <!-- The buttons and the box say what they do; this only catches the pictures dropped anywhere in it. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	class="editor"
 	class:wrong={invalid}
 	class:tall
+	class:article
 	ondragover={hover}
 	ondragleave={(event) => {
 		if (!event.currentTarget.contains(event.relatedTarget as Node | null)) dropping = false;
 	}}
 	ondropcapture={drop}
 >
-	<!-- The words selected in the box stay selected when a button is pressed. -->
-	<!-- svelte-ignore a11y_interactive_supports_focus -->
-	<div
-		bind:this={tools}
-		class="tools"
-		role="toolbar"
-		aria-label={t.tools}
-		aria-controls={id}
-		onkeydown={walk}
-		onmousedown={(event) => {
-			event.preventDefault();
-		}}
-	>
-		{#each TOOLS as one, index (one.tool)}{@render button(one, index)}{/each}
-		<span class="gap"></span>
-		<button
-			type="button"
-			data-place={TOOLS.length}
-			tabindex={reached === TOOLS.length ? 0 : -1}
-			aria-pressed={now.link !== undefined}
-			aria-expanded={linking}
-			aria-label={t.link}
-			title="{t.link} ({keysOf('K')})"
-			onclick={() => {
-				if (linking) closeLink();
-				else void openLink();
+	<!-- Of an article, it stays in view. -->
+	<div class="top">
+		<!-- The words selected in the box stay selected when a button is pressed. -->
+		<!-- svelte-ignore a11y_interactive_supports_focus -->
+		<div
+			bind:this={tools}
+			class="tools"
+			role="toolbar"
+			aria-label={t.tools}
+			aria-controls={id}
+			onkeydown={walk}
+			onmousedown={(event) => {
+				event.preventDefault();
 			}}
 		>
-			<IconLink size={20} aria-hidden="true" />
-		</button>
-		{#each BLOCKS as one, index (one.tool)}
-			{@render button(one, TOOLS.length + 1 + index)}
-		{/each}
-		{#if !noPictures}
+			{#each TOOLS as one, index (one.tool)}{@render button(one, index)}{/each}
 			<span class="gap"></span>
 			<button
 				type="button"
-				data-place={TOOLS.length + BLOCKS.length + 1}
-				tabindex={reached === TOOLS.length + BLOCKS.length + 1 ? 0 : -1}
-				aria-label={t.picture}
-				title={t.picture}
-				onclick={() => files?.click()}
+				data-place={TOOLS.length}
+				tabindex={reached === TOOLS.length ? 0 : -1}
+				aria-pressed={now.link !== undefined}
+				aria-expanded={linking}
+				aria-label={t.link}
+				title="{t.link} ({keysOf('K')})"
+				onclick={() => {
+					if (linking) closeLink();
+					else void openLink();
+				}}
 			>
-				<IconPicture size={20} aria-hidden="true" />
+				<IconLink size={20} aria-hidden="true" />
 			</button>
-			<!-- No name: its files go one by one, once they are ready. -->
-			<input
-				bind:this={files}
-				type="file"
-				accept={PICTURE_TYPES}
-				multiple
-				hidden
-				onchange={(event) => {
-					const { currentTarget } = event;
-					void add([...(currentTarget.files ?? [])]);
-					currentTarget.value = '';
-				}}
-			/>
-		{/if}
-	</div>
-
-	{#if linking}
-		<div class="link">
-			<input
-				bind:this={addressField}
-				bind:value={address}
-				type="url"
-				inputmode="url"
-				placeholder={t.linkExample}
-				aria-label={t.linkAddress}
-				aria-invalid={addressWrong}
-				aria-describedby={addressWrong ? `${id}-link-error` : undefined}
-				onkeydown={(event) => {
-					if (event.key === 'Enter') {
-						event.preventDefault();
-						addLink();
-					} else if (event.key === 'Escape') {
-						event.preventDefault();
-						closeLink();
-					}
-				}}
-			/>
-			<button type="button" class="add" onclick={addLink}>{t.linkAdd}</button>
-			{#if now.link !== undefined}
+			{#each BLOCKS as one, index (one.tool)}
+				{@render button(one, TOOLS.length + 1 + index)}
+			{/each}
+			{#if !noPictures}
+				<span class="gap"></span>
 				<button
 					type="button"
-					onclick={() => {
-						linking = false;
-						writer?.removeLink();
-					}}
+					data-place={TOOLS.length + BLOCKS.length + 1}
+					tabindex={reached === TOOLS.length + BLOCKS.length + 1 ? 0 : -1}
+					aria-label={t.picture}
+					title={t.picture}
+					onclick={() => files?.click()}
 				>
-					{t.linkRemove}
+					<IconPicture size={20} aria-hidden="true" />
 				</button>
-			{/if}
-			<button type="button" class="close" aria-label={t.close} title={t.close} onclick={closeLink}>
-				<IconClose size={20} aria-hidden="true" />
-			</button>
-			{#if addressWrong}
-				<p id="{id}-link-error" role="alert">{t.linkWrong}</p>
+				<!-- No name: its files go one by one, once they are ready. -->
+				<input
+					bind:this={files}
+					type="file"
+					accept={PICTURE_TYPES}
+					multiple
+					hidden
+					onchange={(event) => {
+						const { currentTarget } = event;
+						void add([...(currentTarget.files ?? [])]);
+						currentTarget.value = '';
+					}}
+				/>
 			{/if}
 		</div>
-	{/if}
+
+		{#if linking}
+			<div class="link">
+				<input
+					bind:this={addressField}
+					bind:value={address}
+					type="url"
+					inputmode="url"
+					placeholder={t.linkExample}
+					aria-label={t.linkAddress}
+					aria-invalid={addressWrong}
+					aria-describedby={addressWrong ? `${id}-link-error` : undefined}
+					onkeydown={(event) => {
+						if (event.key === 'Enter') {
+							event.preventDefault();
+							addLink();
+						} else if (event.key === 'Escape') {
+							event.preventDefault();
+							closeLink();
+						}
+					}}
+				/>
+				<button type="button" class="add" onclick={addLink}>{t.linkAdd}</button>
+				{#if now.link !== undefined}
+					<button
+						type="button"
+						onclick={() => {
+							linking = false;
+							writer?.removeLink();
+						}}
+					>
+						{t.linkRemove}
+					</button>
+				{/if}
+				<button
+					type="button"
+					class="close"
+					aria-label={t.close}
+					title={t.close}
+					onclick={closeLink}
+				>
+					<IconClose size={20} aria-hidden="true" />
+				</button>
+				{#if addressWrong}
+					<p id="{id}-link-error" role="alert">{t.linkWrong}</p>
+				{/if}
+			</div>
+		{/if}
+		{#if article}{@render wrong()}{/if}
+	</div>
 
 	<div class="paper" bind:this={paper} hidden={!writer}>
 		{#if now.empty && placeholder}
@@ -488,7 +542,7 @@
 			}
 		}></textarea>
 
-	{#if shown.length > 0 || reading > 0}
+	{#if shown.length > 0 || (reading > 0 && !article)}
 		<ul class="pictures" aria-label={t.pictures}>
 			{#each shown as picture, index (picture.key)}
 				<li class="picture">
@@ -525,22 +579,24 @@
 			{/if}
 		</ul>
 	{/if}
-	{#if problem}
-		<p class="problem" role="alert"><IconAlert size={20} aria-hidden="true" />{problem}</p>
-	{/if}
+	{#if !article}{@render wrong()}{/if}
 	{#if !noPictures}
 		<noscript>
 			<p class="plain">
 				<label>
 					{t.picture} <input type="file" name="picture" accept={PICTURE_TYPES} multiple />
 				</label>
-				<label><input type="checkbox" name="adult" value="all" /> {t.adultAll}</label>
+				{#if !article}
+					<label><input type="checkbox" name="adult" value="all" /> {t.adultAll}</label>
+				{/if}
 			</p>
 		</noscript>
 	{/if}
 
 	<div class="foot">
-		<p class="hint" role="status">{said || (hint ?? t.paste)}</p>
+		<p class="hint" role="status">
+			{#if article && reading > 0}{t.adding}{:else}{said || (hint ?? t.paste)}{/if}
+		</p>
 		{@render actions?.()}
 	</div>
 	{#if dropping}<p class="drop" aria-hidden="true"><IconPicture size={24} />{t.drop}</p>{/if}
@@ -707,6 +763,31 @@
 	.tall .paper :global(.ProseMirror),
 	.tall textarea {
 		min-height: 176px;
+	}
+
+	/* The page scrolls, and not the box: what is written is read as it will be. */
+	.article .paper :global(.ProseMirror),
+	.article textarea {
+		min-height: 420px;
+		max-height: none;
+		padding: 20px 24px;
+	}
+
+	.article .example {
+		inset: 20px 24px auto;
+	}
+
+	.article .top {
+		position: sticky;
+		z-index: 1;
+		top: 0;
+		border-radius: var(--radius-card) var(--radius-card) 0 0;
+		background: var(--field);
+	}
+
+	.article .problem {
+		padding-top: 12px;
+		border-bottom: 1px solid var(--divider);
 	}
 
 	.paper :global(.ProseMirror:focus-visible),
@@ -880,7 +961,7 @@
 		pointer-events: none;
 	}
 
-	/* A finger needs more room; Markdown still writes the two that leave. */
+	/* A finger needs more room; Markdown still writes what leaves. */
 	@media (pointer: coarse) {
 		.tools button {
 			width: 44px;
@@ -894,7 +975,8 @@
 
 	@media (max-width: 479.98px) {
 		.tools :global(.strike),
-		.tools :global(.code) {
+		.tools :global(.code),
+		.article .tools :global(:is(.subheading, .numbers)) {
 			display: none;
 		}
 

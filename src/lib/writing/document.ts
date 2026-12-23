@@ -3,8 +3,15 @@ import {
 	MarkdownParser,
 	MarkdownSerializer
 } from 'prosemirror-markdown';
-import { Schema, type Node } from 'prosemirror-model';
-import { isWebAddress, markdown } from './markdown.ts';
+import { DOMParser, Schema, type Node } from 'prosemirror-model';
+import {
+	articleMarkdown,
+	isWebAddress,
+	markdown,
+	pictureOf,
+	writePicture,
+	type ArticlePicture
+} from './markdown.ts';
 
 // What the editor holds while someone writes. It is read from Markdown and written back to it: what
 // the hub keeps is the Markdown.
@@ -13,7 +20,7 @@ const tight = { tight: { default: true } };
 
 export const schema = new Schema({
 	nodes: {
-		doc: { content: 'block+' },
+		doc: { content: '(block | heading | picture)+' },
 		paragraph: {
 			content: 'inline*',
 			group: 'block',
@@ -57,6 +64,21 @@ export const schema = new Schema({
 			defining: true,
 			parseDOM: [{ tag: 'li' }],
 			toDOM: () => ['li', 0]
+		},
+		// Only an article has these two: nothing typed or pasted anywhere else becomes one.
+		heading: {
+			// One line: Markdown has no other.
+			content: 'text*',
+			defining: true,
+			attrs: { level: { default: 1, validate: 'number' } },
+			toDOM: (node) => [node.attrs.level === 1 ? 'h2' : 'h3', 0]
+		},
+		picture: {
+			attrs: { id: { validate: 'string' }, says: { default: '', validate: 'string' } },
+			toDOM: (node) => [
+				'img',
+				{ 'data-picture': node.attrs.id as string, alt: node.attrs.says as string }
+			]
 		},
 		text: { group: 'inline' },
 		line_break: {
@@ -113,7 +135,7 @@ export const schema = new Schema({
 });
 
 // The names on the left are those of markdown.ts.
-const parser = new MarkdownParser(schema, markdown, {
+const READ: MarkdownParser['tokens'] = {
 	paragraph: { block: 'paragraph' },
 	blockquote: { block: 'quote' },
 	fence: { block: 'code_block', noCloseToken: true },
@@ -130,7 +152,25 @@ const parser = new MarkdownParser(schema, markdown, {
 	s: { mark: 'strike' },
 	link: { mark: 'link', getAttrs: (token) => ({ href: token.attrGet('href') ?? '' }) },
 	code_inline: { mark: 'code', noCloseToken: true }
+};
+const parser = new MarkdownParser(schema, markdown, READ);
+const articleParser = new MarkdownParser(schema, articleMarkdown, {
+	...READ,
+	heading: { block: 'heading', getAttrs: (token) => ({ level: token.tag === 'h2' ? 1 : 2 }) },
+	picture: { node: 'picture', getAttrs: (token) => ({ ...pictureOf(token) }) }
 });
+
+/** What is pasted in an article, from a page or from another article. */
+export const articlePaste = new DOMParser(schema, [
+	{ tag: 'h1, h2', node: 'heading', attrs: { level: 1 } },
+	{ tag: 'h3, h4, h5, h6', node: 'heading', attrs: { level: 2 } },
+	{
+		tag: 'img[data-picture]',
+		node: 'picture',
+		getAttrs: (dom) => ({ id: dom.dataset.picture ?? '', says: dom.getAttribute('alt') ?? '' })
+	},
+	...DOMParser.fromSchema(schema).rules
+]);
 
 const { nodes: write, marks } = defaultMarkdownSerializer;
 
@@ -143,6 +183,15 @@ const serializer = new MarkdownSerializer(
 		numbers: write.ordered_list!,
 		bullets: (state, node) => {
 			state.renderList(node, '  ', () => '- ');
+		},
+		heading: (state, node) => {
+			state.write(node.attrs.level === 1 ? '## ' : '### ');
+			state.renderInline(node, false);
+			state.closeBlock(node);
+		},
+		picture: (state, node) => {
+			state.write(writePicture(node.attrs as ArticlePicture));
+			state.closeBlock(node);
 		},
 		text: (state, node, parent, index) => {
 			const text = node.text ?? '';
@@ -170,6 +219,10 @@ const serializer = new MarkdownSerializer(
 
 export function fromMarkdown(text: string): Node {
 	return parser.parse(text);
+}
+
+export function fromArticle(text: string): Node {
+	return articleParser.parse(text);
 }
 
 export function toMarkdown(doc: Node): string {

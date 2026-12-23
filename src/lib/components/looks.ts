@@ -29,6 +29,7 @@ import IconAnswered from '@tabler/icons-svelte/icons/message-circle';
 import IconToChange from '@tabler/icons-svelte/icons/pencil';
 import IconPaused from '@tabler/icons-svelte/icons/player-pause';
 import IconGridCheck from '@tabler/icons-svelte/icons/zoom-check';
+import type { BlogState } from '#lib/blog.ts';
 import type { Hidden, Kind, Status } from '#lib/board.ts';
 import type { CrashState } from '#lib/crashes.ts';
 import type { PullStep } from '#lib/pulls.ts';
@@ -127,3 +128,10 @@ export const VERDICT_LOOKS: Record<Verdict, Look> = {
 };
 /** Nobody said anything of it yet. */
 export const NO_VERDICT: Look = { icon: IconBacklog, color: 'var(--text-3)' };
+
+/** Where a post of the blog is. */
+export const BLOG_LOOKS: Record<BlogState, Look> = {
+	draft: { icon: IconToChange, color: 'var(--text-2)' },
+	scheduled: { icon: IconCalendar, color: 'var(--indigo)' },
+	published: { icon: IconCheck, color: 'var(--success)' }
+};

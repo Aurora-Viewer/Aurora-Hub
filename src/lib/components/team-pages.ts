@@ -10,6 +10,7 @@ import IconFeed from '@tabler/icons-svelte/icons/messages';
 import IconReleases from '@tabler/icons-svelte/icons/rocket';
 import IconTests from '@tabler/icons-svelte/icons/test-pipe';
 import IconMembers from '@tabler/icons-svelte/icons/users';
+import IconBlog from '@tabler/icons-svelte/icons/writing';
 import type { Reader } from '#lib/moderation.ts';
 import { can, isTeam, type Right } from '#lib/roles.ts';
 import { seesAllTests } from '#lib/tests.ts';
@@ -27,6 +28,7 @@ const PAGES = [
 	{ name: 'calendar', address: '/calendar', right: 'calendar', icon: IconCalendar },
 	{ name: 'releases', address: '/releases', right: 'releases', icon: IconReleases },
 	{ name: 'crashes', address: '/crashes', right: 'crashes', icon: IconCrashes },
+	{ name: 'blog', address: '/blog', right: 'blog', icon: IconBlog },
 	{ name: 'members', address: '/members', right: 'members', icon: IconMembers },
 	{ name: 'settings', address: '/settings', right: 'settings', icon: IconSettings }
 ] as const satisfies {

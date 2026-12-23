@@ -19,3 +19,11 @@ export interface Written {
 	text: string;
 	pictures: number;
 }
+
+/** What Editor.svelte asks its page for an article: its pictures are in its text. */
+export interface ArticleBox {
+	/** Whether a picture of this number was added to it. */
+	has: (id: string) => boolean;
+	/** Sends one at once, and gives its number, or what is wrong with it. */
+	send: (file: File) => Promise<{ id: string } | { wrong: string }>;
+}

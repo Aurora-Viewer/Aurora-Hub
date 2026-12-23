@@ -68,7 +68,8 @@ export const SWITCHES = {
 	tests: ['test-bench', 'create-tests'],
 	planning: ['calendar', 'releases'],
 	viewer: ['crashes'],
-	agents: ['write-api']
+	agents: ['write-api'],
+	site: ['blog']
 } as const satisfies Record<string, readonly Right[]>;
 export type Switched = (typeof SWITCHES)[keyof typeof SWITCHES][number];
 

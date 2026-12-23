@@ -1,10 +1,11 @@
-import { desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { LABEL_CHANGES, type ActivityRow, type Deed } from '../activity.ts';
+import { BLOG_CHANGES, LABEL_CHANGES, type ActivityRow, type Deed } from '../activity.ts';
 import { ROLES, SWITCHES } from '../roles.ts';
 import { SETTING_NAMES } from '../settings.ts';
 import type { Database } from './db/index.ts';
 import {
+	blogPost,
 	change,
 	crash,
 	crashDecision,
@@ -269,7 +270,9 @@ type Changed = typeof change.$inferSelect;
 /** Nothing for a role, a right or a setting that this version of the hub does not know. */
 function readChange(
 	{ what, role, name, before, after }: Changed,
-	username: string | null
+	username: string | null,
+	/** The posts of the blog that are there. */
+	blog: number[]
 ): Deed | undefined {
 	const known = <T extends string>(all: readonly T[], one: string | null) =>
 		all.find((each) => each === one);
@@ -306,6 +309,13 @@ function readChange(
 		const read = (one: string) => (one ? new Date(one) : null);
 		return { is: 'release', before: read(before), after: read(after), many: name === 'many' };
 	}
+	if (what === 'blog') {
+		const undone = after === 'back';
+		const did = undone ? 'deleted' : known(BLOG_CHANGES, after);
+		const id = Number(before);
+		const deleted = !blog.includes(id);
+		return did && { is: 'blog', did, title: name ?? '', id, deleted, undone };
+	}
 	const setting = known(SETTING_NAMES, name);
 	return setting && { is: 'setting', name: setting, before: Number(before), after: Number(after) };
 }
@@ -318,8 +328,21 @@ async function readChanges(db: Database, rows: number): Promise<ActivityRow[]> {
 		.leftJoin(person, eq(person.id, change.personId))
 		.orderBy(desc(change.createdAt), desc(change.id))
 		.limit(rows);
+	const ids = found.flatMap(({ change: { what, before } }) =>
+		what === 'blog' ? Number(before) : []
+	);
+	const blog = ids.length
+		? await db
+				.select({ id: blogPost.id })
+				.from(blogPost)
+				.where(and(inArray(blogPost.id, ids), isNull(blogPost.removedAt)))
+		: [];
 	return found.flatMap(({ change: made, username, who }) => {
-		const deed = readChange(made, username);
+		const deed = readChange(
+			made,
+			username,
+			blog.map(({ id }) => id)
+		);
 		return deed ? [{ key: `change ${String(made.id)}`, who, at: made.createdAt, deed }] : [];
 	});
 }

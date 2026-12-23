@@ -14,6 +14,8 @@ import {
 	type Kind
 } from './board.ts';
 import type { EventKind, Which } from './calendar.ts';
+import { FIRST_LANGUAGE, writeBlogSearch, type BlogSearch } from './blog.ts';
+import type { Locale } from './i18n/index.ts';
 import { writeCrashPlace, type CrashPlace } from './crashes.ts';
 import { writeFeedPlace, type FeedPlace } from './feed.ts';
 import { GITHUB_ASKS, type GitHubCame, type LinkingCame } from './github.ts';
@@ -430,3 +432,32 @@ export function crashesAddress(place: Partial<CrashPlace> = {}): ResolvedPathnam
 /** One group, from another page: it is open, and in sight. */
 export const crashAddress = (id: number): ResolvedPathname =>
 	resolve(`/crashes?${writeCrashPlace({ group: id })}#crash-${String(id)}`);
+
+/** The posts of the blog, with what is looked for in them. */
+export function blogAddress(search: Partial<BlogSearch> = {}): ResolvedPathname {
+	const text = writeBlogSearch(search);
+	return resolve(text ? `/blog?${text}` : '/blog');
+}
+
+export interface BlogPlace {
+	/** The second step. The first one is without it. */
+	step?: 'publish';
+	/** The one that is written. English is without it. */
+	language?: Locale | undefined;
+	/** The language in which one reads how it will be. */
+	preview?: Locale | undefined;
+	/** A second question. */
+	ask?: 'unpublish' | 'remove';
+}
+
+/** One of them, for who writes it. */
+export function blogPostAddress(id: number, place: BlogPlace = {}): ResolvedPathname {
+	const { step, language, preview, ask } = place;
+	const params = new URLSearchParams();
+	if (step) params.set('step', step);
+	if (language && language !== FIRST_LANGUAGE) params.set('language', language);
+	if (preview) params.set('preview', preview);
+	if (ask) params.set('ask', ask);
+	const text = params.toString();
+	return resolve(`blog/${String(id)}${text ? (`?${text}` as const) : ''}`);
+}

@@ -5,10 +5,12 @@ import { mergePosts } from '../moderation.ts';
 import { addPost } from '../posting.ts';
 import { wordsToKeep } from '../words.ts';
 import type { Database } from './index.ts';
+import { addMadeUpArticles } from './made-up-blog.ts';
 import { addMadeUpTasks } from './made-up-tasks.ts';
 import { fillWithMadeUpCrashes } from './made-up-crashes.ts';
 import { addMadeUpTests } from './made-up-tests.ts';
 import {
+	blogPost,
 	comment,
 	epic,
 	feedComment,
@@ -28,10 +30,10 @@ import {
 // nothing was really reported: never copy a real post, name or place into this file.
 
 /**
- * Change it with what is below, and in made-up-tasks.ts, made-up-tests.ts and made-up-crashes.ts: a PC and the test site
- * then get the new posts for the old ones.
+ * Change it with what is below, and in made-up-tasks.ts, made-up-tests.ts, made-up-crashes.ts and
+ * made-up-blog.ts: a PC and the test site then get the new posts for the old ones.
  */
-const EDITION = '10';
+const EDITION = '11';
 
 interface MadeUpPost {
 	kind: Kind;
@@ -568,6 +570,7 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 		await step.delete(task).where(inArray(task.authorId, them));
 		await step.delete(epic).where(inArray(epic.authorId, them));
 		await step.delete(test).where(inArray(test.authorId, them));
+		await step.delete(blogPost).where(inArray(blogPost.madeBy, them));
 		await step.delete(person).where(nobody);
 
 		const usernames = [
@@ -728,6 +731,7 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 			.returning({ id: person.id, username: person.username });
 		const idOf = (name: Teammate) =>
 			name === TEAM ? team?.id : teammates.find(({ username }) => username === name)?.id;
+		await addMadeUpArticles(step, idOf('tilda.reed') ?? '', now);
 		for (const { by, body, ago, pinned, about, likes = [], comments = [] } of FEED) {
 			const createdAt = new Date(now - ago * HOUR);
 			const later = (turn: number, of: number) =>

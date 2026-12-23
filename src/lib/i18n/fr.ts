@@ -61,6 +61,7 @@ export const fr: Messages = {
 		calendar: 'Calendrier',
 		releases: 'Versions',
 		crashes: 'Crashs',
+		blog: 'Blog et actualités',
 		members: 'Membres et rôles',
 		settings: 'Réglages'
 	},
@@ -906,7 +907,8 @@ export const fr: Messages = {
 			tests: 'Tests',
 			planning: 'Organisation',
 			viewer: 'Le viewer',
-			agents: 'Agents'
+			agents: 'Agents',
+			site: 'Le site web'
 		},
 		rights: {
 			moderation: {
@@ -976,6 +978,10 @@ export const fr: Messages = {
 			'write-api': {
 				title: 'Laisser un agent écrire',
 				hint: 'Avec un jeton qui écrit, leurs agents IA peuvent commenter, déplacer des tâches et changer des statuts en leur nom.'
+			},
+			blog: {
+				title: 'Blog et actualités',
+				hint: 'Écrire le blog et les actualités du site d’Aurora, et les publier.'
 			}
 		},
 		needs: (right) => `Activez d’abord «\u00a0${right}\u00a0».`
@@ -1272,7 +1278,12 @@ export const fr: Messages = {
 		tooManyPictures: (most) => `${number.format(most)} images au maximum.`,
 		wrongPicture: (name) =>
 			`Impossible de lire «\u00a0${name}\u00a0». Essayez une image PNG ou JPEG de moins de 4 Mo.`,
-		still: 'Une image animée devient fixe ici.'
+		still: 'Une image animée devient fixe ici.',
+		heading: 'Titre',
+		subheading: 'Sous-titre',
+		describe: 'Ce que montre l’image, pour ceux qui ne peuvent pas la voir',
+		remove: 'Retirer',
+		adding: 'Ajout de l’image…'
 	},
 
 	pictures: {
@@ -2581,6 +2592,182 @@ export const fr: Messages = {
 				'Si notre réponse ne suffit pas, vous pouvez vous plaindre à l’autorité qui protège les données personnelles dans votre pays (en France, la CNIL).',
 			source: 'Le code du hub est public\u00a0: chacun peut vérifier ce que dit cette page.',
 			toSource: 'Voir le code'
+		}
+	},
+
+	blog: {
+		add: 'Nouvel article',
+		all: 'Tous les articles',
+		search: 'Chercher dans les articles',
+		example: 'ex. version, météo',
+		hint: 'Dans les titres et les textes, dans toutes les langues.',
+		show: 'Afficher',
+		shown: { all: 'Tout', draft: 'Brouillons', scheduled: 'Programmés', published: 'Publiés' },
+		none: 'Aucun article pour l’instant.',
+		noneHint:
+			'Commencez-en un avec «\u00a0Nouvel article\u00a0». Seule l’équipe le voit tant que vous ne l’avez pas publié.',
+		notFound: 'Aucun article de ce genre.',
+		notFoundHint: 'Essayez avec moins de mots, ou affichez-les tous.',
+		kinds: { blog: 'Blog', news: 'Actualité' },
+		states: { draft: 'Brouillon', scheduled: 'Programmé', published: 'Publié' },
+		languages: { en: 'Anglais', fr: 'Français', ja: 'Japonais' },
+		untitled: 'Pas encore de titre',
+		changed: (ago) => `Modifié ${ago}`,
+		on: (day) => days.full(day),
+		at: (at) => `${hourOf(at)}, heure de Paris`,
+		did: {
+			deleted: (title) => `«\u00a0${title || 'Pas encore de titre'}\u00a0» est supprimé.`,
+			removed: (language) => `La version ${language.toLowerCase()}e est retirée.`
+		},
+
+		steps: 'Étapes',
+		write: 'Écrire',
+		publish: 'Publier',
+		next: 'Suite\u00a0: publier',
+		saving: {
+			saved: 'Enregistré',
+			sending: 'Enregistrement…',
+			failed: 'Pas encore enregistré. Gardez cette page ouverte\u00a0: le hub réessaie tout seul.',
+			'signed-out':
+				'Vous n’êtes plus connecté, et ce n’est pas encore enregistré. Reconnectez-vous dans un autre onglet, et gardez celui-ci ouvert.'
+		},
+		leave: 'Quitter cette page\u202f? Vos derniers changements ne sont pas enregistrés.',
+		live: 'Cet article est sur le site\u00a0: ce que vous changez s’y voit tout de suite.',
+		save: 'Enregistrer',
+
+		title: { en: 'Titre', fr: 'Titre français', ja: 'Titre japonais' },
+		titleExample: 'Ajoutez un titre',
+		text: { en: 'Texte', fr: 'Texte français', ja: 'Texte japonais' },
+		textExample: 'Écrivez ici…',
+		textHint: 'Collez ou déposez les images là où vous les voulez.',
+		inEnglish: (title) => `En anglais\u00a0: ${title}`,
+		versions: 'Langues',
+		versionsHint:
+			'Ceux qui lisent le site en français ou en japonais voient leur version. S’il n’y en a pas, ils voient le texte anglais.',
+		length: (count, minutes, language) =>
+			count === 0
+				? 'Rien d’écrit pour l’instant'
+				: `${language === 'ja' ? plural(count, 'caractère', 'caractères') : plural(count, 'mot', 'mots')} · ${String(minutes)} min de lecture`,
+		addVersion: (language) => `Ajouter le ${language.toLowerCase()}`,
+		removeVersion: (language) => `Retirer la version ${language.toLowerCase()}e`,
+
+		changedBy: {
+			title: 'Quelqu’un d’autre vient de changer ceci.',
+			hint: 'Rien n’est enregistré tant que vous n’avez pas choisi.',
+			mine: 'Garder le mien',
+			theirs: 'Prendre le sien',
+			see: 'Ce que l’autre a écrit'
+		},
+		wrong: {
+			changed: 'Quelqu’un d’autre vient de changer ceci. Regardez, puis enregistrez à nouveau.',
+			gone: 'Cet article n’est plus là.',
+			title: 'Il est sur le site, ou y sera bientôt\u00a0: il lui faut un titre.',
+			text: 'Il est sur le site, ou y sera bientôt\u00a0: il lui faut un texte.',
+			long: 'Ce texte est trop long\u00a0: 60\u202f000 caractères au plus.',
+			slug: 'Un autre article a cette adresse. Choisissez-en une autre.',
+			day: 'Choisissez un jour.',
+			time: 'Choisissez une heure.',
+			past: 'Ce moment est déjà passé.',
+			pictures: '40 images au plus dans un article.',
+			picture:
+				'Impossible de lire cette image. Essayez une image PNG ou JPEG de moins de 4\u00a0Mo.',
+			'too-many': 'Ça fait beaucoup d’images en une heure. Réessayez un peu plus tard.'
+		},
+
+		cover: {
+			title: 'Couverture et résumé',
+			none: 'Ajouter une couverture',
+			hint: 'Facultatif. Une image large rend mieux.',
+			label: 'Couverture',
+			replace: 'Remplacer',
+			remove: 'Retirer',
+			removed: 'La couverture est retirée.',
+			undo: 'Annuler',
+			says: 'Ce que montre la couverture',
+			saysHint: 'Pour ceux qui ne peuvent pas la voir.'
+		},
+		summary: {
+			label: 'Résumé',
+			in: (language) => `Résumé en ${language.toLowerCase()}`,
+			hint: 'Affiché dans les listes, sous le titre. Sans résumé, elles montrent le début du texte.'
+		},
+		site: 'Sur le site',
+		kind: 'Genre',
+		tags: {
+			label: 'Étiquettes',
+			hint: '5 au plus. Elles aident à trouver les articles sur le même sujet.',
+			commas: 'Avec une virgule entre elles.',
+			add: 'Ajouter',
+			remove: (tag) => `Retirer «\u00a0${tag}\u00a0»`
+		},
+		author: 'Auteur',
+		me: (name) => `${name} (vous)`,
+		team: 'L’équipe Aurora',
+		free: 'Libre de partage',
+		freeHint:
+			'Tout le monde peut reprendre le texte et ses images, en citant Aurora Viewer (CC BY 4.0).',
+		address: {
+			label: 'Adresse',
+			change: 'Changer l’adresse',
+			field: 'Fin de l’adresse',
+			hint: 'Elle est faite du jour et du titre. Une fois que l’article a été sur le site, elle ne change plus.',
+			again: 'Videz-la pour la refaire à partir du jour et du titre.'
+		},
+
+		when: {
+			title: 'Quand',
+			now: 'Maintenant',
+			later: 'Plus tard',
+			day: 'Jour',
+			time: 'Heure de Paris',
+			out: (at) => `Sur le site depuis ${hourOf(at)}, heure de Paris.`,
+			done: 'C’est programmé.',
+			atOnce: 'Ce que vous changez s’y voit tout de suite.',
+			coming: (day, time) => `Il part tout seul ${days.long(day)} à ${time}, heure de Paris.`,
+			publish: 'Publier',
+			schedule: 'Programmer',
+			move: 'Enregistrer la nouvelle heure',
+			ask: 'Le publier maintenant\u202f?',
+			askHint: 'Tout le monde peut le lire aussitôt sur le site.',
+			yes: 'Oui, publier',
+			cancel: 'Annuler',
+			incomplete: 'Pour le publier, écrivez d’abord un titre et un texte en anglais.',
+			write: 'Les écrire',
+			notWhole: (languages) =>
+				`${list.format(languages)}\u00a0: sans titre ni texte, ces lecteurs voient la version anglaise.`
+		},
+		unpublish: {
+			open: 'Le retirer du site',
+			ask: 'Le retirer du site\u202f?',
+			hint: 'Il retourne dans les brouillons. Si vous le publiez à nouveau, il garde la même adresse.',
+			yes: 'Le retirer',
+			cancel: 'Annuler la programmation'
+		},
+		remove: {
+			open: 'Supprimer le brouillon',
+			ask: 'Supprimer ce brouillon\u202f?',
+			yes: 'Supprimer'
+		},
+		preview: {
+			show: 'Voir l’aperçu',
+			hide: 'Masquer l’aperçu',
+			title: 'Aperçu',
+			languages: 'Langue de l’aperçu',
+			empty: 'Rien n’est encore écrit.'
+		},
+		around: {
+			by: 'Par ',
+			team: 'L’équipe Aurora',
+			free: 'Libre de partage\u00a0: vous pouvez reprendre et adapter ce texte et ses images, même à des fins commerciales, en citant Aurora Viewer (CC BY 4.0).',
+			blog: 'Blog',
+			news: 'Actualité'
+		},
+		log: {
+			published: 'A publié sur le blog',
+			scheduled: 'A programmé un article du blog',
+			cancelled: 'A annulé la programmation d’un article du blog',
+			'taken-off': 'A retiré un article du site',
+			deleted: 'A supprimé un brouillon du blog'
 		}
 	},
 

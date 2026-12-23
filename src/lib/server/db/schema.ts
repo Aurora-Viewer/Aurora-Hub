@@ -19,6 +19,7 @@ import {
 	type AnyPgColumn
 } from 'drizzle-orm/pg-core';
 import { CHANGES } from '../../activity.ts';
+import { BLOG_KINDS } from '../../blog.ts';
 import { HIDDEN, KINDS, STATUSES } from '../../board.ts';
 import { EVENT_KINDS } from '../../calendar.ts';
 import { COUNTED, CRASH_DECISIONS, CRASH_KINDS } from '../../crashes.ts';
@@ -613,6 +614,10 @@ export const picture = pgTable(
 		testAnswerId: integer('test_answer_id').references((): AnyPgColumn => testAnswer.id, {
 			onDelete: 'cascade'
 		}),
+		/** In a post of the blog: src/lib/server/blog/site.ts says when everyone sees it. */
+		blogPostId: integer('blog_post_id').references((): AnyPgColumn => blogPost.id, {
+			onDelete: 'cascade'
+		}),
 		/** Its place among the pictures of the same text. */
 		place: integer('place').notNull(),
 		adult: boolean('adult').notNull().default(false),
@@ -633,9 +638,10 @@ export const picture = pgTable(
 		index('picture_task_comment_idx').on(table.taskCommentId),
 		index('picture_feed_post_idx').on(table.feedPostId),
 		index('picture_test_answer_idx').on(table.testAnswerId),
+		index('picture_blog_post_idx').on(table.blogPostId),
 		check(
 			'picture_of_one_text',
-			sql`num_nonnulls(${table.postId}, ${table.commentId}, ${table.messageId}, ${table.taskId}, ${table.taskCommentId}, ${table.feedPostId}, ${table.testAnswerId}) = 1`
+			sql`num_nonnulls(${table.postId}, ${table.commentId}, ${table.messageId}, ${table.taskId}, ${table.taskCommentId}, ${table.feedPostId}, ${table.testAnswerId}, ${table.blogPostId}) = 1`
 		)
 	]
 );
@@ -1358,4 +1364,64 @@ export const testRead = pgTable(
 		primaryKey({ columns: [table.testId, table.personId] }),
 		index('test_read_person_idx').on(table.personId)
 	]
+);
+
+/**
+ * A post of the blog of Aurora's site: src/lib/server/blog. Only who writes it gets it before its time
+ * has come.
+ */
+export const blogPost = pgTable(
+	'blog_post',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		kind: text('kind', { enum: BLOG_KINDS }).notNull().default('blog'),
+		/** Its address on the site: written by someone, or made when it is published. */
+		slug: text('slug').unique(),
+		ownSlug: boolean('own_slug').notNull().default(false),
+		/** Empty for a draft. Nothing has to run when the time of a scheduled one comes. */
+		publishedAt: timestamp('published_at', { withTimezone: true }),
+		/** It was on the site, and was taken off it: its address does not change any more. */
+		wasOut: boolean('was_out').notNull().default(false),
+		// Who is shown as its author. Empty for the whole team, and once their account is deleted.
+		authorId: uuid('author_id').references(() => person.id, { onDelete: 'set null' }),
+		// Who started it.
+		madeBy: uuid('made_by').references(() => person.id, { onDelete: 'set null' }),
+		tags: words('tags'),
+		/** Free to share: CC BY 4.0. */
+		free: boolean('free').notNull().default(false),
+		coverId: uuid('cover_id').references(() => picture.id, { onDelete: 'set null' }),
+		/** What the cover shows, for who cannot see it. */
+		coverSays: text('cover_says').notNull().default(''),
+		createdAt,
+		/** What is above changed. Each text has its own. */
+		editedAt: timestamp('edited_at', { withTimezone: true }),
+		/** For Undo. The row goes a little later. */
+		removedAt: timestamp('removed_at', { withTimezone: true }),
+		removedBy: uuid('removed_by').references(() => person.id, { onDelete: 'set null' })
+	},
+	(table) => [
+		index('blog_post_published_idx').on(table.publishedAt),
+		index('blog_post_author_idx').on(table.authorId),
+		index('blog_post_made_by_idx').on(table.madeBy)
+	]
+);
+
+/** A post of the blog in one language. */
+export const blogText = pgTable(
+	'blog_text',
+	{
+		blogPostId: integer('blog_post_id')
+			.notNull()
+			.references(() => blogPost.id, { onDelete: 'cascade' }),
+		language: text('language', { enum: LOCALES }).notNull(),
+		title: text('title').notNull().default(''),
+		/** Empty: the site shows the start of the text instead. */
+		summary: text('summary').notNull().default(''),
+		body: text('body').notNull().default(''),
+		/** The title or the text changed. */
+		editedAt: timestamp('edited_at', { withTimezone: true }),
+		/** For Undo. The row goes a little later. */
+		removedAt: timestamp('removed_at', { withTimezone: true })
+	},
+	(table) => [primaryKey({ columns: [table.blogPostId, table.language] })]
 );

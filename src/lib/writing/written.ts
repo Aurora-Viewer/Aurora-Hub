@@ -1,5 +1,5 @@
 import type { Token } from 'markdown-it';
-import { markdown } from './markdown.ts';
+import { articleMarkdown, markdown, pictureOf, type ArticlePicture } from './markdown.ts';
 
 // What people write, as a page shows it. It is read into this list of known things, and a component
 // draws each one: no HTML is ever made from what someone typed.
@@ -20,6 +20,12 @@ export type Block =
 	| { kind: 'quote'; inside: Block[] }
 	/** `from` is the number of the first item, when the list has numbers. */
 	| { kind: 'list'; from?: number; items: Block[][] };
+
+/** What an article has: a post of the blog. The title is above it, so its headings have two levels. */
+export type ArticleBlock =
+	| Block
+	| { kind: 'heading'; level: 1 | 2; inside: Inline[] }
+	| ({ kind: 'picture' } & ArticlePicture);
 
 const MARKS = { strong: 'bold', em: 'italic', s: 'strike' } as const;
 
@@ -108,6 +114,29 @@ export function readWritten(text: string): Block[] {
 	return readBlocks(markdown.parse(text, {}));
 }
 
+/** Reads an article. Its headings and its pictures are never in a list nor in a quote. */
+export function readArticle(text: string): ArticleBlock[] {
+	const tokens = articleMarkdown.parse(text, {});
+	const read: ArticleBlock[] = [];
+	for (let at = 0; at < tokens.length; at++) {
+		const token = tokens[at];
+		if (!token) continue;
+		if (token.type === 'picture') {
+			read.push({ kind: 'picture', ...pictureOf(token) });
+			continue;
+		}
+		const within = token.nesting === 1 ? insideOf(tokens, at) : undefined;
+		if (within && token.type === 'heading_open') {
+			const inside = readInline(within.flatMap((one) => one.children ?? []));
+			read.push({ kind: 'heading', level: token.tag === 'h2' ? 1 : 2, inside });
+		} else {
+			read.push(...readBlocks(tokens.slice(at, at + (within ? within.length + 2 : 1))));
+		}
+		if (within) at += within.length + 1;
+	}
+	return read;
+}
+
 function inlineText(inside: Inline[]): string {
 	return inside
 		.map((one) => {
@@ -130,7 +159,16 @@ function blockText(block: Block): string {
 	}
 }
 
+const inOneLine = (texts: string[]) => texts.join(' ').replace(/\s+/g, ' ').trim();
+
 /** The same text in one line, without its signs. */
 export function plainText(text: string): string {
-	return readWritten(text).map(blockText).join(' ').replace(/\s+/g, ' ').trim();
+	return inOneLine(readWritten(text).map(blockText));
+}
+
+/** The words of the paragraphs of an article, in one line. */
+export function plainArticle(blocks: ArticleBlock[]): string {
+	return inOneLine(
+		blocks.map((one) => (one.kind === 'heading' || one.kind === 'picture' ? '' : blockText(one)))
+	);
 }
