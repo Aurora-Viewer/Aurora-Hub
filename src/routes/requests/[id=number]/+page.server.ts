@@ -10,6 +10,7 @@ import {
 	say,
 	written
 } from '#lib/server/requests.ts';
+import { onlyReads } from '#lib/server/settings.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
@@ -26,12 +27,17 @@ const did = (done: RequestDone) => ({ done });
 const answer = (went: boolean, done: RequestDone) =>
 	went ? did(done) : fail(409, { why: 'changed' as const });
 
+/** The page was open before the hub became read-only. */
+const readOnly = (text?: string) => fail(403, { text, why: 'read-only' as const });
+
 export const actions: Actions = {
 	say: async (event) => {
-		const { id } = signedIn(event);
+		const person = signedIn(event);
+		const { id } = person;
 		const read = await readMessage(await event.request.formData(), id);
 		if ('why' in read) return fail(400, read);
 		const { body, pictures } = read;
+		if (await onlyReads(await database(), person)) return readOnly(body);
 		const wait = written.take(id);
 		if (wait) return fail(429, { text: body, why: 'too-many' as const, ...wait });
 		const party = { id, team: false };
@@ -41,14 +47,16 @@ export const actions: Actions = {
 	},
 
 	close: async (event) => {
-		const { id } = signedIn(event);
-		const party = { id, team: false };
+		const person = signedIn(event);
+		if (await onlyReads(await database(), person)) return readOnly();
+		const party = { id: person.id, team: false };
 		return answer(await closeRequest(await database(), party, event.params.id), 'closed');
 	},
 
 	reopen: async (event) => {
-		const { id } = signedIn(event);
-		const party = { id, team: false };
+		const person = signedIn(event);
+		if (await onlyReads(await database(), person)) return readOnly();
+		const party = { id: person.id, team: false };
 		return answer(await reopenRequest(await database(), party, event.params.id), 'reopened');
 	}
 };

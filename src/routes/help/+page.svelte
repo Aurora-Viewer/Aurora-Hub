@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import type { ResolvedPathname } from '$app/types';
 	import { contactAddress, profileAddress } from '#lib/address.ts';
 	import { STATUSES } from '#lib/board.ts';
@@ -31,7 +32,10 @@
 </svelte:head>
 
 <h1>{t.title}</h1>
-<p class="intro">{t.intro} <a href={contactAddress()}>{t.ask}</a></p>
+<p class="intro">
+	{t.intro}
+	{#if !page.data.readOnly}<a href={contactAddress()}>{t.ask}</a>{/if}
+</p>
 
 <div class="groups">
 	{#each GROUPS as [group, answers] (group)}

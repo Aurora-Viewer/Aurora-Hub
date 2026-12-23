@@ -93,10 +93,12 @@
 					{t.choices.settings}
 					<a class="text-link" href={profileAddress('settings')}>{t.choices.toSettings}</a>
 				</li>
-				<li>
-					{t.choices.ask}
-					<a class="text-link" href={contactAddress()}>{i18n.t.footer.contact}</a>
-				</li>
+				{#if !data.readOnly}
+					<li>
+						{t.choices.ask}
+						<a class="text-link" href={contactAddress()}>{i18n.t.footer.contact}</a>
+					</li>
+				{/if}
 				<li>{t.choices.complain}</li>
 				<li>
 					{t.choices.source}

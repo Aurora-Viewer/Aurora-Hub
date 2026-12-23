@@ -25,7 +25,7 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
    limited, to 720 px.
 8. **Colours have a job.** Violet: the main action and the selected state. Teal: links and
    "live". Status colours: statuses only. Yellow: a highlighted item only. Amber strip: the
-   bugfix freeze. Amber frame: an internal note.
+   bugfix freeze, and the maintenance. Amber frame: an internal note.
 
 ## 2. Tokens
 
@@ -47,7 +47,7 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 | `teal` | `#5EEAD4` | links, "live" |
 | `success` | `#4ADE80` on `rgba(74,222,128,.12)` | done |
 | `amber` | `#FCD34D` | looking into it, freeze, what only the team sees |
-| `amber-soft` | `#2A210F` | under the freeze line and the internal notes: opaque, because amber over the blue page turns grey |
+| `amber-soft` | `#2A210F` | under the freeze line, the maintenance line and the internal notes: opaque, because amber over the blue page turns grey |
 | `indigo` | `#A5B4FC` on `rgba(129,140,248,.16)` | planned |
 | `danger` | `#F87171` on `rgba(248,113,113,.12)` | errors, destructive |
 | `warn` | `#FB923C` | team counts |
@@ -72,8 +72,8 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   left; on the right, in this order: language, Post, bell, profile. Team members get the "Team"
   menu, opened on hover, click or Enter, and the next calendar event. There is no left side menu.
 - Where the header has no room (under 1600 px), the next event moves to one thin line under it, with
-  no border of its own. With a freeze on, the freeze line comes first. Under 1200 px, the account is
-  its photo alone. A phone has the next event first in its menu.
+  no border of its own. With a freeze on, the freeze line comes first, and the line of a
+  maintenance before it. Under 1200 px, the account is its photo alone. A phone has the next event first in its menu.
 - **Footer**: one slim line with the disclaimer, Help, Contact the team, Privacy, Legal notice.
   "Contact the team" is not there on a page that already has it.
 - **Help**: a heading for each moment (signing in, posting, after, the account), in two columns that

@@ -7,6 +7,7 @@
 	import ChoiceMenu from '#lib/components/ChoiceMenu.svelte';
 	import Online from '#lib/components/Online.svelte';
 	import SettingRow from '#lib/components/SettingRow.svelte';
+	import SwitchSetting from '#lib/components/SwitchSetting.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { POST_SETTINGS, SETTINGS, type HubAnswer, type SettingName } from '#lib/settings.ts';
 	import type { PageProps } from './$types';
@@ -123,6 +124,14 @@
 <div class="columns">
 	<section aria-labelledby="posts-title">
 		<h2 id="posts-title">{t.posts}</h2>
+		<SwitchSetting
+			id="read-only"
+			title={t.values['read-only'].title}
+			hint={t.values['read-only'].hint}
+			on={data.values['read-only'] === 1}
+			action="?/readOnly"
+			{send}
+		/>
 		{#each POST_SETTINGS as name (name)}{@render value(name)}{/each}
 		<FreezeSetting
 			{...data.freeze}

@@ -11,6 +11,7 @@ import { readTheirZone } from '#lib/server/cookies.ts';
 import { countWaiting } from '#lib/server/moderation.ts';
 import { countForTeam } from '#lib/server/requests.ts';
 import { countReviews } from '#lib/server/reviews.ts';
+import { readMaintenance } from '#lib/server/settings.ts';
 import { countTestsFor, hasTests } from '#lib/server/tests.ts';
 import { seesAllTests } from '#lib/tests.ts';
 import type { LayoutServerLoad } from './$types';
@@ -32,10 +33,14 @@ export const load: LayoutServerLoad = async ({
 		...(person && can(person, 'answer-reviews') && { reviews: await countReviews(db) }),
 		...(person && seesAllTests(person) && { tests: await countTestsFor(db, person) })
 	};
+	const maintenance = await readMaintenance(db, person);
 	const hours = person && can(person, 'calendar') ? readTheirZone(cookies) : undefined;
 	return {
 		locale,
 		testSite: SITE === 'test',
+		maintenance: maintenance.on,
+		/** Whoever reads this page cannot post, vote, comment nor write to the team for now. */
+		readOnly: maintenance.readOnly,
 		person: person && {
 			username: person.username,
 			role: person.role,

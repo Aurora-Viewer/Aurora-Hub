@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
+	import { page } from '$app/state';
 	import IconChevron from '@tabler/icons-svelte/icons/chevron-down';
 	import IconHide from '@tabler/icons-svelte/icons/eye-off';
 	import IconHelp from '@tabler/icons-svelte/icons/help-circle';
@@ -126,9 +127,11 @@
 			</p>
 			{#if comment.mine && !editing}
 				<div class="own">
-					<button type="button" class="edit" title={t.edit} aria-label={t.edit} onclick={edit}>
-						<IconPencil size={20} aria-hidden="true" />
-					</button>
+					{#if !page.data.readOnly}
+						<button type="button" class="edit" title={t.edit} aria-label={t.edit} onclick={edit}>
+							<IconPencil size={20} aria-hidden="true" />
+						</button>
+					{/if}
 					<form method="POST" action="?/remove" use:enhance={then('.undo')}>
 						<input type="hidden" name="id" value={comment.id} />
 						<button title={t.remove} aria-label={t.remove}>

@@ -61,16 +61,18 @@
 				<EmptyList
 					icon={IconEmpty}
 					title={data.search.text ? i18n.t.board.emptySearch : i18n.t.board.empty}
-					text={i18n.t.board.emptyText[kind]}
+					text={data.readOnly ? undefined : i18n.t.board.emptyText[kind]}
 					said
 				>
-					<a class="button" href={toPost}>
-						{#if data.person}
-							<IconPlus size={20} aria-hidden="true" />{i18n.t.board.post}
-						{:else}
-							<IconLogin size={20} aria-hidden="true" />{i18n.t.board.signInToPost}
-						{/if}
-					</a>
+					{#if !data.readOnly}
+						<a class="button" href={toPost}>
+							{#if data.person}
+								<IconPlus size={20} aria-hidden="true" />{i18n.t.board.post}
+							{:else}
+								<IconLogin size={20} aria-hidden="true" />{i18n.t.board.signInToPost}
+							{/if}
+						</a>
+					{/if}
 					{#if data.notFixedYet > 0}
 						<a class="text-link" href={boardAddress(data.board, { text: data.search.text })}>
 							{i18n.t.board.seeNotFixedYet[kind](data.notFixedYet)}
@@ -91,7 +93,7 @@
 						? boardAddress(data.board, { ...data.search, rows: data.search.rows + ROWS_PER_PAGE })
 						: undefined}
 				/>
-				{#if data.search.text}
+				{#if data.search.text && !data.readOnly}
 					<p class="not-found">
 						{i18n.t.board.notFound[kind]}
 						<a class="text-link" href={toPost}>

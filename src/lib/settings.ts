@@ -6,6 +6,8 @@ import type { GitHubCame } from './github.ts';
 
 /** Each with what it is until a founder changes it, and what they can choose. */
 export const SETTINGS = {
+	/** 1 while residents only read: before the hub opens, or during a maintenance. */
+	'read-only': { usual: 0, choices: [0, 1] },
 	/** The first posts of an account younger than this wait, when it has no payment info on file. */
 	'hold-days': { usual: 7, choices: [0, 1, 3, 7, 14, 30] },
 	/** The most posts one person has waiting. */
@@ -39,6 +41,8 @@ export type HubAnswer =
 	/** The bugfix freeze, as src/lib/labels.ts writes it, and what goes on meanwhile. */
 	| { freeze: { before: string; after: string }; undone: boolean }
 	| { everyWeek: boolean }
+	/** Residents only read, or write again. */
+	| { readOnly: boolean }
 	| { allowed: number }
 	| { why: 'failed' };
 

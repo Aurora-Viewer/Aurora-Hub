@@ -4,6 +4,7 @@
 	import IconChevron from '@tabler/icons-svelte/icons/chevron-down';
 	import IconHelp from '@tabler/icons-svelte/icons/help-circle';
 	import IconComment from '@tabler/icons-svelte/icons/message';
+	import { page } from '$app/state';
 	import { signInFor } from '#lib/address.ts';
 	import type { Answer, CommentRow, Kind } from '#lib/board.ts';
 	import CommentBox from '#lib/components/CommentBox.svelte';
@@ -91,7 +92,7 @@
 					return close(true);
 				}}
 			/>
-		{:else}
+		{:else if !page.data.readOnly}
 			{#if !answered}<p class="hint">{t.hint[post.kind]}</p>{/if}
 			{#if who}
 				<button bind:this={button} class="button quiet" onclick={() => (answering = true)}>

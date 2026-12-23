@@ -57,6 +57,17 @@ export const en = {
 	testSite: (version: string) =>
 		`Test site: anything here can be erased at any time. Version ${version}`,
 
+	/** The hub is read-only for residents: on top of every page. */
+	maintenance: {
+		title: 'Maintenance',
+		strip:
+			'Maintenance: the hub is read-only for now. You can look around, but not post, vote or comment yet.',
+		forResidents: 'Maintenance: the hub is read-only for residents.',
+		noPosts: 'You can’t post for now',
+		noRequests: 'You can’t write to the team here for now',
+		look: 'See the problems and ideas'
+	},
+
 	header: {
 		sections: 'Hub sections',
 		skip: 'Skip to the content',
@@ -1033,6 +1044,11 @@ export const en = {
 
 		posts: 'Posts',
 		values: {
+			'read-only': {
+				title: 'Maintenance: read-only for residents',
+				hint: 'Residents and visitors see everything, but can’t post, vote, comment or write to the team. A line on top of every page says so. Testers and the team go on.',
+				choice: (on: number): string => (on ? 'On' : 'Off')
+			},
 			'hold-days': {
 				title: 'New accounts wait',
 				hint: 'A moderator checks their first posts. Only accounts with no payment info.',

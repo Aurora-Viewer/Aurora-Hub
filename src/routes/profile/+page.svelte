@@ -26,6 +26,8 @@
 	/>
 {:else}
 	<EmptyList icon={IconEmpty} title={t.noPosts} text={t.noPostsHint}>
-		<a class="button" href={postingAddress({})}>{i18n.t.header.post}</a>
+		{#if !data.readOnly}
+			<a class="button" href={postingAddress({})}>{i18n.t.header.post}</a>
+		{/if}
 	</EmptyList>
 {/if}

@@ -1,4 +1,5 @@
 import { inArray } from 'drizzle-orm';
+import type { Role } from '../roles.ts';
 import {
 	readChoice,
 	SETTING_NAMES,
@@ -24,6 +25,7 @@ export async function readSettings(db: Database): Promise<Settings> {
 		return (value === undefined ? undefined : readChoice(name, value)) ?? SETTINGS[name].usual;
 	};
 	return {
+		'read-only': read('read-only'),
 		'hold-days': read('hold-days'),
 		'most-waiting': read('most-waiting'),
 		'posts-an-hour': read('posts-an-hour'),
@@ -32,6 +34,19 @@ export async function readSettings(db: Database): Promise<Settings> {
 		'crash-months': read('crash-months')
 	};
 }
+
+/** While the hub is read-only, residents and visitors only read. The team and the testers go on. */
+export async function readMaintenance(
+	db: Database,
+	person: { role: Role } | undefined
+): Promise<{ on: boolean; readOnly: boolean }> {
+	const on = (await readSettings(db))['read-only'] === 1;
+	return { on, readOnly: on && (!person || person.role === 'resident') };
+}
+
+/** Whether this person cannot write for now: what each action of a resident asks first. */
+export const onlyReads = async (db: Database, person: { role: Role }): Promise<boolean> =>
+	person.role === 'resident' && (await readMaintenance(db, person)).readOnly;
 
 /** Gives a setting one of its choices, and gives what it was. */
 export async function setSetting(

@@ -69,7 +69,7 @@
 <section aria-labelledby="subject">
 	<div class="top">
 		<h2 id="subject">{request.subject}</h2>
-		{#if !request.closed}
+		{#if !request.closed && !data.readOnly}
 			<form method="POST" action="?/close" use:enhance={send}>
 				<button class="button quiet">{t.solved}</button>
 			</form>
@@ -88,11 +88,11 @@
 		<ClosedRequest
 			bind:this={closed}
 			words={done === 'closed' ? t.did.closed : t.closed[solved ? 'solved' : 'team'](ago)}
-			until={until ? t.until(i18n.t.day(until, data.now)) : t.over}
+			until={data.readOnly ? undefined : until ? t.until(i18n.t.day(until, data.now)) : t.over}
 			action="?/reopen"
 			{send}
 			just={done === 'closed'}
-			may={until !== undefined}
+			may={until !== undefined && !data.readOnly}
 		/>
 	{:else}
 		<div role="status">
@@ -100,19 +100,21 @@
 				<p class="done"><IconDone size={20} aria-hidden="true" />{t.did[done]}</p>
 			{/if}
 		</div>
-		{#key request.id}
-			<ReplyBox
-				bind:this={box}
-				action="?/say"
-				label={t.reply}
-				placeholder={t.replyExample}
-				send={t.send}
-				refused={latest ? undefined : refused}
-				ondone={(said: RequestAnswer) => {
-					latest = { on: request.id, answer: said };
-				}}
-			/>
-		{/key}
+		{#if !data.readOnly || refused?.text}
+			{#key request.id}
+				<ReplyBox
+					bind:this={box}
+					action="?/say"
+					label={t.reply}
+					placeholder={t.replyExample}
+					send={t.send}
+					refused={latest ? undefined : refused}
+					ondone={(said: RequestAnswer) => {
+						latest = { on: request.id, answer: said };
+					}}
+				/>
+			{/key}
+		{/if}
 	{/if}
 	{#if latest && refused}
 		<p class="done wrong" role="alert">

@@ -90,8 +90,8 @@
 					</MetaLine>
 					{#if shown}<FollowButton {post} ondone={say} />{/if}
 				</div>
-				{#if !shown}
-					<!-- Why is said under it. -->
+				{#if !shown || data.readOnly}
+					<!-- Why is said under it, or on top of the page. -->
 				{:else if !data.person}
 					<a class="text-link" href={signInFor(post, 'vote')}>
 						{t.signInToVote[post.kind]}

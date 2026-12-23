@@ -56,6 +56,7 @@
 	const error = $derived.by(() => {
 		if (answer === 'signed-out') return t.signedOut;
 		if (answer === 'failed') return i18n.t.comments.failed;
+		if (refused?.readOnly) return i18n.t.maintenance.strip;
 		if (refused?.full) return t.full.text;
 		if (refused?.wait) return t.tooMany(refused.wait.minutes);
 		if (refused?.pictures?.why === 'picture') {

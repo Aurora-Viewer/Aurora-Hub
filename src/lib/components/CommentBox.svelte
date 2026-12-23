@@ -12,7 +12,7 @@
 	import Editor from '#lib/writing/Editor.svelte';
 
 	type Refused =
-		| { why: 'empty' | 'long' | 'gone' | 'failed' | 'pictures'; text?: string }
+		| { why: 'empty' | 'long' | 'gone' | 'failed' | 'pictures' | 'read-only'; text?: string }
 		| { why: 'picture'; name: string; text?: string }
 		| { why: 'too-many'; minutes: number; text?: string };
 
@@ -81,6 +81,8 @@
 				return i18n.t.editor.wrongPicture(wrong.name);
 			case 'gone':
 				return t.gone;
+			case 'read-only':
+				return i18n.t.maintenance.strip;
 			case 'failed':
 				return t.failed;
 			default:

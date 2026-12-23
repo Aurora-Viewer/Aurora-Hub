@@ -35,6 +35,16 @@ export const fr: Messages = {
 	testSite: (version) =>
 		`Site de test\u202f: tout peut être effacé à tout moment. Version ${version}`,
 
+	maintenance: {
+		title: 'Maintenance',
+		strip:
+			'Maintenance\u00a0: le hub est en lecture seule pour le moment. Vous pouvez tout regarder, mais pas encore publier, voter ni commenter.',
+		forResidents: 'Maintenance\u00a0: le hub est en lecture seule pour les résidents.',
+		noPosts: 'Vous ne pouvez pas publier pour le moment',
+		noRequests: 'Vous ne pouvez pas écrire à l’équipe ici pour le moment',
+		look: 'Voir les problèmes et les idées'
+	},
+
 	header: {
 		sections: 'Sections du hub',
 		skip: 'Aller au contenu',
@@ -995,6 +1005,11 @@ export const fr: Messages = {
 
 		posts: 'Sujets',
 		values: {
+			'read-only': {
+				title: 'Maintenance\u00a0: lecture seule pour les résidents',
+				hint: 'Les résidents et les visiteurs voient tout, mais ne peuvent ni publier, ni voter, ni commenter, ni écrire à l’équipe. Un bandeau le dit en haut de chaque page. Les testeurs et l’équipe continuent.',
+				choice: (on) => (on ? 'Activé' : 'Désactivé')
+			},
 			'hold-days': {
 				title: 'Les nouveaux comptes attendent',
 				hint: 'Un modérateur vérifie leurs premiers sujets. Seulement sans moyen de paiement enregistré.',

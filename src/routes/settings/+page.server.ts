@@ -68,6 +68,13 @@ export const actions: Actions = {
 		return say({ saved: { name, before, after }, undone: typed(form, 'undo') === 'yes' });
 	},
 
+	readOnly: async (event) => {
+		const founder = allowed(event, 'settings');
+		const wanted = typed(await event.request.formData(), 'wanted') === 'yes';
+		await setSetting(await database(), founder, 'read-only', wanted ? 1 : 0);
+		return say({ readOnly: wanted });
+	},
+
 	freeze: async (event) => {
 		const founder = allowed(event, 'freeze');
 		const form = await event.request.formData();

@@ -20,7 +20,7 @@
 
 	interface Props {
 		post: { id: number; kind: Kind; comments: number };
-		data: Pick<PageData, 'comments' | 'now' | 'person'>;
+		data: Pick<PageData, 'comments' | 'now' | 'person' | 'readOnly'>;
 		form: ActionData;
 		done: Done | undefined;
 		ondone: (answer: Answer | undefined) => void;
@@ -34,6 +34,9 @@
 	const older = $derived(data.comments.older && shown < MOST_COMMENTS);
 	const gone = $derived(form?.why === 'gone');
 	const refused = $derived(form?.text === undefined ? undefined : form);
+	/** Whoever was writing when the hub became read-only keeps their words. */
+	let writing = $state<number>();
+	const keeps = $derived(writing === post.id || refused?.why === 'read-only');
 	const said = $derived.by(() => {
 		const { did } = i18n.t.hiding;
 		if (done === 'saved') return t.saved;
@@ -89,8 +92,10 @@
 	<!-- Who sees the line sees that it changed. -->
 	<p class="read-out" role="status">{said}</p>
 
-	{#if data.person}
-		<div class="add">
+	{#if data.readOnly && !keeps}
+		<!-- The line on top of the page says why. -->
+	{:else if data.person}
+		<div class="add" oninput={() => (writing = post.id)}>
 			<h3 id="add-title">{t.add}</h3>
 			<p id="add-hint">{t.hint[post.kind]}</p>
 			<CommentBox

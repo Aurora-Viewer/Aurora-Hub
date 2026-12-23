@@ -6,6 +6,7 @@ import { database } from '#lib/server/db/index.ts';
 import { readLogin } from '#lib/server/github/account.ts';
 import { signedIn } from '#lib/server/guard.ts';
 import { askReview, cancelReview, readMyPulls } from '#lib/server/reviews.ts';
+import { onlyReads } from '#lib/server/settings.ts';
 import { readWritten } from '#lib/writing/written.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -35,9 +36,12 @@ const answer = (came: AskAnswer) =>
 
 export const actions: Actions = {
 	ask: async (event) => {
-		const { id } = signedIn(event);
+		const person = signedIn(event);
 		const form = await event.request.formData();
-		return answer(await askReview(await database(), id, readNumber(form), typed(form, 'text')));
+		const db = await database();
+		const number = readNumber(form);
+		if (await onlyReads(db, person)) return answer({ why: 'read-only', number });
+		return answer(await askReview(db, person.id, number, typed(form, 'text')));
 	},
 
 	cancel: async (event) => {
