@@ -1,8 +1,8 @@
 <script lang="ts">
 	import IconBack from '@tabler/icons-svelte/icons/arrow-left';
-	import IconChevron from '@tabler/icons-svelte/icons/chevron-down';
 	import { resolve } from '$app/paths';
 	import { agentsAddress } from '#lib/address.ts';
+	import Fold from '#lib/components/Fold.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { PageProps } from './$types';
 
@@ -36,36 +36,33 @@
 			<ul>
 				{#each tools as one (one.name)}
 					<li>
-						<details name="tool">
-							<summary>
+						<Fold name="tool">
+							{#snippet title()}
 								<span class="names">
-									<strong lang="en">{one.title}</strong>
+									<span lang="en">{one.title}</span>
 									<code>{one.name}</code>
 								</span>
-								<IconChevron size={20} aria-hidden="true" />
-							</summary>
-							<div class="inside">
-								<p lang="en">{one.about}</p>
-								<h3>{t.tools.takes}</h3>
-								{#if one.takes.length > 0}
-									<dl>
-										{#each one.takes as take (take.name)}
-											<div>
-												<dt>
-													<code>{take.name}</code>
-													{#if take.needed}<span>{t.tools.needed}</span>{/if}
-												</dt>
-												<dd lang="en">{take.about}</dd>
-											</div>
-										{/each}
-									</dl>
-								{:else}
-									<p>{t.tools.nothing}</p>
-								{/if}
-								<h3>{t.tools.script}</h3>
-								<p><code>{one.method} {one.path}</code></p>
-							</div>
-						</details>
+							{/snippet}
+							<p lang="en">{one.about}</p>
+							<h3>{t.tools.takes}</h3>
+							{#if one.takes.length > 0}
+								<dl>
+									{#each one.takes as take (take.name)}
+										<div>
+											<dt>
+												<code>{take.name}</code>
+												{#if take.needed}<span>{t.tools.needed}</span>{/if}
+											</dt>
+											<dd lang="en">{take.about}</dd>
+										</div>
+									{/each}
+								</dl>
+							{:else}
+								<p>{t.tools.nothing}</p>
+							{/if}
+							<h3>{t.tools.script}</h3>
+							<p><code>{one.method} {one.path}</code></p>
+						</Fold>
 					</li>
 				{/each}
 			</ul>
@@ -98,55 +95,19 @@
 		border-top: 1px solid var(--divider);
 	}
 
-	summary {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 16px;
-		min-height: 52px;
-		padding-block: 12px;
-		list-style: none;
-		cursor: pointer;
-	}
-
-	summary::-webkit-details-marker {
-		display: none;
-	}
-
-	summary > :global(svg) {
-		color: var(--text-3);
-		transition: rotate 0.12s;
-	}
-
-	[open] summary > :global(svg) {
-		rotate: 180deg;
-	}
-
 	.names {
-		min-width: 0;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
 		gap: 0 12px;
 	}
 
-	strong {
-		font-weight: 600;
-	}
-
 	code {
 		color: var(--text-3);
 		font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
 		font-size: 15px;
+		font-weight: 400;
 		overflow-wrap: anywhere;
-	}
-
-	.inside {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		padding-bottom: 24px;
-		color: var(--text-2);
 	}
 
 	h3 {
@@ -191,12 +152,6 @@
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			gap: 64px;
 			align-items: start;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		summary > :global(svg) {
-			transition: none;
 		}
 	}
 </style>

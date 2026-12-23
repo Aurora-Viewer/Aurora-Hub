@@ -241,6 +241,11 @@ test('the answers the team often gives are ready', async ({ page, browser }) => 
 	await said(page, 'Sent.');
 
 	await open(page, '/inbox/replies');
+	// On a slow connection too, "Undo" waits for the list: what comes back is a new reply.
+	await page.route('**/__data.json*', async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		await route.continue();
+	});
 	await button(page, `Remove “${name}”`).click();
 	await said(page, `“${name}” is removed.`);
 	await button(page, 'Undo').click();

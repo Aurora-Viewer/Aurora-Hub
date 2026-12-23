@@ -5,9 +5,8 @@
 	import { getI18n } from '#lib/i18n/context.ts';
 
 	const i18n = getI18n();
-	const links = ['privacy', 'legal'] as const;
 	/** These pages lead there by themselves, or are the place. */
-	const LEAD_THERE = ['/contact', '/post', '/requests'];
+	const LEAD_THERE = ['/contact', '/help', '/post', '/privacy', '/requests'];
 	const contact = $derived(!LEAD_THERE.some((one) => page.route.id?.startsWith(one)));
 </script>
 
@@ -15,11 +14,10 @@
 	<div class="box line">
 		<p>{i18n.t.footer.disclaimer}</p>
 		<nav aria-label={i18n.t.footer.label}>
-			<a href={resolve('/[page=soon]', { page: 'help' })}>{i18n.t.footer.help}</a>
+			<a href={resolve('/help')}>{i18n.t.footer.help}</a>
 			{#if contact}<a href={contactAddress()}>{i18n.t.footer.contact}</a>{/if}
-			{#each links as name (name)}
-				<a href={resolve('/[page=soon]', { page: name })}>{i18n.t.footer[name]}</a>
-			{/each}
+			<a href={resolve('/privacy')}>{i18n.t.footer.privacy}</a>
+			<a href={resolve('/[page=soon]', { page: 'legal' })}>{i18n.t.footer.legal}</a>
 		</nav>
 	</div>
 </footer>

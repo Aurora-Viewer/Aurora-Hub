@@ -2409,10 +2409,257 @@ export const en = {
 		}
 	},
 
+	/** Short answers for residents: src/routes/help. */
+	help: {
+		title: 'Help',
+		intro: 'Short answers to what residents ask most.',
+		ask: 'Not here? Ask the team',
+		groups: {
+			signIn: 'Signing in',
+			posting: 'Posting',
+			after: 'After you post',
+			account: 'Your account'
+		},
+		answers: {
+			'sign-in': {
+				title: 'How do I sign in?',
+				text: [
+					'Log in to Second Life, with any viewer. Then type your username on the hub and press “Send me a code”.',
+					'Our object, “Aurora Hub Login”, says a 6-digit code in your local chat. Only you see it. Type it on the hub and you’re in.',
+					'There is no password, and the hub never asks for one.'
+				]
+			},
+			'no-code': {
+				title: 'The code doesn’t arrive',
+				text: [
+					'Be logged in to Second Life with the same avatar, and scroll up in your local chat: the code may be a few lines higher.',
+					'If you once blocked “Aurora Hub Login” in Second Life, unblock it.',
+					'You can then ask for a new code. Only the newest one works, for 10 minutes.'
+				]
+			},
+			'not-asked': {
+				title: 'I got a code I didn’t ask for',
+				text: [
+					'Someone typed your name, maybe by mistake. Nobody gets in without the code: don’t give it to anyone, and forget about it.'
+				]
+			},
+			kind: {
+				title: 'Is it a problem or an idea?',
+				text: [
+					'A problem: something in Aurora is broken, or doesn’t do what it should.',
+					'An idea: something you would like Aurora to do.',
+					'Anything else goes to the team, in private.'
+				]
+			},
+			same: {
+				title: 'Someone posted it already',
+				text: [
+					'Say “Me too” on the problem, or “I want this” on the idea. One post with many votes helps more than many posts.',
+					'You follow it from then on: we tell you when it changes.'
+				]
+			},
+			language: {
+				title: 'Can I write in my own language?',
+				text: ['Yes. Write in the language that comes easily to you: the team can translate it.']
+			},
+			waiting: {
+				title: 'My post isn’t in the list',
+				text: [
+					'When a Second Life account is brand new, its first post waits until someone of the team has read it. It is in your profile meanwhile, and the bell tells you when it is published.'
+				]
+			},
+			mistake: {
+				title: 'I made a mistake in my post',
+				text: [
+					'Say what is right in a comment. You can change or remove your own comments.',
+					'If something has to go from a post, such as a detail about you, write to the team.'
+				]
+			},
+			adult: {
+				title: 'My picture has adult content',
+				text: [
+					'Tick “Adult content” under it when you add it. Readers see it blurred until they ask to see it.'
+				]
+			},
+			words: { title: 'What does the word under a post mean?', text: [] },
+			dates: {
+				title: 'When will it be done?',
+				text: [
+					'The team doesn’t promise dates. The page of a post shows how far it is, and it moves by itself.'
+				]
+			},
+			news: {
+				title: 'How do I know when it changes?',
+				text: [
+					'The bell at the top has the news of the posts you follow. The star on a post follows it, or stops.',
+					'The hub also tells you in your local chat in Second Life, once an hour at most. You can switch that off in your settings.'
+				]
+			},
+			decide: {
+				title: 'Who decides?',
+				text: [
+					'People of the Aurora team. Your votes show them what matters most to residents.',
+					'An AI helps to find posts that say the same. It only suggests: it never closes, changes or refuses a post.'
+				]
+			},
+			known: {
+				title: 'What does the hub know about me?',
+				text: ['Your Second Life name, what you write here, and very little else.']
+			},
+			leave: {
+				title: 'How do I get my data, or delete my account?',
+				text: [
+					'Both are in your settings.',
+					'When you delete your account, your votes and your private requests go. Your posts and comments stay for everyone else, without your name.'
+				]
+			}
+		},
+		/** What each word under a post means, in the order they come. */
+		words: {
+			new: 'Nobody in the team has looked at it yet.',
+			review: 'The team is looking at it.',
+			planned: 'The team said yes. Nobody has started yet.',
+			working: 'Someone is on it.',
+			fixed: 'It’s done, and comes with the next update of Aurora.',
+			released: 'It’s in Aurora: update your viewer to have it.',
+			declined: 'The team won’t do it, and says why. The votes still count: it can change its mind.'
+		}
+	},
+
+	/** What the hub does with what it knows: src/routes/privacy. */
+	privacy: {
+		title: 'Privacy',
+		intro: 'What the hub knows about you, who sees it, and for how long.',
+		changed: (day: string) => `Last changed on ${days.full(day)}`,
+		short: {
+			password: 'No password, no e-mail address: the hub never asks for them.',
+			ads: 'No ads, no tracking, and nothing is ever sold.',
+			public: 'What you post is public, with your Second Life name. Your private requests are not.',
+			choice: 'You can take your data with you, or delete your account, whenever you like.'
+		},
+		kept: {
+			title: 'What the hub keeps',
+			what: 'What',
+			why: 'Why',
+			seen: 'Who sees it',
+			until: 'How long',
+			rows: {
+				name: {
+					what: 'Your Second Life name, and the key of your avatar',
+					why: 'To know that it’s you',
+					seen: 'The name: everyone. The key: nobody',
+					until: 'As long as you have an account here'
+				},
+				age: {
+					what: 'The age of your Second Life account, and whether it has payment info on file',
+					why: 'To check the first posts of brand-new accounts',
+					seen: 'The moderators see the age, when a post waits for them',
+					until: 'As long as you have an account here'
+				},
+				writing: {
+					what: 'Your posts, comments and pictures',
+					why: 'It’s what the hub is for',
+					seen: 'Everyone',
+					until:
+						'They stay when you delete your account, without your name. A comment you remove is erased after an hour'
+				},
+				votes: {
+					what: 'Your votes, the posts you follow, your photo and your settings',
+					why: 'To count, to tell you the news, and to show the hub the way you like it',
+					seen: 'Your photo and the number of votes: everyone. The rest: nobody',
+					until: 'As long as you have an account here'
+				},
+				requests: {
+					what: 'Your private requests to the team',
+					why: 'To answer you',
+					seen: 'You, and those in the team who answer them',
+					until: 'One year after a request is closed'
+				},
+				sessions: {
+					what: 'Where you’re signed in: the kind of device, the browser, the country and the last visit',
+					why: 'So that you can spot one that isn’t yours',
+					seen: 'You alone',
+					until: 'Until you sign out, or 30 days after your last visit'
+				},
+				github: {
+					what: 'If you link your GitHub account: its name, its number and your pull requests',
+					why: 'To show you how they are going, and to ask for reviews',
+					seen: 'You, and those in the team who review them',
+					until: 'Until you unlink it. A pull request: one month after it ends'
+				},
+				agents: {
+					what: 'If you connect an AI agent: the name you gave it, and when it last came',
+					why: 'To let it in, and to say what it wrote',
+					seen: 'Its name: whoever reads what it wrote. The rest: you alone',
+					until: 'Until its last day, or until you stop it'
+				},
+				crashes: {
+					what: 'Crash reports of Aurora Viewer: its version, the computer, and what went wrong. Not who sent them',
+					why: 'To fix the crashes',
+					seen: 'The developers, the project managers and the founders'
+				},
+				team: {
+					what: 'If you’re in the team: what you decide, and what you write on its pages',
+					why: 'To know who did what',
+					seen: 'The team, and everyone for what it publishes. The log of decisions: the founders',
+					until: 'It stays when you delete your account, without your name'
+				},
+				address: {
+					what: 'The IP address you come from',
+					why: 'To stop whoever asks for code after code',
+					seen: 'Nobody',
+					until:
+						'An hour at most, and never with your name. The server may note it when something breaks, until newer notes take its place'
+				}
+			},
+			months: (count: number) => plural(count, 'month', 'months'),
+			copies:
+				'Every night, the hub makes a copy of everything, in case something breaks. It keeps each one for two weeks: what you delete leaves the last copy after that.'
+		},
+		others: {
+			title: 'Who else gets something',
+			rows: {
+				'second-life': {
+					name: 'Second Life',
+					text: 'Our object there says your code in your local chat, and the news of your posts if you leave that on. Linden Lab carries these messages, like any chat.'
+				},
+				github: {
+					name: 'GitHub',
+					text: 'When the team starts to work on a post, its title and its text go to GitHub, where everyone can read them. Your name and your pictures don’t.'
+				},
+				ai: {
+					name: 'Anthropic, for its AI, Claude',
+					text: 'It reads the titles, the texts and the pictures of posts, and the title of the one you’re writing, to find those that say the same, to spot spam and to translate for the team. It never gets your name, a private request, or a picture marked as adult. It also gets what each kind of crash looks like, never the reports.'
+				}
+			},
+			nobody: 'Nobody else gets anything, and the hub loads nothing from another site.'
+		},
+		cookies: {
+			title: 'Cookies',
+			intro: 'Only those the hub can’t work without. None of them follows you.',
+			rows: {
+				session: { what: 'That you’re signed in', until: '30 days' },
+				code: { what: 'That you’re typing your code', until: '30 minutes' },
+				language: { what: 'The language you chose', until: 'One year' },
+				zone: { what: 'Your time zone, to show the right hours', until: 'One year' },
+				goodbye: { what: 'That you just deleted your account', until: 'One minute' }
+			},
+			draft: 'The text of a post stays in your browser until you send it or close the tab.'
+		},
+		choices: {
+			title: 'What you can do',
+			settings: 'Download what the hub has about you, or delete your account',
+			toSettings: 'Your settings',
+			ask: 'Have something corrected or removed, or ask a question',
+			complain:
+				'If our answer isn’t enough, you can complain to the authority that protects personal data in your country.',
+			source: 'The code of the hub is public: anyone can check what this page says.',
+			toSource: 'See the code'
+		}
+	},
+
 	soon: {
 		titles: {
-			help: 'Help',
-			privacy: 'Privacy',
 			legal: 'Legal notice'
 		},
 		text: 'This page is not ready yet.',
