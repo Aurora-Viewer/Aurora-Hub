@@ -8,6 +8,7 @@
 	import Footer from '#lib/components/Footer.svelte';
 	import FreezeStrip from '#lib/components/FreezeStrip.svelte';
 	import Header from '#lib/components/Header.svelte';
+	import BackupStrip from '#lib/components/BackupStrip.svelte';
 	import MaintenanceStrip from '#lib/components/MaintenanceStrip.svelte';
 	import NewsPopup from '#lib/components/NewsPopup.svelte';
 	import NextEvent from '#lib/components/NextEvent.svelte';
@@ -63,6 +64,7 @@
 		readOnly={data.readOnly}
 		bench={data.bench}
 	/>
+	{#if data.backups}<BackupStrip backups={data.backups} now={data.at} />{/if}
 	{#if data.maintenance}<MaintenanceStrip readOnly={data.readOnly} />{/if}
 	<FreezeStrip freeze={data.freeze} person={data.person} />
 	{#if data.next}

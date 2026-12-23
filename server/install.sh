@@ -21,7 +21,7 @@ from=$(dirname -- "$(readlink --canonicalize -- "$0")")
 echo "Programs…"
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1
 apt-get update -qq
-apt-get install -y -qq cosign podman postgresql skopeo >/dev/null
+apt-get install -y -qq age cosign podman postgresql skopeo >/dev/null
 systemctl enable --quiet --now postgresql
 for _ in {1..30}; do
 	if pg_isready --quiet; then break; fi
@@ -34,12 +34,13 @@ pg_isready --quiet || {
 
 echo "Files…"
 install --directory /usr/local/lib/aurora-hub /etc/containers/systemd
-for tool in verify update backup restore login-key founder; do
+for tool in verify update backup away restore login-key founder; do
 	install --mode=755 "$from/$tool.sh" "/usr/local/lib/aurora-hub/$tool"
 done
 install --mode=644 "$from/hub.caddy" "$from/back-in-a-moment.html" /usr/local/lib/aurora-hub/
 install --mode=644 "$from"/units/aurora-hub-*.{service,socket,timer} /etc/systemd/system/
 install --mode=700 --directory "/var/lib/aurora-hub/$site" "/var/backups/aurora-hub/$site"
+install --mode=755 --directory "/var/lib/aurora-hub/$site/backups"
 
 # The hub's own account, which cannot sign in. PostgreSQL knows it by its name: there is no password
 # to keep.

@@ -26,6 +26,7 @@ report() {
 	sudo systemctl status --no-pager --lines=0 "$name.service" || true
 	sudo journalctl --no-pager --output=short-precise \
 		--unit="$name.service" --unit="aurora-hub-update@test.service" \
+		--unit="aurora-hub-backup@test.service" --unit="aurora-hub-away@test.service" \
 		--unit=aurora-site-update.service || true
 	echo "::endgroup::"
 }
@@ -248,6 +249,119 @@ sudo sh -c "head --bytes=2000 '$good' >/tmp/damaged.dump"
 if sudo "$tools/restore" test /tmp/damaged.dump; then fail "A damaged file was accepted"; fi
 [[ $(posts) == "$before" ]] || fail "The database changed"
 answers
+took
+
+step "The night's backup, with no other place to send it to yet"
+sudo systemctl start aurora-hub-backup@test.service
+if sudo systemctl is-failed aurora-hub-away@test.service; then fail "It failed with nowhere to go"; fi
+marks=/var/lib/aurora-hub/test/backups
+sudo podman exec "$name" test -e /run/backups/here || fail "The hub does not see the last backup"
+if sudo test -e "$marks/away"; then fail "It says that a backup left"; fi
+took
+
+step "A storage like OVH's: FTP, encrypted or nothing"
+storage=/srv/storage
+there=$storage/aurora-hub/test
+sudo apt-get install -y -qq vsftpd >/dev/null
+sudo useradd --create-home --home-dir "$storage" --shell /bin/bash storage
+# A quote and a backslash: whoever made the password did not think of us.
+password="$(openssl rand -hex 12)\"\\x"
+echo "storage:$password" | sudo chpasswd
+(
+	cd /tmp
+	openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj '/CN=Made-up authority' \
+		-keyout authority.key -out authority.crt 2>/dev/null
+	openssl req -newkey rsa:2048 -nodes -subj '/CN=storage' -keyout storage.key -out storage.csr 2>/dev/null
+	openssl x509 -req -in storage.csr -CA authority.crt -CAkey authority.key -days 2 \
+		-extfile <(echo 'subjectAltName=DNS:ftpback-test1-1.mybackup.ovh.net') -out storage.crt 2>/dev/null
+)
+sudo install --mode=600 /tmp/storage.key /tmp/storage.crt /etc/ssl/private/
+sudo tee /etc/vsftpd.conf >/dev/null <<'EOF'
+listen=YES
+listen_ipv6=NO
+local_enable=YES
+write_enable=YES
+chroot_local_user=YES
+allow_writeable_chroot=YES
+secure_chroot_dir=/var/run/vsftpd/empty
+pam_service_name=vsftpd
+ssl_enable=YES
+force_local_logins_ssl=YES
+force_local_data_ssl=YES
+rsa_cert_file=/etc/ssl/private/storage.crt
+rsa_private_key_file=/etc/ssl/private/storage.key
+EOF
+sudo systemctl restart vsftpd
+echo '127.0.0.1 ftpback-test1-1.mybackup.ovh.net' | sudo tee --append /etc/hosts >/dev/null
+# What a person types, with the name OVH shows them. They read the key, then paste it back.
+setup() {
+	{
+		printf '%s\n' ftpback-test1-1.ip-192-0-2.net storage "$1" ''
+		for _ in {1..100}; do
+			if sudo test -s /var/lib/aurora-hub/away/key.new; then break; fi
+			sleep 0.1
+		done
+		echo
+		echo "not the key"
+		echo
+		sudo grep '^AGE-SECRET-KEY-' /var/lib/aurora-hub/away/key.new
+	} | sudo "$tools/away" setup
+}
+refused() {
+	printf '%s\n' ftpback-test1-1.mybackup.ovh.net storage "$@" | sudo "$tools/away" setup || return 0
+	return 1
+}
+refused "$password" || fail "A storage nobody vouches for was trusted"
+sudo install --mode=644 /tmp/authority.crt /usr/local/share/ca-certificates/made-up.crt
+sudo update-ca-certificates >/dev/null
+refused wrong || fail "A wrong password was taken"
+if sudo "$tools/away" send test; then fail "It sent something without a key"; fi
+took
+
+step "Each backup goes there, locked"
+sudo install --owner=storage --directory "$there"
+sudo -u storage tee "$storage/theirs.txt" "$there/theirs.txt" >/dev/null <<<'Not of the hub'
+old=$(date --utc --date='15 days ago' +%Y-%m-%dT%H%M%SZ).dump.age
+recent=$(date --utc --date='13 days ago' +%Y-%m-%dT%H%M%SZ).dump.age
+sudo -u storage touch "$there/$old" "$there/$recent"
+if ! setup "$password"; then fail "The storage was not taken"; fi
+last=$(sudo ls /var/backups/aurora-hub/test | tail --lines=1)
+[[ $(sudo ls "$there") == "$(printf '%s\n' "$recent" "$last.age" theirs.txt | sort)" ]] ||
+	fail "Not what should be there: $(sudo ls "$there")"
+sudo head --bytes=21 "$there/$last.age" | grep --quiet 'age-encryption.org/v1' || fail "It is not locked"
+sudo test -e "$storage/theirs.txt" || fail "A file that is not of the hub is gone"
+sudo podman exec "$name" test -e /run/backups/away || fail "The hub does not know that it left"
+sleep 1
+sudo systemctl start aurora-hub-backup@test.service
+last=$(sudo ls /var/backups/aurora-hub/test | tail --lines=1)
+for _ in {1..60}; do
+	if [[ $(systemctl show --property=SubState --value aurora-hub-away@test.service) == dead ]]; then
+		if sudo test -e "$there/$last.age"; then break; fi
+	fi
+	sleep 0.5
+done
+sudo "$tools/away" list test | grep --quiet --line-regexp "$last.age" || fail "The night's backup did not go"
+took
+
+step "A copy damaged there is noticed, and made again"
+sudo sh -c "head --bytes=3000 /dev/urandom >'$there/$last.age'"
+sudo "$tools/away" send test
+sudo sh -c "head --bytes=-1 '$there/$last.age' >/tmp/cut && cat /tmp/cut >'$there/$last.age'"
+if sudo "$tools/away" fetch test "$last.age"; then fail "A damaged copy came back as if it was good"; fi
+sudo test -e "/var/backups/aurora-hub/test/$last" || fail "The good one on the server is gone"
+sudo "$tools/away" send test
+took
+
+step "The server is lost: everything comes back from there"
+keep=$(sudo grep '^AGE-SECRET-KEY-' /var/lib/aurora-hub/away/key)
+sudo sh -c 'rm -r /var/lib/aurora-hub/away /var/backups/aurora-hub/test/*.dump'
+sudo -u postgres psql --quiet --dbname="$name" --command='truncate post cascade'
+refused "$password" 'not a key' || fail "Something that is not a key was taken"
+printf '%s\n' ftpback-test1-1.mybackup.ovh.net storage "$password" "$keep" | sudo "$tools/away" setup
+sudo "$tools/away" fetch test
+sudo "$tools/restore" test "/var/backups/aurora-hub/test/$last"
+[[ $(posts) == "$before" ]] || fail "The posts did not come back"
+if sudo "$tools/away" fetch test ../../theirs.txt; then fail "It takes any file"; fi
 took
 
 step "PostgreSQL restarts: the hub is still there"

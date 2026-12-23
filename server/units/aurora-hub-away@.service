@@ -1,0 +1,15 @@
+[Unit]
+Description=Send the last backup of Aurora Hub (%i) to another place
+Wants=network-online.target
+After=network-online.target
+# Once someone ran "away setup".
+ConditionPathExists=/var/lib/aurora-hub/away/key
+# That place can be away for a while.
+StartLimitIntervalSec=6h
+StartLimitBurst=5
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/aurora-hub/away send %i
+Restart=on-failure
+RestartSec=20min

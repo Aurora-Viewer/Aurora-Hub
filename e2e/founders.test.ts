@@ -165,6 +165,8 @@ test('a setting is saved at once, and the login object answers', async ({ page }
 	await menu.selectOption(before);
 	await expect(chosen).toHaveText(before);
 
+	await expect(main(page)).toContainText('Up to date');
+	await expect(main(page)).toContainText('Last one: 9 hours ago');
 	await expect(main(page)).toContainText('Online');
 	await main(page).getByRole('button', { name: 'Send me a test' }).click();
 	await expect(main(page)).toContainText('Sent. Look at your local chat in Second Life.');

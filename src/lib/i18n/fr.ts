@@ -1117,6 +1117,23 @@ export const fr: Messages = {
 				'Il n’a pas répondu. Regardez l’objet dans Second Life\u00a0: il faut peut-être le redémarrer.',
 			message: 'Aurora Hub\u00a0: ça marche\u202f! Ceci est seulement un test.'
 		},
+		backups: {
+			title: 'Sauvegardes',
+			hint: 'Chaque nuit, le serveur copie tout ce qu’a le hub, et envoie une copie verrouillée ailleurs.',
+			is: {
+				none: 'Aucune pour l’instant',
+				'here-only': 'Seulement sur ce serveur',
+				safe: 'À jour',
+				stuck: 'Ne partent plus du serveur',
+				stopped: 'Arrêtées'
+			},
+			last: (ago) => `Dernière\u00a0: ${ago}`,
+			strip: {
+				stuck: (ago) =>
+					`Les sauvegardes du hub ne partent plus du serveur. Dernier envoi\u00a0: ${ago}.`,
+				stopped: (ago) => `Les sauvegardes du hub se sont arrêtées. Dernière\u00a0: ${ago}.`
+			}
+		},
 
 		log: {
 			empty: 'Rien pour le moment.',
@@ -2574,7 +2591,7 @@ export const fr: Messages = {
 			},
 			months: (count) => plural(count, 'mois', 'mois'),
 			copies:
-				'Chaque nuit, le hub fait une copie de tout, au cas où quelque chose casserait. Il garde chacune deux semaines\u00a0: ensuite, ce que vous avez supprimé quitte la dernière copie.'
+				'Chaque nuit, le hub fait une copie de tout, au cas où quelque chose casserait. L’une reste sur le serveur, et une autre, verrouillée, va dans un autre endroit du même hébergeur. Chacune est gardée deux semaines\u00a0: ensuite, ce que vous avez supprimé quitte la dernière copie.'
 		},
 		others: {
 			title: 'Qui d’autre reçoit quelque chose',
