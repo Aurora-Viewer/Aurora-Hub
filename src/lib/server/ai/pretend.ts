@@ -93,15 +93,19 @@ function name({ kind, where }: Crash) {
 	};
 }
 
+/** "The posts of the site:", then one on each line. */
+const readPosts = (list = '') =>
+	list
+		.split('\n')
+		.slice(1)
+		.map((line) => JSON.parse(line) as [number, string, string]);
+
 /** Those of the posts that say the same. A post is never asked about itself. */
-function findSame(asked: string, posts: [number, string, string][]) {
-	const [, written = '', language = ''] =
-		/^The new post:\n(.*)\n\nWrite each "why" in (\w+)\.$/.exec(asked) ?? [];
-	const same = KNOWS.filter(({ when }) => when.test(written)).flatMap(({ post, close, why }) => {
+function findSame(written: string, posts: [number, string, string][], language = 'English') {
+	return KNOWS.filter(({ when }) => when.test(written)).flatMap(({ post, close, why }) => {
 		const [id] = posts.find(([, , title]) => post.test(title)) ?? [];
 		return id ? [{ post: id, why: why[language as keyof typeof why], close }] : [];
 	});
-	return { same };
 }
 
 const answer = (status: number, body: object): Answered => ({
@@ -113,6 +117,7 @@ const refuse = (status: number, type: string, message: string) =>
 	answer(status, { type: 'error', error: { type, message } });
 
 interface Sent {
+	model: string;
 	system: { text: string }[];
 	messages: { content: { type: string; text?: string }[] }[];
 }
@@ -128,19 +133,22 @@ export const pretendClaude: WayOut = (_, { path, headers = {}, body }) => {
 		if (key.includes('empty')) {
 			return refuse(400, 'invalid_request_error', 'Your credit balance is too low');
 		}
-		const { system, messages } = JSON.parse(body ?? '') as Sent;
+		const { model, system, messages } = JSON.parse(body ?? '') as Sent;
 		const content = messages[0]?.content ?? [];
 		const asked = content.at(-1)?.text ?? '';
 		const [, seen] = /^The post:\n(.*)$/.exec(asked) ?? [];
 		const [, crashed] = /^The crash:\n(.*)$/.exec(asked) ?? [];
 		const pictures = content.filter(({ type }) => type === 'image').length;
-		const posts = (seen || crashed ? '' : (system.at(-1)?.text ?? ''))
-			.split('\n')
-			.slice(1)
-			.map((line) => JSON.parse(line) as [number, string, string]);
 		const answered = () => {
 			if (crashed) return name(JSON.parse(crashed) as Crash);
-			return seen ? look(JSON.parse(seen) as Look, pictures) : findSame(asked, posts);
+			if (seen) return look(JSON.parse(seen) as Look, pictures);
+			if (model.includes('haiku')) {
+				const posts = readPosts(system.at(-1)?.text);
+				return { posts: findSame(asked, posts).map(({ post }) => post) };
+			}
+			const [, list, written = '', language] =
+				/^(.*)\n\nThe new post:\n(.*)\n\nWrite each "why" in (\w+)\.$/s.exec(asked) ?? [];
+			return { same: findSame(written, readPosts(list), language) };
 		};
 		return answer(200, {
 			id: 'msg_made_up',
@@ -153,7 +161,7 @@ export const pretendClaude: WayOut = (_, { path, headers = {}, body }) => {
 				input_tokens: 200,
 				output_tokens: 150,
 				cache_creation_input_tokens: 0,
-				cache_read_input_tokens: 40 * posts.length
+				cache_read_input_tokens: 0
 			}
 		});
 	};
