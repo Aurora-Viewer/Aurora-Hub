@@ -230,22 +230,29 @@ export async function countBlocks(db: Database, now = new Date()): Promise<numbe
 	return found?.count ?? 0;
 }
 
+/**
+ * Those that are over: for a year with an account, and no longer without one. Whoever ended one has its
+ * Undo all the same.
+ */
+export async function eraseOldBlocks(db: Pick<Database, 'delete'>, now: Date): Promise<void> {
+	const ago = (time: number) => new Date(now.getTime() - time);
+	const over = or(lte(block.endedAt, ago(UNDO_LASTS)), lte(block.until, now));
+	const long = or(lte(block.endedAt, ago(KEPT)), lte(block.until, ago(KEPT)));
+	await db.delete(block).where(or(and(isNull(block.personId), over), long));
+}
+
 /** An avatar signs in: what was decided about it before its account was deleted still counts. */
 export async function findBlockAgain(
 	step: Pick<Database, 'update' | 'delete'>,
 	{ id, avatarKey }: { id: string; avatarKey: string },
 	now: Date
 ): Promise<void> {
-	// Over: for a year with an account, and no longer without one.
-	const over = or(lte(block.endedAt, now), lte(block.until, now));
-	const long = new Date(now.getTime() - KEPT);
-	await step
-		.delete(block)
-		.where(or(and(isNull(block.personId), over), lte(block.endedAt, long), lte(block.until, long)));
+	await eraseOldBlocks(step, now);
+	// One that was just ended is theirs too: Undo blocks them again.
 	await step
 		.update(block)
 		.set({ personId: id })
-		.where(and(eq(block.avatarHash, fingerprint(avatarKey)), isNull(block.personId), holds(now)));
+		.where(and(eq(block.avatarHash, fingerprint(avatarKey)), isNull(block.personId)));
 }
 
 /** Someone deletes their account. One that holds stays without their name, the others go. */

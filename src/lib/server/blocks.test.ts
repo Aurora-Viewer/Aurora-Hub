@@ -256,7 +256,11 @@ describe('a deleted account', () => {
 			id: one?.id,
 			username: null
 		});
-		expect((await read(await openSession(db, author.avatar, { now }))).blocked).toBeNull();
+		const token = await openSession(db, author.avatar, { now });
+		expect((await read(token)).blocked).toBeNull();
+		// They came back, and the moderator still has the Undo of that hour.
+		await blockAgain(db, moderator.who, one?.id ?? 0, later(UNDO_LASTS - 1));
+		expect((await read(token)).blocked).toMatchObject({ fault: 'rude' });
 	});
 
 	it('leaves nothing of one that was over', async () => {

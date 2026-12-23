@@ -14,7 +14,7 @@ export const BROWSER_LASTS = 365 * 24 * 3_600_000;
 const hashOf = (browser: string, avatarKey: string) => fingerprint(`${browser} ${avatarKey}`);
 
 type Reader = Pick<Database, 'select'>;
-type Writer = Pick<Database, 'delete' | 'insert'>;
+type Writer = Pick<Database, 'insert'>;
 
 /** The fingerprint of a browser where this avatar signed in before. Of another one, nothing. */
 export async function findBrowser(
@@ -35,6 +35,13 @@ export async function findBrowser(
 	return known?.browserHash;
 }
 
+/** Nobody signed in there for a year. */
+export async function eraseOldBrowsers(db: Database, now: Date): Promise<void> {
+	await db
+		.delete(knownBrowser)
+		.where(lte(knownBrowser.lastUsedAt, new Date(now.getTime() - BROWSER_LASTS)));
+}
+
 /** Someone just signed in there. */
 export async function keepBrowser(
 	db: Writer,
@@ -42,9 +49,6 @@ export async function keepBrowser(
 	{ id, avatarKey }: { id: string; avatarKey: string },
 	now: Date
 ): Promise<void> {
-	await db
-		.delete(knownBrowser)
-		.where(lte(knownBrowser.lastUsedAt, new Date(now.getTime() - BROWSER_LASTS)));
 	await db
 		.insert(knownBrowser)
 		.values({ browserHash: hashOf(browser, avatarKey), personId: id, lastUsedAt: now })

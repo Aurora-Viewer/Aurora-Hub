@@ -2737,26 +2737,28 @@ export const en = {
 					what: 'Your Second Life name, and the key of your avatar',
 					why: 'To know that it’s you',
 					seen: 'The name: everyone. The key: nobody',
-					until: 'As long as you have an account here'
+					until:
+						'As long as you have an account here. When someone types your name to get a code: one day, even without an account'
 				},
 				age: {
-					what: 'The age of your Second Life account, and whether it has payment info on file',
+					what: 'The age of your Second Life account, and whether it has payment info on file: yes or no, never which',
 					why: 'To check the first posts of brand-new accounts',
-					seen: 'The moderators see the age, when a post waits for them',
-					until: 'As long as you have an account here'
+					seen: 'The moderators see the age, when a post waits for them. The rest: nobody',
+					until: 'As long as your name'
 				},
 				writing: {
 					what: 'Your posts, comments and pictures',
 					why: 'It’s what the hub is for',
-					seen: 'Everyone',
+					seen: 'Everyone. A post that waits for a moderator, or what one hid: you and the moderators',
 					until:
-						'They stay when you delete your account, without your name. A comment you remove is erased after an hour'
+						'They stay when you delete your account, without your name. Those that were never public are erased. When you correct a text, the old one is erased at once. A comment you remove is erased after an hour'
 				},
 				votes: {
-					what: 'Your votes, the posts you follow, your photo and your settings',
+					what: 'Your votes, the posts you follow, the news you have read and when, your photo and your settings',
 					why: 'To count, to tell you the news, and to show the hub the way you like it',
 					seen: 'Your photo and the number of votes: everyone. The rest: nobody',
-					until: 'As long as you have an account here'
+					until:
+						'As long as you have an account here. A photo you change or remove is erased after an hour'
 				},
 				reports: {
 					what: 'What you report to the moderators',
@@ -2769,16 +2771,16 @@ export const en = {
 					why: 'So that it ends on its day',
 					seen: 'You and the moderators',
 					until:
-						'One year after it ends. If you delete your account before it ends, a mark of your avatar stays until then'
+						'One year after it ends. If you delete your account before it ends, the block stays until then, with a fingerprint of your avatar’s key instead of your name'
 				},
 				requests: {
 					what: 'Your private requests to the team',
 					why: 'To answer you',
 					seen: 'You, and those in the team who answer them',
-					until: 'One year after a request is closed'
+					until: 'One year after a request is closed, or until you delete your account'
 				},
 				sessions: {
-					what: 'Where you’re signed in: the kind of device, the browser, the country and the last visit',
+					what: 'Where you’re signed in: the kind of device, the browser, the system, the country of its time zone, the day you signed in and the last visit',
 					why: 'So that you can spot one that isn’t yours',
 					seen: 'You alone',
 					until: 'Until you sign out, or 30 days after your last visit'
@@ -2790,19 +2792,21 @@ export const en = {
 					until: 'One year after you last signed in there'
 				},
 				github: {
-					what: 'If you link your GitHub account: its name, its number and your pull requests',
-					why: 'To show you how they are going, and to ask for reviews',
-					seen: 'You, and those in the team who review them',
-					until: 'Until you unlink it. A pull request: one month after it ends'
+					what: 'If you link your GitHub account: its name, its number and your pull requests. If you answer reviews for the team, also a locked key, with which the hub writes your answer there in your name',
+					why: 'To show you how they are going, to ask for reviews, and to put your name there on the work you take',
+					seen: 'The account: you and the team. The pull requests: you, and those in the team who review them. The key: nobody',
+					until:
+						'Until you unlink it. The key: also until you stop answering reviews. A pull request: one month after it ends'
 				},
 				agents: {
-					what: 'If you connect an AI agent: the name you gave it, and when it last came',
+					what: 'If you connect an AI agent: the name you gave it, whether it may change things, until when, and when it last came',
 					why: 'To let it in, and to say what it wrote',
 					seen: 'Its name: whoever reads what it wrote. The rest: you alone',
-					until: 'Until its last day, or until you stop it'
+					until:
+						'Until its last day, or an hour after you stop it. Its name stays beside what it wrote'
 				},
 				crashes: {
-					what: 'Crash reports of Aurora Viewer: its version, the computer, and what went wrong. Not who sent them',
+					what: 'Crash reports of Aurora Viewer: its version, the system, the processor, the memory, the graphics card, the settings that were on, and what went wrong. Not who sent them',
 					why: 'To fix the crashes',
 					seen: 'The developers, the project managers and the founders'
 				},
@@ -2814,47 +2818,53 @@ export const en = {
 				},
 				address: {
 					what: 'The IP address you come from',
-					why: 'To stop whoever asks for code after code',
+					why: 'To stop whoever asks for code after code, or sends too many crash reports',
 					seen: 'Nobody',
 					until:
-						'A day at most, in the memory of the server, and never beside your name. The server may note it when something breaks, until newer notes take its place'
+						'In the memory of the server, never beside your name: one day after you ask for a code, one hour after a crash report. The server may note it when something breaks, until newer notes take its place'
 				}
 			},
 			months: (count: number) => plural(count, 'month', 'months'),
+			nobody:
+				'“Nobody” means that the hub never shows it to anyone. Whoever looks after the server can open its database, to repair it.',
 			copies:
-				'Every night, the hub makes a copy of everything, in case something breaks. One stays on the server; another, locked, goes to another place of the same host. Each is kept for two weeks: what you delete leaves the last copy after that.'
+				'Every ten minutes, the hub erases what has reached the end of its time. Every night, it makes a copy of everything, in case something breaks. One stays on the server; another, locked, goes to another place of the same host. Each is kept for two weeks: what you delete leaves the last copy after that.'
 		},
 		others: {
 			title: 'Who else gets something',
 			rows: {
 				'second-life': {
 					name: 'Second Life',
-					text: 'Our object there says your code in your local chat, and the news of your posts if you leave that on. Linden Lab carries these messages, like any chat.'
+					text: 'Our object there looks up the name you type: your avatar, the age of your account, and whether it has payment info on file. It says your code in your local chat, and your news from the hub if you leave that on. Linden Lab carries these messages, like any chat.'
 				},
 				github: {
 					name: 'GitHub',
-					text: 'When the team starts to work on a post, its title and its text go to GitHub, where everyone can read them. Your name and your pictures don’t.'
+					text: 'When the team decides to work on a post, the hub sends GitHub its title, its texts, the version of Aurora, how many votes and pictures it has, and its address here. Everyone can read them there. Your name and your pictures don’t go.'
 				},
 				ai: {
 					name: 'Anthropic, for its AI, Claude',
-					text: 'It reads the titles, the texts and the pictures of posts, and the title of the one you’re writing, to find those that say the same, to spot spam and to translate for the team. It never gets your name, a private request, or a picture marked as adult. It also gets what each kind of crash looks like, never the reports.'
+					text: 'It reads the titles, the texts and the pictures of posts, and the title of the one you’re writing, to find those that say the same, to spot spam and pictures for adults, and to translate for the team. The hub never sends it your name, a private request, or a picture marked as adult. For each kind of crash, it gets where in the program it happens, how many reports there are, and from which versions, systems, graphics cards and settings. Never a report.'
 				}
 			},
-			nobody: 'Nobody else gets anything, and the hub loads nothing from another site.'
+			nobody:
+				'Linden Lab, GitHub and Anthropic are companies in the United States: what they get goes there. Nobody else gets anything, and the hub loads nothing from another site.'
 		},
 		cookies: {
 			title: 'Cookies',
-			intro: 'Only those the hub can’t work without. None of them follows you.',
+			intro: 'They make the hub work and keep your choices. None of them follows you.',
 			rows: {
 				session: { what: 'That you’re signed in', until: '30 days' },
 				code: { what: 'That you’re typing your code', until: '30 minutes' },
 				browser: { what: 'That someone signed in here before', until: 'One year' },
 				language: { what: 'The language you chose', until: 'One year' },
-				zone: { what: 'Your time zone, to show the right hours', until: 'One year' },
+				zone: {
+					what: 'If you’re in the team: your time zone, for the hours of the calendar',
+					until: 'One year'
+				},
 				goodbye: { what: 'That you just deleted your account', until: 'One minute' }
 			},
 			draft:
-				'The text of a post stays in your browser until you send it or close the tab. Your browser also keeps when it last showed you news.'
+				'The text of a post or of a private request stays in your browser until you send it or close the tab. Only the title of a post leaves before: the hub looks for posts that say the same, and forgets it an hour later. Your browser also keeps when it last showed you news.'
 		},
 		choices: {
 			title: 'What you can do',

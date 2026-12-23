@@ -2646,26 +2646,28 @@ export const fr: Messages = {
 					what: 'Votre nom Second Life, et la clé de votre avatar',
 					why: 'Pour savoir que c’est vous',
 					seen: 'Le nom\u00a0: tout le monde. La clé\u00a0: personne',
-					until: 'Tant que vous avez un compte ici'
+					until:
+						'Tant que vous avez un compte ici. Quand quelqu’un tape votre nom pour avoir un code\u00a0: un jour, même sans compte'
 				},
 				age: {
-					what: 'L’âge de votre compte Second Life, et s’il a un moyen de paiement enregistré',
+					what: 'L’âge de votre compte Second Life, et s’il a un moyen de paiement enregistré\u00a0: oui ou non, jamais lequel',
 					why: 'Pour vérifier les premiers sujets des comptes tout neufs',
-					seen: 'Les modérateurs voient l’âge, quand un sujet les attend',
-					until: 'Tant que vous avez un compte ici'
+					seen: 'Les modérateurs voient l’âge, quand un sujet les attend. Le reste\u00a0: personne',
+					until: 'Aussi longtemps que votre nom'
 				},
 				writing: {
 					what: 'Vos sujets, vos commentaires et vos images',
 					why: 'Le hub est fait pour ça',
-					seen: 'Tout le monde',
+					seen: 'Tout le monde. Un sujet qui attend un modérateur, ou ce que l’un d’eux a masqué\u00a0: vous et les modérateurs',
 					until:
-						'Ils restent quand vous supprimez votre compte, sans votre nom. Un commentaire que vous retirez est effacé au bout d’une heure'
+						'Ils restent quand vous supprimez votre compte, sans votre nom. Ceux qui n’ont jamais été publics sont effacés. Quand vous corrigez un texte, l’ancien est effacé tout de suite. Un commentaire que vous retirez est effacé au bout d’une heure'
 				},
 				votes: {
-					what: 'Vos votes, les sujets que vous suivez, votre photo et vos réglages',
+					what: 'Vos votes, les sujets que vous suivez, les nouvelles que vous avez lues et quand, votre photo et vos réglages',
 					why: 'Pour compter, vous donner les nouvelles, et montrer le hub comme vous l’aimez',
 					seen: 'Votre photo et le nombre de votes\u00a0: tout le monde. Le reste\u00a0: personne',
-					until: 'Tant que vous avez un compte ici'
+					until:
+						'Tant que vous avez un compte ici. Une photo que vous changez ou retirez est effacée au bout d’une heure'
 				},
 				reports: {
 					what: 'Ce que vous signalez aux modérateurs',
@@ -2678,16 +2680,16 @@ export const fr: Messages = {
 					why: 'Pour que ça se termine le jour prévu',
 					seen: 'Vous et les modérateurs',
 					until:
-						'Un an après la fin. Si vous supprimez votre compte avant la fin, une marque de votre avatar reste jusque-là'
+						'Un an après la fin. Si vous supprimez votre compte avant la fin, le blocage reste jusque-là, avec une empreinte de la clé de votre avatar à la place de votre nom'
 				},
 				requests: {
 					what: 'Vos demandes privées à l’équipe',
 					why: 'Pour vous répondre',
 					seen: 'Vous, et ceux de l’équipe qui y répondent',
-					until: 'Un an après la fermeture d’une demande'
+					until: 'Un an après la fermeture d’une demande, ou jusqu’à la suppression de votre compte'
 				},
 				sessions: {
-					what: 'Où vous êtes connecté\u00a0: le genre d’appareil, le navigateur, le pays et la dernière visite',
+					what: 'Où vous êtes connecté\u00a0: le genre d’appareil, le navigateur, le système, le pays de son fuseau horaire, le jour de la connexion et la dernière visite',
 					why: 'Pour que vous puissiez en repérer un qui n’est pas à vous',
 					seen: 'Vous seul',
 					until: 'Jusqu’à votre déconnexion, ou 30\u00a0jours après votre dernière visite'
@@ -2699,19 +2701,21 @@ export const fr: Messages = {
 					until: 'Un an après votre dernière connexion dans ce navigateur'
 				},
 				github: {
-					what: 'Si vous reliez votre compte GitHub\u00a0: son nom, son numéro et vos pull requests',
-					why: 'Pour vous montrer où elles en sont, et demander des relectures',
-					seen: 'Vous, et ceux de l’équipe qui les relisent',
-					until: 'Jusqu’à ce que vous le déliiez. Une pull request\u00a0: un mois après sa fin'
+					what: 'Si vous reliez votre compte GitHub\u00a0: son nom, son numéro et vos pull requests. Si vous répondez aux relectures pour l’équipe, aussi une clé verrouillée, avec laquelle le hub y écrit votre réponse en votre nom',
+					why: 'Pour vous montrer où elles en sont, demander des relectures, et y mettre votre nom sur le travail que vous prenez',
+					seen: 'Le compte\u00a0: vous et l’équipe. Les pull requests\u00a0: vous, et ceux de l’équipe qui les relisent. La clé\u00a0: personne',
+					until:
+						'Jusqu’à ce que vous le déliiez. La clé\u00a0: aussi jusqu’à ce que vous ne répondiez plus aux relectures. Une pull request\u00a0: un mois après sa fin'
 				},
 				agents: {
-					what: 'Si vous connectez un agent IA\u00a0: le nom que vous lui donnez, et sa dernière visite',
+					what: 'Si vous connectez un agent IA\u00a0: le nom que vous lui donnez, s’il peut changer des choses, jusqu’à quand, et sa dernière visite',
 					why: 'Pour le laisser entrer, et dire ce qu’il a écrit',
 					seen: 'Son nom\u00a0: ceux qui lisent ce qu’il a écrit. Le reste\u00a0: vous seul',
-					until: 'Jusqu’à son dernier jour, ou jusqu’à ce que vous l’arrêtiez'
+					until:
+						'Jusqu’à son dernier jour, ou une heure après son arrêt. Son nom reste à côté de ce qu’il a écrit'
 				},
 				crashes: {
-					what: 'Les rapports de crash d’Aurora Viewer\u00a0: sa version, l’ordinateur, et ce qui s’est passé. Pas qui les a envoyés',
+					what: 'Les rapports de crash d’Aurora Viewer\u00a0: sa version, le système, le processeur, la mémoire, la carte graphique, les réglages activés, et ce qui s’est passé. Pas qui les a envoyés',
 					why: 'Pour corriger les crashs',
 					seen: 'Les développeurs, les chefs de projet et les fondateurs'
 				},
@@ -2723,48 +2727,53 @@ export const fr: Messages = {
 				},
 				address: {
 					what: 'L’adresse IP d’où vous venez',
-					why: 'Pour arrêter ceux qui demandent code sur code',
+					why: 'Pour arrêter ceux qui demandent code sur code, ou envoient trop de rapports de crash',
 					seen: 'Personne',
 					until:
-						'Un jour au plus, dans la mémoire du serveur, et jamais à côté de votre nom. Le serveur peut la noter quand quelque chose casse, jusqu’à ce que des notes plus récentes prennent sa place'
+						'Dans la mémoire du serveur, jamais à côté de votre nom\u00a0: un jour après une demande de code, une heure après un rapport de crash. Le serveur peut la noter quand quelque chose casse, jusqu’à ce que des notes plus récentes prennent sa place'
 				}
 			},
 			months: (count) => plural(count, 'mois', 'mois'),
+			nobody:
+				'«\u00a0Personne\u00a0» veut dire que le hub ne le montre jamais à personne. Ceux qui s’occupent du serveur peuvent ouvrir sa base de données, pour la réparer.',
 			copies:
-				'Chaque nuit, le hub fait une copie de tout, au cas où quelque chose casserait. L’une reste sur le serveur, et une autre, verrouillée, va dans un autre endroit du même hébergeur. Chacune est gardée deux semaines\u00a0: ensuite, ce que vous avez supprimé quitte la dernière copie.'
+				'Toutes les dix minutes, le hub efface ce qui est arrivé au bout de sa durée. Chaque nuit, il fait une copie de tout, au cas où quelque chose casserait. L’une reste sur le serveur, et une autre, verrouillée, va dans un autre endroit du même hébergeur. Chacune est gardée deux semaines\u00a0: ensuite, ce que vous avez supprimé quitte la dernière copie.'
 		},
 		others: {
 			title: 'Qui d’autre reçoit quelque chose',
 			rows: {
 				'second-life': {
 					name: 'Second Life',
-					text: 'Notre objet y dit votre code dans votre chat local, et les nouvelles de vos sujets si vous les laissez activées. Linden Lab transporte ces messages, comme tout chat.'
+					text: 'Notre objet y cherche le nom que vous tapez\u00a0: votre avatar, l’âge de votre compte, et s’il a un moyen de paiement enregistré. Il dit votre code dans votre chat local, et vos nouvelles du hub si vous les laissez activées. Linden Lab transporte ces messages, comme tout chat.'
 				},
 				github: {
 					name: 'GitHub',
-					text: 'Quand l’équipe commence à travailler sur un sujet, son titre et son texte vont sur GitHub, où tout le monde peut les lire. Ni votre nom, ni vos images.'
+					text: 'Quand l’équipe décide de travailler sur un sujet, le hub envoie à GitHub son titre, ses textes, la version d’Aurora, le nombre de ses votes et de ses images, et son adresse ici. Tout le monde peut les y lire. Ni votre nom, ni vos images n’y vont.'
 				},
 				ai: {
 					name: 'Anthropic, pour son IA, Claude',
-					text: 'Elle lit les titres, les textes et les images des sujets, et le titre de celui que vous écrivez, pour trouver ceux qui disent la même chose, repérer le spam et traduire pour l’équipe. Elle ne reçoit jamais votre nom, une demande privée, ni une image marquée adulte. Elle reçoit aussi l’allure de chaque sorte de crash, jamais les rapports.'
+					text: 'Elle lit les titres, les textes et les images des sujets, et le titre de celui que vous écrivez, pour trouver ceux qui disent la même chose, repérer le spam et les images pour adultes, et traduire pour l’équipe. Le hub ne lui envoie jamais votre nom, une demande privée, ni une image marquée adulte. Pour chaque sorte de crash, elle reçoit l’endroit du programme où il arrive, le nombre de rapports, et leurs versions, systèmes, cartes graphiques et réglages. Jamais un rapport.'
 				}
 			},
 			nobody:
-				'Personne d’autre ne reçoit quoi que ce soit, et le hub ne charge rien depuis un autre site.'
+				'Linden Lab, GitHub et Anthropic sont des entreprises des États-Unis\u00a0: ce qu’ils reçoivent y va. Personne d’autre ne reçoit quoi que ce soit, et le hub ne charge rien depuis un autre site.'
 		},
 		cookies: {
 			title: 'Cookies',
-			intro: 'Seulement ceux sans lesquels le hub ne peut pas fonctionner. Aucun ne vous suit.',
+			intro: 'Ils font marcher le hub et retiennent vos choix. Aucun ne vous suit.',
 			rows: {
 				session: { what: 'Que vous êtes connecté', until: '30 jours' },
 				code: { what: 'Que vous êtes en train de taper votre code', until: '30 minutes' },
 				browser: { what: 'Que quelqu’un s’est déjà connecté ici', until: 'Un an' },
 				language: { what: 'La langue que vous avez choisie', until: 'Un an' },
-				zone: { what: 'Votre fuseau horaire, pour afficher les bonnes heures', until: 'Un an' },
+				zone: {
+					what: 'Si vous êtes dans l’équipe\u00a0: votre fuseau horaire, pour les heures du calendrier',
+					until: 'Un an'
+				},
 				goodbye: { what: 'Que vous venez de supprimer votre compte', until: 'Une minute' }
 			},
 			draft:
-				'Le texte d’un sujet reste dans votre navigateur jusqu’à ce que vous l’envoyiez ou fermiez l’onglet. Il garde aussi l’heure de la dernière nouvelle qu’il vous a montrée.'
+				'Le texte d’un sujet ou d’une demande privée reste dans votre navigateur jusqu’à ce que vous l’envoyiez ou fermiez l’onglet. Seul le titre d’un sujet part avant\u00a0: le hub cherche les sujets qui disent la même chose, et l’oublie une heure après. Votre navigateur garde aussi l’heure à laquelle il vous a montré des nouvelles pour la dernière fois.'
 		},
 		choices: {
 			title: 'Ce que vous pouvez faire',

@@ -13,6 +13,7 @@ import {
 	addBlogPicture,
 	addBlogPost,
 	addBlogText,
+	eraseRemovedFromBlog,
 	isBlogTextRemoved,
 	publishBlogPost,
 	putBlogPostBack,
@@ -267,7 +268,7 @@ describe('publishing', () => {
 		expect((await log())[0]).toMatchObject({ did: 'deleted', undone: true, deleted: false });
 		await removeBlogPost(db, tilda, id, at(7));
 		expect(await putBlogPostBack(db, tilda, id, at(70))).toBe(false);
-		await addBlogPost(db, tilda, at(70));
+		await eraseRemovedFromBlog(db, at(70));
 		expect(await db.$count(blogPost, eq(blogPost.id, id))).toBe(0);
 	});
 });

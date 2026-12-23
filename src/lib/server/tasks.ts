@@ -486,13 +486,12 @@ export async function addTaskComment(
 			.values({ taskId, authorId: by.id, via: by.via, body, createdAt: now })
 			.returning({ id: taskComment.id });
 		if (added) await savePictures(step, { taskCommentId: added.id }, pictures);
-		await eraseRemoved(step, now);
 		return true;
 	});
 }
 
 /** Nobody sees them any more, not even their author. */
-async function eraseRemoved(db: Database, now: Date): Promise<void> {
+export async function eraseRemovedTaskComments(db: Database, now: Date): Promise<void> {
 	await db
 		.delete(taskComment)
 		.where(lte(taskComment.removedAt, new Date(now.getTime() - REMOVED_LASTS)));
@@ -538,7 +537,6 @@ export async function removeTaskComment(
 	own: OwnComment,
 	now = new Date()
 ): Promise<boolean> {
-	await eraseRemoved(db, now);
 	const done = await db
 		.update(taskComment)
 		.set({ removedAt: now })

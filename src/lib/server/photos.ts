@@ -36,15 +36,18 @@ export async function setPhoto(
 			.from(person)
 			.where(eq(person.id, personId))
 			.for('update');
-		await step
-			.delete(photo)
-			.where(lt(photo.unusedSince, new Date(now.getTime() - PHOTO_UNDO_LASTS)));
+		await eraseUnusedPhotos(step, now);
 		const [added] = file
 			? await step.insert(photo).values({ personId, file }).returning({ id: photo.id })
 			: [];
 		await use(step, personId, added?.id ?? null, now);
 		return me?.photo ?? null;
 	});
+}
+
+/** Nobody can put them back any more. */
+export async function eraseUnusedPhotos(db: Database, now: Date): Promise<void> {
+	await db.delete(photo).where(lt(photo.unusedSince, new Date(now.getTime() - PHOTO_UNDO_LASTS)));
 }
 
 /** Undo: the photo they had, or none. False when that one is erased. */

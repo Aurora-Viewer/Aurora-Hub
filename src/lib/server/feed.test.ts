@@ -13,6 +13,7 @@ import {
 	addFeedPost,
 	editFeedComment,
 	editFeedPost,
+	eraseRemovedFromFeed,
 	markFeedRead,
 	putBackInFeed,
 	readFeed,
@@ -244,8 +245,8 @@ describe('changing and removing', () => {
 		await removeFromFeed(db, nova, 'post', id, at(3));
 		expect(await putBackInFeed(db, nova.id, 'post', id, at(4.1))).toBe(false);
 		expect(await wall(nova, {}, 4.1)).toEqual([]);
-		await write('Another', nova, 5);
-		expect(await db.$count(feedPost)).toBe(1);
+		await eraseRemovedFromFeed(db, at(4.1));
+		expect(await db.$count(feedPost)).toBe(0);
 	});
 
 	it('of what someone else wrote is for who leads, and is in the activity log', async () => {

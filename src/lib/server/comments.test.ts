@@ -5,6 +5,7 @@ import { readBoard, readPost } from './board.ts';
 import {
 	addComment,
 	editComment,
+	eraseRemovedComments,
 	putCommentBack,
 	readComment,
 	readComments,
@@ -169,7 +170,7 @@ describe('removing a comment', () => {
 		expect(await seenBy(nova, after(REMOVED_LASTS))).toEqual([]);
 		expect(await putCommentBack(db, postId, id, nova, after(REMOVED_LASTS))).toBe(false);
 
-		await say(juniper, 'the next one');
+		await eraseRemovedComments(db, after(REMOVED_LASTS));
 		expect(await db.$count(comment, eq(comment.id, id))).toBe(0);
 	});
 });
