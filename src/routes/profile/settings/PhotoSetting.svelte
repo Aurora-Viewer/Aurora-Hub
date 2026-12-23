@@ -3,6 +3,7 @@
 	import IconDone from '@tabler/icons-svelte/icons/circle-check';
 	import IconUpload from '@tabler/icons-svelte/icons/photo-up';
 	import { enhance, type SubmitFunction } from '$app/forms';
+	import { page } from '$app/state';
 	import SettingRow from '#lib/components/SettingRow.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { SettingsAnswer } from '#lib/profile.ts';
@@ -58,6 +59,7 @@
 		if (!answer || !('why' in answer)) return undefined;
 		if (answer.why === 'picture') return i18n.t.editor.wrongPicture(answer.name);
 		if (answer.why === 'too-many') return t.tooMany(answer.minutes);
+		if (answer.why === 'blocked') return i18n.t.blocks.stopped;
 		return answer.why === 'photo-gone' ? t.gone : undefined;
 	});
 </script>
@@ -69,37 +71,39 @@
 				<button class="text-link">{t.remove}</button>
 			</form>
 		{/if}
-		<form
-			bind:this={form}
-			method="POST"
-			action="?/photo"
-			enctype="multipart/form-data"
-			use:enhance={upload}
-		>
-			<button
-				bind:this={button}
-				type="button"
-				class="button quiet"
-				aria-disabled={busy}
-				aria-describedby="photo-hint"
-				onclick={() => {
-					if (!busy) field?.click();
-				}}
+		{#if !page.data.blocked}
+			<form
+				bind:this={form}
+				method="POST"
+				action="?/photo"
+				enctype="multipart/form-data"
+				use:enhance={upload}
 			>
-				<IconUpload size={20} aria-hidden="true" />{busy ? t.sending : t.upload}
-			</button>
-			<input bind:this={field} type="file" accept={PICTURE_TYPES} hidden onchange={choose} />
-			<noscript>
-				<input type="file" name="photo" accept={PICTURE_TYPES} aria-label={t.title} />
-				<button class="button quiet">{t.send}</button>
-			</noscript>
-		</form>
+				<button
+					bind:this={button}
+					type="button"
+					class="button quiet"
+					aria-disabled={busy}
+					aria-describedby="photo-hint"
+					onclick={() => {
+						if (!busy) field?.click();
+					}}
+				>
+					<IconUpload size={20} aria-hidden="true" />{busy ? t.sending : t.upload}
+				</button>
+				<input bind:this={field} type="file" accept={PICTURE_TYPES} hidden onchange={choose} />
+				<noscript>
+					<input type="file" name="photo" accept={PICTURE_TYPES} aria-label={t.title} />
+					<button class="button quiet">{t.send}</button>
+				</noscript>
+			</form>
+		{/if}
 	{/snippet}
 
 	<div class="result" role="status">
 		{#if said}
 			<p><IconDone size={20} aria-hidden="true" />{said}</p>
-			{#if before !== undefined}
+			{#if before !== undefined && !page.data.blocked}
 				<form method="POST" action="?/photoBack" use:enhance={send(back)}>
 					<input type="hidden" name="before" value={before ?? ''} />
 					<button class="text-link">{t.undo}</button>

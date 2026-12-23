@@ -47,8 +47,11 @@ export const load: LayoutServerLoad = async ({
 		locale,
 		testSite: SITE === 'test',
 		maintenance: maintenance.on,
-		/** Whoever reads this page cannot post, vote, comment nor write to the team for now. */
-		readOnly: maintenance.readOnly,
+		/** Whoever reads this page cannot post, vote nor comment for now. */
+		readOnly: maintenance.readOnly || !!person?.blocked,
+		/** Nor write to the team. Someone who is blocked can. */
+		noRequests: maintenance.readOnly,
+		blocked: person?.blocked,
 		person: person && {
 			username: person.username,
 			role: person.role,

@@ -3,6 +3,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { BLOG_CHANGES, LABEL_CHANGES, type ActivityRow, type Deed } from '../activity.ts';
 import { ROLES, SWITCHES } from '../roles.ts';
 import { SETTING_NAMES } from '../settings.ts';
+import { readBlocksDone } from './blocks.ts';
 import type { Database } from './db/index.ts';
 import {
 	blogPost,
@@ -362,7 +363,8 @@ export async function readActivity(
 		readTasksDone(db, rows + 1),
 		readEpicsDone(db, rows + 1),
 		readCrashDecisions(db, rows + 1),
-		readTestsDone(db, rows + 1)
+		readTestsDone(db, rows + 1),
+		readBlocksDone(db, rows + 1)
 	]);
 	const all = found.flat().sort((a, b) => b.at.getTime() - a.at.getTime());
 	return { rows: all.slice(0, rows), more: all.length > rows };

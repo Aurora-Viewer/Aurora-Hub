@@ -1,6 +1,11 @@
 import { LONGEST_COMMENT, MOST_PICTURES } from '#lib/board.ts';
 import type { Messages } from '#lib/i18n/en.ts';
 import type { MessageRefused } from '#lib/requests.ts';
+import type { Stopped } from '#lib/settings.ts';
+
+/** Why someone cannot write for now, on a page that was open before. */
+export const sayStopped = (t: Messages, why: Stopped): string =>
+	why === 'blocked' ? t.blocks.stopped : t.maintenance.strip;
 
 /** Why a message to the team or from it did not go. */
 export function sayWhy(t: Messages, refused: MessageRefused): string {

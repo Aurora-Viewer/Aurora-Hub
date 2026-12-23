@@ -7,6 +7,7 @@ import type { Answered, Decided } from '#lib/moderation.ts';
 import { readSentences } from '#lib/progress.ts';
 import { can } from '#lib/roles.ts';
 import { readInEnglish } from '#lib/server/ai/english.ts';
+import { countBlocks } from '#lib/server/blocks.ts';
 import { database } from '#lib/server/db/index.ts';
 import { readMeans, readPlace } from '#lib/server/github/connection.ts';
 import { tellGitHubNow } from '#lib/server/github/tell.ts';
@@ -40,9 +41,10 @@ export const load: PageServerLoad = async (event) => {
 	const skipped = read('skipped');
 	// Two posts someone wants to compare come before what waits.
 	const [one, other] = can(person, 'merge-duplicates') ? read('pair') : [];
-	const [pair, queue] = await Promise.all([
+	const [pair, queue, blocked] = await Promise.all([
 		one && other ? readPair(db, one, other, person.id) : undefined,
-		readQueue(db, person, skipped, now)
+		readQueue(db, person, skipped, now),
+		countBlocks(db, now)
 	]);
 	// Nothing waits: the next one shows by itself. What they decide about stays as it is.
 	if (!pair && !queue.now) event.depends(BELL);
@@ -51,7 +53,7 @@ export const load: PageServerLoad = async (event) => {
 	const alone = item && item.is !== 'double' ? [item.post] : [];
 	const shown = (both ? [both.goes, both.stays] : alone).map(({ id }) => id);
 	const translated = await readInEnglish(db, shown);
-	return { pair, queue, skipped, translated, english: read('english'), now };
+	return { pair, queue, blocked, skipped, translated, english: read('english'), now };
 };
 
 /** The posts a button is about. */

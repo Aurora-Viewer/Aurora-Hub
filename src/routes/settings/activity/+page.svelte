@@ -52,6 +52,13 @@
 				return t.role(deed.username ?? t.deleted, roles[deed.before], roles[deed.after]);
 			case 'photo':
 				return t.photo(deed.username ?? t.deleted);
+			case 'blocked':
+				return t.blocked(
+					deed.username ?? t.deleted,
+					deed.until && i18n.t.day(deed.until, data.now)
+				);
+			case 'unblocked':
+				return t.unblocked(deed.username ?? t.deleted);
 			case 'feed':
 				return i18n.t.feed.log[deed.what](deed.username ?? t.deleted);
 			case 'right':

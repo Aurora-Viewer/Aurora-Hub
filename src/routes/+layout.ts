@@ -6,6 +6,8 @@ export const load: LayoutLoad = async ({ data }) => ({
 	testSite: data.testSite,
 	maintenance: data.maintenance,
 	readOnly: data.readOnly,
+	noRequests: data.noRequests,
+	blocked: data.blocked,
 	person: data.person,
 	bell: data.bell,
 	waiting: data.waiting,

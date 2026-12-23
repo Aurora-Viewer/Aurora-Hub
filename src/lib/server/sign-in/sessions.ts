@@ -1,10 +1,12 @@
 import { and, desc, eq, gt, lte, ne } from 'drizzle-orm';
+import type { Blocked } from '../../blocks.ts';
 import type { Locale } from '../../i18n/index.ts';
 import { rightsOf, type Right, type Role } from '../../roles.ts';
+import { blockColumns, countBlock, findBlockAgain, isTheirBlock } from '../blocks.ts';
 import type { Database } from '../db/index.ts';
 import { readChoices } from '../members.ts';
 import type { DeviceName } from '../../profile.ts';
-import { person, session } from '../db/schema.ts';
+import { block, person, session } from '../db/schema.ts';
 import { keepBrowser } from './browsers.ts';
 import { readDevice, type Device } from './device.ts';
 import type { Avatar } from './relay.ts';
@@ -29,6 +31,8 @@ export interface Person extends Doer {
 	showAdult: boolean;
 	/** The news is said to them in Second Life too. */
 	chatNews: boolean;
+	/** They only read, until then and for that reason. */
+	blocked: Blocked | null;
 }
 
 const HOUR = 3_600_000;
@@ -78,7 +82,9 @@ export async function openSession(
 			createdAt: now,
 			lastSeenAt: now
 		});
-		if (browser) await keepBrowser(step, browser, { id: signedIn.id, avatarKey: key }, now);
+		const them = { id: signedIn.id, avatarKey: key };
+		await findBlockAgain(step, them, now);
+		if (browser) await keepBrowser(step, browser, them, now);
 	});
 	return token;
 }
@@ -93,7 +99,8 @@ export const personColumns = {
 	chatNews: person.chatNews
 };
 
-/** Who this browser is signed in as. Read at each request: a role that changes counts at once. */
+/** Who this browser is signed in as. Read at each request: a role that changes, or a block, counts
+ * at once. */
 export async function readSession(
 	db: Database,
 	token: string,
@@ -106,15 +113,18 @@ export async function readSession(
 			.select({
 				...personColumns,
 				locale: person.locale,
-				lastSeenAt: session.lastSeenAt
+				lastSeenAt: session.lastSeenAt,
+				block: blockColumns
 			})
 			.from(session)
 			.innerJoin(person, eq(person.id, session.personId))
+			.leftJoin(block, isTheirBlock(now))
 			.where(and(mine, gt(session.lastSeenAt, new Date(now.getTime() - SESSION_LASTS)))),
 		readChoices(db)
 	]);
 	if (!found) return undefined;
-	const { lastSeenAt, locale, ...who } = found;
+	const { lastSeenAt, locale, block: theirs, ...who } = found;
+	const blocked = countBlock(who.role, theirs);
 	// Once an hour is enough to know that someone still comes.
 	const longer = now.getTime() - lastSeenAt.getTime() > HOUR;
 	if (longer) {
@@ -124,7 +134,7 @@ export async function readSession(
 			.set({ lastSeenAt: now, ...says })
 			.where(mine);
 	}
-	return { person: { ...who, rights: rightsOf(who.role, choices) }, locale, longer };
+	return { person: { ...who, rights: rightsOf(who.role, choices), blocked }, locale, longer };
 }
 
 /** The language someone reads the hub in: Second Life hears it too. */

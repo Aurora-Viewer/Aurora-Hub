@@ -15,6 +15,7 @@
 	interface Props {
 		member: MemberRow;
 		me: boolean;
+		now: Date;
 		/** What the last button did, when it was about them. */
 		answer: MemberAnswer | undefined;
 		action: string;
@@ -23,7 +24,7 @@
 		back: ResolvedPathname;
 		oncancel: () => void;
 	}
-	let { member, me, answer, action, send, back, oncancel }: Props = $props();
+	let { member, me, now, answer, action, send, back, oncancel }: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.members);
 	const choices = $derived(ROLES.map((role) => ({ value: role, label: i18n.t.roles[role] })));
@@ -40,6 +41,11 @@
 		<MetaLine>
 			<span>{i18n.t.profile.since(member.since)}</span>
 			<span>{t.posts(member.posts)}</span>
+			{#if member.blocked}
+				<span class="blocked">
+					{i18n.t.blocks.member(member.blocked.until && i18n.t.day(member.blocked.until, now))}
+				</span>
+			{/if}
 		</MetaLine>
 	</div>
 	<div class="role">
@@ -104,6 +110,10 @@
 
 	.text :global(p > :first-child::first-letter) {
 		text-transform: uppercase;
+	}
+
+	.blocked {
+		color: var(--amber);
 	}
 
 	.locked {

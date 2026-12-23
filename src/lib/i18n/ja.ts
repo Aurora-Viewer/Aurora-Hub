@@ -1137,6 +1137,8 @@ export const ja: Messages = {
 			separate: (other) => `「${other}」とは別々に残す`,
 			role: (name, before, after) => `${name} の役割：${before} → ${after}`,
 			photo: (name) => `${name} の写真を外す`,
+			blocked: (name, until) => `${name} を${until ? `${until}まで` : ''}ブロック`,
+			unblocked: (name) => `${name} のブロックを解除`,
 			right: (role, right, has) => `${role}：「${right}」を${has ? 'オン' : 'オフ'}`,
 			setting: (title, before, after) => `${title}：${before} → ${after}`,
 			issue: (number, made, anyway) =>
@@ -1400,6 +1402,46 @@ export const ja: Messages = {
 		on: (title) => `「${title}」へのコメント`,
 		by: (count) => `${String(count)} 人が問題を指摘しています`,
 		hint: '報告されたことは、書いた人には知らされません。'
+	},
+
+	blocks: {
+		title: '読むことだけができます',
+		strip: (until, why) =>
+			`モデレーターによって${until ? `${until}まで` : ''}ブロックされています。読むことはできますが、書くことはできません。${why}`,
+		why: (fault, words) => (words ? `${fault}：${words}` : `理由：${fault}`),
+		stopped:
+			'モデレーターによってブロックされています。読むことはできますが、書くことはできません。',
+		people: 'ブロック中の人',
+		intro:
+			'読むことはできますが、書くことはできません。チームへの非公開のお問い合わせは引き続き送れます。',
+		count: (count) => `${number.format(count)} 人をブロック中`,
+		block: (name) => `${name} をブロックする`,
+		ask: (name) => `${name} をブロックしますか？`,
+		reason: '理由は？',
+		words: '本人へのひとこと',
+		wordsHint: '理由と期限と一緒に、本人が見るすべてのページの上に表示されます。',
+		days: '期間は？',
+		length: (days) => (days === 0 ? 'モデレーターが解除するまで' : `${String(days)} 日間`),
+		already: (name) => `${name} はすでにブロックされています。`,
+		until: (day) => (day ? `${day}まで` : 'モデレーターが解除するまで'),
+		by: (name, ago) => `${name ?? '削除されたアカウント'} が${ago}にブロック`,
+		unblock: '解除する',
+		unblockOne: (name) => `${name} のブロックを解除する`,
+		none: 'ブロック中の人はいません',
+		noneHint: '非表示にした投稿やコメントから、書いた人をブロックできます。',
+		member: (day) => (day ? `${day}までブロック中` : 'ブロック中'),
+		did: {
+			blocked: (name, day) =>
+				day ? `${name} を${day}までブロックしました。` : `${name} をブロックしました。`,
+			unblocked: (name) => `${name} はまた書けるようになりました。`,
+			again: (name) => `${name} はブロックされたままです。`
+		},
+		wrong: {
+			fault: '先に理由を選んでください。',
+			words: '理由を短く書いてください。',
+			late: 'その間に変更がありました。一覧は最新の状態です。',
+			gone: 'この人はブロックできません。アカウントを削除したか、チームの一員の可能性があります。'
+		}
 	},
 
 	looks: {
@@ -2441,6 +2483,13 @@ export const ja: Messages = {
 					'旗のマークは、サインインすると表示されます。'
 				]
 			},
+			blocked: {
+				title: '読めるのに書けない',
+				text: [
+					'書いた内容が理由で、モデレーターにブロックされています。理由と期限は、すべてのページの上に表示されます。',
+					'投稿のフォローはできます。間違いだと思うときは、チームに非公開で連絡できます。'
+				]
+			},
 			words: { title: '投稿の下の言葉の意味は？', text: [] },
 			dates: {
 				title: 'いつできますか？',
@@ -2534,6 +2583,13 @@ export const ja: Messages = {
 					why: 'モデレーターが確認できるように',
 					seen: 'モデレーター（あなたの名前も見えます）',
 					until: 'ここにアカウントがある間'
+				},
+				blocks: {
+					what: 'モデレーターにブロックされた場合の、理由と期限',
+					why: '決めた日に終わるように',
+					seen: 'あなたとモデレーター',
+					until:
+						'終わってから 1 年間。終わる前にアカウントを削除した場合は、アバターの目印が終わるまで残ります'
 				},
 				requests: {
 					what: 'チームへの非公開のお問い合わせ',

@@ -36,7 +36,9 @@
 	const refused = $derived(form?.text === undefined ? undefined : form);
 	/** Whoever was writing when the hub became read-only keeps their words. */
 	let writing = $state<number>();
-	const keeps = $derived(writing === post.id || refused?.why === 'read-only');
+	const keeps = $derived(
+		writing === post.id || refused?.why === 'read-only' || refused?.why === 'blocked'
+	);
 	const said = $derived.by(() => {
 		const { did } = i18n.t.hiding;
 		if (done === 'saved') return t.saved;

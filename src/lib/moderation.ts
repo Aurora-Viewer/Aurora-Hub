@@ -56,6 +56,17 @@ export function mayReport(
 	return who !== undefined && !by.mine && !mayHide(who, by);
 }
 
+/**
+ * Who may block someone, from what they wrote. Never themselves, nor someone of the team: what these
+ * may do comes with their role, which is for the founders.
+ */
+export function mayBlock(
+	who: Reader | undefined,
+	{ mine, fromTeam }: { mine: boolean; fromTeam: boolean }
+): boolean {
+	return who !== undefined && can(who, 'moderation') && !mine && !fromTeam;
+}
+
 /** What was just decided, for the page to say it and to offer Undo. */
 export interface Decided {
 	/** The decision itself. */
@@ -64,6 +75,8 @@ export interface Decided {
 	post: { id: number; title: string };
 	/** The post it was merged into, or kept apart from. */
 	other: { id: number; title: string } | null;
+	/** Who wrote what was hidden or refused, when they can be blocked for it. */
+	writer: { username: string; commentId: number | null } | null;
 }
 
 /** The same, for what is kept with the steps of a post and not as a decision. */

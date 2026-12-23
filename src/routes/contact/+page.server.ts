@@ -5,7 +5,7 @@ import { MOST_OPEN, readTopic } from '#lib/requests.ts';
 import { database } from '#lib/server/db/index.ts';
 import { signedIn } from '#lib/server/guard.ts';
 import { isFull, openRequest, readMessage, written } from '#lib/server/requests.ts';
-import { onlyReads } from '#lib/server/settings.ts';
+import { isReadOnly } from '#lib/server/settings.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // Writing to the team in private (docs/SPEC.md, section 9): neither a problem nor an idea.
@@ -28,7 +28,7 @@ export const actions: Actions = {
 		const topic = readTopic(typed(form, 'topic'));
 		const subject = readTitle(typed(form, 'subject'));
 		const sent = { topic, subject, text: typed(form, 'body') };
-		if (await onlyReads(await database(), person)) {
+		if (await isReadOnly(await database(), person)) {
 			return fail(403, { ...sent, why: 'read-only' as const });
 		}
 		if (!topic) return fail(400, { ...sent, why: 'no-topic' as const });

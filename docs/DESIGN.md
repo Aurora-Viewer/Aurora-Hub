@@ -25,8 +25,8 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
    limited, to 720 px.
 8. **Colours have a job.** Violet: the main action and the selected state. Teal: links and
    "live". Red: the count on the bell, errors, and what cannot be undone. Status colours:
-   statuses only. Yellow: a highlighted item only. Amber strip: the bugfix freeze, and the
-   maintenance. Amber frame: an internal note.
+   statuses only. Yellow: a highlighted item only. Amber strip: the bugfix freeze, the maintenance,
+   and a block for whoever is blocked. Amber frame: an internal note.
 
 ## 2. Tokens
 
@@ -75,7 +75,7 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   menu, opened on hover, click or Enter, and the next calendar event. There is no left side menu.
 - Where the header has no room (under 1600 px), the next event moves to one thin line under it, with
   no border of its own. With a freeze on, the freeze line comes first, and the line of a
-  maintenance before it. Under 1200 px, the account is its photo alone. A phone has the next event first in its menu.
+  maintenance and the one of a block before it. Under 1200 px, the account is its photo alone. A phone has the next event first in its menu.
 - **Footer**: one slim line with the disclaimer, Help, Contact the team, Privacy, Legal notice.
   "Contact the team" is not there on a page that already has it.
 - **Help**: a heading for each moment (signing in, posting, after, the account), in two columns that
@@ -137,6 +137,9 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   takes the place of the buttons. A picture to decide about is shown whole, across the content zone,
   in place of the text. A reported comment is there alone, with its pictures; on
   the right, one short block for each report: what is wrong, their words, then who and when.
+- **Blocked people**: the question in one card on top, only when one comes from something hidden: why and
+  for how long as buttons that wrap (`ChoiceChips`, the same as in a report). Under it, one line each:
+  the reason in bold and the words, then the facts, and "Unblock" on the right, under them on a phone.
 - **Team feed**: one card per post, the post on the left three fifths and its comments on the right,
   behind a `divider` line; under it on a phone. The box on top is one line that looks like a field
   and opens where it is. "Pinned" is a `violet-text` fact of the meta line. What one can do with a

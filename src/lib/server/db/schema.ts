@@ -263,6 +263,36 @@ export const signInCode = pgTable(
  * Where someone signed in before. Those browsers have codes of their own, that nobody else can use up:
  * src/lib/server/sign-in/codes.ts.
  */
+/** Someone who only reads for a while: src/lib/server/blocks.ts. */
+export const block = pgTable(
+	'block',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		/** Nobody once they delete their account. */
+		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
+		// Of their avatar's key, for the same avatar that comes back with a new account. Made-up people
+		// have none.
+		avatarHash: text('avatar_hash'),
+		/** Why, as they read it. */
+		fault: text('fault', { enum: FAULTS }).notNull(),
+		words: text('words'),
+		/** It ends by itself. Without it, someone has to end it. */
+		until: timestamp('until', { withTimezone: true }),
+		byId: uuid('by_id').references(() => person.id, { onDelete: 'set null' }),
+		/** What they wrote, and the comment when it was one. */
+		postId: integer('post_id').references(() => post.id, { onDelete: 'set null' }),
+		commentId: integer('comment_id').references(() => comment.id, { onDelete: 'set null' }),
+		createdAt,
+		/** Someone ended it before its time. */
+		endedAt: timestamp('ended_at', { withTimezone: true }),
+		endedBy: uuid('ended_by').references(() => person.id, { onDelete: 'set null' })
+	},
+	(table) => [
+		index('block_person_idx').on(table.personId),
+		index('block_avatar_idx').on(table.avatarHash)
+	]
+);
+
 export const knownBrowser = pgTable(
 	'known_browser',
 	{

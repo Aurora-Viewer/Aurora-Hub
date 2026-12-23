@@ -8,6 +8,7 @@
 	import IconPencil from '@tabler/icons-svelte/icons/pencil';
 	import { postingAction, postingAddress, type Posting } from '#lib/address.ts';
 	import { LONGEST_BODY, LONGEST_MORE, MOST_PICTURES } from '#lib/board.ts';
+	import { sayStopped } from '#lib/components/refused.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { readViewer } from '#lib/viewer.ts';
 	import type { WritingBox, Written } from '#lib/writing/box.ts';
@@ -56,7 +57,7 @@
 	const error = $derived.by(() => {
 		if (answer === 'signed-out') return t.signedOut;
 		if (answer === 'failed') return i18n.t.comments.failed;
-		if (refused?.readOnly) return i18n.t.maintenance.strip;
+		if (refused?.stopped) return sayStopped(i18n.t, refused.stopped);
 		if (refused?.full) return t.full.text;
 		if (refused?.wait) return t.tooMany(refused.wait.minutes);
 		if (refused?.pictures?.why === 'picture') {

@@ -44,7 +44,9 @@
 	const over = $derived(isOver(post.status));
 	// Only its author and the moderators are here: nothing to vote for nor to follow.
 	const shown = $derived(!post.hidden);
-	const mayReportIt = $derived(shown && !post.reported && mayReport(data.person, post));
+	const mayReportIt = $derived(
+		shown && !post.reported && !data.blocked && mayReport(data.person, post)
+	);
 	const reporting = $derived(mayReportIt && readAsked('report') === 'post');
 	let body = $state<HTMLElement>();
 

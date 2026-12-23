@@ -6,8 +6,9 @@
 	import IconFlag from '@tabler/icons-svelte/icons/flag-filled';
 	import type { Hiding } from '#lib/address.ts';
 	import type { Answer, Kind } from '#lib/board.ts';
+	import ChoiceChips from '#lib/components/ChoiceChips.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
-	import { FAULTS, LONGEST_REPORT, type Fault, type Reported } from '#lib/reports.ts';
+	import { FAULTS, LONGEST_REPORT, type Reported } from '#lib/reports.ts';
 	import { readAnswer } from '#lib/stay.ts';
 	import type { ActionData } from './$types';
 	import { askAddress, bring, focusOn, leave } from './hiding.ts';
@@ -32,11 +33,12 @@
 	};
 	let latest = $state<Wrong>();
 	const wrong = $derived(latest ?? refused ?? undefined);
-	let fault = $state(untrack(() => refused?.fault as Fault | undefined));
+	let fault = $state(untrack(() => refused?.fault ?? ''));
 	const error = $derived.by(() => {
 		if (!wrong?.report) return undefined;
 		if (wrong.report === 'too-many') return t.wrong.tooMany(wrong.minutes ?? 60);
 		if (wrong.report === 'long') return i18n.t.comments.long(LONGEST_REPORT);
+		if (wrong.report === 'blocked') return i18n.t.blocks.stopped;
 		return t.wrong[wrong.report];
 	});
 
@@ -87,22 +89,15 @@
 	<div bind:this={whole} class="asking" role="group" aria-labelledby="report-title" tabindex="-1">
 		<form method="POST" action="?/report&report={about}" use:enhance={send}>
 			{#if about !== 'post'}<input type="hidden" name="id" value={about} />{/if}
-			<fieldset aria-describedby={error ? 'report-error' : undefined}>
-				<legend id="report-title">{t.ask}</legend>
-				{#each FAULTS as one (one)}
-					<label>
-						<input
-							class="read-out"
-							type="radio"
-							name="fault"
-							value={one}
-							bind:group={fault}
-							onchange={() => (latest = {})}
-						/>
-						{t.faults[one]}
-					</label>
-				{/each}
-			</fieldset>
+			<ChoiceChips
+				name="fault"
+				id="report-title"
+				legend={t.ask}
+				choices={FAULTS.map((one) => ({ value: one, label: t.faults[one] }))}
+				bind:value={fault}
+				describedby={error ? 'report-error' : undefined}
+				onchoose={() => (latest = {})}
+			/>
 			<label class="more">
 				{t.words}
 				<input
@@ -153,53 +148,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
-	}
-
-	fieldset {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		margin: 0;
-		padding: 0;
-		border: 0;
-	}
-
-	legend {
-		margin-bottom: 8px;
-		padding: 0;
-		font-size: 16px;
-		line-height: 24px;
-		font-weight: 600;
-	}
-
-	fieldset label {
-		position: relative;
-		display: flex;
-		align-items: center;
-		min-height: 44px;
-		padding: 8px 14px;
-		border: 1px solid var(--field-border);
-		border-radius: var(--radius);
-		background: var(--surface-2);
-		font-size: 15px;
-		line-height: 22px;
-		font-weight: 600;
-		cursor: pointer;
-	}
-
-	fieldset label:hover {
-		border-color: var(--border-hover);
-		background: var(--surface-2-hover);
-	}
-
-	fieldset label:has(:checked) {
-		border-color: var(--violet);
-		background: var(--violet-soft);
-	}
-
-	fieldset label:has(:focus-visible) {
-		outline: 3px solid var(--focus);
-		outline-offset: 2px;
 	}
 
 	.more {

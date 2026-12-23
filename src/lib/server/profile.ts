@@ -12,6 +12,7 @@ import {
 } from 'drizzle-orm';
 import { boardOf, type Kind, type PostRow } from '../board.ts';
 import { collectTokens } from './api/tokens.ts';
+import { collectBlocks, forgetBlocks } from './blocks.ts';
 import { isFollowed, isShown, readRows } from './board.ts';
 import { collectBlog, forgetInBlog } from './blog/posts.ts';
 import { collectEvents } from './calendar.ts';
@@ -115,7 +116,7 @@ export async function setShowAdult(db: Database, me: string, wanted: boolean): P
  * Deletes an account. What everyone reads stays, without a name; what nobody else saw goes too. False
  * for the only founder: nobody could name another one.
  */
-export async function deleteAccount(db: Database, me: string): Promise<boolean> {
+export async function deleteAccount(db: Database, me: string, now = new Date()): Promise<boolean> {
 	return db.transaction(async (step) => {
 		// Someone made up for the test site has no avatar, and cannot sign in. Locked, so that two
 		// founders who leave together do not both see the other one.
@@ -142,6 +143,7 @@ export async function deleteAccount(db: Database, me: string): Promise<boolean> 
 				and(eq(comment.authorId, me), or(isNotNull(comment.removedAt), isNotNull(comment.hiddenAt)))
 			);
 		await forgetInFeed(step, me);
+		await forgetBlocks(step, me, now);
 		await forgetInBlog(step, me);
 		await step
 			.delete(taskComment)
@@ -194,7 +196,8 @@ export async function collectData(db: Database, me: string, site: string) {
 		agents,
 		blogPosts,
 		browsers,
-		reports
+		reports,
+		blocks
 	] = await Promise.all([
 		db.select().from(person).where(eq(person.id, me)),
 		db.select().from(change).where(eq(change.aboutId, me)).orderBy(asc(change.id)),
@@ -264,7 +267,8 @@ export async function collectData(db: Database, me: string, site: string) {
 			.leftJoin(comment, eq(comment.id, report.commentId))
 			.innerJoin(post, eq(post.id, sql`coalesce(${report.postId}, ${comment.postId})`))
 			.where(eq(report.personId, me))
-			.orderBy(asc(report.id))
+			.orderBy(asc(report.id)),
+		collectBlocks(db, me)
 	]);
 	if (!who) return undefined;
 
@@ -355,6 +359,7 @@ export async function collectData(db: Database, me: string, site: string) {
 			words,
 			reportedOn: createdAt
 		})),
+		blocked: blocks,
 		requests,
 		calendar,
 		...pulls,

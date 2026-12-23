@@ -22,6 +22,9 @@ export const SETTINGS = {
 	'crash-months': { usual: 6, choices: [1, 3, 6, 12, 24] }
 } as const;
 
+/** Why someone cannot write for now: the hub is read-only, or a moderator blocked them. */
+export type Stopped = 'read-only' | 'blocked';
+
 export type SettingName = keyof typeof SETTINGS;
 export const SETTING_NAMES = Object.keys(SETTINGS) as SettingName[];
 export type Settings = Record<SettingName, number>;

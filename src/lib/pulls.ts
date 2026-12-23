@@ -1,3 +1,5 @@
+import type { Stopped } from './settings.ts';
+
 // Pull requests on GitHub, for who wrote them and who reviews them (docs/SPEC.md, 8.3), shared by the
 // pages and the server.
 
@@ -141,7 +143,7 @@ export interface PullNews {
 /** What a button of the author did. */
 export type AskAnswer =
 	| { did: 'asked' | 'cancelled'; number: number }
-	| { why: 'changed' | 'long' | 'read-only'; number: number };
+	| { why: 'changed' | 'long' | Stopped; number: number };
 
 /** What came of an answer to a pull request. */
 export type ReviewAnswer =

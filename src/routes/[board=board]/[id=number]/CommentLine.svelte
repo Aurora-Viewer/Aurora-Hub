@@ -10,6 +10,7 @@
 	import IconThumb from '@tabler/icons-svelte/icons/thumb-up';
 	import IconTrash from '@tabler/icons-svelte/icons/trash';
 	import logo from '#lib/assets/aurora-logo.svg';
+	import { blocksAddress } from '#lib/address.ts';
 	import type { Answer, CommentRow, Kind } from '#lib/board.ts';
 	import Asking from '#lib/components/Asking.svelte';
 	import CommentBox from '#lib/components/CommentBox.svelte';
@@ -17,7 +18,7 @@
 	import Photo from '#lib/components/Photo.svelte';
 	import WrittenText from '#lib/components/WrittenText.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
-	import { mayHide, mayReport, type Reader } from '#lib/moderation.ts';
+	import { mayBlock, mayHide, mayReport, type Reader } from '#lib/moderation.ts';
 	import { stay } from '#lib/stay.ts';
 	import type { ActionData } from './$types';
 	import { askAddress, bring, leave, readAsked } from './hiding.ts';
@@ -64,7 +65,7 @@
 	const mayHideIt = $derived(!asked && mayHide(who, comment));
 	const hiding = $derived(mayHideIt && !comment.hidden && readAsked() === comment.id);
 	const mayReportIt = $derived(
-		!asked && !comment.hidden && !comment.reported && mayReport(who, comment)
+		!asked && !comment.hidden && !comment.reported && !page.data.blocked && mayReport(who, comment)
 	);
 	const reporting = $derived(mayReportIt && readAsked('report') === comment.id);
 	/** The question of who hides it can also remove the photo. Then it is still there. */
@@ -100,6 +101,7 @@
 				<input type="hidden" name="id" value={comment.id} />
 				<button class="text-link undo">{i18n.t.moderation.undo}</button>
 			</form>
+			{@render block()}
 		{/if}
 	{:else}
 		{@render line()}
@@ -199,10 +201,13 @@
 			{#if comment.hidden && comment.mine}
 				<p class="only"><IconHide size={20} aria-hidden="true" />{i18n.t.hiding.mine}</p>
 			{:else if comment.hidden && mayHideIt && !comment.justHid}
-				<form method="POST" action="?/showComment" use:enhance={then('.hide')}>
-					<input type="hidden" name="id" value={comment.id} />
-					<button class="text-link">{i18n.t.hiding.showAgain}</button>
-				</form>
+				<div class="then">
+					<form method="POST" action="?/showComment" use:enhance={then('.hide')}>
+						<input type="hidden" name="id" value={comment.id} />
+						<button class="text-link">{i18n.t.hiding.showAgain}</button>
+					</form>
+					{@render block()}
+				</div>
 			{:else if hiding}
 				<Asking
 					question={i18n.t.hiding.askComment}
@@ -241,6 +246,14 @@
 	</div>
 {/snippet}
 
+{#snippet block()}
+	{#if comment.author && mayBlock(who, comment)}
+		<a class="text-link block" href={blocksAddress({ comment: comment.id })}>
+			{i18n.t.blocks.block(comment.author)}
+		</a>
+	{/if}
+{/snippet}
+
 {#snippet photo()}
 	<input type="hidden" name="photo" value={comment.photo} />
 	<button class="text-link" formaction="?/removePhoto" aria-describedby="photo-hint">
@@ -266,8 +279,14 @@
 
 	/* Its words start where those of the comment do. */
 	.text .text-link,
-	.folded .undo {
+	.folded .text-link {
 		margin-left: -4px;
+	}
+
+	.then {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 20px;
 	}
 
 	.head {
@@ -349,6 +368,13 @@
 	.folded {
 		flex-wrap: wrap;
 		gap: 0 16px;
+	}
+
+	/* Alone on its line, it starts where the words above it do. */
+	@media (max-width: 700px) {
+		.folded > .block {
+			margin-left: 26px;
+		}
 	}
 
 	details {

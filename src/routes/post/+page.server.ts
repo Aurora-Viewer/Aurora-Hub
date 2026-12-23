@@ -12,7 +12,7 @@ import { signedIn } from '#lib/server/guard.ts';
 import { HourlyLimit } from '#lib/server/limit.ts';
 import { readHold } from '#lib/server/moderation.ts';
 import { readPictures } from '#lib/server/pictures.ts';
-import { onlyReads, readSettings } from '#lib/server/settings.ts';
+import { readStop, readSettings } from '#lib/server/settings.ts';
 import { SETTINGS } from '#lib/settings.ts';
 import { addPost, everything, joinPost, readDetails } from '#lib/server/posting.ts';
 import { findSimilar } from '#lib/server/similar.ts';
@@ -38,12 +38,12 @@ export const load: PageServerLoad = async (event) => {
 	const posting = readPosting(event.url.searchParams);
 	const db = await database();
 	const same = knownSame({ ...posting, locale: event.locals.locale });
-	const [byWords, hold, ai, failed, readOnly] = await Promise.all([
+	const [byWords, hold, ai, failed, stopped] = await Promise.all([
 		findSimilar(db, posting, person.id),
 		readHold(db, person.id),
 		hasAi(db),
 		posting.kind === 'problem' && posting.test ? readFailed(db, posting.test, person) : undefined,
-		onlyReads(db, person)
+		readStop(db, person)
 	]);
 	const similar = await addSame(db, byWords, same, posting.not, person.id);
 	// One that says the same thing is asked about before the second step. With their vote on it, there
@@ -57,7 +57,7 @@ export const load: PageServerLoad = async (event) => {
 		/** What the second step starts from: the steps of a test that failed. */
 		failed,
 		// The page asks the AI by itself, a moment later.
-		look: ai && !readOnly && !same && posting.step === 1 && saysEnough(posting.title),
+		look: ai && !stopped && !same && posting.step === 1 && saysEnough(posting.title),
 		step: posting.step === 2 && posting.title !== '' && !asked ? (2 as const) : (1 as const),
 		untitled: posting.step === 2 && posting.title === ''
 	};
@@ -93,7 +93,8 @@ export const actions: Actions = {
 
 		// The title may say little, and the text the same as another post.
 		const db = await database();
-		if (await onlyReads(db, person)) return refuse(403, { readOnly: true });
+		const stopped = await readStop(db, person);
+		if (stopped) return refuse(403, { stopped });
 		const { held, full } = await readHold(db, person.id);
 		if (full) return refuse(429, { full });
 		const not = [...posting.not, ...different];
@@ -127,7 +128,8 @@ export const actions: Actions = {
 		const sent = await read(event.request, readPosting(event.url.searchParams));
 		if ('refused' in sent) return sent.refused;
 		const { form, details, refuse } = sent;
-		if (await onlyReads(await database(), person)) return refuse(403, { readOnly: true });
+		const stopped = await readStop(await database(), person);
+		if (stopped) return refuse(403, { stopped });
 		const pictures = await readPictures(form, person.id);
 		if ('why' in pictures) {
 			if (pictures.why === 'too-many') return refuse(429, { wait: pictures });

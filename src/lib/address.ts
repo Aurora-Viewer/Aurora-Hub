@@ -159,6 +159,13 @@ export function moderationAddress({
 	return resolve(text ? `/moderation?${text}` : '/moderation');
 }
 
+/** Blocked people, and the question about whoever wrote this. */
+export function blocksAddress(wrote?: { post: number } | { comment: number }): ResolvedPathname {
+	if (!wrote) return resolve('/moderation/blocked');
+	const [[what, id] = []] = Object.entries(wrote);
+	return resolve(`/moderation/blocked?${String(what)}=${String(id)}`);
+}
+
 /** The pages of a profile. */
 const PROFILE = {
 	posts: '/profile',

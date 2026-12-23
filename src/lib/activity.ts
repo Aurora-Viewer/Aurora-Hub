@@ -83,6 +83,9 @@ export type Deed =
 	| { is: 'role'; username: string | null; before: Role; after: Role }
 	/** Removed. */
 	| { is: 'photo'; username: string | null }
+	/** They only read, until a day or until someone says so. */
+	| { is: 'blocked'; username: string | null; until: Date | null }
+	| { is: 'unblocked'; username: string | null }
 	/** What someone else wrote on the wall of the team, removed. */
 	| { is: 'feed'; what: 'post' | 'comment'; username: string | null; undone: boolean }
 	| { is: 'right'; role: Role; right: Switched; has: boolean }

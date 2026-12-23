@@ -11,7 +11,7 @@
 	import IconSpam from '@tabler/icons-svelte/icons/speakerphone';
 	import IconNew from '@tabler/icons-svelte/icons/user-plus';
 	import IconMany from '@tabler/icons-svelte/icons/users';
-	import { moderationAddress, postAddress } from '#lib/address.ts';
+	import { blocksAddress, moderationAddress, postAddress } from '#lib/address.ts';
 	import ByAi from '#lib/components/ByAi.svelte';
 	import LabelList from '#lib/components/LabelList.svelte';
 	import MetaLine from '#lib/components/MetaLine.svelte';
@@ -163,6 +163,9 @@
 <div class="heading">
 	<h1>{i18n.t.teamPages.moderation}</h1>
 	{#if data.queue.count > 0}<p>{t.waiting(data.queue.count)}</p>{/if}
+	{#if data.blocked > 0}
+		<a class="text-link" href={blocksAddress()}>{i18n.t.blocks.count(data.blocked)}</a>
+	{/if}
 </div>
 
 <div class="said">
@@ -174,6 +177,15 @@
 			<input type="hidden" name="id" value={decided.id} />
 			<button class="text-link" aria-disabled={busy}>{t.undo}</button>
 		</form>
+		{#if decided.writer}
+			{@const { username, commentId } = decided.writer}
+			<a
+				class="text-link"
+				href={blocksAddress(commentId ? { comment: commentId } : { post: decided.post.id })}
+			>
+				{i18n.t.blocks.block(username)}
+			</a>
+		{/if}
 	{:else if answered?.step && !undone}
 		<form method="POST" action="?/takeBack" use:enhance={decide}>
 			<input type="hidden" name="id" value={answered.post.id} />
