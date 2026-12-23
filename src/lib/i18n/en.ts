@@ -142,6 +142,14 @@ export const en = {
 		signInToPost: 'Sign in to post it',
 		post: 'Post it',
 		emptySearch: 'Nothing like this yet.',
+		closest: {
+			none: 'No exact match.',
+			text: {
+				problem: 'No problem has all these words. The closest ones are below.',
+				idea: 'No idea has all these words. The closest ones are below.'
+			},
+			title: 'The closest ones'
+		},
 		empty: 'Nothing here yet.',
 		emptyText: {
 			problem: 'You may be the first to notice it. Tell us in a few easy steps.',

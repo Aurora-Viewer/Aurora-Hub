@@ -19,6 +19,10 @@
 	);
 	const address = (text: string, sort: string) =>
 		boardAddress(data.board, { text, sort: sort as Sort });
+	const isNear = $derived(data.closest.length > 0);
+	const nothing = $derived(
+		isNear ? i18n.t.board.closest.none : i18n.t.board[data.asked ? 'emptySearch' : 'empty']
+	);
 	const more = $derived(data.total > data.posts.length && data.search.rows < MOST_ROWS);
 </script>
 
@@ -49,10 +53,10 @@
 
 		<section aria-labelledby="list-title">
 			<h2 id="list-title" class="read-out">{i18n.t.header[data.board]}</h2>
-			<p role="status" class="count" class:read-out={!data.search.text || data.total === 0}>
+			<p role="status" class="count" class:read-out={!data.asked || data.total === 0}>
 				{#if data.total === 0}
-					{data.search.text ? i18n.t.board.emptySearch : i18n.t.board.empty}
-				{:else if data.search.text}
+					{nothing}
+				{:else if data.asked}
 					{i18n.t.board.matches(kind, data.total, data.search.text)}
 				{/if}
 			</p>
@@ -60,8 +64,12 @@
 			{#if data.total === 0}
 				<EmptyList
 					icon={IconEmpty}
-					title={data.search.text ? i18n.t.board.emptySearch : i18n.t.board.empty}
-					text={data.readOnly ? undefined : i18n.t.board.emptyText[kind]}
+					title={nothing}
+					text={isNear
+						? i18n.t.board.closest.text[kind]
+						: data.readOnly
+							? undefined
+							: i18n.t.board.emptyText[kind]}
 					said
 				>
 					{#if !data.readOnly}
@@ -93,7 +101,7 @@
 						? boardAddress(data.board, { ...data.search, rows: data.search.rows + ROWS_PER_PAGE })
 						: undefined}
 				/>
-				{#if data.search.text && !data.readOnly}
+				{#if data.asked && !data.readOnly}
 					<p class="not-found">
 						{i18n.t.board.notFound[kind]}
 						<a class="text-link" href={toPost}>
@@ -103,6 +111,13 @@
 				{/if}
 			{/if}
 		</section>
+
+		{#if isNear}
+			<section class="closest" aria-labelledby="closest-title">
+				<h2 id="closest-title">{i18n.t.board.closest.title}</h2>
+				<PostList posts={data.closest} more={undefined} />
+			</section>
+		{/if}
 	</div>
 
 	<aside aria-labelledby="how-title">
@@ -162,6 +177,14 @@
 		gap: 16px;
 	}
 
+	.closest {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		margin-top: 8px;
+	}
+
+	.closest h2,
 	aside h2 {
 		font-size: 17px;
 		line-height: 26px;

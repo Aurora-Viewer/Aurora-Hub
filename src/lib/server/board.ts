@@ -14,9 +14,12 @@ import { plainText, readWritten, type Block } from '../writing/written.ts';
 import type { Database } from './db/index.ts';
 import { comment, follow, person, picture, post, postStep, vote } from './db/schema.ts';
 import { readPictureRows } from './pictures.ts';
+import { wordsOf } from './words.ts';
 
 export interface BoardPage {
 	posts: PostRow[];
+	/** The search asks for something. A sign alone, or one letter, shows the whole list. */
+	asked: boolean;
 	/** How many posts match, shown or not. */
 	total: number;
 	/** The same search without the "Fixed" filter, when that filter hides every match. */
@@ -30,7 +33,7 @@ export const isShown = isNull(post.hidden);
 /** Everyone sees it: its author did not remove it, and no moderator hid it. */
 export const isSaid = and(isNull(comment.removedAt), isNull(comment.hiddenAt));
 
-/** The words a search looks for: every one has to be in the title or in the text. */
+/** The words a search looks for, as they were typed. */
 export function searchWords(text: string): string[] {
 	return text
 		.split(/\s+/)
@@ -43,13 +46,50 @@ export function contains(word: string): string {
 	return `%${word.replace(/[\\%_]/g, '\\$&')}%`;
 }
 
-function matching(board: Board, words: string[]): SQL | undefined {
+/** The post has this word in its title or its text, in any form: words.ts. */
+export function hasWord(word: SQL | string): SQL {
+	const one = sql`array[${word}]::text[]`;
+	return sql`(${post.titleWords} @> ${one} or ${post.bodyWords} @> ${one})`;
+}
+
+/** The piece that was typed is there, "telep" too, or another form of the word: "teleports". */
+function says(word: string): SQL | undefined {
+	const typed = or(ilike(post.title, contains(word)), ilike(post.body, contains(word)));
+	const forms = /\p{L}/u.test(word) ? [...wordsOf(word).keys()] : [];
+	return forms.length > 0 ? or(typed, and(...forms.map(hasWord))) : typed;
+}
+
+/** "14" and "#14" are also the number of a post. It is the one of the hub, never the one of GitHub. */
+export function numberIn(text: string): number | undefined {
+	const digits = /^#?(\d{1,9})$/.exec(text.trim())?.[1];
+	return digits === undefined ? undefined : Number(digits);
+}
+
+/** The post with this number, and those a merge took it to. The one of them in the lists has it now. */
+export const isOnTheWayOf = (id: number): SQL => sql`${post.id} in (
+	with recursive way as (
+		select id, merged_into from ${post} where id = ${id}
+		union
+		select next.id, next.merged_into from ${post} as next
+			join way on way.merged_into = next.id
+	) select id from way
+)`;
+
+/** What a search asks of a post: every word, or its number. Nothing when it has neither. */
+export function askedOf(text: string): SQL | undefined {
+	const number = numberIn(text);
+	return or(
+		number === undefined ? undefined : isOnTheWayOf(number),
+		and(...searchWords(text).map(says))
+	);
+}
+
+function matching(board: Board, asked: SQL | undefined): SQL | undefined {
 	return and(
 		eq(post.kind, kindOf(board)),
 		isShown,
 		// A post that is not planned leaves the list; a search still finds it, with its reason.
-		words.length === 0 ? ne(post.status, 'declined') : undefined,
-		...words.map((word) => or(ilike(post.title, contains(word)), ilike(post.body, contains(word))))
+		asked ?? ne(post.status, 'declined')
 	);
 }
 
@@ -87,7 +127,10 @@ export async function readRows(
 	db: Database,
 	viewer: string | undefined,
 	where: SQL | undefined,
-	{ sort, rows }: { sort: Sort | 'changed'; rows: number } = { sort: 'popular', rows: 100 }
+	{ sort, rows, text = '' }: { sort: Sort | 'changed'; rows: number; text?: string } = {
+		sort: 'popular',
+		rows: 100
+	}
 ): Promise<PostRow[]> {
 	const votes = db
 		.select({ postId: vote.postId, total: count().as('votes') })
@@ -106,6 +149,9 @@ export async function readRows(
 	const first = { popular: mostVotes, fixed: mostVotes, new: [], changed: [desc(changedAt())] }[
 		sort
 	];
+	// Whoever typed the number of a post wants that one.
+	const number = numberIn(text);
+	const numbered = number === undefined ? [] : [desc(isOnTheWayOf(number))];
 	const found = await db
 		.select({
 			id: post.id,
@@ -126,7 +172,7 @@ export async function readRows(
 		.leftJoin(votes, eq(votes.postId, post.id))
 		.leftJoin(comments, eq(comments.postId, post.id))
 		.where(where)
-		.orderBy(...first, desc(post.id))
+		.orderBy(...numbered, ...first, desc(post.id))
 		.limit(rows);
 	return found.map((row) => ({ ...row, excerpt: excerptOf(row.excerpt) }));
 }
@@ -142,8 +188,8 @@ export async function readBoard(
 	search: BoardSearch,
 	viewer?: string
 ): Promise<BoardPage> {
-	const words = searchWords(search.text);
-	const everyMatch = matching(board, words);
+	const asked = askedOf(search.text);
+	const everyMatch = matching(board, asked);
 	const where =
 		search.sort === 'fixed'
 			? and(everyMatch, inArray(post.status, ['fixed', 'released']))
@@ -158,9 +204,9 @@ export async function readBoard(
 	const empty = total === 0;
 	const [notFixedYet, inOtherBoard] = await Promise.all([
 		empty && search.sort === 'fixed' ? countPosts(db, everyMatch) : 0,
-		empty && words.length > 0 ? countPosts(db, matching(otherBoard(board), words)) : 0
+		empty && asked ? countPosts(db, matching(otherBoard(board), asked)) : 0
 	]);
-	return { posts, total, notFixedYet, inOtherBoard };
+	return { posts, asked: asked !== undefined, total, notFixedYet, inOtherBoard };
 }
 
 /** Will this person be told about the post of the row? A star they pressed, or not, wins. */

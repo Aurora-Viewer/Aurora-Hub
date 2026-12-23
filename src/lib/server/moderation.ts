@@ -13,7 +13,7 @@ import {
 } from '../moderation.ts';
 import { canUndo } from '../progress.ts';
 import { can, type Holder } from '../roles.ts';
-import { isShown, readPost, readRows, type PostPage } from './board.ts';
+import { isOnTheWayOf, isShown, readPost, readRows, type PostPage } from './board.ts';
 import type { Database } from './db/index.ts';
 import { comment, decision, follow, lookAlike, person, picture, post, vote } from './db/schema.ts';
 import { isFrozen } from './freeze.ts';
@@ -653,19 +653,6 @@ export async function whereIsNow(
 	const [found] = await db
 		.select({ id: post.id, kind: post.kind })
 		.from(post)
-		.where(
-			and(
-				ne(post.id, id),
-				isShown,
-				sql`${post.id} in (
-					with recursive way as (
-						select id, merged_into from ${post} where id = ${id}
-						union
-						select next.id, next.merged_into from ${post} as next
-							join way on way.merged_into = next.id
-					) select id from way
-				)`
-			)
-		);
+		.where(and(ne(post.id, id), isShown, isOnTheWayOf(id)));
 	return found;
 }

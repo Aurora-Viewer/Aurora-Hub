@@ -1,9 +1,10 @@
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from './db/index.ts';
 import { person, post } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
-import { findSimilar } from './similar.ts';
+import { findClosest, findSimilar } from './similar.ts';
+import { wordsToKeep } from './words.ts';
 
 let db: Database;
 
@@ -74,6 +75,47 @@ describe('posts that say the same thing', () => {
 	it('take odd characters as they are', async () => {
 		expect(await problem(`'); drop table post; -- {"\\`)).toEqual([]);
 		expect(await problem('{NULL} "a,b" \\ inventory')).not.toEqual([]);
+	});
+});
+
+describe('what comes near a search', () => {
+	const titles = async (text: string, kind: 'problem' | 'idea' = 'problem') =>
+		(await findClosest(db, kind, text)).map((row) => row.title);
+
+	it('is what shares the most words, without those nobody wrote', async () => {
+		expect((await titles('gray screen'))[0]).toMatch(/^Teleport sometimes ends on a grey screen/);
+		expect((await titles('inventry freezing'))[0]).toMatch(/^Inventory window freezes/);
+	});
+
+	it('is of the same list, and four at most', async () => {
+		const found = await findClosest(db, 'idea', 'window camera chat zebra');
+		expect(found.length).toBeGreaterThan(0);
+		expect(found.length).toBeLessThanOrEqual(4);
+		expect(new Set(found.map((row) => row.kind))).toEqual(new Set(['idea']));
+	});
+
+	it('is nothing when no word is known', async () => {
+		expect(await titles('inventry')).toEqual([]);
+		expect(await titles('the and of')).toEqual([]);
+		expect(await titles('%% "')).toEqual([]);
+	});
+
+	it('is still there among hundreds of posts', async () => {
+		const many = Array.from({ length: 500 }, (_, index) => {
+			const title = `Thing ${String(index)} ${index % 25 === 0 ? 'on my screen' : 'of the world'}`;
+			return { kind: 'problem' as const, title, body: 'x', ...wordsToKeep(title, 'x') };
+		});
+		const added = await db.insert(post).values(many).returning({ id: post.id });
+		const found = await titles('gray screen');
+		expect(found).toHaveLength(4);
+		// They share as much: the one most people have comes first.
+		expect(found[0]).toMatch(/^Teleport sometimes ends on a grey screen/);
+		await db.delete(post).where(
+			inArray(
+				post.id,
+				added.map((row) => row.id)
+			)
+		);
 	});
 });
 

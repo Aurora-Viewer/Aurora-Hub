@@ -83,6 +83,39 @@ describe('a search', () => {
 		expect(searchWords('a 夜 xy')).toEqual(['夜', 'xy']);
 	});
 
+	it.each([
+		'telep',
+		'teleport',
+		'teleports',
+		'Teleporting',
+		'tp',
+		'grey screens',
+		'teleports relog'
+	])('finds a word from a piece of it, or from another form: "%s"', async (text) => {
+		const { posts } = await list('problems', { text });
+		expect(posts.map((row) => row.title)).toContainEqual(
+			expect.stringMatching(/^Teleport sometimes ends/)
+		);
+	});
+
+	it('still wants every word', async () => {
+		expect((await list('problems', { text: 'teleports zebra' })).total).toBe(0);
+		expect((await list('problems', { text: 'gray screen' })).total).toBe(0);
+	});
+
+	it('takes the words that say little as they are typed', async () => {
+		const { posts, asked } = await list('problems', { text: 'does not' });
+		expect(asked).toBe(true);
+		const all = await list('problems');
+		expect(posts.length).toBeLessThan(all.total);
+	});
+
+	it.each(['a', '%', '"', '#', ' '])('shows the whole list for "%s" alone', async (text) => {
+		const whole = await list('problems');
+		expect(whole.asked).toBe(false);
+		expect(await list('problems', { text })).toEqual(whole);
+	});
+
 	it('says when the other list has it', async () => {
 		expect(await list('ideas', { text: 'grey screen' })).toMatchObject({
 			total: 0,
@@ -95,6 +128,52 @@ describe('a search', () => {
 			total: 0,
 			notFixedYet: 1
 		});
+	});
+});
+
+describe('a number', () => {
+	const numberOf = async (title: string) => {
+		const [found] = await db.select().from(post).where(eq(post.title, title));
+		return found?.id ?? 0;
+	};
+
+	it('puts the post that has it first, then those that say it', async () => {
+		const { posts } = await list('problems', { sort: 'new' });
+		const newest = posts[0];
+		const id = posts.findLast((row) => row.id > 9)?.id ?? 0;
+		const rename = (title = '') =>
+			db
+				.update(post)
+				.set({ title })
+				.where(eq(post.id, newest?.id ?? 0));
+		await rename(`It stops after ${String(id)} seconds`);
+		const found = async (text: string) =>
+			(await list('problems', { sort: 'new', text })).posts.map((row) => row.id);
+		const typed = await found(String(id));
+		expect(typed[0]).toBe(id);
+		expect(typed).toContain(newest?.id);
+		expect(await found(`#${String(id)}`)).toEqual([id]);
+		await rename(newest?.title);
+	});
+
+	it('of an idea leads there from the problems', async () => {
+		const [idea] = (await list('ideas')).posts;
+		const text = `#${String(idea?.id)}`;
+		expect(await list('problems', { text })).toMatchObject({ total: 0, inOtherBoard: 1 });
+	});
+
+	it('of a merged post finds the one that has its votes', async () => {
+		const id = await numberOf('A saved outfit leaves one shoe behind');
+		const { posts } = await list('problems', { text: `#${String(id)}` });
+		expect(posts).toMatchObject([{ title: 'Loading a saved outfit leaves one shoe behind' }]);
+	});
+
+	it('of a post that waits, or that nobody has, finds nothing', async () => {
+		const id = await numberOf('The sit button does nothing on my sofa');
+		expect(id).toBeGreaterThan(0);
+		for (const text of [`#${String(id)}`, '#999999999', '#99999999999999999999']) {
+			expect(await list('problems', { text })).toMatchObject({ total: 0, inOtherBoard: 0 });
+		}
 	});
 });
 

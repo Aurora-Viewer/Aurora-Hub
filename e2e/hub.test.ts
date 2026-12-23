@@ -54,6 +54,41 @@ test('nothing found shows the way to the other list', async ({ page }) => {
 	await expect(page.getByRole('article')).toHaveCount(1);
 });
 
+test('a search finds a word in another form, and a post by its number', async ({ page }) => {
+	await open(page, '/problems?q=teleports');
+	const first = page.getByRole('article').first();
+	await expect(first).toContainText('Teleport sometimes ends on a grey screen');
+	await first.getByRole('link', { name: 'Teleport sometimes ends' }).click();
+	await page.waitForURL(/\/problems\/\d+$/);
+	const number = new URL(page.url()).pathname.split('/').at(-1) ?? '';
+
+	await open(page, '/ideas');
+	await page.getByRole('searchbox').fill(`#${number}`);
+	await page.getByRole('link', { name: 'See 1 match in Problems' }).click();
+	await expect(page.getByRole('article')).toHaveCount(1);
+	await expect(page.getByRole('article')).toContainText('Teleport sometimes ends');
+});
+
+test('a search with no exact match shows the closest posts', async ({ page }) => {
+	await open(page, '/problems?q=gray+screen');
+	await expect(page.getByRole('status')).toHaveText('No exact match.');
+	await expect(page.getByText('You may be the first')).toHaveCount(0);
+	const closest = page.getByRole('region', { name: 'The closest ones' });
+	await expect(closest.getByRole('article').first()).toContainText('on a grey screen');
+	await expect(page.getByRole('link', { name: 'Sign in to post it' })).toBeVisible();
+	await isReadable(page, 'the closest posts');
+
+	await open(page, '/problems?q=zebra');
+	await expect(page.getByText('You may be the first to notice it.')).toBeVisible();
+	await expect(closest).toHaveCount(0);
+});
+
+test('a sign alone shows the whole list, and counts nothing', async ({ page }) => {
+	await open(page, '/problems?q=%25');
+	await expect(page.getByRole('article')).toHaveCount(20);
+	await expect(page.getByRole('status')).toHaveText('');
+});
+
 test('the sort menu and "Show more" change the list', async ({ page }) => {
 	await open(page, '/problems');
 	await page.getByRole('link', { name: 'Show more' }).click();
