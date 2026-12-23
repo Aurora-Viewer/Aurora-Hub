@@ -27,6 +27,11 @@ export const variables = defineEnvVars({
 			'The file that locks the secrets kept in the database: server/install.sh makes it. Without it, the hub keeps none.',
 		schema: (value) => value ?? ''
 	},
+	BACKUPS: {
+		description:
+			'The folder where the server leaves the time of its last backups: server/backup.sh and server/away.sh. Without it, the hub says nothing of them.',
+		schema: (value) => value ?? ''
+	},
 	SITE: {
 		description:
 			'"test" for the test site: it says so on every page, starts with made-up posts and asks search engines to stay away. "real", or nothing, for the real one.',

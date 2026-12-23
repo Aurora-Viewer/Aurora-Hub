@@ -1156,6 +1156,24 @@ export const en = {
 			silent: 'It didn’t answer. Look at the object in Second Life: it may need a restart.',
 			message: 'Aurora Hub: it works! This is only a test.'
 		},
+		backups: {
+			title: 'Backups',
+			hint: 'Every night, the server copies all that the hub has, and sends a locked copy to another place.',
+			is: {
+				none: 'None yet',
+				'here-only': 'On this server only',
+				safe: 'Up to date',
+				stuck: 'No longer leaving the server',
+				stopped: 'Stopped'
+			},
+			last: (ago: string) => `Last one: ${ago}`,
+			/** On top of every page, for the founders. */
+			strip: {
+				stuck: (ago: string) =>
+					`The backups of the hub no longer leave the server. The last one that did: ${ago}.`,
+				stopped: (ago: string) => `The backups of the hub stopped. Last one: ${ago}.`
+			}
+		},
 
 		log: {
 			empty: 'Nothing happened yet.',
@@ -2655,7 +2673,7 @@ export const en = {
 			},
 			months: (count: number) => plural(count, 'month', 'months'),
 			copies:
-				'Every night, the hub makes a copy of everything, in case something breaks. It keeps each one for two weeks: what you delete leaves the last copy after that.'
+				'Every night, the hub makes a copy of everything, in case something breaks. One stays on the server; another, locked, goes to another place of the same host. Each is kept for two weeks: what you delete leaves the last copy after that.'
 		},
 		others: {
 			title: 'Who else gets something',

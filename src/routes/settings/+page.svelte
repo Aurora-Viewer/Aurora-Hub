@@ -188,6 +188,20 @@
 			oncancel={() => void keep('ask-disconnect-ai')}
 		/>
 		{#if data.ai.is === 'connected'}{@render value('ai-dollars')}{/if}
+		{#if data.backups}
+			{@const backups = data.backups}
+			<SettingRow id="backups" title={t.backups.title} hint={t.backups.hint}>
+				{#snippet control()}
+					<Online
+						here={backups.is === 'safe'}
+						text={t.backups.is[backups.is]}
+						last={backups.is === 'none'
+							? undefined
+							: t.backups.last(i18n.t.ago(backups.last, data.now))}
+					/>
+				{/snippet}
+			</SettingRow>
+		{/if}
 	</section>
 
 	<section aria-labelledby="crashes-title">

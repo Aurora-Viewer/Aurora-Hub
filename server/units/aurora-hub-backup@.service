@@ -1,6 +1,7 @@
 [Unit]
 Description=Back up the database of Aurora Hub (%i)
 After=postgresql.service
+OnSuccess=aurora-hub-away@%i.service
 
 [Service]
 Type=oneshot

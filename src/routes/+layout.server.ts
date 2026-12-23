@@ -1,7 +1,9 @@
-import { SITE } from '$app/env/private';
+import { dev } from '$app/env';
+import { BACKUPS, SITE } from '$app/env/private';
 import { BELL } from '#lib/bell.ts';
 import type { Waiting } from '#lib/components/team-pages.ts';
 import { can, isTeam } from '#lib/roles.ts';
+import { readBackups } from '#lib/server/backups.ts';
 import { readWholeBell } from '#lib/server/bell.ts';
 import { database } from '#lib/server/db/index.ts';
 import { readFreeze } from '#lib/server/freeze.ts';
@@ -15,6 +17,12 @@ import { readMaintenance } from '#lib/server/settings.ts';
 import { countTestsFor, hasTests } from '#lib/server/tests.ts';
 import { seesAllTests } from '#lib/tests.ts';
 import type { LayoutServerLoad } from './$types';
+
+/** Nothing makes backups on a PC: there, the last one is made up. */
+const lastBackups = async (now: Date) =>
+	dev && !BACKUPS
+		? { is: 'safe' as const, last: new Date(now.getTime() - 9 * 3_600_000) }
+		: readBackups(BACKUPS, now);
 
 export const load: LayoutServerLoad = async ({
 	cookies,
@@ -55,6 +63,9 @@ export const load: LayoutServerLoad = async ({
 		/** The Test bench is not in a menu of theirs, and has something for them. */
 		bench: !!person && !seesAllTests(person) && (await hasTests(db, person)),
 		freeze: isTeam(person?.role) ? await readFreeze(db, at) : undefined,
+		// For who can do something about it.
+		backups: can(person, 'settings') ? await lastBackups(at) : undefined,
+		at,
 		// The next event, for who has the calendar: nobody else gets anything of it.
 		hours,
 		next: person && hours ? await readNext(db, person, hours.zone, at) : undefined

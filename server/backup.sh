@@ -38,4 +38,6 @@ fi
 
 mv -- "$file.part" "$file"
 find "$folder" -name '*.dump' -mtime +14 -delete
+# The hub tells the founders when this gets old.
+install -D --mode=644 /dev/null "/var/lib/aurora-hub/$site/backups/here"
 echo "Backed up and checked: $file ($tables tables)"

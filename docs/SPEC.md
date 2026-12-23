@@ -727,6 +727,9 @@ page there; videos; a first translation by the AI; comments and figures.
   Undo puts the last one back.
 - **The login object**: whether it answers, when it last did, and a button that sends the founder a
   message in Second Life.
+- **Backups**: whether each night's copy is made, and whether a locked one went to another place
+  (`docs/SERVER.md`). When that worked and stopped for two nights, a line on top of every page tells
+  the founders: a backup that stops makes no noise.
 - **GitHub**: which project the hub follows and whether GitHub answers, with one button. "Connect
   GitHub" opens GitHub, where the founder accepts what the app may do and chooses the project, then
   comes back: no key is copied by hand. "Disconnect" asks once.

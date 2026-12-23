@@ -12,6 +12,8 @@ export const load: LayoutLoad = async ({ data }) => ({
 	gitHub: data.gitHub,
 	bench: data.bench,
 	freeze: data.freeze,
+	backups: data.backups,
+	at: data.at,
 	hours: data.hours,
 	next: data.next,
 	messages: await loadMessages(data.locale)

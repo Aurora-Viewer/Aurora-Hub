@@ -30,6 +30,7 @@ later version.
 | Looking for a new version                   | `aurora-hub-update@test.timer`, every two minutes  |
 | The backup                                  | `aurora-hub-backup@test.timer`, every night        |
 | The backups, two weeks of them              | `/var/backups/aurora-hub/test`                     |
+| The way to the other place, and its key     | `/var/lib/aurora-hub/away`                         |
 | The database                                | PostgreSQL, `aurora-hub-test`, open to this server |
 | Which version runs, and the one before      | `/var/lib/aurora-hub/test`                         |
 | What locks the secrets kept in the database | `/var/lib/aurora-hub/test/key`                     |
@@ -98,6 +99,42 @@ them: look at their size now and then.
 Each backup is opened and read in full before it is kept. Bringing one back keeps what was there in
 a second database, `aurora-hub-test-old`, until the next time.
 
+### In another place too
+
+A server that burns takes its backups with it. So each night's backup also goes to the backup storage
+that OVH gives with a dedicated server, or to any other place that speaks FTPS.
+
+- **It is locked before it leaves**, with `age`: that place cannot read it. It travels encrypted too.
+- **It is read back, unlocked and compared** with the one on the server. If it is not the same, it is
+  not kept, and the server tries again.
+- Two weeks are kept there as well. The hub has a folder of its own there, `aurora-hub`, and never
+  touches anything else.
+- Settings says how old the last one is. When none went for two nights, the founders read it on top of
+  every page.
+
+**The key is in two places: on the server, and in the password manager of a founder.** Without the
+second one, a lost server is a lost hub.
+
+The first time, in the OVH console, on the page of the server, _Remote storage_: activate it, then
+allow the address of the server, for FTP. Then, on the server:
+
+```sh
+sudo /usr/local/lib/aurora-hub/away setup
+```
+
+It asks for the name of the storage, the login and the password, tries them, and shows the key once. If
+OVH makes a new password, run it again: the key stays the same.
+
+| To                       | On the server                                             |
+| ------------------------ | --------------------------------------------------------- |
+| Send the last backup now | `sudo /usr/local/lib/aurora-hub/away send test`           |
+| See those that are there | `sudo /usr/local/lib/aurora-hub/away list test`           |
+| Bring one back           | `sudo /usr/local/lib/aurora-hub/away fetch test`          |
+| Read what happened       | `journalctl -u aurora-hub-away@test -n 50`                |
+
+**On a new server, after the old one is lost:** allow its address in the OVH console, install the hub,
+run `away setup` with the key from the password manager, then `away fetch`, then `restore` as it says.
+
 The object that says the sign-in codes in Second Life is explained in
 [LOGIN_OBJECT.md](LOGIN_OBJECT.md). The first founder signs in on the site once, then the command
 above gives them the role; founders choose the others on the site.
@@ -163,11 +200,10 @@ There is nothing to back up here: everything is in the website's repository.
 ## Trying all this without a server
 
 `server/test.sh` plays the whole life of the server on a machine of GitHub, for every pull request:
-the installation, good and bad versions, going back, a sign-in, a lost database, then the website, from
-a made-up repository. It is the test to extend when the `server` folder changes. It never runs on a
+the installation, good and bad versions, going back, a sign-in, a lost database, the other place of the
+backups and a lost server, then the website, from a made-up repository. It is the test to extend when the `server` folder changes. It never runs on a
 real server.
 
 ## Not done yet
 
-- A copy of the backups in another place. Until then, losing the server loses them.
 - The real site of the hub.

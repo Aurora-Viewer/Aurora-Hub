@@ -37,6 +37,10 @@ Environment=WAY_OUT=/run/out
 Volume=/var/lib/aurora-hub/@SITE@/key:/run/hub-key:ro
 Environment=KEY_FILE=/run/hub-key
 
+# When the last backups were made: two empty files, "here" and "away". Never the backups themselves.
+Volume=/var/lib/aurora-hub/@SITE@/backups:/run/backups:ro
+Environment=BACKUPS=/run/backups
+
 # The account PostgreSQL recognises, and the folder where it listens.
 User=@UID@
 Group=@GID@
