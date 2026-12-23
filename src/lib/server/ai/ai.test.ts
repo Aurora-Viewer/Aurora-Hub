@@ -12,7 +12,7 @@ import { findSimilar } from '../similar.ts';
 import { SiteAway, type Asked, type WayOut } from '../way-out.ts';
 import { connectAi, disconnectAi, hasAi, readAiState, type AiMeans } from './connection.ts';
 import { pretendClaude } from './pretend.ts';
-import { addSame, findSame, knownSame, type Writing } from './same.ts';
+import { addSame, findSame, forgetWritings, knownSame, type Writing } from './same.ts';
 
 let db: Database;
 let founder: { id: string; rights: ReturnType<typeof rightsOf> };
@@ -146,6 +146,16 @@ describe('the same thing in other words', () => {
 			{ id: fans, very: true, why: expect.stringContaining('fenêtre est cachée') as string }
 		]);
 		expect(knownSame(writing)).toBe(found);
+	});
+
+	it('is forgotten after an hour, with what they were writing', async () => {
+		const writing = noisy();
+		const found = await find(writing);
+		const now = Date.now();
+		forgetWritings(new Date(now + 59 * 60_000));
+		expect(knownSame(writing)).toBe(found);
+		forgetWritings(new Date(now + 61 * 60_000));
+		expect(knownSame(writing)).toBeUndefined();
 	});
 
 	it('is asked for once, even by two at the same time', async () => {

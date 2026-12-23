@@ -2727,7 +2727,7 @@ export const en = {
 					why: 'It’s what the hub is for',
 					seen: 'Everyone. A post that waits for a moderator, or what one hid: you and the moderators',
 					until:
-						'They stay when you delete your account, without your name. Those that were never public are erased. A comment you remove is erased after an hour'
+						'They stay when you delete your account, without your name. Those that were never public are erased. When you correct a text, the old one is erased at once. A comment you remove is erased after an hour'
 				},
 				votes: {
 					what: 'Your votes, the posts you follow, the news you have read and when, your photo and your settings',
@@ -2840,7 +2840,7 @@ export const en = {
 				goodbye: { what: 'That you just deleted your account', until: 'One minute' }
 			},
 			draft:
-				'The text of a post or of a private request stays in your browser until you send it or close the tab. Your browser also keeps when it last showed you news.'
+				'The text of a post or of a private request stays in your browser until you send it or close the tab. Only the title of a post leaves before: the hub looks for posts that say the same, and forgets it an hour later. Your browser also keeps when it last showed you news.'
 		},
 		choices: {
 			title: 'What you can do',

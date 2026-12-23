@@ -22,6 +22,7 @@ import {
 	change,
 	comment,
 	decision,
+	feedRead,
 	follow,
 	knownBrowser,
 	githubAccount,
@@ -30,9 +31,12 @@ import {
 	picture,
 	post,
 	report,
+	requestRead,
 	session,
 	task,
 	taskComment,
+	taskRead,
+	testRead,
 	vote,
 	work
 } from './db/schema.ts';
@@ -160,6 +164,34 @@ export async function deleteAccount(db: Database, me: string, now = new Date()):
 	});
 }
 
+/**
+ * What else they read, and when. By number only: a request can be someone else's, who wrote to the
+ * team.
+ */
+async function readElsewhere(db: Database, me: string) {
+	const requests = db
+		.select({ number: requestRead.requestId, readOn: requestRead.at })
+		.from(requestRead)
+		.where(eq(requestRead.personId, me));
+	const tasks = db
+		.select({ number: taskRead.taskId, readOn: taskRead.at })
+		.from(taskRead)
+		.where(eq(taskRead.personId, me));
+	const tests = db
+		.select({ number: testRead.testId, readOn: testRead.at })
+		.from(testRead)
+		.where(eq(testRead.personId, me));
+	const feed = db
+		.select({ number: feedRead.feedPostId, readOn: feedRead.at })
+		.from(feedRead)
+		.where(eq(feedRead.personId, me));
+	const all = await Promise.all([requests, tasks, tests, feed]);
+	const names = ['a private request', 'a task', 'a test', 'a post on the wall of the team'];
+	return all
+		.flatMap((rows, turn) => rows.map((row) => ({ what: names[turn], ...row })))
+		.sort((a, b) => a.readOn.getTime() - b.readOn.getTime());
+}
+
 /** Everything the hub has about someone, for them to keep: one file, in plain words. */
 export async function collectData(db: Database, me: string, site: string) {
 	const address = (id: number, kind: Kind) => `${site}/${boardOf(kind)}/${String(id)}`;
@@ -183,6 +215,7 @@ export async function collectData(db: Database, me: string, site: string) {
 		votes,
 		follows,
 		read,
+		readToo,
 		given,
 		ofPosts,
 		ofComments,
@@ -229,6 +262,7 @@ export async function collectData(db: Database, me: string, site: string) {
 			.innerJoin(post, eq(post.id, lastRead.postId))
 			.where(eq(lastRead.personId, me))
 			.orderBy(asc(lastRead.at)),
+		readElsewhere(db, me),
 		db
 			.select({ about, on: work.createdAt, what: work.what })
 			.from(work)
@@ -346,7 +380,8 @@ export async function collectData(db: Database, me: string, site: string) {
 		follows: follows.map(({ about, on, follows }) => ({ ...named(about), follows, chosenOn: on })),
 		newsRead: {
 			allOfItOn: who.allReadAt,
-			posts: read.map(({ about, on }) => ({ ...named(about), readOn: on }))
+			posts: read.map(({ about, on }) => ({ ...named(about), readOn: on })),
+			elsewhere: readToo
 		},
 		work: [
 			...given.map(({ about, on, what }) => ({ ...named(about), what, on })),

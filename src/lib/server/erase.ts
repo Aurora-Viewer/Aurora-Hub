@@ -1,3 +1,4 @@
+import { forgetWritings } from './ai/same.ts';
 import { eraseOldTokens } from './api/tokens.ts';
 import { eraseOldBlocks } from './blocks.ts';
 import { eraseRemovedFromBlog } from './blog/posts.ts';
@@ -44,6 +45,7 @@ const ALL: ((db: Database, now: Date) => Promise<void>)[] = [
 /** Erases everything whose time is over. One that fails does not keep the others. */
 export async function eraseOld(db: Database, now = new Date()): Promise<void> {
 	forgetAddresses(now);
+	forgetWritings(now);
 	const problems: unknown[] = [];
 	for (const erase of ALL) {
 		try {

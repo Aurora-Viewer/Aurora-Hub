@@ -1051,7 +1051,8 @@ Nothing changes on GitHub or Fider before step 4.
   is over is not shown any more, erased yet or not.
 - The round takes: comments, posts of the feed and of the blog, and events that were removed; photos
   that were changed; closed requests; sessions, known browsers and codes; blocks; the tokens of agents;
-  pull requests; crash reports; and the addresses in the memory of the server.
+  pull requests; crash reports; and, in the memory of the server, addresses and the titles that people
+  typed to see if someone posted the same.
 - What a new thing keeps for a while goes in that round, and on the Privacy page.
 
 ### What residents read about it

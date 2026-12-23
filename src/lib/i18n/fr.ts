@@ -2637,7 +2637,7 @@ export const fr: Messages = {
 					why: 'Le hub est fait pour ça',
 					seen: 'Tout le monde. Un sujet qui attend un modérateur, ou ce que l’un d’eux a masqué\u00a0: vous et les modérateurs',
 					until:
-						'Ils restent quand vous supprimez votre compte, sans votre nom. Ceux qui n’ont jamais été publics sont effacés. Un commentaire que vous retirez est effacé au bout d’une heure'
+						'Ils restent quand vous supprimez votre compte, sans votre nom. Ceux qui n’ont jamais été publics sont effacés. Quand vous corrigez un texte, l’ancien est effacé tout de suite. Un commentaire que vous retirez est effacé au bout d’une heure'
 				},
 				votes: {
 					what: 'Vos votes, les sujets que vous suivez, les nouvelles que vous avez lues et quand, votre photo et vos réglages',
@@ -2750,7 +2750,7 @@ export const fr: Messages = {
 				goodbye: { what: 'Que vous venez de supprimer votre compte', until: 'Une minute' }
 			},
 			draft:
-				'Le texte d’un sujet ou d’une demande privée reste dans votre navigateur jusqu’à ce que vous l’envoyiez ou fermiez l’onglet. Votre navigateur garde aussi l’heure à laquelle il vous a montré des nouvelles pour la dernière fois.'
+				'Le texte d’un sujet ou d’une demande privée reste dans votre navigateur jusqu’à ce que vous l’envoyiez ou fermiez l’onglet. Seul le titre d’un sujet part avant\u00a0: le hub cherche les sujets qui disent la même chose, et l’oublie une heure après. Votre navigateur garde aussi l’heure à laquelle il vous a montré des nouvelles pour la dernière fois.'
 		},
 		choices: {
 			title: 'Ce que vous pouvez faire',

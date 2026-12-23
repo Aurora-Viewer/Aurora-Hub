@@ -15,6 +15,8 @@ import {
 	photo,
 	post,
 	session,
+	task,
+	taskRead,
 	vote
 } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
@@ -164,6 +166,14 @@ describe('my data', () => {
 		await markRead(db, me.id, theirs, readAt);
 		await markRead(db, other.id, mine, readAt);
 		await markAllRead(db, me.id, allReadAt);
+		const [{ id: taskId } = { id: 0 }] = await db
+			.insert(task)
+			.values({ title: 'Paint the door' })
+			.returning({ id: task.id });
+		await db.insert(taskRead).values([
+			{ taskId, personId: me.id, at: readAt },
+			{ taskId, personId: other.id, at: readAt }
+		]);
 		await setPhoto(db, me.id, file);
 		await setShowAdult(db, me.id, true);
 		await setRole(db, moderator, me.id, 'tester');
@@ -202,7 +212,11 @@ describe('my data', () => {
 			],
 			comments: [{ on: { title: 'Hats float' }, body: 'Here too' }],
 			follows: [{ title: 'Hats float', follows: false }],
-			newsRead: { allOfItOn: allReadAt, posts: [{ title: 'Hats float', readOn: readAt }] }
+			newsRead: {
+				allOfItOn: allReadAt,
+				posts: [{ title: 'Hats float', readOn: readAt }],
+				elsewhere: [{ what: 'a task', number: taskId, readOn: readAt }]
+			}
 		});
 		expect(data?.votes).toHaveLength(3);
 		expect(data?.posts[0]?.pictures).toHaveLength(1);

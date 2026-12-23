@@ -207,9 +207,22 @@ export async function askSame(
 // The answers of the last while: the same title is looked at on the first step, on the second one,
 // and after each reload.
 const KEPT = 300;
+const KEPT_FOR = 60 * 60 * 1000;
 const answers = new Map<string, { found?: Same[]; asking?: Promise<Same[] | undefined> }>();
+/** When each one came. */
+const cameAt = new Map<string, number>();
 const nameOf = ({ kind, title, text = '', locale }: Writing) =>
 	JSON.stringify([kind, title.trim(), text, locale]);
+
+const forgetAnswer = (name: string) => {
+	answers.delete(name);
+	cameAt.delete(name);
+};
+
+/** What people were writing is in there, posted or not: it goes after an hour. */
+export function forgetWritings(now: Date): void {
+	for (const [name, at] of cameAt) if (at <= now.getTime() - KEPT_FOR) forgetAnswer(name);
+}
 
 /** What was already found. Nothing when nobody looked yet. */
 export const knownSame = (writing: Writing): Same[] | undefined =>
@@ -237,14 +250,17 @@ export function findSame(
 	answers.set(name, { asking });
 	return asking
 		.then((found) => {
-			if (found) answers.set(name, { found });
+			if (found) {
+				answers.set(name, { found });
+				cameAt.set(name, Date.now());
+			}
 			return found;
 		})
 		.finally(() => {
 			if (!answers.get(name)?.found) answers.delete(name);
 			for (const [oldest] of answers) {
 				if (answers.size <= KEPT) break;
-				answers.delete(oldest);
+				forgetAnswer(oldest);
 			}
 		});
 }
