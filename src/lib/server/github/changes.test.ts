@@ -14,19 +14,20 @@ let db: Database;
 let founder: { id: string; rights: ReturnType<typeof rightsOf> };
 let clock = Date.parse('2027-01-11T12:00:00Z');
 let answered: object | undefined;
+/** GitHub answers once this is over. */
+let thinking = Promise.resolve();
 const questions: Record<string, string>[] = [];
 const means: Means = {
 	key: randomBytes(32),
 	site: 'https://hub.example',
 	isTest: true,
-	out: (host, one: Asked) => {
+	out: async (host, one: Asked) => {
 		if (!one.path.endsWith('/graphql')) return pretendGitHub(host, one);
 		questions.push((JSON.parse(one.body ?? '') as { variables: Record<string, string> }).variables);
-		return Promise.resolve(
-			answered
-				? { status: 200, headers: {}, text: JSON.stringify({ data: answered }) }
-				: { status: 502, headers: {}, text: '' }
-		);
+		await thinking;
+		return answered
+			? { status: 200, headers: {}, text: JSON.stringify({ data: answered }) }
+			: { status: 502, headers: {}, text: '' };
 	}
 };
 
@@ -104,8 +105,14 @@ describe('what goes in the next release', () => {
 		expect(questions).toEqual([]);
 
 		answered = says(FIRST, [], [pull(6, '2027-01-11T10:00:00Z')]);
+		// The answer comes after both have read: which one is first does not matter.
+		let answer = () => {};
+		thinking = new Promise((resolve) => (answer = resolve));
 		const [one, two] = await Promise.all([look(2), look()]);
-		expect(one.github).toMatchObject({ old: false, changes: { merged: { count: 2 } } });
+		for (const { github } of [one, two]) {
+			expect(github).toMatchObject({ old: false, changes: { merged: { count: 2 } } });
+		}
+		answer();
 		await Promise.all([one.later, two.later]);
 		expect(questions).toHaveLength(1);
 		expect((await look()).github).toMatchObject({ changes: { merged: { count: 1 } } });
