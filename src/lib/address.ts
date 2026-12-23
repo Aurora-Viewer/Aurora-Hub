@@ -15,7 +15,7 @@ import {
 } from './board.ts';
 import type { EventKind, Which } from './calendar.ts';
 import { writeFeedPlace, type FeedPlace } from './feed.ts';
-import type { GitHubCame, LinkingCame } from './github.ts';
+import { GITHUB_ASKS, type GitHubCame, type LinkingCame } from './github.ts';
 import { writeMemberSearch, type MemberSearch } from './members.ts';
 import type { Shows } from './releases.ts';
 import { writeInboxSearch, type InboxSearch, type Topic } from './requests.ts';
@@ -196,7 +196,7 @@ export function tasksAddress(search: Partial<TaskSearch> = {}, removed?: number)
 }
 
 /** What the page of a task or of an epic asks, one thing at a time. */
-export const TASK_ASKS = ['edit', 'highlight', 'link', 'close'] as const;
+export const TASK_ASKS = ['edit', 'highlight', 'link', 'close', ...GITHUB_ASKS] as const;
 export type TaskAsk = (typeof TASK_ASKS)[number];
 
 export const readTaskAsk = (params: Pick<URLSearchParams, 'get'>): TaskAsk | undefined =>
@@ -213,7 +213,7 @@ export const epicsAddress = (closed = false): ResolvedPathname =>
 /** An epic, with what someone looks for to add to it. */
 export function epicAddress(
 	id: number,
-	{ ask, find }: { ask?: TaskAsk; find?: string } = {}
+	{ ask, find }: { ask?: TaskAsk | undefined; find?: string } = {}
 ): ResolvedPathname {
 	const params = new URLSearchParams();
 	if (find) params.set('find', find);

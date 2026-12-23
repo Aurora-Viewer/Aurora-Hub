@@ -57,6 +57,8 @@ export interface TaskRow {
 	epic: EpicName | undefined;
 	/** How many comments it has. */
 	comments: number;
+	/** On GitHub, once it has one there. */
+	issue: { number: number; address: string } | undefined;
 }
 
 export interface EpicName {
@@ -90,7 +92,7 @@ export interface PostPlan {
 	epics: EpicName[];
 }
 
-/** What someone did to a task, for its short history. */
+/** What someone did to a task, for its short history. GitHub is one of them. */
 export type TaskEvent = { by: string | null; at: Date } & (
 	| { what: 'made' }
 	| { what: 'moved'; column: Column }
@@ -115,7 +117,7 @@ export interface TaskComment {
 }
 
 /** The last thing this person did to a task, said with its Undo. */
-export type TaskDone = { work: WorkDone } | { step: number; column: Column };
+export type TaskDone = { work: WorkDone } | { step: number; column: Column; at: Date };
 
 /** The page of a task. */
 export interface TaskPage extends TaskRow {
@@ -153,7 +155,8 @@ export type BoardAnswer =
 	| { why: 'empty' | 'changed' | 'late' | 'failed'; title?: string };
 
 /** What a button of the page of a task did. What can be taken back is in the page itself. */
-export type TaskDid = 'saved' | 'worked' | 'undone' | 'commented' | 'removed' | 'back';
+export type TaskDid =
+	'saved' | 'worked' | 'undone' | 'commented' | 'removed' | 'back' | 'issued' | 'unlinked';
 
 /** One epic in the list. */
 export interface EpicRow extends EpicName {
@@ -188,7 +191,9 @@ export interface EpicPage extends EpicRow {
 
 /** What a button of the page of an epic did. */
 export type EpicAnswer =
-	| { done: 'saved' | 'closed' | 'opened' | 'highlighted' | 'unhighlighted' }
+	| {
+			done: 'saved' | 'closed' | 'opened' | 'highlighted' | 'unhighlighted' | 'issued' | 'unlinked';
+	  }
 	| { done: 'put' | 'out'; item: { of: EpicItem['of']; id: number; title: string } };
 
 export const LONGEST_GOAL = 300;

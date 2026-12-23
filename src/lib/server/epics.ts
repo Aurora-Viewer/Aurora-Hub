@@ -15,6 +15,8 @@ import { contains, isShown, searchWords } from './board.ts';
 import type { Database } from './db/index.ts';
 import { epic, epicItem, epicLabel, label, person, post, task } from './db/schema.ts';
 import type { Given } from './giving.ts';
+import { issueFollowsEpic } from './github/issues.ts';
+import { putLabel } from './labels.ts';
 import type { Person } from './sign-in/sessions.ts';
 import { lockTask, readTaskRows, versionOf } from './tasks.ts';
 import { holding } from './work.ts';
@@ -229,7 +231,7 @@ export async function readTitleOf(db: Database, thing: Thing): Promise<string | 
 }
 
 /** One change at a time on an epic: the second one waits for the first. */
-async function lock(step: Database, id: number) {
+export async function lockEpic(step: Database, id: number) {
 	const [found] = await step.select().from(epic).where(eq(epic.id, id)).for('update');
 	return found;
 }
@@ -268,7 +270,7 @@ export async function editEpic(
 ): Promise<Given> {
 	return db.transaction(async (step) => {
 		if (!can(by, 'epics')) return 'not-theirs';
-		const found = await lock(step, id);
+		const found = await lockEpic(step, id);
 		if (!found) return 'gone';
 		if (versionOf(found) !== version || found.closedAt) return 'changed';
 		const works =
@@ -302,24 +304,16 @@ export async function highlightEpic(
 export async function setEpicLabel(
 	db: Database,
 	by: By,
-	epicId: number,
+	id: number,
 	labelId: number,
-	wanted: boolean
-): Promise<boolean> {
-	if (!can(by, 'epics')) return false;
-	if (!wanted) {
-		const isIt = and(eq(epicLabel.epicId, epicId), eq(epicLabel.labelId, labelId));
-		await db.delete(epicLabel).where(isIt);
-		return true;
-	}
-	const [both] = await db
-		.select({ epicId: epic.id, labelId: label.id })
-		.from(epic)
-		.innerJoin(label, eq(label.id, labelId))
-		.where(eq(epic.id, epicId));
-	if (!both) return false;
-	await db.insert(epicLabel).values(both).onConflictDoNothing();
-	return true;
+	wanted: boolean,
+	now = new Date()
+): Promise<'done' | 'gone' | 'frozen'> {
+	return db.transaction(async (step) =>
+		can(by, 'epics') && (await lockEpic(step, id))
+			? putLabel(step, { epic: id }, by, labelId, wanted, now)
+			: 'gone'
+	);
 }
 
 /** Puts a post or a task in an epic, takes it to another one, or out of the one it is in. */
@@ -333,7 +327,7 @@ export async function setEpic(
 	return db.transaction(async (step) => {
 		if (!can(by, 'epics')) return 'not-theirs';
 		// The epic first, as when it is closed: two people never wait for each other.
-		const into = to ? await lock(step, to) : undefined;
+		const into = to ? await lockEpic(step, to) : undefined;
 		if (to && !into) return 'gone';
 		if (into?.closedAt) return 'changed';
 		if (!(await lockItem(step, thing))) return 'gone';
@@ -370,7 +364,7 @@ export async function closeEpic(
 ): Promise<Given> {
 	return db.transaction(async (step) => {
 		if (!can(by, 'epics')) return 'not-theirs';
-		const found = await lock(step, id);
+		const found = await lockEpic(step, id);
 		if (!found) return 'gone';
 		if (found.closedAt) return 'done';
 		const left = (await readItems(step, id)).filter((item) => !item.over);
@@ -389,6 +383,7 @@ export async function closeEpic(
 				)
 			);
 		await step.update(epic).set({ closedAt: now, closedBy: by.id }).where(eq(epic.id, id));
+		await issueFollowsEpic(step, id, false);
 		return 'done';
 	});
 }
@@ -397,7 +392,7 @@ export async function closeEpic(
 export async function reopenEpic(db: Database, by: By, id: number): Promise<Given> {
 	return db.transaction(async (step) => {
 		if (!can(by, 'epics')) return 'not-theirs';
-		const found = await lock(step, id);
+		const found = await lockEpic(step, id);
 		if (!found) return 'gone';
 		if (!found.closedAt) return 'done';
 		await step.execute(sql`
@@ -410,6 +405,7 @@ export async function reopenEpic(db: Database, by: By, id: number): Promise<Give
 		// Those that went elsewhere stay there.
 		await step.delete(epicItem).where(and(eq(epicItem.epicId, id), isNotNull(epicItem.leftAt)));
 		await step.update(epic).set({ closedAt: null, closedBy: null }).where(eq(epic.id, id));
+		await issueFollowsEpic(step, id, true);
 		return 'done';
 	});
 }

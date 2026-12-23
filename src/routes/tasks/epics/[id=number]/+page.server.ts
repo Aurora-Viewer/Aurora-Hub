@@ -16,6 +16,11 @@ import {
 	setEpicLabel
 } from '#lib/server/epics.ts';
 import type { Given } from '#lib/server/giving.ts';
+import { readMeans } from '#lib/server/github/connection.ts';
+import { leaveIssue } from '#lib/server/github/issues.ts';
+import { createIssue, linkIssue, readOnGitHub } from '#lib/server/github/link.ts';
+import { tellGitHubNow } from '#lib/server/github/tell.ts';
+import { hurry } from '#lib/server/github/watch.ts';
 import { allowed } from '#lib/server/guard.ts';
 import { readLabels } from '#lib/server/labels.ts';
 import { readWorkers } from '#lib/server/work.ts';
@@ -36,10 +41,12 @@ export const load: PageServerLoad = async (event) => {
 	const find = changes
 		? readTyped(event.url.searchParams.get('find') ?? '').slice(0, LONGEST_SEARCH)
 		: '';
-	const [labels, owners, found] = await Promise.all([
+	const now = new Date();
+	const [labels, owners, found, github] = await Promise.all([
 		readLabels(db),
 		changes ? readWorkers(db, person.id) : [],
-		find ? findForEpic(db, id, find) : undefined
+		find ? findForEpic(db, id, find) : undefined,
+		readOnGitHub(db, { epic: id }, person, !epic.closedAt, now)
 	]);
 	return {
 		epic,
@@ -48,11 +55,10 @@ export const load: PageServerLoad = async (event) => {
 		changes,
 		find,
 		found,
-		now: new Date()
+		github,
+		now
 	};
 };
-
-const did = (done: EpicAnswer) => done;
 
 /** What an action is about. */
 const readId = (form: FormData, field: string) => readPostNumber(typed(form, field)) ?? 0;
@@ -68,8 +74,14 @@ async function asked(event: Event) {
 	};
 }
 
-function answer(done: Given, what: EpicAnswer) {
-	if (done === 'done') return did(what);
+/** Its issue on GitHub goes along with it, and those of what is in it. */
+async function tell(db: Database, what: EpicAnswer) {
+	await tellGitHubNow(db, await readMeans());
+	return what;
+}
+
+async function answer(db: Database, done: Given, what: EpicAnswer) {
+	if (done === 'done') return tell(db, what);
 	if (done === 'changed') return fail(409, { why: 'changed' as const });
 	error(done === 'gone' ? 404 : 403, 'Not possible');
 }
@@ -84,7 +96,7 @@ async function group(event: Event, wanted: boolean) {
 		? { from: readId(form, 'from') || undefined, to: id }
 		: { from: id, to: undefined };
 	const done = await setEpic(db, person, thing, where);
-	return answer(done, { done: wanted ? 'put' : 'out', item: await named(db, of, its) });
+	return answer(db, done, { done: wanted ? 'put' : 'out', item: await named(db, of, its) });
 }
 
 async function named(db: Database, of: 'task' | 'post', id: number) {
@@ -109,7 +121,7 @@ export const actions: Actions = {
 		const version = typed(form, 'version');
 		const done = await editEpic(db, person, id, { ...text, release, version });
 		if (done === 'changed') return fail(409, { ...text, edit: done });
-		return answer(done, { done: 'saved' });
+		return answer(db, done, { done: 'saved' });
 	},
 
 	highlight: async (event) => {
@@ -118,7 +130,7 @@ export const actions: Actions = {
 		const why = readSentences(typed(form, 'text'));
 		if ('why' in why && why.why === 'long') return fail(400, { why: why.why });
 		const done = await highlightEpic(db, person, id, wanted, 'text' in why ? why.text : undefined);
-		return answer(done, { done: wanted ? 'highlighted' : 'unhighlighted' });
+		return answer(db, done, { done: wanted ? 'highlighted' : 'unhighlighted' });
 	},
 
 	/** One label more, or one less. */
@@ -126,8 +138,32 @@ export const actions: Actions = {
 		const { person, db, id, form } = await asked(event);
 		const wanted = typed(form, 'put-on') !== '';
 		const label = readId(form, wanted ? 'put-on' : 'take-off');
-		if (!(await setEpicLabel(db, person, id, label, wanted))) error(404, 'No such label');
-		return did({ done: 'saved' });
+		const done = await setEpicLabel(db, person, id, label, wanted);
+		return done === 'frozen' ? fail(409, { team: done }) : answer(db, done, { done: 'saved' });
+	},
+
+	/** It gets its issue on GitHub. */
+	issue: async (event) => {
+		const { person, db, id, form } = await asked(event);
+		const done = await createIssue(db, person, { epic: id }, typed(form, 'anyway') === 'yes');
+		if (typeof done === 'object') return fail(done.status, { why: done.why });
+		return answer(db, done, { done: 'issued' });
+	},
+
+	/** The issue is on GitHub already. */
+	issueLink: async (event) => {
+		const { person, db, id, form } = await asked(event);
+		const text = typed(form, 'text');
+		const done = await linkIssue(db, await readMeans(), person, { epic: id }, text);
+		if (typeof done === 'object') return fail(done.status, { why: done.why, by: done.by });
+		if (done === 'done') hurry();
+		return answer(db, done, { done: 'issued' });
+	},
+
+	unlink: async (event) => {
+		const { person, db, id } = await asked(event);
+		if (await leaveIssue(db, { epic: id }, person)) return tell(db, { done: 'unlinked' });
+		return fail(409, { why: 'late' as const });
 	},
 
 	put: (event) => group(event, true),
@@ -137,11 +173,11 @@ export const actions: Actions = {
 		const { person, db, id, form } = await asked(event);
 		// Zero is not a number of a post, and it is the usual one here.
 		const open = Number(typed(form, 'open'));
-		return answer(await closeEpic(db, person, id, open), { done: 'closed' });
+		return answer(db, await closeEpic(db, person, id, open), { done: 'closed' });
 	},
 
 	reopen: async (event) => {
 		const { person, db, id } = await asked(event);
-		return answer(await reopenEpic(db, person, id), { done: 'opened' });
+		return answer(db, await reopenEpic(db, person, id), { done: 'opened' });
 	}
 };

@@ -367,22 +367,33 @@ export const postStep = pgTable(
 );
 
 /** What the hub still has to tell GitHub about an issue: src/lib/server/github/issues.ts. */
-export const WANTED = ['open', 'dropped', 'declined', 'merged'] as const;
+export const WANTED = ['open', 'done', 'dropped', 'declined', 'merged'] as const;
 
 /** How far the work on an issue is. "dropped" is closed without being done. */
 export const STAGES = ['waiting', 'working', 'approved', 'done', 'dropped'] as const;
 
-/** The issue of a post on GitHub: one at most. */
+/** The issue of a post, a task or an epic on GitHub: one at most for each. */
 export const issue = pgTable(
 	'issue',
 	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
 		postId: integer('post_id')
-			.primaryKey()
+			.unique()
 			.references(() => post.id, { onDelete: 'cascade' }),
+		taskId: integer('task_id')
+			.unique()
+			.references((): AnyPgColumn => task.id, { onDelete: 'cascade' }),
+		epicId: integer('epic_id')
+			.unique()
+			.references((): AnyPgColumn => epic.id, { onDelete: 'cascade' }),
 		/** "Aurora-Viewer/Aurora-Viewer". */
 		project: text('project').notNull(),
 		/** Empty until GitHub made it. */
 		number: integer('number'),
+		/** The issue of its epic, that the hub put it under. */
+		parent: integer('parent'),
+		/** Taken back by who asked for it: nothing goes along with it until someone asks again. */
+		undone: boolean('undone').notNull().default(false),
 		/** The hub asked for it. If not, it was there before, and someone linked it. */
 		made: boolean('made').notNull(),
 		/** How it was when GitHub last said it. */
@@ -414,7 +425,11 @@ export const issue = pgTable(
 		index('issue_wanted_idx')
 			.on(table.createdAt)
 			.where(sql`${table.wanted} is not null`),
-		index('issue_person_idx').on(table.personId)
+		index('issue_person_idx').on(table.personId),
+		check(
+			'issue_of_one_thing',
+			sql`num_nonnulls(${table.postId}, ${table.taskId}, ${table.epicId}) = 1`
+		)
 	]
 );
 
@@ -695,6 +710,8 @@ export const work = pgTable(
 		}),
 		// Who did it. Residents never see it.
 		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
+		/** Its issue changed hands there. */
+		byGitHub: boolean('by_github').notNull().default(false),
 		createdAt,
 		undoneAt: timestamp('undone_at', { withTimezone: true })
 	},
@@ -912,6 +929,8 @@ export const taskStep = pgTable(
 			.references(() => task.id, { onDelete: 'cascade' }),
 		column: text('in_column', { enum: COLUMNS }).notNull(),
 		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
+		/** It went along with its issue. */
+		byGitHub: boolean('by_github').notNull().default(false),
 		createdAt,
 		undoneAt: timestamp('undone_at', { withTimezone: true })
 	},

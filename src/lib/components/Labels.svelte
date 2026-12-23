@@ -16,7 +16,7 @@
 	interface Props {
 		labels: PostLabels;
 		who: Holder;
-		/** It is about posts only: nothing else starts on GitHub. */
+		/** While it lasts, only a founder can add what would let it start on GitHub. */
 		freeze?: Freeze | undefined;
 		/** Chooses those it has. */
 		mayChoose?: boolean;
@@ -38,7 +38,7 @@
 		{ title: t.kinds, labels: labels.all.filter(({ isKind }) => isKind) },
 		{ title: t.parts, labels: labels.all.filter(({ isKind }) => !isKind) }
 	]);
-	/** During the freeze, these would let the post start. */
+	/** During the freeze, these would let it start. */
 	const isLocked = ({ id, inFreeze }: Label) =>
 		!!freeze && inFreeze && !can(who, 'freeze') && !labels.has.includes(id);
 

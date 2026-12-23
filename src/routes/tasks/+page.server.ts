@@ -3,6 +3,8 @@ import { readPostNumber, readTitle } from '#lib/address.ts';
 import { typed } from '#lib/form.ts';
 import { database, type Database } from '#lib/server/db/index.ts';
 import { readEpicNames } from '#lib/server/epics.ts';
+import { readMeans } from '#lib/server/github/connection.ts';
+import { tellGitHubNow } from '#lib/server/github/tell.ts';
 import { allowed } from '#lib/server/guard.ts';
 import { readLabels } from '#lib/server/labels.ts';
 import {
@@ -82,6 +84,7 @@ export const actions: Actions = {
 		const done = await moveTask(db, person, id, { from, to });
 		const task = done === 'done' && (await readMoved(db, id, person.id));
 		if (!task) return refuse(409, { why: 'changed' });
+		await tellGitHubNow(db, await readMeans());
 		return { done: 'moved', task } satisfies BoardAnswer;
 	},
 
@@ -93,6 +96,7 @@ export const actions: Actions = {
 		const undone = await undoMove(db, person, id, readId(form, 'step'));
 		const task = undone && (await readMoved(db, id, person.id));
 		if (!task) return refuse(409, { why: 'late' });
+		await tellGitHubNow(db, await readMeans());
 		return { done: 'undone', task } satisfies BoardAnswer;
 	},
 
@@ -103,6 +107,7 @@ export const actions: Actions = {
 		const db = await database();
 		const task = (await putTaskBack(db, person, id)) && (await readMoved(db, id, person.id));
 		if (!task) return refuse(409, { why: 'late' });
+		await tellGitHubNow(db, await readMeans());
 		return { done: 'back', task } satisfies BoardAnswer;
 	}
 };

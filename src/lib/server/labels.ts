@@ -1,11 +1,12 @@
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { Board } from '../board.ts';
+import type { Subject } from '../github.ts';
 import { LABEL_COLOURS, readLabelName, type Label } from '../labels.ts';
 import { can } from '../roles.ts';
 import { keepChange } from './activity.ts';
 import { inBoard } from './board.ts';
 import type { Database } from './db/index.ts';
-import { issue, label, post, postLabel } from './db/schema.ts';
+import { epicLabel, issue, label, post, postLabel, taskLabel } from './db/schema.ts';
 import { readFreeze } from './freeze.ts';
 import type { Person } from './sign-in/sessions.ts';
 
@@ -28,13 +29,64 @@ export function readLabels(db: Database): Promise<Label[]> {
 		.orderBy(desc(label.isKind), sql`case when ${label.isKind} then ${label.id} end`, label.name);
 }
 
-/** Those of a post. */
-export async function readLabelsOf(db: Database, postId: number): Promise<number[]> {
-	const found = await db
-		.select({ id: postLabel.labelId })
-		.from(postLabel)
-		.where(eq(postLabel.postId, postId));
+/** Where the labels of a post, a task or an epic are kept, and which rows are theirs. */
+function rowsOf(subject: Subject) {
+	if (typeof subject === 'number') {
+		return { table: postLabel, about: sql.identifier('post_id'), id: subject };
+	}
+	return 'task' in subject
+		? { table: taskLabel, about: sql.identifier('task_id'), id: subject.task }
+		: { table: epicLabel, about: sql.identifier('epic_id'), id: subject.epic };
+}
+
+/** It has this label. */
+export function hasLabel(subject: Subject) {
+	const { table, about, id } = rowsOf(subject);
+	return sql`${label.id} in (select label_id from ${table} where ${about} = ${id})`;
+}
+
+/** Those it has. */
+export async function readLabelsOf(db: Database, subject: Subject): Promise<number[]> {
+	const found = await db.select({ id: label.id }).from(label).where(hasLabel(subject));
 	return found.map(({ id }) => id);
+}
+
+/** Puts some on it, and takes others off. */
+async function changeLabels(
+	step: Database,
+	subject: Subject,
+	{ on = [], off = [] }: { on?: number[]; off?: number[] }
+): Promise<void> {
+	const { table, about, id } = rowsOf(subject);
+	for (const one of on) {
+		await step.execute(
+			sql`insert into ${table} (${about}, label_id) values (${id}, ${one}) on conflict do nothing`
+		);
+	}
+	for (const one of off) {
+		await step.execute(sql`delete from ${table} where ${about} = ${id} and label_id = ${one}`);
+	}
+}
+
+/**
+ * Puts a label on something, or takes it off. During a bugfix freeze, only a founder puts one that lets
+ * it start: or anyone could end the freeze, one thing at a time. Whoever calls it locked the thing.
+ */
+export async function putLabel(
+	step: Database,
+	subject: Subject,
+	person: Pick<Person, 'rights'>,
+	labelId: number,
+	wanted: boolean,
+	now: Date
+): Promise<'done' | 'gone' | 'frozen'> {
+	const [found] = await step.select(all).from(label).where(eq(label.id, labelId));
+	if (!found) return 'gone';
+	if (wanted && found.inFreeze && !can(person, 'freeze') && (await readFreeze(step, now))) {
+		return 'frozen';
+	}
+	await changeLabels(step, subject, { [wanted ? 'on' : 'off']: [labelId] });
+	return 'done';
 }
 
 /** Puts a label on a post, or takes it off. */
@@ -48,21 +100,12 @@ export async function setLabel(
 	now = new Date()
 ): Promise<'done' | 'gone' | 'frozen'> {
 	return db.transaction(async (step) => {
-		const [[about], [found]] = await Promise.all([
-			step.select({ id: post.id }).from(post).where(inBoard(board, postId)).for('update'),
-			step.select(all).from(label).where(eq(label.id, labelId))
-		]);
-		if (!about || !found) return 'gone';
-		if (!wanted) {
-			await step
-				.delete(postLabel)
-				.where(and(eq(postLabel.postId, postId), eq(postLabel.labelId, labelId)));
-			return 'done';
-		}
-		// Or anyone could end the freeze, one post at a time.
-		if (found.inFreeze && !can(person, 'freeze') && (await readFreeze(step, now))) return 'frozen';
-		await step.insert(postLabel).values({ postId, labelId }).onConflictDoNothing();
-		return 'done';
+		const [about] = await step
+			.select({ id: post.id })
+			.from(post)
+			.where(inBoard(board, postId))
+			.for('update');
+		return about ? putLabel(step, postId, person, labelId, wanted, now) : 'gone';
 	});
 }
 
@@ -92,7 +135,7 @@ export async function addLabel(
 	});
 }
 
-/** No post has it any more. It stays on GitHub, where pull requests can have it too. */
+/** Nothing has it any more. It stays on GitHub, where pull requests can have it too. */
 export async function removeLabel(
 	db: Database,
 	by: { id: string },
@@ -136,46 +179,37 @@ export async function allowLabel(
 	});
 }
 
-/** The names of the labels of a post, in the order of A to Z, as the issue keeps them. */
-export async function readLabelNames(db: Database, postId: number): Promise<string[]> {
+/** The names of the labels it has, in the order of A to Z, as the issue keeps them. */
+export async function readLabelNames(db: Database, subject: Subject): Promise<string[]> {
 	const found = await db
 		.select({ name: label.name })
-		.from(postLabel)
-		.innerJoin(label, eq(label.id, postLabel.labelId))
-		.where(eq(postLabel.postId, postId))
+		.from(label)
+		.where(hasLabel(subject))
 		.orderBy(asc(sql`${label.name} collate "C"`));
 	return found.map(({ name }) => name);
 }
 
 /**
  * GitHub says which labels the issue has now. What someone changed there since the last look comes to
- * the post; what the team changed here meanwhile stays, and goes there.
+ * the hub; what the team changed here meanwhile stays, and goes there.
  */
 export async function bringLabels(
 	step: Database,
-	postId: number,
+	subject: Subject,
 	before: string[],
 	onIssue: string[]
 ): Promise<string[]> {
 	const known = await step.select({ id: label.id, name: label.name }).from(label);
 	const there = new Set(onIssue.map((name) => name.toLowerCase()));
 	const was = new Set(before);
-	const has = new Set(await readLabelsOf(step, postId));
+	const has = new Set(await readLabelsOf(step, subject));
 	const changed = known.filter(
 		({ id, name }) => was.has(name) !== there.has(name) && has.has(id) === was.has(name)
 	);
-	const [come, go] = [true, false].map((isThere) =>
+	const [on, off] = [true, false].map((isThere) =>
 		changed.filter(({ name }) => there.has(name) === isThere).map(({ id }) => id)
 	) as [number[], number[]];
-	if (come.length > 0) {
-		const added = come.map((labelId) => ({ postId, labelId }));
-		await step.insert(postLabel).values(added).onConflictDoNothing();
-	}
-	if (go.length > 0) {
-		await step
-			.delete(postLabel)
-			.where(and(eq(postLabel.postId, postId), inArray(postLabel.labelId, go)));
-	}
+	await changeLabels(step, subject, { on, off });
 	return known
 		.map(({ name }) => name)
 		.filter((name) => there.has(name))

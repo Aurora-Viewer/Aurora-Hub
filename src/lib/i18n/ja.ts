@@ -263,8 +263,13 @@ export const ja: Messages = {
 			example: '例：6412、またはアドレス',
 			send: 'つなぐ',
 			wrong: '開いている issue の番号かアドレスを書いてください。',
-			taken: (post) =>
-				`投稿 ${String(post)} がすでにこの issue とつながっています。2 つを統合してください。`,
+			taken: (by, forPost) => {
+				if (typeof by !== 'number') {
+					const what = 'task' in by ? `タスク ${String(by.task)}` : `エピック ${String(by.epic)}`;
+					return `${what} がすでにこの issue とつながっています。`;
+				}
+				return `投稿 ${String(by)} がすでにこの issue とつながっています。${forPost ? '2 つを統合してください。' : ''}`;
+			},
 			away: 'GitHub が応答していません。少ししてからもう一度お試しください。',
 			unlink: 'GitHub とのつながりを外す'
 		},
@@ -372,8 +377,19 @@ export const ja: Messages = {
 		over: 'バグ修正期間は終わりました。',
 		stopped: (labels) => `${either.format(labels)} のラベルがないため、期間が終わるまで待ちます。`,
 		ask: (labels) =>
-			`バグ修正期間中ですが、この投稿には ${either.format(labels)} のラベルがありません。それでも issue を作りますか？`,
+			`バグ修正期間中ですが、${either.format(labels)} のラベルがありません。それでも issue を作りますか？`,
 		yes: 'それでも作る'
+	},
+
+	onGitHub: {
+		name: 'GitHub',
+		open: 'GitHub の issue を作る',
+		hint: 'GitHub では、タイトル、内容、ラベルを誰でも読めます。',
+		linkHint: 'このあとは issue と一緒に進みます。issue は GitHub で誰でも読めます。',
+		did: {
+			issued: 'GitHub に issue があります。',
+			unlinked: 'GitHub の issue はもうありません。'
+		}
 	},
 
 	work: {
@@ -786,12 +802,12 @@ export const ja: Messages = {
 		},
 		freeze: {
 			title: 'バグ修正期間',
-			hint: 'この期間中は、一部の投稿だけが GitHub の issue になります。創設者はどの投稿でも始められます。',
+			hint: 'この期間中は、一部のものだけが GitHub の issue になります。創設者は何でも始められます。',
 			off: 'オフ',
 			on: '終了日なし',
 			until: (day) => `${weekday(day)}まで`,
 			labels: '期間中も続けるもの',
-			labelsHint: 'このどれかのラベルがある投稿です。少なくとも 1 つ必要です。',
+			labelsHint: 'このどれかのラベルがある投稿、タスク、エピックです。少なくとも 1 つ必要です。',
 			everyWeek: 'リリースのたびに自動で開始',
 			everyWeekHint:
 				'カレンダーのリリースの 7 日前、リリース候補と同時に始まり、リリースとともに終わります。'

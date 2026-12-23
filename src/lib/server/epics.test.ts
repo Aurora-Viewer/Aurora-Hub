@@ -80,7 +80,7 @@ describe('an epic', () => {
 		const text = { title: 'x', goal: '', owner: undefined, release: undefined, version: 'first' };
 		expect(await editEpic(db, dev, id, text)).toBe('not-theirs');
 		expect(await highlightEpic(db, dev, id, true, undefined)).toBe('not-theirs');
-		expect(await setEpicLabel(db, dev, id, 1, true)).toBe(false);
+		expect(await setEpicLabel(db, dev, id, 1, true)).toBe('gone');
 		expect(await closeEpic(db, dev, id, 0)).toBe('not-theirs');
 		expect(await reopenEpic(db, dev, id)).toBe('not-theirs');
 		expect(await setEpic(db, dev, 1, { from: undefined, to: id })).toBe('not-theirs');
@@ -120,8 +120,8 @@ describe('an epic', () => {
 	it('has labels and can matter most', async () => {
 		const known = await db.select().from(label).limit(1);
 		const [first] = known;
-		expect(await setEpicLabel(db, manager, id, first?.id ?? 0, true)).toBe(true);
-		expect(await setEpicLabel(db, manager, id, 999_999, true)).toBe(false);
+		expect(await setEpicLabel(db, manager, id, first?.id ?? 0, true)).toBe('done');
+		expect(await setEpicLabel(db, manager, id, 999_999, true)).toBe('gone');
 		await highlightEpic(db, manager, id, true, 'For 1.0');
 		await addEpic(db, manager, 'Faster start');
 		expect(await readEpics(db)).toMatchObject([

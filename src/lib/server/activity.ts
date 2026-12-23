@@ -88,18 +88,27 @@ async function readDecisions(db: Database, rows: number): Promise<ActivityRow[]>
 
 async function readIssues(db: Database, rows: number): Promise<ActivityRow[]> {
 	const found = await db
-		.select({ issue, post: named, who: person.username })
+		.select({
+			issue,
+			post: named,
+			task: taskNamed,
+			epic: { id: epic.id, title: epic.title },
+			who: person.username
+		})
 		.from(issue)
-		.innerJoin(post, eq(post.id, issue.postId))
+		.leftJoin(post, eq(post.id, issue.postId))
+		.leftJoin(task, eq(task.id, issue.taskId))
+		.leftJoin(epic, eq(epic.id, issue.epicId))
 		.leftJoin(person, eq(person.id, issue.personId))
 		.orderBy(desc(issue.createdAt))
 		.limit(rows);
-	return found.map(({ issue: { number, made, anyway, createdAt }, post, who }) => ({
-		key: `issue ${String(post.id)}`,
-		who,
-		at: createdAt,
-		deed: { is: 'issue', post, number, made, anyway }
-	}));
+	return found.flatMap(({ issue: one, post, task, epic, who }) => {
+		const { id, number, made, anyway, createdAt } = one;
+		const it = post ? { post } : task ? { task: nameTask(task) } : epic && { epic };
+		if (!it) return [];
+		const deed = { is: 'issue' as const, number, made, anyway, ...it };
+		return { key: `issue ${String(id)}`, who, at: createdAt, deed };
+	});
 }
 
 async function readWorkDone(db: Database, rows: number): Promise<ActivityRow[]> {
@@ -114,11 +123,12 @@ async function readWorkDone(db: Database, rows: number): Promise<ActivityRow[]> 
 		.where(isNull(work.cameFrom))
 		.orderBy(desc(work.createdAt), desc(work.id))
 		.limit(rows);
-	return found.flatMap(({ work: { id, what, createdAt, undoneAt }, post, task, username, who }) => {
+	return found.flatMap(({ work: one, post, task, username, who }) => {
+		const { id, what, byGitHub, createdAt, undoneAt } = one;
 		const it = post ? { post } : task && { task: nameTask(task) };
 		if (!it) return [];
 		const deed = { is: what, username, undone: undoneAt !== null, ...it };
-		return { key: `work ${String(id)}`, who, at: createdAt, deed };
+		return { key: `work ${String(id)}`, who: byGitHub ? 'GitHub' : who, at: createdAt, deed };
 	});
 }
 
@@ -155,12 +165,15 @@ async function readTasksDone(db: Database, rows: number): Promise<ActivityRow[]>
 	return [
 		...about('task-made', made),
 		...about('task-removed', removed),
-		...moved.map(({ step: { id, column, createdAt, undoneAt }, task, who }): ActivityRow => ({
-			key: `task-step ${String(id)}`,
-			who,
-			at: createdAt,
-			deed: { is: 'task-moved', column, task: nameTask(task), undone: undoneAt !== null }
-		}))
+		...moved.map(({ step: one, task, who }): ActivityRow => {
+			const deed = { column: one.column, task: nameTask(task), undone: one.undoneAt !== null };
+			return {
+				key: `task-step ${String(one.id)}`,
+				who: one.byGitHub ? 'GitHub' : who,
+				at: one.createdAt,
+				deed: { is: 'task-moved', ...deed }
+			};
+		})
 	];
 }
 

@@ -6,6 +6,7 @@ import type { Repeat, RhythmName, Unit } from '../repeat.ts';
 import type { Role, Switched } from '../roles.ts';
 import type { SettingName } from '../settings.ts';
 import type { News, TaskWhat } from '../bell.ts';
+import type { Subject } from '../github.ts';
 import type { DeviceName } from '../profile.ts';
 import type { MyPull } from '../pulls.ts';
 import type { RequestState, Shown, Topic } from '../requests.ts';
@@ -300,7 +301,14 @@ export const en = {
 			example: 'e.g. 6412, or its address',
 			send: 'Link it',
 			wrong: 'Write the number or the address of an open issue.',
-			taken: (post: number) => `Post ${String(post)} already has this issue. Merge the two posts.`,
+			/** `by` is what has it. Two posts with the same issue are the same post. */
+			taken: (by: Subject, forPost: boolean) => {
+				if (typeof by !== 'number') {
+					const what = 'task' in by ? `Task ${String(by.task)}` : `Epic ${String(by.epic)}`;
+					return `${what} already has this issue.`;
+				}
+				return `Post ${String(by)} already has this issue.${forPost ? ' Merge the two posts.' : ''}`;
+			},
 			away: 'GitHub isn’t answering. Try again in a moment.',
 			unlink: 'Unlink from GitHub'
 		},
@@ -412,8 +420,20 @@ export const en = {
 		stopped: (labels: string[]) =>
 			`It isn’t labelled ${either.format(labels)}: it waits until the freeze ends.`,
 		ask: (labels: string[]) =>
-			`There’s a bugfix freeze, and this post isn’t labelled ${either.format(labels)}. Create its issue anyway?`,
+			`There’s a bugfix freeze, and this isn’t labelled ${either.format(labels)}. Create the issue anyway?`,
 		yes: 'Create it anyway'
+	},
+
+	/** The issue of a task or of an epic, which only the team reads on the hub. */
+	onGitHub: {
+		name: 'GitHub',
+		open: 'Create the GitHub issue',
+		hint: 'Everyone can read it there: the title, the text and the labels.',
+		linkHint: 'The two then go along together. Everyone can read the issue on GitHub.',
+		did: {
+			issued: 'Its issue is on GitHub.',
+			unlinked: 'It has no issue on GitHub any more.'
+		}
 	},
 
 	/** Who works on a post, and what matters most: on the page of a post, and src/routes/work. */
@@ -846,12 +866,12 @@ export const en = {
 		} satisfies Record<SettingName, SettingTexts>,
 		freeze: {
 			title: 'Bugfix freeze',
-			hint: 'While it’s on, only some posts get an issue on GitHub. Founders can still start any post.',
+			hint: 'While it’s on, only some things get an issue on GitHub. Founders can still start anything.',
 			off: 'Off',
 			on: 'No end date',
 			until: (day: Date) => `Until ${weekday(day)}`,
 			labels: 'What goes on during a freeze',
-			labelsHint: 'Posts with one of these labels. One at least.',
+			labelsHint: 'Posts, tasks and epics with one of these labels. One at least.',
 			everyWeek: 'Freeze before each release',
 			everyWeekHint:
 				'It starts by itself with the release candidate, seven days before a release of the calendar, and ends with it.'

@@ -408,6 +408,9 @@ test('a founder connects the AI, and it finds what the words do not', async ({ p
 	await expect(main(page)).toContainText('Connected, with the key that ends in -key');
 	await expect(main(page).getByLabel('Most to spend on AI in a month')).toHaveValue('20');
 	await isReadable(page, 'the settings with the AI');
+	// Read at once: what the other tests do comes over it.
+	await open(page, '/settings/activity');
+	await expect(main(page)).toContainText('Connected the AI');
 
 	// No word in common.
 	await open(page, '/post');
@@ -438,7 +441,6 @@ test('a founder connects the AI, and it finds what the words do not', async ({ p
 	await expect(main(page)).toContainText('The AI is disconnected.');
 	await expect(key).toBeVisible();
 	await main(page).getByRole('link', { name: 'Activity log' }).click();
-	await expect(main(page)).toContainText('Connected the AI');
 	await expect(main(page)).toContainText('Disconnected the AI');
 });
 

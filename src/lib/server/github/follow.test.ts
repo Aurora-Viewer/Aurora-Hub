@@ -12,7 +12,7 @@ import { moveTo, readSteps, startWork } from '../steps.ts';
 import type { Asked } from '../way-out.ts';
 import { findPlace, keepApp, readConnection, type Means } from './connection.ts';
 import { followGitHub, stageOf } from './follow.ts';
-import { tellGitHub } from './issues.ts';
+import { tellGitHub } from './tell.ts';
 import { pretendGitHub, pretendIssues, pretendReleases } from './pretend.ts';
 
 let db: Database;

@@ -10,6 +10,8 @@ const PROJECT = 'Aurora-Viewer/Made-Up';
 
 interface Issue {
 	number: number;
+	/** The issue it is a part of. */
+	parent?: number | undefined;
 	title: string;
 	body: string;
 	state: string;
@@ -154,6 +156,10 @@ export const pretendReleases: {
 	published_at: string;
 	has: string[];
 }[] = [];
+
+/** An issue as it answers it, with the number that no page shows. */
+const idOf = (number: number) => 9_000_000 + number;
+const told = (one: Issue) => ({ ...one, id: idOf(one.number) });
 
 const answer = (status: number, body?: unknown): Answered => ({
 	status,
@@ -343,7 +349,7 @@ const ANSWERS: [
 			const made = { ...(body as Issue), number, state: 'open', comments: [] };
 			pretendIssues.set(number, made);
 			console.log(`[GitHub] #${String(number)} ${made.title}\n${made.body}`);
-			return answer(201, made);
+			return answer(201, told(made));
 		}
 	],
 	[
@@ -352,7 +358,28 @@ const ANSWERS: [
 			const found = pretendIssues.get(Number(number));
 			if (!found) return answer(404, { message: 'Not Found' });
 			Object.assign(found, body);
-			return answer(200, found);
+			return answer(200, told(found));
+		}
+	],
+	[
+		/^(POST|DELETE) \/repos\/Aurora-Viewer\/Made-Up\/issues\/(\d+)\/sub_issues?$/,
+		([, method, number], body) => {
+			const asked = body as { sub_issue_id: number; replace_parent?: boolean };
+			const above = pretendIssues.get(Number(number));
+			const its = [...pretendIssues.values()].find(
+				(one) => idOf(one.number) === asked.sub_issue_id
+			);
+			if (!above || !its) return answer(404, { message: 'Not Found' });
+			if (method === 'DELETE') {
+				if (its.parent !== above.number) return answer(404, { message: 'Not Found' });
+				its.parent = undefined;
+				return answer(200, told(above));
+			}
+			if (its.parent && !asked.replace_parent) {
+				return answer(422, { message: 'Sub issue may only have one parent' });
+			}
+			its.parent = above.number;
+			return answer(201, told(above));
 		}
 	],
 	[

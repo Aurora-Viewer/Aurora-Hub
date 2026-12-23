@@ -1,7 +1,7 @@
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { readPostNumber } from '#lib/address.ts';
 import { boardOf, readCommentsShown, STATUSES, type Answer, type Done } from '#lib/board.ts';
-import { readIssueNumber, type IssueLine } from '#lib/github.ts';
+import type { IssueLine } from '#lib/github.ts';
 import { can, isTeam } from '#lib/roles.ts';
 import { readInEnglish } from '#lib/server/ai/english.ts';
 import { readPost, setFollow, setVote } from '#lib/server/board.ts';
@@ -16,14 +16,10 @@ import {
 } from '#lib/server/comments.ts';
 import { database, type Database } from '#lib/server/db/index.ts';
 import { typed } from '#lib/form.ts';
-import { readConnection, readMeans, readPlace } from '#lib/server/github/connection.ts';
-import {
-	isOpenIssue,
-	leaveIssue,
-	readIssue,
-	tellGitHubNow,
-	whoHas
-} from '#lib/server/github/issues.ts';
+import { readMeans, readPlace } from '#lib/server/github/connection.ts';
+import { leaveIssue, readIssue } from '#lib/server/github/issues.ts';
+import { findIssue } from '#lib/server/github/link.ts';
+import { tellGitHubNow } from '#lib/server/github/tell.ts';
 import type { PostLabels } from '#lib/labels.ts';
 import { readSentences, readVersion } from '#lib/progress.ts';
 import { isFrozen } from '#lib/server/freeze.ts';
@@ -44,7 +40,6 @@ import { readMerged, readPair, undoDecision, whereIsNow } from '#lib/server/mode
 import { hurry } from '#lib/server/github/watch.ts';
 import { moveTo, postUpdate, readSteps, startWork, takeBack } from '#lib/server/steps.ts';
 import { readTasksFor } from '#lib/server/tasks.ts';
-import { SiteAway } from '#lib/server/way-out.ts';
 import { readHolder, readPostWork } from '#lib/server/work.ts';
 import type { PostPlan } from '#lib/tasks.ts';
 import type { Actions, PageServerLoad, PageServerLoadEvent } from './$types';
@@ -304,24 +299,11 @@ export const actions: Actions = {
 	link: async (event) => {
 		const person = allowed(event, 'link-github');
 		const { board, id } = event.params;
-		const number = readIssueNumber(typed(await event.request.formData(), 'text'));
-		if (!number) return fail(400, { team: 'issue' as const });
-		const [db, means] = await Promise.all([database(), readMeans()]);
-		const connection = means && (await readConnection(db, means));
-		const place = connection?.place;
-		if (!connection || !place) return fail(409, { team: 'failed' as const });
-		const { project } = place;
-		const taken = await whoHas(db, { project, number });
-		if (taken) return fail(409, { team: 'taken' as const, post: taken });
-		try {
-			if (!(await isOpenIssue({ ...connection, place }, number))) {
-				return fail(400, { team: 'issue' as const });
-			}
-		} catch (reason) {
-			if (reason instanceof SiteAway) return fail(503, { team: 'away' as const });
-			throw reason;
-		}
-		const done = await startWork(db, board, id, person, { project, number });
+		const text = typed(await event.request.formData(), 'text');
+		const db = await database();
+		const found = await findIssue(db, await readMeans(), text);
+		if ('why' in found) return fail(found.status, { team: found.why, by: found.by });
+		const done = await startWork(db, board, id, person, found);
 		if ('refused' in done) return refuse(done.refused);
 		// Someone may work on it already.
 		hurry();
@@ -359,7 +341,10 @@ export const actions: Actions = {
 		const form = await event.request.formData();
 		const read = (field: string) => readId(form, field) || undefined;
 		const wanted = { from: read('from'), to: read('to') };
-		const done = await setEpic(await database(), person, event.params.id, wanted);
+		const db = await database();
+		const done = await setEpic(db, person, event.params.id, wanted);
+		// Its issue goes under the one of the epic.
+		if (done === 'done') await tellGitHubNow(db, await readMeans());
 		if (done === 'changed') return fail(409, { team: 'held' as const });
 		return done === 'done' ? did('grouped') : refuse(done);
 	},

@@ -13,7 +13,8 @@ import { mergePosts, undoDecision } from '../moderation.ts';
 import { moveTo, startWork, takeBack } from '../steps.ts';
 import { SiteAway, type Asked } from '../way-out.ts';
 import { findPlace, keepApp, readConnection, type Means } from './connection.ts';
-import { isOpenIssue, leaveIssue, readIssue, tellGitHub, whoHas } from './issues.ts';
+import { isOpenIssue, leaveIssue, readIssue, whoHas } from './issues.ts';
+import { tellGitHub } from './tell.ts';
 import { pretendGitHub, pretendIssues } from './pretend.ts';
 
 let db: Database;

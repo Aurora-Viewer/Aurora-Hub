@@ -8,7 +8,7 @@ import { can } from '#lib/roles.ts';
 import { readInEnglish } from '#lib/server/ai/english.ts';
 import { database } from '#lib/server/db/index.ts';
 import { readMeans, readPlace } from '#lib/server/github/connection.ts';
-import { tellGitHubNow } from '#lib/server/github/issues.ts';
+import { tellGitHubNow } from '#lib/server/github/tell.ts';
 import { allowed } from '#lib/server/guard.ts';
 import {
 	decideHeld,

@@ -6,25 +6,26 @@
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
 	import IconChevron from '@tabler/icons-svelte/icons/chevron-down';
 	import IconCheck from '@tabler/icons-svelte/icons/circle-check';
-	import IconGitHub from '@tabler/icons-svelte/icons/brand-github';
 	import IconMinus from '@tabler/icons-svelte/icons/circle-minus';
 	import IconHide from '@tabler/icons-svelte/icons/eye-off';
 	import IconHelp from '@tabler/icons-svelte/icons/help-circle';
 	import IconHighlight from '@tabler/icons-svelte/icons/highlight';
 	import IconLink from '@tabler/icons-svelte/icons/link';
-	import IconUnlink from '@tabler/icons-svelte/icons/unlink';
 	import IconMerge from '@tabler/icons-svelte/icons/git-merge';
 	import IconMessage from '@tabler/icons-svelte/icons/message';
-	import { backFromLinking } from '#lib/address.ts';
 	import { STATUSES, type Answer, type Done, type Kind, type Status } from '#lib/board.ts';
 	import Asking from '#lib/components/Asking.svelte';
 	import HolderMenu from '#lib/components/HolderMenu.svelte';
+	import IssueHints from '#lib/components/IssueHints.svelte';
+	import IssueLink from '#lib/components/IssueLink.svelte';
 	import Labels from '#lib/components/Labels.svelte';
+	import StartIssue from '#lib/components/StartIssue.svelte';
 	import StatusLabel from '#lib/components/StatusLabel.svelte';
 	import TakeButton from '#lib/components/TakeButton.svelte';
 	import TeamBox from '#lib/components/TeamBox.svelte';
-	import type { IssueLine } from '#lib/github.ts';
+	import type { IssueLine, Subject } from '#lib/github.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
+	import { notOnGitHub } from '#lib/i18n/not-on-github.ts';
 	import type { Freeze, PostLabels } from '#lib/labels.ts';
 	import { mayHide, type Reader } from '#lib/moderation.ts';
 	import { canUndo, isOver, mayMove, type Step } from '#lib/progress.ts';
@@ -131,11 +132,6 @@
 		text = start;
 		wrong = undefined;
 	}
-	async function begin() {
-		if (stopped) return;
-		show('start');
-		await focusOn('.start .button');
-	}
 	function close() {
 		const was = open;
 		open = undefined;
@@ -147,12 +143,9 @@
 	const reasons = $derived<Record<string, string>>({
 		version: t.version.wrong,
 		number: t.merge.wrong,
-		issue: t.link.wrong,
-		away: t.link.away,
 		empty: t.empty,
 		changed: t.changed,
 		late: t.late,
-		frozen: i18n.t.freeze.stopped(freeze?.labels ?? []),
 		held: i18n.t.work.changed
 	});
 
@@ -163,8 +156,9 @@
 			if (result.type === 'redirect') return update();
 			if (result.type !== 'success') {
 				const why = result.type === 'failure' ? (result.data?.['team'] as string) : 'failed';
-				const taken = result.type === 'failure' ? Number(result.data?.['post']) : 0;
-				wrong = why === 'taken' ? t.link.taken(taken) : (reasons[why] ?? t.failed);
+				const by = result.type === 'failure' ? (result.data?.['by'] as Subject) : undefined;
+				const about = { by, forPost: true, labels: freeze?.labels };
+				wrong = reasons[why] ?? notOnGitHub(i18n.t, why, about) ?? t.failed;
 				// What the page showed is old.
 				if (why === 'changed' || why === 'late' || why === 'frozen' || why === 'held') {
 					open = undefined;
@@ -205,31 +199,9 @@
 <section bind:this={whole} aria-labelledby="team-title">
 	<div class="head">
 		<h2 id="team-title">{t.title}</h2>
-		{#if issue?.number && issue.address}
-			<p class="issue">
-				<a href={issue.address} target="_blank" rel="external noopener">
-					<IconGitHub size={18} aria-hidden="true" />{t.issue.number(issue.number)}
-				</a>
-				{#if issue.is === 'closed'}<span>{t.issue.closed}</span>{/if}
-				{#if !issue.made && can(who, 'link-github')}
-					<button class="unlink" form="unlink" aria-label={t.link.unlink} title={t.link.unlink}>
-						<IconUnlink size={18} aria-hidden="true" />
-					</button>
-				{/if}
-			</p>
-		{/if}
+		{#if issue}<IssueLink {issue} {who} send={act} />{/if}
 	</div>
-	{#if issue}<form id="unlink" method="POST" action="?/unlink" hidden use:enhance={act}></form>{/if}
-	{#if issue?.is === 'waiting' || issue?.is === 'refused'}
-		<p class="hint">{t.issue[issue.is]}</p>
-	{/if}
-	{#if issue?.unlinked && work.mine}
-		<p class="hint">
-			<a class="text-link" href={backFromLinking()}>{t.issue.linkYours}</a>
-		</p>
-	{:else if issue?.unlinked && can(who, 'assign')}
-		<p class="hint">{t.issue.nobody(issue.unlinked)}</p>
-	{/if}
+	{#if issue}<IssueHints {issue} {who} mine={work.mine} />{/if}
 
 	{#if work.highlight}
 		<p class="important">
@@ -263,25 +235,16 @@
 			<input type="hidden" name="wanted" value="yes" />
 		</TeamBox>
 	{:else if open === 'start'}
-		<form method="POST" action="?/start" class="start" use:enhance={act}>
-			<p class="ask" id="start-ask">{needs ? i18n.t.freeze.ask(needs) : t.start.ask}</p>
-			{#if needs}<input type="hidden" name="anyway" value="yes" />{/if}
-			<p class="hint">{t.start.hint}</p>
-			{#if wrong}
-				<p class="wrong" role="alert"><IconAlert size={20} aria-hidden="true" />{wrong}</p>
-			{/if}
-			<div class="buttons">
-				<button class="button" aria-describedby="start-ask">
-					{needs ? i18n.t.freeze.yes : t.start.yes}
-				</button>
-				<button type="button" class="text-link" onclick={close}>{t.cancel}</button>
-			</div>
-			{#if mayLink}
-				<button type="button" class="text-link there" onclick={() => show('link')}>
-					{t.start.there}
-				</button>
-			{/if}
-		</form>
+		<StartIssue
+			action="?/start"
+			hint={t.start.hint}
+			{who}
+			{needs}
+			{wrong}
+			send={act}
+			oncancel={close}
+			onlink={mayLink ? () => show('link') : undefined}
+		/>
 	{:else if open === 'link'}
 		<TeamBox
 			action="?/link"
@@ -381,7 +344,9 @@
 					data-opens="start"
 					aria-disabled={stopped}
 					aria-describedby={stopped ? 'start-stopped' : undefined}
-					onclick={() => void begin()}
+					onclick={() => {
+						if (!stopped) show('start');
+					}}
 				>
 					{t.start.open[post.kind]}
 				</button>
@@ -491,7 +456,9 @@
 		</p>
 		{#if last === 'issue' && quiet}
 			<!-- The status did not change: only the issue is taken back. -->
-			<button class="text-link undo" form="unlink">{t.undo}</button>
+			<form method="POST" action="?/unlink" use:enhance={act}>
+				<button class="text-link undo">{t.undo}</button>
+			</form>
 		{:else if last === 'work' && work.done && quiet && done !== 'undone' && done !== 'asked'}
 			<form method="POST" action="?/undoWork" use:enhance={act}>
 				<input type="hidden" name="work" value={work.done.id} />
@@ -517,77 +484,12 @@
 		gap: 12px;
 	}
 
-	.head,
-	.issue,
-	.issue a {
-		display: flex;
-		align-items: center;
-	}
-
 	.head {
+		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		justify-content: space-between;
 		gap: 0 16px;
-	}
-
-	.issue {
-		gap: 0 8px;
-		color: var(--text-2);
-		font-size: 15px;
-		line-height: 22px;
-	}
-
-	.issue a {
-		gap: 6px;
-		font-weight: 600;
-	}
-
-	.unlink {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 32px;
-		height: 32px;
-		margin-block: -5px;
-		border: 0;
-		border-radius: var(--radius);
-		background: transparent;
-		color: var(--text-2);
-		cursor: pointer;
-	}
-
-	.unlink:hover {
-		background: var(--surface-2);
-		color: var(--text);
-	}
-
-	.start {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 8px;
-	}
-
-	.ask {
-		font-weight: 600;
-	}
-
-	/* Under the words above it. */
-	.there {
-		margin-left: -4px;
-	}
-
-	.buttons {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 8px 16px;
-		margin-top: 4px;
-	}
-
-	.buttons .button {
-		width: auto;
-		padding-inline: 20px;
 	}
 
 	h2 {

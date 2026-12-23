@@ -2,21 +2,12 @@ import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { boardOf } from '../board.ts';
 import { typed } from '../form.ts';
 import { canUndo } from '../progress.ts';
-import { can } from '../roles.ts';
+import { can, type Role } from '../roles.ts';
 import { isTaskOver, onceTaken } from '../tasks.ts';
-import {
-	canHold,
-	HIGHLIGHTS,
-	HOLDERS,
-	HOLDS,
-	isToDo,
-	mayTake,
-	onceHeld,
-	type Thing
-} from '../work.ts';
+import { HIGHLIGHTS, HOLDERS, HOLDS, isToDo, mayTake, onceHeld, type Thing } from '../work.ts';
 import { isShown } from './board.ts';
 import type { Database } from './db/index.ts';
-import { githubAccount, person, post, task, work } from './db/schema.ts';
+import { epic, githubAccount, person, post, task, work } from './db/schema.ts';
 import type { Person } from './sign-in/sessions.ts';
 import { addStep, takeBack } from './steps.ts';
 import { addTaskStep, takeTaskBack } from './task-steps.ts';
@@ -57,64 +48,49 @@ export function readGiving(form: FormData, me: string): Giving {
 
 type Said = typeof work.$inferSelect;
 
+type Me = Pick<Person, 'id'>;
+
 /** A post or a task while it changes, with what differs between the two. */
 interface Held {
 	/** How a row of the journal names it. */
 	it: { postId: number } | { taskId: number };
 	isToDo: boolean;
 	/** Someone has it now, and everyone sees it. Gives the step this made, if it made one. */
-	goesOn(taken: boolean): Promise<Partial<Pick<Said, 'stepId' | 'taskStepId'>>>;
+	goesOn(by: Me, taken: boolean): Promise<Partial<Pick<Said, 'stepId' | 'taskStepId'>>>;
 	/** That step is taken back. It stays when something else happened since. */
-	goesBack(said: Said): Promise<void>;
+	goesBack(by: Me, said: Said): Promise<void>;
 }
 
 /** One change at a time on each one: the second one waits for the first. */
-function hold(step: Database, by: { id: string }, thing: Thing, now: Date) {
-	return typeof thing === 'number'
-		? holdPost(step, by, thing, now)
-		: holdTask(step, by, thing.task, now);
+function hold(step: Database, thing: Thing, now: Date) {
+	return typeof thing === 'number' ? holdPost(step, thing, now) : holdTask(step, thing.task, now);
 }
 
-async function lockPost(step: Database, id: number) {
+async function holdPost(step: Database, id: number, now: Date): Promise<Held | undefined> {
 	const [found] = await step
 		.select({ kind: post.kind, status: post.status })
 		.from(post)
 		.where(and(eq(post.id, id), isShown))
 		.for('update');
-	return found;
-}
-
-async function holdPost(
-	step: Database,
-	by: { id: string },
-	id: number,
-	now: Date
-): Promise<Held | undefined> {
-	const found = await lockPost(step, id);
 	return (
 		found && {
 			it: { postId: id },
 			isToDo: isToDo(found.status),
 			// As when its issue is assigned on GitHub: the hub assigns it there too (github/issues.ts).
-			async goesOn() {
+			async goesOn(by) {
 				const status = onceHeld(found.status);
 				if (status === found.status) return {};
 				const made = await addStep(step, id, { status, personId: by.id, createdAt: now });
 				return { stepId: made.step };
 			},
-			async goesBack({ stepId }) {
+			async goesBack(by, { stepId }) {
 				if (stepId) await takeBack(step, boardOf(found.kind), id, stepId, by.id, now);
 			}
 		}
 	);
 }
 
-async function holdTask(
-	step: Database,
-	by: { id: string },
-	id: number,
-	now: Date
-): Promise<Held | undefined> {
+async function holdTask(step: Database, id: number, now: Date): Promise<Held | undefined> {
 	const [found] = await step
 		.select({ column: task.column })
 		.from(task)
@@ -124,12 +100,12 @@ async function holdTask(
 		found && {
 			it: { taskId: id },
 			isToDo: !isTaskOver(found.column),
-			async goesOn(taken) {
+			async goesOn(by, taken) {
 				const column = taken ? onceTaken(found.column) : found.column;
 				if (column === found.column) return {};
 				return { taskStepId: await addTaskStep(step, by, id, column, now) };
 			},
-			async goesBack({ taskStepId }) {
+			async goesBack(by, { taskStepId }) {
 				if (taskStepId) await takeTaskBack(step, by, id, taskStepId, now);
 			}
 		}
@@ -137,7 +113,7 @@ async function holdTask(
 }
 
 /** The roles it can be given to. */
-const rolesFor = (step: Database, thing: Thing) =>
+const rolesFor = async (step: Database, thing: Thing): Promise<readonly Role[]> =>
 	typeof thing === 'number' ? HOLDERS : readTaskRoles(step);
 
 /** Tasks are for those who manage them, whatever else someone may do. */
@@ -153,7 +129,7 @@ export async function giveTo(
 ): Promise<Given> {
 	return db.transaction(async (step) => {
 		if (!maySee(by, thing)) return 'not-theirs';
-		const found = await hold(step, by, thing, now);
+		const found = await hold(step, thing, now);
 		if (!found) return 'gone';
 		const holder = (await readHolder(step, thing))?.id;
 		const gives = can(by, 'assign');
@@ -170,47 +146,83 @@ export async function giveTo(
 			return 'done';
 		}
 		const [whom] = await step.select({ role: person.role }).from(person).where(eq(person.id, to));
-		if (!whom || !(await rolesFor(step, thing)).some((role) => role === whom.role))
-			return 'changed';
+		if (!whom || !(await rolesFor(step, thing)).includes(whom.role)) return 'changed';
 		const what = to === by.id ? 'taken' : 'assigned';
-		const came = await found.goesOn(what === 'taken');
+		const came = await found.goesOn(by, what === 'taken');
 		await step.insert(work).values({ ...made, ...came, what, aboutId: to });
 		return 'done';
 	});
 }
 
-/**
- * GitHub says who has the issue now, and `before` is who had it the last time. What changed there
- * comes to the post; what the team changed here meanwhile stays, and goes there. Gives the one the
- * hub follows there: the others are for GitHub alone.
- */
-export async function bringHolder(
+/** The GitHub accounts that have an issue now, and the one the hub followed there before. */
+interface OnIssue {
+	before: number | null;
+	there: number[];
+}
+
+/** Who gets it, now that someone changed it there. "ours" is when the team changed it here too. */
+async function readNext(
 	step: Database,
-	postId: number,
-	before: number | null,
-	there: number[],
-	now: Date
-): Promise<number | null> {
-	if (before !== null && there.includes(before)) return before;
-	const found = await lockPost(step, postId);
-	if (!found || !isToDo(found.status)) return null;
-	const holder = (await readHolder(step, postId))?.id;
+	holder: string | undefined,
+	{ before, there }: OnIssue,
+	roles: readonly Role[]
+): Promise<{ id: string; githubId: number } | 'nobody' | 'ours'> {
 	const ids = before === null ? there : [...there, before];
 	const known = await step
 		.select({ id: person.id, role: person.role, githubId: githubAccount.githubId })
 		.from(githubAccount)
 		.innerJoin(person, eq(person.id, githubAccount.personId))
 		.where(inArray(githubAccount.githubId, ids));
-	const had = known.find(({ githubId }) => githubId === before)?.id;
-	const next = known.find(({ githubId, role }) => githubId !== before && canHold(role));
-	if (holder !== had) return null;
-	const made = { postId, personId: null, createdAt: now };
-	if (next) {
+	if (known.find(({ githubId }) => githubId === before)?.id !== holder) return 'ours';
+	return known.find((one) => one.githubId !== before && roles.includes(one.role)) ?? 'nobody';
+}
+
+/**
+ * GitHub says who has the issue now. What changed there comes to the post or the task; what the team
+ * changed here meanwhile stays, and goes there. Gives the account the hub follows there: the others are
+ * for GitHub alone.
+ */
+export async function bringHolder(
+	step: Database,
+	thing: Thing,
+	onIssue: OnIssue,
+	now: Date
+): Promise<number | null> {
+	const { before, there } = onIssue;
+	if (before !== null && there.includes(before)) return before;
+	const found = await hold(step, thing, now);
+	if (!found?.isToDo) return null;
+	const holder = (await readHolder(step, thing))?.id;
+	const next = await readNext(step, holder, onIssue, await rolesFor(step, thing));
+	if (next === 'ours') return null;
+	const made = { ...found.it, byGitHub: true, createdAt: now };
+	if (next !== 'nobody') {
 		await step.insert(work).values({ ...made, what: 'assigned', aboutId: next.id });
 		return next.githubId;
 	}
 	if (holder) await step.insert(work).values({ ...made, what: 'unassigned', aboutId: holder });
 	return null;
+}
+
+/** The same, for who answers for an epic. */
+export async function bringOwner(
+	step: Database,
+	epicId: number,
+	onIssue: OnIssue,
+	now: Date
+): Promise<number | null> {
+	const { before, there } = onIssue;
+	if (before !== null && there.includes(before)) return before;
+	const [found] = await step.select().from(epic).where(eq(epic.id, epicId)).for('update');
+	if (!found || found.closedAt) return null;
+	const next = await readNext(step, found.ownerId ?? undefined, onIssue, HOLDERS);
+	if (next === 'ours') return null;
+	const ownerId = next === 'nobody' ? null : next.id;
+	// Whoever changes this epic at that moment is told: its text has another version.
+	if (ownerId !== found.ownerId) {
+		await step.update(epic).set({ ownerId, editedAt: now }).where(eq(epic.id, epicId));
+	}
+	return next === 'nobody' ? null : next.githubId;
 }
 
 /** Says that it matters most, and why if they like, or takes that away. */
@@ -224,7 +236,7 @@ export async function highlight(
 ): Promise<Given> {
 	return db.transaction(async (step) => {
 		if (!can(by, 'assign') || !maySee(by, thing)) return 'not-theirs';
-		const found = await hold(step, by, thing, now);
+		const found = await hold(step, thing, now);
 		if (!found) return 'gone';
 		if (!found.isToDo) return 'changed';
 		if (!wanted && !(await readHighlight(step, thing))) return 'done';
@@ -252,7 +264,7 @@ export async function undoWork(
 		const [said] = await step.select().from(work).where(eq(work.id, id));
 		const thing =
 			said && (said.postId ?? (said.taskId === null ? undefined : { task: said.taskId }));
-		const found = thing && (await hold(step, by, thing, now));
+		const found = thing && (await hold(step, thing, now));
 		if (!found || said.cameFrom || said.personId !== by.id || !canUndo(said.createdAt, now)) {
 			return false;
 		}
@@ -271,7 +283,7 @@ export async function undoWork(
 			.limit(1);
 		if (last?.id !== id) return false;
 		await step.update(work).set({ undoneAt: now }).where(eq(work.id, id));
-		await found.goesBack(said);
+		await found.goesBack(by, said);
 		return true;
 	});
 }
