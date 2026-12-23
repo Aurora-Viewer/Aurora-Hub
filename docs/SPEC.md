@@ -462,8 +462,10 @@ instead (7.3).
     before.
   - Closing an epic with open items asks first; the items stay open and leave it. A closed one keeps
     what was done, behind a link under the list, and can be opened again.
-  - Later: an epic is a GitHub issue of type Epic, and its items' issues are its sub-issues. Its place
-    is on the page of the epic, under the labels.
+  - **On GitHub**: whoever manages epics creates its issue, of type Epic, or links one that is there.
+    The issues of what is in the epic are then its sub-issues, and they follow when something moves to
+    another epic. Its owner gets the issue. It is closed and opened again with the epic. An issue
+    closed on GitHub never closes the epic: the team does.
 - **Highlight** (who may assign): marks what matters most for its developers, with an optional
   "Why it matters" in one sentence. On problems, ideas, tasks and epics. Highlighted items come first
   in their lists, in a yellow frame. It ends when the item is done: fixed, released or not planned. A
@@ -497,8 +499,17 @@ instead (7.3).
   the tasks out of the backlog, and gives it from the list. Developers find it too, while they can
   take work themselves (7.2). A post that was just given stays in its place until the page is opened
   again.
-- Later: a task has no GitHub issue until the project manager or a founder creates it. Some never need
-  one. Its place is on the page of the task, under the post it is for.
+- **On GitHub**: a task has no issue until the project manager or a founder creates it. Some never need
+  one. Whoever may link posts to GitHub can link one that is there already. One issue is for one thing:
+  a post, a task or an epic.
+  - The issue has the title, the text and the labels of the task, and the number of the issue of the
+    post it is for. Everyone can read it there, which the question says. Its pictures stay on the hub.
+  - "Done" closes it, "Cancelled" and a removed task close it "as not planned", and any other column
+    opens it again. A linked one stays as it is when the task is only removed.
+  - The other way round, the first change on GitHub moves the task to "In progress". Once the issue is
+    closed as done, the task waits in "Grid check": a person looks, then says "Done". Closed as not
+    planned, it is "Cancelled". Being given a task never starts it, there either.
+  - Undo closes the issue, for an hour and by who created it. The task goes on without it.
 - Later: the old It's a Plan list is imported once into the Archive, read only. The new list starts
   empty.
 
@@ -649,7 +660,8 @@ instead (7.3).
 
 ### 8.2 Both ways
 
-- From the hub to the issue: assignee, labels, epic, closed or reopened.
+- From the hub to the issue: assignee, labels, epic, closed or reopened. The same goes for the issue of
+  a post, of a task and of an epic.
 - **Labels** follow both ways. What changed on one side since the last look goes to the other, so two
   changes made at the same time are both kept. A label that the hub does not have stays on GitHub
   alone, and the hub never takes it off.
@@ -660,8 +672,9 @@ instead (7.3).
   it act there: it gives that back at once, except for who answers pull requests (8.3). One account
   is for one person. It is for everyone signed in, once GitHub is connected. "Unlink" needs no
   question: it can be linked again.
-- **The assignee** follows both ways, like the labels. Who holds the post gets the issue, and who
-  gets the issue on GitHub holds the post, when the hub knows their account and they work on posts.
+- **The assignee** follows both ways, like the labels. Who holds the post or the task gets the issue,
+  and who gets the issue on GitHub holds it here, when the hub knows their account and they do such
+  work. The issue of an epic is for its owner.
   When both changed, what the team said on the hub stays. Others who have the issue on GitHub keep
   it, and the hub does not show them. Nothing changes there once the post is fixed or not planned:
   GitHub keeps the name of who did it.

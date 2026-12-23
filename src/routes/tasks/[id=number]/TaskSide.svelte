@@ -4,6 +4,7 @@
 	import { goto, refreshAll } from '$app/navigation';
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
 	import IconDone from '@tabler/icons-svelte/icons/circle-check';
+	import IconGitHub from '@tabler/icons-svelte/icons/brand-github';
 	import IconHighlight from '@tabler/icons-svelte/icons/highlight';
 	import IconLink from '@tabler/icons-svelte/icons/link';
 	import IconRemove from '@tabler/icons-svelte/icons/trash';
@@ -11,14 +12,19 @@
 	import { epicAddress, postAddress, taskAddress, type TaskAsk } from '#lib/address.ts';
 	import ChoiceMenu from '#lib/components/ChoiceMenu.svelte';
 	import EpicMenu from '#lib/components/EpicMenu.svelte';
+	import GitHubAsk from '#lib/components/GitHubAsk.svelte';
 	import HolderMenu from '#lib/components/HolderMenu.svelte';
+	import IssueHints from '#lib/components/IssueHints.svelte';
+	import IssueLink from '#lib/components/IssueLink.svelte';
 	import Labels from '#lib/components/Labels.svelte';
 	import { KIND_ICONS } from '#lib/components/looks.ts';
 	import StatusLabel from '#lib/components/StatusLabel.svelte';
 	import TakeButton from '#lib/components/TakeButton.svelte';
 	import TeamBox from '#lib/components/TeamBox.svelte';
+	import { readGitHubAsk, type OnGitHub, type Subject } from '#lib/github.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
-	import type { Label } from '#lib/labels.ts';
+	import { notOnGitHub } from '#lib/i18n/not-on-github.ts';
+	import type { Freeze, Label } from '#lib/labels.ts';
 	import type { Reader } from '#lib/moderation.ts';
 	import { can } from '#lib/roles.ts';
 	import {
@@ -38,25 +44,53 @@
 		who: Reader;
 		labels: Label[];
 		epics: EpicName[];
+		/** Once the hub is connected to it. */
+		github: OnGitHub | undefined;
+		freeze: Freeze | undefined;
 		ask: TaskAsk | undefined;
 		done: TaskDid | undefined;
 		/** What the server refused, when the page was sent without JavaScript. */
 		refused: string | undefined;
+		/** What already has the issue that they wanted. */
+		by: Subject | undefined;
 		ondone: (done: TaskDid | undefined) => void;
 	}
-	let { task, who, labels, epics, ask, done, refused, ondone }: Props = $props();
+	let { task, who, labels, epics, github, freeze, ask, done, refused, by, ondone }: Props =
+		$props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.tasks);
 
 	const over = $derived(isTaskOver(task.column));
 	const gives = $derived(can(who, 'assign') && !over);
+	const issue = $derived(github?.issue);
+	const gitHubAsk = $derived(readGitHubAsk(github, ask));
+
+	/** What they can still take back: the newest of the two. */
+	const last = $derived.by(() => {
+		const { done: did } = task;
+		const at = did && ('step' in did ? did.at : did.work.at);
+		if (issue?.undoable && (!at || issue.at > at)) return 'issue';
+		return did && ('step' in did ? did : did.work);
+	});
 	const said = $derived.by(() => {
 		if (done === 'saved' || done === 'undone') return t.did[done];
-		if (!task.done) return undefined;
-		if ('step' in task.done) return t.did.movedHere(t.columns[task.done.column]);
-		const { what, username } = task.done.work;
-		return i18n.t.work.did[what](username ?? '');
+		if (done === 'unlinked') return i18n.t.onGitHub.did[done];
+		// When GitHub does not answer, it is said beside it.
+		if (done === 'issued' || last === 'issue')
+			return issue?.number ? i18n.t.onGitHub.did.issued : undefined;
+		if (!last) return undefined;
+		if ('step' in last) return t.did.movedHere(t.columns[last.column]);
+		return i18n.t.work.did[last.what](last.username ?? '');
 	});
+	/** Not what was done before that. */
+	const undoes = $derived(
+		(done === 'issued' && last !== 'issue') ||
+			done === 'saved' ||
+			done === 'undone' ||
+			done === 'unlinked'
+			? undefined
+			: last
+	);
 
 	let text = $state('');
 	let whole = $state<HTMLElement>();
@@ -65,8 +99,11 @@
 		late: i18n.t.teamHalf.late,
 		number: t.link.wrong
 	});
-	const reason = (why: string) => reasons[why] ?? i18n.t.teamHalf.failed;
-	let wrong = $derived(refused && reason(refused));
+	const reason = (why: string, by?: Subject) =>
+		reasons[why] ??
+		notOnGitHub(i18n.t, why, { by, labels: freeze?.labels }) ??
+		i18n.t.teamHalf.failed;
+	let wrong = $derived(refused && reason(refused, by));
 
 	/** What took the place of the button that was pressed. */
 	async function focusOn(...whats: string[]) {
@@ -84,8 +121,9 @@
 			if (result.type !== 'success') {
 				const why = result.type === 'failure' ? String(result.data?.['team']) : '';
 				// What the page showed is old.
-				if (why === 'changed' || why === 'late') await refreshAll();
-				wrong = reason(why);
+				if (why === 'changed' || why === 'late' || why === 'frozen') await refreshAll();
+				const { by } = ((result.type === 'failure' && result.data) || {}) as { by?: Subject };
+				wrong = reason(why, by);
 				return;
 			}
 			await renew();
@@ -184,7 +222,13 @@
 			<span>{t.epic}</span>
 			<p><a href={epicAddress(task.epic.id)}>{task.epic.title}</a></p>
 		{/if}
+
+		{#if issue?.number}
+			<span>{i18n.t.onGitHub.name}</span>
+			<IssueLink {issue} {who} short send={act} />
+		{/if}
 	</div>
+	{#if issue}<IssueHints {issue} {who} mine={task.mine} />{/if}
 
 	<div class="did">
 		<div class="result" role="status">
@@ -192,16 +236,13 @@
 				<p><IconDone size={20} aria-hidden="true" />{said}</p>
 			{/if}
 		</div>
-		{#if task.done && done !== 'saved' && done !== 'undone' && !wrong && !ask}
-			<form
-				method="POST"
-				action="?/{'step' in task.done ? 'undoMove' : 'undoWork'}"
-				use:enhance={act}
-			>
-				{#if 'step' in task.done}
-					<input type="hidden" name="step" value={task.done.step} />
-				{:else}
-					<input type="hidden" name="work" value={task.done.work.id} />
+		{#if undoes && !wrong && !ask}
+			{@const action = undoes === 'issue' ? 'unlink' : 'step' in undoes ? 'undoMove' : 'undoWork'}
+			<form method="POST" action="?/{action}" use:enhance={act}>
+				{#if undoes !== 'issue' && 'step' in undoes}
+					<input type="hidden" name="step" value={undoes.step} />
+				{:else if undoes !== 'issue'}
+					<input type="hidden" name="work" value={undoes.id} />
 				{/if}
 				<button class="text-link undo">{i18n.t.teamHalf.undo}</button>
 			</form>
@@ -211,7 +252,13 @@
 		{/if}
 	</div>
 
-	<Labels labels={{ all: labels, has: task.has, frozen: false }} {who} mayChoose mayEdit={false} />
+	<Labels
+		labels={{ all: labels, has: task.has, frozen: !!github?.frozen }}
+		{who}
+		{freeze}
+		mayChoose
+		mayEdit={false}
+	/>
 
 	{#if task.post}
 		{@const { post } = task}
@@ -230,9 +277,19 @@
 			</form>
 		</div>
 	{/if}
-	<!-- The issue of a task on GitHub goes here, once tasks have one (docs/SPEC.md, 7.4). -->
 
-	{#if ask === 'link'}
+	{#if github && gitHubAsk}
+		<GitHubAsk
+			about={{ task: task.id }}
+			ask={gitHubAsk}
+			{github}
+			{who}
+			{freeze}
+			{wrong}
+			send={send(leave)}
+			onleave={close}
+		/>
+	{:else if ask === 'link'}
 		<TeamBox
 			action="?/link"
 			label={t.link.label}
@@ -276,6 +333,11 @@
 				{@render opener('highlight', IconHighlight, i18n.t.work.highlight.open)}
 			{/if}
 			{#if !task.post}{@render opener('link', IconLink, t.link.open)}{/if}
+			{#if github?.mayStart}
+				{@render opener('issue', IconGitHub, i18n.t.onGitHub.open)}
+			{:else if github?.mayLink}
+				{@render opener('issue-link', IconGitHub, i18n.t.teamHalf.link.open)}
+			{/if}
 			<form method="POST" action="?/remove" use:enhance>
 				<button class="text-link">
 					<IconRemove size={20} aria-hidden="true" />{t.remove}
@@ -321,6 +383,10 @@
 
 	.facts > .none {
 		color: var(--text-3);
+	}
+
+	.facts > :global(.issue) {
+		min-height: 48px;
 	}
 
 	.did:not(:has(p)) {

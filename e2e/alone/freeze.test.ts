@@ -86,9 +86,7 @@ test('during a freeze, only some posts start', async ({ browser }) => {
 	// A founder is asked, and can go on.
 	await openPost(founder, title);
 	await press(founder, 'Start fixing');
-	await expect(team(founder)).toContainText(
-		'There’s a bugfix freeze, and this post isn’t labelled'
-	);
+	await expect(team(founder)).toContainText('There’s a bugfix freeze, and this isn’t labelled');
 	await isReadable(founder, 'starting a post in spite of the freeze');
 	await press(founder, 'Create it anyway');
 	await expect(team(founder).getByRole('status')).toHaveText(

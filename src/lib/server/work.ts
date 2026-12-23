@@ -26,6 +26,7 @@ import type { Database } from './db/index.ts';
 import {
 	change,
 	decision,
+	epic,
 	issue,
 	person,
 	post,
@@ -132,6 +133,19 @@ export async function readHolder(
 		.from(sql`${holding} as held`)
 		.innerJoin(person, eq(person.id, sql`held.person_id`))
 		.where(isAbout(thing));
+	return found;
+}
+
+/** Who answers for an epic, as long as they work on Aurora. */
+export async function readOwner(
+	db: Database,
+	epicId: number
+): Promise<{ id: string; username: string } | undefined> {
+	const [found] = await db
+		.select({ id: person.id, username: person.username })
+		.from(epic)
+		.innerJoin(person, eq(person.id, epic.ownerId))
+		.where(and(eq(epic.id, epicId), inArray(person.role, HOLDERS)));
 	return found;
 }
 

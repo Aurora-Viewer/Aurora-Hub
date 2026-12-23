@@ -9,7 +9,7 @@ import { openForTests } from './db/testing.ts';
 import { isFrozen, readFreeze, setFreeze } from './freeze.ts';
 import { findPlace, keepApp, readConnection, type Means } from './github/connection.ts';
 import { followGitHub } from './github/follow.ts';
-import { tellGitHub } from './github/issues.ts';
+import { tellGitHub } from './github/tell.ts';
 import { pretendGitHub, pretendIssues } from './github/pretend.ts';
 import {
 	addLabel,

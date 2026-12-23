@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { plainText, readWritten } from '../../writing/written.ts';
-import { forGitHub, issueOf, type ToTell } from './issue-text.ts';
+import { forGitHub, issueOf, type PostToTell } from './issue-text.ts';
 
-const post: ToTell = {
+const post: PostToTell = {
+	of: 'post',
 	id: 1284,
 	kind: 'problem',
 	title: 'My <b>hat</b> is gone',

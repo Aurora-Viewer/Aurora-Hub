@@ -14,6 +14,7 @@ import {
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { MOST_ROWS, type PictureSize } from '../board.ts';
+import { issueAddress } from '../github.ts';
 import { canUndo, UNDO_LASTS } from '../progress.ts';
 import { can } from '../roles.ts';
 import {
@@ -41,6 +42,7 @@ import type { Database } from './db/index.ts';
 import {
 	epic,
 	epicItem,
+	issue,
 	label,
 	person,
 	picture,
@@ -52,6 +54,8 @@ import {
 	work
 } from './db/schema.ts';
 import type { Given } from './giving.ts';
+import { issueFollowsTask } from './github/issues.ts';
+import { putLabel } from './labels.ts';
 import {
 	changePictures,
 	readPictureRows,
@@ -123,6 +127,7 @@ export async function readTaskRows(
 			)`,
 			epic: { id: epic.id, title: epic.title },
 			comments: db.$count(taskComment, and(eq(taskComment.taskId, task.id), isSaid)),
+			issue: { project: issue.project, number: issue.number },
 			since: sql<Date | null>`held.at`.mapWith(work.createdAt)
 		})
 		.from(task)
@@ -131,16 +136,20 @@ export async function readTaskRows(
 		.leftJoin(person, eq(person.id, sql`held.person_id`))
 		.leftJoin(epicItem, and(eq(epicItem.taskId, task.id), isNull(epicItem.leftAt)))
 		.leftJoin(epic, eq(epic.id, epicItem.epicId))
+		.leftJoin(issue, eq(issue.taskId, task.id))
 		.where(and(isThere, where))
 		.orderBy(...order)
 		.limit(rows);
-	return found.map(({ holder, important, why, labels, epic, since, ...row }) => ({
+	return found.map(({ holder, important, why, labels, epic, issue, since, ...row }) => ({
 		row: {
 			...row,
 			holder: holder ?? undefined,
 			highlight: important ? { why } : undefined,
 			labels: labels.split(' ').filter(Boolean),
-			epic: epic ?? undefined
+			epic: epic ?? undefined,
+			issue: issue?.number
+				? { number: issue.number, address: issueAddress(issue.project, issue.number) }
+				: undefined
 		},
 		since
 	}));
@@ -304,22 +313,15 @@ export async function setPriority(
 /** Puts a label on a task, or takes it off. */
 export async function setTaskLabel(
 	db: Database,
-	taskId: number,
+	by: By,
+	id: number,
 	labelId: number,
-	wanted: boolean
-): Promise<boolean> {
-	return db.transaction(async (step) => {
-		if (!(await lockTask(step, taskId))) return false;
-		if (!wanted) {
-			await step
-				.delete(taskLabel)
-				.where(and(eq(taskLabel.taskId, taskId), eq(taskLabel.labelId, labelId)));
-			return true;
-		}
-		if ((await step.$count(label, eq(label.id, labelId))) === 0) return false;
-		await step.insert(taskLabel).values({ taskId, labelId }).onConflictDoNothing();
-		return true;
-	});
+	wanted: boolean,
+	now = new Date()
+): Promise<'done' | 'gone' | 'frozen'> {
+	return db.transaction(async (step) =>
+		(await lockTask(step, id)) ? putLabel(step, { task: id }, by, labelId, wanted, now) : 'gone'
+	);
 }
 
 /** Which text it is: the one they saw may not be the last one any more. */
@@ -379,12 +381,12 @@ export async function removeTask(
 	id: number,
 	now = new Date()
 ): Promise<boolean> {
-	const done = await db
-		.update(task)
-		.set({ removedAt: now, removedBy: by.id })
-		.where(and(eq(task.id, id), isThere))
-		.returning({ id: task.id });
-	return done.length > 0;
+	return db.transaction(async (step) => {
+		if (!(await lockTask(step, id))) return false;
+		await step.update(task).set({ removedAt: now, removedBy: by.id }).where(eq(task.id, id));
+		await issueFollowsTask(step, id, 'removed');
+		return true;
+	});
 }
 
 /** What this person removed a moment ago, and can still put back. */
@@ -414,12 +416,15 @@ export async function putTaskBack(
 	id: number,
 	now = new Date()
 ): Promise<boolean> {
-	const done = await db
-		.update(task)
-		.set({ removedAt: null, removedBy: null })
-		.where(justRemoved(by.id, id, now))
-		.returning({ id: task.id });
-	return done.length > 0;
+	return db.transaction(async (step) => {
+		const [back] = await step
+			.update(task)
+			.set({ removedAt: null, removedBy: null })
+			.where(justRemoved(by.id, id, now))
+			.returning({ column: task.column });
+		if (back) await issueFollowsTask(step, id, back.column);
+		return !!back;
+	});
 }
 
 /** What the team says under a task, the oldest first. */
@@ -567,7 +572,8 @@ async function readHistory(db: Database, id: number): Promise<TaskEvent[]> {
 				id: taskStep.id,
 				column: taskStep.column,
 				at: taskStep.createdAt,
-				by: person.username
+				by: person.username,
+				byGitHub: taskStep.byGitHub
 			})
 			.from(taskStep)
 			.leftJoin(person, eq(person.id, taskStep.personId))
@@ -578,7 +584,8 @@ async function readHistory(db: Database, id: number): Promise<TaskEvent[]> {
 				what: work.what,
 				username: about.username,
 				at: work.createdAt,
-				by: person.username
+				by: person.username,
+				byGitHub: work.byGitHub
 			})
 			.from(work)
 			.leftJoin(person, eq(person.id, work.personId))
@@ -587,11 +594,15 @@ async function readHistory(db: Database, id: number): Promise<TaskEvent[]> {
 			.orderBy(asc(work.id))
 	]);
 	const events: TaskEvent[] = [
-		...steps.map(({ column, at, by }, place) =>
-			place === 0 ? { what: 'made' as const, at, by } : { what: 'moved' as const, column, at, by }
+		...steps.map(({ column, at, by, byGitHub }, place) =>
+			place === 0
+				? { what: 'made' as const, at, by }
+				: { what: 'moved' as const, column, at, by: byGitHub ? 'GitHub' : by }
 		),
-		...held.flatMap(({ what, ...one }) =>
-			what === 'highlighted' || what === 'unhighlighted' ? [] : [{ what, ...one }]
+		...held.flatMap(({ what, byGitHub, ...one }) =>
+			what === 'highlighted' || what === 'unhighlighted'
+				? []
+				: [{ ...one, what, by: byGitHub ? 'GitHub' : one.by }]
 		)
 	];
 	return events
@@ -620,7 +631,7 @@ async function readTaskDone(
 		before && newest?.personId === me && canUndo(newest.createdAt, now) ? newest : undefined;
 	// Taking a task moves it too: one Undo takes both back.
 	if (moved && (!held || held.at < moved.createdAt)) {
-		return { step: moved.id, column: moved.column };
+		return { step: moved.id, column: moved.column, at: moved.createdAt };
 	}
 	return held && { work: held };
 }

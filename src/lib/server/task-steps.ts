@@ -3,23 +3,26 @@ import { canUndo } from '../progress.ts';
 import type { Column } from '../tasks.ts';
 import type { Database } from './db/index.ts';
 import { task, taskStep } from './db/schema.ts';
+import { issueFollowsTask } from './github/issues.ts';
 
 // Where a task goes, one step at a time. Whoever calls it locked the task.
 
-/** The task is in this column from now on. Gives the step, for Undo. */
+/** The task is in this column from now on, and its issue on GitHub goes along. Gives the step, for Undo. */
 export async function addTaskStep(
 	step: Database,
-	by: { id: string },
+	by: { id: string } | 'GitHub',
 	taskId: number,
 	column: Column,
 	now: Date
 ): Promise<number> {
 	await step.update(task).set({ column }).where(eq(task.id, taskId));
+	const whose = by === 'GitHub' ? { byGitHub: true } : { personId: by.id };
 	const [added] = await step
 		.insert(taskStep)
-		.values({ taskId, column, personId: by.id, createdAt: now })
+		.values({ ...whose, taskId, column, createdAt: now })
 		.returning({ id: taskStep.id });
 	if (!added) throw new Error('The database kept no step');
+	await issueFollowsTask(step, taskId, column);
 	return added.id;
 }
 
@@ -44,5 +47,6 @@ export async function takeTaskBack(
 	if (newest.personId !== by.id || !canUndo(newest.createdAt, now)) return false;
 	await step.update(taskStep).set({ undoneAt: now }).where(eq(taskStep.id, stepId));
 	await step.update(task).set({ column: before.column }).where(eq(task.id, taskId));
+	await issueFollowsTask(step, taskId, before.column);
 	return true;
 }

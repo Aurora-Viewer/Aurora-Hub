@@ -2,7 +2,7 @@ import type { Database } from '../db/index.ts';
 import { SiteAway } from '../way-out.ts';
 import { findPlace, listened, readConnection, readMeans, type Means } from './connection.ts';
 import { followGitHub } from './follow.ts';
-import { tellGitHub } from './issues.ts';
+import { tellGitHub } from './tell.ts';
 import { dropPasses } from './pass.ts';
 
 // GitHub says at once what moves in the project (src/routes/github), and the hub tells it at once what

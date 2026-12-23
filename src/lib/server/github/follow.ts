@@ -1,20 +1,37 @@
-import { and, asc, desc, eq, isNotNull, isNull, ne } from 'drizzle-orm';
+import {
+	and,
+	asc,
+	desc,
+	eq,
+	gte,
+	inArray,
+	isNotNull,
+	isNull,
+	ne,
+	notInArray,
+	or
+} from 'drizzle-orm';
 import type { Status } from '../../board.ts';
+import type { Subject } from '../../github.ts';
 import { isOver, readVersion, type Mark } from '../../progress.ts';
+import { isTaskOver, type Column } from '../../tasks.ts';
 import type { Database } from '../db/index.ts';
-import { issue, post, postStep, type STAGES } from '../db/schema.ts';
-import { bringHolder } from '../giving.ts';
+import { epic, issue, post, postStep, task, taskStep, type STAGES } from '../db/schema.ts';
+import { bringHolder, bringOwner } from '../giving.ts';
 import { bringLabels } from '../labels.ts';
 import { addStep } from '../steps.ts';
+import { addTaskStep } from '../task-steps.ts';
+import { readHolder } from '../work.ts';
 import { GitHubRefused } from './app.ts';
 import { askAbout, inParts, type There } from './ask.ts';
 import { listened, readConnection, type Means } from './connection.ts';
-import { inTurn } from './issues.ts';
+import { isIts, subjectOf, type Kept } from './issues.ts';
 import { followPulls } from './pulls.ts';
+import { inTurn } from './tell.ts';
 
-// How the work goes on GitHub, brought back to the posts (docs/SPEC.md, 5.5). The hub asks how each
-// issue is now, and moves the post only when that changed since it last looked: what the team did by
-// hand meanwhile stays.
+// How the work goes on GitHub, brought back to the posts, the tasks and the epics (docs/SPEC.md, 5.5 and
+// 8.2). The hub asks how each issue is now, and moves what it is about only when that changed since it
+// last looked: what the team did by hand meanwhile stays.
 
 type Stage = (typeof STAGES)[number];
 
@@ -57,19 +74,18 @@ async function look(there: There, numbers: number[]): Promise<Map<number, Seen>>
 	return found;
 }
 
-/** How far the work is. */
-export function stageOf({
-	state,
-	stateReason,
-	assignees,
-	closedByPullRequestsReferences: { nodes }
-}: Seen): Stage {
+/** How far the work is. Being given a post starts it; a task starts when its holder says so. */
+export function stageOf(
+	{ state, stateReason, assignees, closedByPullRequestsReferences: { nodes } }: Seen,
+	startsOnceGiven = true
+): Stage {
 	if (state === 'CLOSED') {
 		return stateReason === 'NOT_PLANNED' || stateReason === 'DUPLICATE' ? 'dropped' : 'done';
 	}
 	const changes = nodes.filter((one) => one?.state === 'OPEN');
 	if (changes.some((one) => one?.reviewDecision === 'APPROVED')) return 'approved';
-	return changes.length > 0 || assignees.totalCount > 0 ? 'working' : 'waiting';
+	const isGiven = startsOnceGiven && assignees.totalCount > 0;
+	return changes.length > 0 || isGiven ? 'working' : 'waiting';
 }
 
 /** The change that closed it: the last one that came in. */
@@ -101,75 +117,159 @@ const mark = (step: Database, postId: number, what: Mark, now: Date) =>
 		.insert(postStep)
 		.values({ postId, mark: what, text: SAID[what], byGitHub: true, createdAt: now });
 
-/** Holds a post and its issue. Nothing when the hub has something to say first. */
-async function hold(step: Database, postId: number, project: string, number: number) {
-	const [found] = await step
-		.select({ status: post.status, hidden: post.hidden })
-		.from(post)
-		.where(eq(post.id, postId))
-		.for('update');
-	const [had] = await step.select().from(issue).where(eq(issue.postId, postId)).for('update');
+/** What an issue is about, held with it. */
+type Held = Kept & ({ status: Status } | { column: Column } | { owned: true });
+
+/** Holds something, then its issue. Nothing when the hub has something to say first. */
+async function hold(
+	step: Database,
+	subject: Subject,
+	project: string,
+	number: number
+): Promise<Held | undefined> {
+	const about = await lockIt(step, subject);
+	const [had] = await step.select().from(issue).where(isIts(subject)).for('update');
 	const same = had?.project === project && had.number === number && had.wanted === null;
-	return found && found.hidden === null && same ? { ...had, status: found.status } : undefined;
+	return about && same ? { ...had, ...about } : undefined;
 }
 
-/** Moves the post when the work moved. */
+async function lockIt(step: Database, subject: Subject) {
+	if (typeof subject === 'number') {
+		const [found] = await step
+			.select({ status: post.status })
+			.from(post)
+			.where(and(eq(post.id, subject), isNull(post.hidden)))
+			.for('update');
+		return found;
+	}
+	if ('task' in subject) {
+		const [found] = await step
+			.select({ column: task.column })
+			.from(task)
+			.where(and(eq(task.id, subject.task), isNull(task.removedAt)))
+			.for('update');
+		return found;
+	}
+	const [found] = await step
+		.select({ id: epic.id })
+		.from(epic)
+		.where(eq(epic.id, subject.epic))
+		.for('update');
+	return found && { owned: true as const };
+}
+
+/** Moves what an issue is about when the work moved. */
 async function goAlong(
 	db: Database,
-	postId: number,
+	subject: Subject,
 	project: string,
 	number: number,
 	seen: Seen,
 	now: Date
 ): Promise<void> {
 	await db.transaction(async (step) => {
-		const had = await hold(step, postId, project, number);
+		const had = await hold(step, subject, project, number);
 		if (!had) return;
-		const stage = stageOf(seen);
-		const by = stage === 'done' ? doneBy(seen) : undefined;
-		const unexplained = stage === 'dropped' && (had.unexplained || had.stage !== 'dropped');
+		const isPost = typeof subject === 'number';
+		const stage = stageOf(seen, isPost);
+		const by = isPost && stage === 'done' ? doneBy(seen) : undefined;
+		const unexplained =
+			isPost && stage === 'dropped' && (had.unexplained || had.stage !== 'dropped');
 		const labels = seen.labels.nodes.flatMap((one) => one?.name ?? []);
-		const assigned = seen.assignees.nodes.flatMap((one) => one?.databaseId ?? []);
+		const there = seen.assignees.nodes.flatMap((one) => one?.databaseId ?? []);
+		const onIssue = { before: had.assignee, there };
 		await step
 			.update(issue)
 			.set({
 				stage,
-				labels: await bringLabels(step, postId, had.labels, labels),
-				assignee: await bringHolder(step, postId, had.assignee, assigned, now),
+				labels: await bringLabels(step, subject, had.labels, labels),
+				assignee:
+					isPost || 'task' in subject
+						? await bringHolder(step, subject, onIssue, now)
+						: await bringOwner(step, subject.epic, onIssue, now),
 				open: seen.state === 'OPEN',
+				// Someone opened it again there.
+				undone: had.undone && seen.state !== 'OPEN',
 				unexplained,
 				...(by?.commit !== (had.commit ?? undefined) && {
 					commit: by?.commit ?? null,
 					comparedAt: by ? new Date(by.at) : null
 				})
 			})
-			.where(eq(issue.postId, postId));
+			.where(eq(issue.id, had.id));
 
-		const { status } = had;
-		const before = had.stage ?? 'waiting';
-		if (stage === before || status === 'declined' || status === 'released') return;
-		const go = (to: Status) =>
-			addStep(step, postId, { status: to, byGitHub: true, createdAt: now });
-		if (stage === 'done') {
-			if (!isOver(status)) await go('fixed');
-			return;
-		}
-		if (stage === 'dropped') return;
-		// It was done, and it is opened again.
-		const again = before === 'done' && status === 'fixed';
-		if (stage === 'waiting') {
-			if (again) await go('planned');
-			return;
-		}
-		if (again || (status !== 'working' && !isOver(status))) await go('working');
-		const newest = await newestStep(step, postId);
-		if (stage === 'approved') {
-			if (!isOver(status) || again) await mark(step, postId, 'approved', now);
-		} else if (newest?.mark === 'approved') {
-			// It changed since: someone has to check it again.
-			await step.delete(postStep).where(eq(postStep.id, newest.id));
+		const moved = { before: had.stage ?? 'waiting', stage };
+		if (moved.before === stage) return;
+		// What becomes of an epic is for the team to say, whatever happens to its issue.
+		if (isPost && 'status' in had) await movePost(step, subject, had.status, moved, now);
+		else if (!isPost && 'task' in subject && 'column' in had) {
+			await moveTask(step, subject.task, had.column, moved, now);
 		}
 	});
+}
+
+/** How far the work was, and how far it is. */
+interface Moved {
+	before: Stage;
+	stage: Stage;
+}
+
+async function movePost(
+	step: Database,
+	postId: number,
+	status: Status,
+	{ before, stage }: Moved,
+	now: Date
+): Promise<void> {
+	if (status === 'declined' || status === 'released') return;
+	const go = (to: Status) => addStep(step, postId, { status: to, byGitHub: true, createdAt: now });
+	if (stage === 'done') {
+		if (!isOver(status)) await go('fixed');
+		return;
+	}
+	if (stage === 'dropped') return;
+	// It was done, and it is opened again.
+	const again = before === 'done' && status === 'fixed';
+	if (stage === 'waiting') {
+		if (again) await go('planned');
+		return;
+	}
+	if (again || (status !== 'working' && !isOver(status))) await go('working');
+	const newest = await newestStep(step, postId);
+	if (stage === 'approved') {
+		if (!isOver(status) || again) await mark(step, postId, 'approved', now);
+	} else if (newest?.mark === 'approved') {
+		// It changed since: someone has to check it again.
+		await step.delete(postStep).where(eq(postStep.id, newest.id));
+	}
+}
+
+/** A change that came in still has to be looked at on the grid: a person says that the task is done. */
+async function moveTask(
+	step: Database,
+	taskId: number,
+	column: Column,
+	{ before, stage }: Moved,
+	now: Date
+): Promise<void> {
+	const go = (to: Column) =>
+		to === column ? undefined : addTaskStep(step, 'GitHub', taskId, to, now);
+	const over = isTaskOver(column);
+	if (stage === 'done') {
+		if (!over) await go('check');
+		return;
+	}
+	if (stage === 'dropped') {
+		if (!over) await go('cancelled');
+		return;
+	}
+	// It was closed, and it is opened again.
+	const again = (before === 'done' || before === 'dropped') && (over || column === 'check');
+	if (stage === 'waiting') {
+		if (again) await go((await readHolder(step, { task: taskId })) ? 'doing' : 'todo');
+		return;
+	}
+	if (again || column === 'backlog' || column === 'todo') await go('doing');
 }
 
 interface Release {
@@ -187,7 +287,7 @@ async function lookAtReleases(db: Database, { app, place }: There, now: Date): P
 	const { project, installation } = place;
 	const waiting = await db
 		.select({
-			postId: issue.postId,
+			postId: post.id,
 			number: issue.number,
 			commit: issue.commit,
 			comparedAt: issue.comparedAt
@@ -235,7 +335,8 @@ async function lookAtReleases(db: Database, { app, place }: There, now: Date): P
 			const isIn = await has(tag, commit);
 			const released = await db.transaction(async (step) => {
 				const had = await hold(step, postId, project, number);
-				if (had?.status !== 'fixed' || had.commit !== commit) return true;
+				const isFixed = had && 'status' in had && had.status === 'fixed';
+				if (!isFixed || had.commit !== commit) return true;
 				await step.update(issue).set({ comparedAt: at }).where(eq(issue.postId, postId));
 				const version = prerelease ? undefined : readVersion(tag);
 				if (!isIn) return false;
@@ -253,7 +354,27 @@ async function lookAtReleases(db: Database, { app, place }: There, now: Date): P
 	}
 }
 
-/** Looks at every issue the team is not done with, and moves the posts along. Then at the pull requests. */
+/** Once a task or an epic is over for that long, the hub does not look at its issue any more. */
+const LOOKED_AT = 30 * 24 * 60 * 60 * 1000;
+
+/** The team is not done with it. */
+function isFollowed(db: Database, now: Date) {
+	const since = new Date(now.getTime() - LOOKED_AT);
+	const justMoved = db
+		.select({ id: taskStep.taskId })
+		.from(taskStep)
+		.where(gte(taskStep.createdAt, since));
+	return or(
+		and(ne(post.status, 'released'), isNull(post.hidden)),
+		and(
+			isNull(task.removedAt),
+			or(notInArray(task.column, ['done', 'cancelled']), inArray(task.id, justMoved))
+		),
+		and(isNotNull(epic.id), or(isNull(epic.closedAt), gte(epic.closedAt, since)))
+	);
+}
+
+/** Looks at every issue the team is not done with, and moves what they are about. Then at the pull requests. */
 export function followGitHub(
 	db: Database,
 	means: Means | undefined,
@@ -265,25 +386,27 @@ export function followGitHub(
 		const { project } = connection.place;
 		const there = { ...connection, place: connection.place };
 		const followed = await db
-			.select({ postId: issue.postId, number: issue.number })
+			.select({ one: issue })
 			.from(issue)
-			.innerJoin(post, eq(post.id, issue.postId))
+			.leftJoin(post, eq(post.id, issue.postId))
+			.leftJoin(task, eq(task.id, issue.taskId))
+			.leftJoin(epic, eq(epic.id, issue.epicId))
 			.where(
 				and(
 					eq(issue.project, project),
 					isNotNull(issue.number),
 					isNull(issue.wanted),
-					ne(post.status, 'released'),
-					isNull(post.hidden)
+					isFollowed(db, now())
 				)
 			)
 			.orderBy(desc(issue.createdAt));
 		if (followed.length > 0) {
-			const numbers = followed.flatMap(({ number }) => number ?? []);
+			const numbers = followed.flatMap(({ one }) => one.number ?? []);
 			const seen = await listened(look(there, numbers));
-			for (const { postId, number } of followed) {
-				const one = number !== null && seen.get(number);
-				if (one) await goAlong(db, postId, project, number, one, now());
+			for (const { one } of followed) {
+				const { number } = one;
+				const is = number !== null && seen.get(number);
+				if (is) await goAlong(db, subjectOf(one), project, number, is, now());
 			}
 			await listened(lookAtReleases(db, there, now()));
 		}

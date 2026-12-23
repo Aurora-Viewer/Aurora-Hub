@@ -2,11 +2,12 @@ import { boardOf, type Kind } from '../../board.ts';
 import { readWritten, type Block, type Inline } from '../../writing/written.ts';
 import type { Texts } from '../ai/english.ts';
 
-// A post as an issue of GitHub. What people wrote is put there again sign by sign: on GitHub, HTML
+// A post, a task or an epic as an issue of GitHub. What people wrote is put there again sign by sign: on GitHub, HTML
 // would have a meaning, and a name after "@" would call someone who asked for nothing.
 
-/** What it has besides its details. */
-export interface ToTell extends Texts {
+/** What a post has besides its details. */
+export interface PostToTell extends Texts {
+	of: 'post';
 	id: number;
 	kind: Kind;
 	viewer: string | null;
@@ -15,6 +16,26 @@ export interface ToTell extends Texts {
 	/** What the AI made of it, when it is in another language. */
 	english?: Texts | undefined;
 }
+
+export interface TaskToTell {
+	of: 'task';
+	id: number;
+	title: string;
+	body: string;
+	pictures: number;
+	/** The post it is for, and the number of its issue there. */
+	about: { id: number; kind: Kind; number: number | null } | undefined;
+}
+
+export interface EpicToTell {
+	of: 'epic';
+	id: number;
+	title: string;
+	goal: string;
+	release: string | null;
+}
+
+export type ToTell = PostToTell | TaskToTell | EpicToTell;
 
 /** Nothing anyone sees, and enough for GitHub not to make a link of what comes after. */
 const APART = '&#8203;';
@@ -99,8 +120,16 @@ export const forGitHub = (written: string): string => blocks(readWritten(written
 const people = (count: number, one: string, more: string) =>
 	`${String(count)} ${count === 1 ? `person ${one}` : `people ${more}`}`;
 
-export const addressOf = (site: string, { id, kind }: Pick<ToTell, 'id' | 'kind'>): string =>
-	`${site}/${boardOf(kind)}/${String(id)}`;
+export const postAddressOf = (
+	site: string,
+	{ id, kind }: Pick<PostToTell, 'id' | 'kind'>
+): string => `${site}/${boardOf(kind)}/${String(id)}`;
+
+/** Its page on the hub. */
+export function addressOf(site: string, one: ToTell): string {
+	if (one.of === 'post') return postAddressOf(site, one);
+	return `${site}/tasks/${one.of === 'epic' ? 'epics/' : ''}${String(one.id)}`;
+}
 
 /** What they wrote themselves, under what it says in English. */
 const original = ({ title, body, steps, why }: Texts): string =>
@@ -113,15 +142,45 @@ const original = ({ title, body, steps, why }: Texts): string =>
 		.filter(Boolean)
 		.join('\n\n');
 
+const seen = (pictures: number) => (pictures === 1 ? 'a picture' : `${String(pictures)} pictures`);
+
+/** What anyone finds at that address: the page of a task or of an epic is not for everyone. */
+const FOR_THE_TEAM = 'That page is for the team.';
+
+function taskParts(site: string, { body, pictures, about }: TaskToTell): (string | undefined)[] {
+	const post = about && (about.number ? `#${String(about.number)}` : postAddressOf(site, about));
+	return [
+		forGitHub(body),
+		post && `For ${post}`,
+		'---',
+		pictures > 0 ? `It has ${seen(pictures)} there. ${FOR_THE_TEAM}` : FOR_THE_TEAM
+	];
+}
+
+const epicParts = ({ goal, release }: EpicToTell): (string | undefined)[] => [
+	forGitHub(goal),
+	release ? `For Aurora ${text(release, false)}` : undefined,
+	'---',
+	FOR_THE_TEAM
+];
+
+/** The issue of a post, a task or an epic. */
+export function issueOf(site: string, one: ToTell): { title: string; body: string } {
+	if (one.of === 'post') return postIssue(site, one);
+	const parts = one.of === 'task' ? taskParts(site, one) : epicParts(one);
+	const last = parts.pop();
+	const all = [...parts, `From Aurora Hub: ${addressOf(site, one)}`, last];
+	return { title: one.title, body: all.filter(Boolean).join('\n\n') };
+}
+
 /** The issue of a post. English, the language of the project. */
-export function issueOf(site: string, post: ToTell): { title: string; body: string } {
+function postIssue(site: string, post: PostToTell): { title: string; body: string } {
 	const { kind, viewer, votes, pictures, english } = post;
 	const { title, body, steps, why } = english ?? post;
 	const count =
 		kind === 'problem'
 			? people(votes, 'has this problem', 'have this problem')
 			: people(votes, 'wants this', 'want this');
-	const seen = pictures === 1 ? 'a picture' : `${String(pictures)} pictures`;
 	const parts = [
 		forGitHub(body),
 		steps && `### How to see it\n\n${forGitHub(steps)}`,
@@ -130,7 +189,7 @@ export function issueOf(site: string, post: ToTell): { title: string; body: stri
 		english && original(post),
 		'---',
 		`From Aurora Hub: ${addressOf(site, post)}`,
-		`${count}${pictures > 0 ? `, and it has ${seen} there` : ''}. Whoever follows it reads there how it goes.`
+		`${count}${pictures > 0 ? `, and it has ${seen(pictures)} there` : ''}. Whoever follows it reads there how it goes.`
 	];
 	return { title, body: parts.filter(Boolean).join('\n\n') };
 }

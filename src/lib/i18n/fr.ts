@@ -287,7 +287,13 @@ export const fr: Messages = {
 			example: 'ex. 6412, ou son adresse',
 			send: 'Relier',
 			wrong: 'Écrivez le numéro ou l’adresse d’une issue ouverte.',
-			taken: (post) => `Le sujet ${String(post)} a déjà cette issue. Fusionnez les deux.`,
+			taken: (by, forPost) => {
+				if (typeof by !== 'number') {
+					const what = 'task' in by ? `La tâche ${String(by.task)}` : `L’epic ${String(by.epic)}`;
+					return `${what} a déjà cette issue.`;
+				}
+				return `Le sujet ${String(by)} a déjà cette issue.${forPost ? ' Fusionnez les deux.' : ''}`;
+			},
 			away: 'GitHub ne répond pas. Réessayez dans un instant.',
 			unlink: 'Ne plus relier à GitHub'
 		},
@@ -395,10 +401,21 @@ export const fr: Messages = {
 		end: 'Y mettre fin',
 		over: 'Le gel est terminé.',
 		stopped: (labels) =>
-			`Il n’a pas l’étiquette ${either.format(labels)}\u00a0: il attend la fin du gel.`,
+			`Il manque l’étiquette ${either.format(labels)}\u00a0: ça attend la fin du gel.`,
 		ask: (labels) =>
-			`C’est le gel des nouveautés, et ce sujet n’a pas l’étiquette ${either.format(labels)}. Créer quand même son issue\u202f?`,
+			`C’est le gel des nouveautés, et il manque l’étiquette ${either.format(labels)}. Créer l’issue quand même\u202f?`,
 		yes: 'Créer quand même'
+	},
+
+	onGitHub: {
+		name: 'GitHub',
+		open: 'Créer l’issue GitHub',
+		hint: 'Tout le monde peut la lire là-bas\u00a0: le titre, le texte et les étiquettes.',
+		linkHint: 'Les deux avancent ensuite ensemble. Tout le monde peut lire l’issue sur GitHub.',
+		did: {
+			issued: 'Son issue est sur GitHub.',
+			unlinked: 'Plus d’issue sur GitHub.'
+		}
 	},
 
 	work: {
@@ -824,12 +841,12 @@ export const fr: Messages = {
 		},
 		freeze: {
 			title: 'Gel des nouveautés',
-			hint: 'Pendant le gel, seuls certains sujets ont une issue sur GitHub. Un fondateur peut quand même commencer n’importe quel sujet.',
+			hint: 'Pendant le gel, seules certaines choses ont une issue sur GitHub. Un fondateur peut quand même tout commencer.',
 			off: 'Désactivé',
 			on: 'Sans date de fin',
 			until: (day) => `Jusqu’au ${weekday(day)}`,
 			labels: 'Ce qui continue pendant un gel',
-			labelsHint: 'Les sujets avec l’une de ces étiquettes. Une au moins.',
+			labelsHint: 'Les sujets, les tâches et les epics avec l’une de ces étiquettes. Une au moins.',
 			everyWeek: 'Geler avant chaque version',
 			everyWeekHint:
 				'Il démarre tout seul avec la version candidate, sept jours avant une version du calendrier, et finit avec elle.'

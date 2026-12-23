@@ -5,7 +5,7 @@ import { typed } from '#lib/form.ts';
 import { can } from '#lib/roles.ts';
 import { database, type Database } from '#lib/server/db/index.ts';
 import { readMeans } from '#lib/server/github/connection.ts';
-import { tellGitHubNow } from '#lib/server/github/issues.ts';
+import { tellGitHubNow } from '#lib/server/github/tell.ts';
 import { giveTo, readGiving, undoWork } from '#lib/server/giving.ts';
 import { allowed, signedIn } from '#lib/server/guard.ts';
 import type { Person } from '#lib/server/sign-in/sessions.ts';

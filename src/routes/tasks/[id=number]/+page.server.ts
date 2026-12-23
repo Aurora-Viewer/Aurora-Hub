@@ -4,9 +4,14 @@ import { LONGEST_BODY, readTyped } from '#lib/board.ts';
 import { typed } from '#lib/form.ts';
 import { readSentences } from '#lib/progress.ts';
 import { readComment } from '#lib/server/comments.ts';
-import { database } from '#lib/server/db/index.ts';
+import { database, type Database } from '#lib/server/db/index.ts';
 import { readEpicNames, setEpic } from '#lib/server/epics.ts';
 import { giveTo, highlight, readGiving, undoWork, type Given } from '#lib/server/giving.ts';
+import { readMeans } from '#lib/server/github/connection.ts';
+import { leaveIssue } from '#lib/server/github/issues.ts';
+import { createIssue, linkIssue, readOnGitHub } from '#lib/server/github/link.ts';
+import { tellGitHubNow } from '#lib/server/github/tell.ts';
+import { hurry } from '#lib/server/github/watch.ts';
 import { allowed } from '#lib/server/guard.ts';
 import { readLabels } from '#lib/server/labels.ts';
 import { HourlyLimit } from '#lib/server/limit.ts';
@@ -25,7 +30,7 @@ import {
 	setTaskLabel,
 	undoMove
 } from '#lib/server/tasks.ts';
-import { readColumn, readPriority, type TaskDid } from '#lib/tasks.ts';
+import { isTaskOver, readColumn, readPriority, type TaskDid } from '#lib/tasks.ts';
 import type { Actions, PageServerLoad, PageServerLoadEvent } from './$types';
 
 type Event = RequestEvent<PageServerLoadEvent['params']>;
@@ -44,7 +49,9 @@ export const load: PageServerLoad = async (event) => {
 		readEpicNames(db)
 	]);
 	if (!task) error(404, 'No such task');
-	return { task, labels, epics, now };
+	const isOpen = !isTaskOver(task.column);
+	const github = await readOnGitHub(db, { task: task.id }, person, isOpen, now);
+	return { task, labels, epics, github, now };
 };
 
 const did = (done: TaskDid) => ({ done });
@@ -63,8 +70,14 @@ async function asked(event: Event) {
 	};
 }
 
-function answer(done: Given, what: TaskDid) {
-	if (done === 'done') return did(what);
+/** Its issue on GitHub goes along with it. */
+async function tell(db: Database, what: TaskDid) {
+	await tellGitHubNow(db, await readMeans());
+	return did(what);
+}
+
+async function answer(db: Database, done: Given, what: TaskDid) {
+	if (done === 'done') return tell(db, what);
 	if (done === 'changed') return fail(409, { team: 'changed' as const });
 	error(done === 'gone' ? 404 : 403, 'Not possible');
 }
@@ -77,18 +90,22 @@ export const actions: Actions = {
 		const { person, db, id, form } = await asked(event);
 		const [from, to] = [readColumn(typed(form, 'from')), readColumn(typed(form, 'to'))];
 		if (!from || !to) error(400, 'No such column');
-		return answer(await moveTask(db, person, id, { from, to }), 'worked');
+		return answer(db, await moveTask(db, person, id, { from, to }), 'worked');
 	},
 
 	undoMove: async (event) => {
 		const { person, db, id, form } = await asked(event);
-		return (await undoMove(db, person, id, readId(form, 'step'))) ? did('undone') : late();
+		return (await undoMove(db, person, id, readId(form, 'step'))) ? tell(db, 'undone') : late();
 	},
 
 	/** "Assign to…", "I'll take it" and "Let go". */
 	assign: async (event) => {
 		const { person, db, id, form } = await asked(event);
-		return answer(await giveTo(db, person, { task: id }, readGiving(form, person.id)), 'worked');
+		return answer(
+			db,
+			await giveTo(db, person, { task: id }, readGiving(form, person.id)),
+			'worked'
+		);
 	},
 
 	highlight: async (event) => {
@@ -97,34 +114,34 @@ export const actions: Actions = {
 		const why = readSentences(typed(form, 'text'));
 		if ('why' in why && why.why === 'long') return fail(400, { team: why.why });
 		const said = 'text' in why ? why.text : undefined;
-		return answer(await highlight(db, person, { task: id }, wanted, said), 'worked');
+		return answer(db, await highlight(db, person, { task: id }, wanted, said), 'worked');
 	},
 
 	undoWork: async (event) => {
 		const { person, db, form } = await asked(event);
-		return (await undoWork(db, person, readId(form, 'work'))) ? did('undone') : late();
+		return (await undoWork(db, person, readId(form, 'work'))) ? tell(db, 'undone') : late();
 	},
 
 	priority: async (event) => {
 		const { person, db, id, form } = await asked(event);
 		const [from, to] = [readPriority(typed(form, 'from')), readPriority(typed(form, 'to'))];
-		return answer(await setPriority(db, person, id, { from, to }), 'saved');
+		return answer(db, await setPriority(db, person, id, { from, to }), 'saved');
 	},
 
 	epic: async (event) => {
 		const { person, db, id, form } = await asked(event);
 		const read = (field: string) => readId(form, field) || undefined;
 		const wanted = { from: read('from'), to: read('to') };
-		return answer(await setEpic(db, person, { task: id }, wanted), 'saved');
+		return answer(db, await setEpic(db, person, { task: id }, wanted), 'saved');
 	},
 
 	/** One label more, or one less. */
 	label: async (event) => {
-		const { db, id, form } = await asked(event);
+		const { person, db, id, form } = await asked(event);
 		const wanted = typed(form, 'put-on') !== '';
 		const label = readId(form, wanted ? 'put-on' : 'take-off');
-		if (!(await setTaskLabel(db, id, label, wanted))) error(404, 'No such label');
-		return did('saved');
+		const done = await setTaskLabel(db, person, id, label, wanted);
+		return done === 'frozen' ? fail(409, { team: done }) : answer(db, done, 'saved');
 	},
 
 	/** Its title and its text. What was typed always comes back when it is not saved. */
@@ -141,7 +158,7 @@ export const actions: Actions = {
 		const version = typed(form, 'version');
 		const done = await editTask(db, id, { ...text, pictures, version });
 		if (done === 'changed') return fail(409, { ...text, edit: done });
-		return answer(done, 'saved');
+		return answer(db, done, 'saved');
 	},
 
 	/** The problem or the idea it is for. */
@@ -152,13 +169,37 @@ export const actions: Actions = {
 		const to = readPostNumber(text);
 		if (text && !to) return fail(400, { team: 'number' as const });
 		const done = await linkTask(db, id, { from, to });
-		return done === 'gone' ? fail(404, { team: 'number' as const }) : answer(done, 'saved');
+		return done === 'gone' ? fail(404, { team: 'number' as const }) : answer(db, done, 'saved');
+	},
+
+	/** It gets its issue on GitHub. */
+	issue: async (event) => {
+		const { person, db, id, form } = await asked(event);
+		const done = await createIssue(db, person, { task: id }, typed(form, 'anyway') === 'yes');
+		if (typeof done === 'object') return fail(done.status, { team: done.why });
+		return answer(db, done, 'issued');
+	},
+
+	/** The issue is on GitHub already. */
+	issueLink: async (event) => {
+		const { person, db, id, form } = await asked(event);
+		const text = typed(form, 'text');
+		const done = await linkIssue(db, await readMeans(), person, { task: id }, text);
+		if (typeof done === 'object') return fail(done.status, { team: done.why, by: done.by });
+		// Someone may work on it already.
+		if (done === 'done') hurry();
+		return answer(db, done, 'issued');
+	},
+
+	unlink: async (event) => {
+		const { person, db, id } = await asked(event);
+		return (await leaveIssue(db, { task: id }, person)) ? tell(db, 'unlinked') : late();
 	},
 
 	/** The list says that it is gone, and can put it back. */
 	remove: async (event) => {
 		const { person, db, id } = await asked(event);
-		await removeTask(db, person, id);
+		if (await removeTask(db, person, id)) await tellGitHubNow(db, await readMeans());
 		redirect(303, `/tasks?removed=${String(id)}`);
 	},
 

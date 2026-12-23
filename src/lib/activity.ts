@@ -40,6 +40,11 @@ interface TaskNamed {
 	removed: boolean;
 }
 
+interface EpicNamed {
+	id: number;
+	title: string;
+}
+
 /** A post or a task that someone works on. */
 type WorkNamed = { post: PostNamed } | { task: TaskNamed };
 
@@ -55,14 +60,13 @@ export type Deed =
 	/** Into the other one, or kept apart from it. */
 	| { is: 'merge' | 'separate'; post: PostNamed; other: PostNamed; undone: boolean }
 	/** On GitHub: a new one, or one that was there. No number until GitHub made it. */
-	| {
+	| ({
 			is: 'issue';
-			post: PostNamed;
 			number: number | null;
 			made: boolean;
 			/** During a bugfix freeze, that a founder went past. */
 			anyway: boolean;
-	  }
+	  } & (WorkNamed | { epic: EpicNamed }))
 	/** Nobody's name once their account is deleted. */
 	| { is: 'role'; username: string | null; before: Role; after: Role }
 	/** Removed. */
@@ -85,7 +89,7 @@ export type Deed =
 	| { is: 'task-made' | 'task-removed'; task: TaskNamed }
 	/** Only once it is over: the small moves are in the history of the task. */
 	| { is: 'task-moved'; column: Column; task: TaskNamed; undone: boolean }
-	| { is: 'epic-made' | 'epic-closed'; epic: { id: number; title: string } }
+	| { is: 'epic-made' | 'epic-closed'; epic: EpicNamed }
 	/** Developers can take work themselves, or not any more. */
 	| { is: 'take-work'; on: boolean };
 

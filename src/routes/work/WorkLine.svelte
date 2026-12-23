@@ -65,7 +65,8 @@
 	<div class="issue">
 		{#if row.kind === 'task'}
 			<PriorityLabel priority={row.priority} />
-		{:else if row.issue}
+		{/if}
+		{#if row.issue}
 			<a href={row.issue.address} target="_blank" rel="external noopener">
 				<IconGitHub size={16} aria-hidden="true" />#{row.issue.number}
 			</a>
@@ -197,6 +198,9 @@
 
 	.status,
 	.issue {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px 14px;
 		font-size: 15px;
 		line-height: 22px;
 	}

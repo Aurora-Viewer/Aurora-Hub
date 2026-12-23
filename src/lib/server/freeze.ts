@@ -1,10 +1,14 @@
-import { and, asc, eq, exists } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
+import type { Subject } from '../github.ts';
 import { readFreezeUntil, writeFreeze, type Freeze } from '../labels.ts';
 import { keepChange } from './activity.ts';
 import type { Database } from './db/index.ts';
-import { issue, label, postLabel, setting } from './db/schema.ts';
+import { label, setting } from './db/schema.ts';
+import { hasIssue } from './github/issues.ts';
+import { hasLabel } from './labels.ts';
 
-// The bugfix freeze (docs/SPEC.md, section 7.5): while it lasts, only some posts get an issue on GitHub.
+// The bugfix freeze (docs/SPEC.md, section 7.5): while it lasts, only some things get an issue on
+// GitHub.
 
 const NAME = 'freeze';
 /** In the log, when nobody did it. */
@@ -69,26 +73,12 @@ export async function endOver(db: Database, now = new Date()): Promise<boolean> 
 	});
 }
 
-/** The freeze keeps this post from its first issue. One that has an issue already goes on. */
-export async function isFrozen(db: Database, postId: number, now = new Date()): Promise<boolean> {
+/** The freeze keeps it from its first issue. What has an issue already goes on. */
+export async function isFrozen(db: Database, about: Subject, now = new Date()): Promise<boolean> {
 	if (!(await readFreeze(db, now))) return false;
-	const [[labelled], [had]] = await Promise.all([
-		db
-			.select({ id: label.id })
-			.from(label)
-			.where(
-				and(
-					eq(label.inFreeze, true),
-					exists(
-						db
-							.select({ id: postLabel.postId })
-							.from(postLabel)
-							.where(and(eq(postLabel.labelId, label.id), eq(postLabel.postId, postId)))
-					)
-				)
-			)
-			.limit(1),
-		db.select({ number: issue.number }).from(issue).where(eq(issue.postId, postId))
+	const [allowed, had] = await Promise.all([
+		db.$count(label, and(eq(label.inFreeze, true), hasLabel(about))),
+		hasIssue(db, about)
 	]);
-	return !labelled && !had?.number;
+	return allowed === 0 && !had;
 }

@@ -160,11 +160,11 @@ describe('a task', () => {
 	it('has the labels of the posts', async () => {
 		const known = await db.select().from(label);
 		const [render, fix] = ['render', 'fix'].map((name) => known.find((one) => one.name === name));
-		expect(await setTaskLabel(db, id, render?.id ?? 0, true)).toBe(true);
-		expect(await setTaskLabel(db, id, fix?.id ?? 0, true)).toBe(true);
-		expect(await setTaskLabel(db, id, 999_999, true)).toBe(false);
+		expect(await setTaskLabel(db, dev, id, render?.id ?? 0, true)).toBe('done');
+		expect(await setTaskLabel(db, dev, id, fix?.id ?? 0, true)).toBe('done');
+		expect(await setTaskLabel(db, dev, id, 999_999, true)).toBe('gone');
 		expect((await page()).labels).toEqual(['fix', 'render']);
-		await setTaskLabel(db, id, fix?.id ?? 0, false);
+		await setTaskLabel(db, dev, id, fix?.id ?? 0, false);
 		expect((await page()).labels).toEqual(['render']);
 	});
 
@@ -336,7 +336,7 @@ describe('the lists of tasks', () => {
 		expect(await find('', 'backlog')).toHaveLength(2);
 		expect(await find('', 'done')).toEqual([]);
 		const [first] = await db.select().from(label).limit(1);
-		await setTaskLabel(db, voice, first?.id ?? 0, true);
+		await setTaskLabel(db, dev, voice, first?.id ?? 0, true);
 		expect(await find('', `label-${String(first?.id)}`)).toEqual(['Voice stops']);
 	});
 });

@@ -10,7 +10,9 @@
 	import IconHighlight from '@tabler/icons-svelte/icons/highlight';
 	import IconOut from '@tabler/icons-svelte/icons/x';
 	import { epicAddress, epicsAddress, readTaskAsk } from '#lib/address.ts';
+	import type { Subject } from '#lib/github.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
+	import { notOnGitHub } from '#lib/i18n/not-on-github.ts';
 	import type { EpicAnswer } from '#lib/tasks.ts';
 	import type { PageProps } from './$types';
 	import EpicSide from './EpicSide.svelte';
@@ -32,12 +34,12 @@
 	);
 
 	// What the last button did, or why it did not. Without JavaScript, it comes with the page.
-	type Came = EpicAnswer | { why: string };
+	type Came = EpicAnswer | { why: string; by?: Subject | undefined };
 	let latest = $state<{ on: number; came: Came | undefined }>();
 	const came = $derived.by((): Came | undefined => {
 		if (latest?.on === epic.id) return latest.came;
 		if (form?.done) return form;
-		return form?.why ? { why: form.why } : undefined;
+		return form?.why ? { why: form.why, by: form.by } : undefined;
 	});
 	const say = (what: Came | undefined) => (latest = { on: epic.id, came: what });
 	/** Something that is in the epic now, or not any more. */
@@ -47,13 +49,23 @@
 	const done = $derived<Exclude<EpicAnswer, { item: object }>['done'] | undefined>(
 		came && 'done' in came && !('item' in came) ? came.done : undefined
 	);
-	const wrong = $derived(
-		came && 'why' in came
-			? came.why === 'changed'
-				? i18n.t.work.changed
-				: i18n.t.teamHalf.failed
-			: undefined
-	);
+	/** They can still take its issue back. */
+	const undoable = $derived(data.github?.issue?.undoable && (!came || done === 'issued'));
+	const said = $derived.by(() => {
+		if (done === 'issued' || undoable) {
+			// When GitHub does not answer, it is said beside it.
+			return data.github?.issue?.number ? i18n.t.onGitHub.did.issued : undefined;
+		}
+		return done && (done === 'unlinked' ? i18n.t.onGitHub.did[done] : t.did[done]);
+	});
+	const wrong = $derived.by(() => {
+		if (!came || !('why' in came)) return undefined;
+		const { why, by } = came;
+		if (why === 'changed') return i18n.t.work.changed;
+		if (why === 'late') return i18n.t.teamHalf.late;
+		const labels = data.freeze?.labels;
+		return notOnGitHub(i18n.t, why, { by, labels }) ?? i18n.t.teamHalf.failed;
+	});
 
 	let whole = $state<HTMLElement>();
 	async function focusOn(...whats: string[]) {
@@ -67,7 +79,8 @@
 		async ({ result, update }) => {
 			if (result.type === 'redirect') return update();
 			if (result.type !== 'success') {
-				say({ why: result.type === 'failure' ? String(result.data?.['why']) : 'failed' });
+				const failed = { why: 'failed' };
+				say(result.type === 'failure' ? { ...failed, ...result.data } : failed);
 				// What the page showed is old.
 				return refreshAll();
 			}
@@ -77,7 +90,7 @@
 			else await refreshAll();
 			say(answer);
 			if (answer.done === 'put') await focusOn('#find');
-			else if (answer.done === 'out') await focusOn('.undo');
+			else if (answer.done === 'out' || answer.done === 'issued') await focusOn('.undo');
 			else if (answer.done !== 'saved') await focusOn('.actions :is(button, a)', '.back');
 		};
 
@@ -137,8 +150,13 @@
 				<p class="goal" class:none={!epic.goal}>{epic.goal || t.noGoal}</p>
 			{/if}
 			<div class="result" role="status">
-				{#if done && !ask}
-					<p><IconDone size={20} aria-hidden="true" />{t.did[done]}</p>
+				{#if said && !ask}
+					<p><IconDone size={20} aria-hidden="true" />{said}</p>
+				{/if}
+				{#if undoable && !ask}
+					<form method="POST" action="?/unlink" use:enhance={send}>
+						<button class="text-link undo">{i18n.t.teamHalf.undo}</button>
+					</form>
 				{/if}
 			</div>
 			{#if wrong && !ask}
@@ -151,6 +169,8 @@
 					{epic}
 					who={data.person}
 					labels={data.labels}
+					github={data.github}
+					freeze={data.freeze}
 					changes={data.changes}
 					now={data.now}
 					{ask}

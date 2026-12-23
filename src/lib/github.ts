@@ -1,4 +1,9 @@
+import type { Thing } from './work.ts';
+
 // The GitHub side of the hub (docs/SPEC.md, section 8), shared by the pages and the server.
+
+/** What an issue can be about: a post, by its number, a task or an epic. */
+export type Subject = Thing | { epic: number };
 
 /** Whose app it is. */
 export const ORGANIZATION = 'Aurora-Viewer';
@@ -26,7 +31,7 @@ export type GitHubState =
 			last: Date | null;
 	  };
 
-/** The issue of a post, for who works with GitHub. */
+/** The issue of a post, a task or an epic, for who works with GitHub. */
 export interface IssueLine {
 	/** Empty until GitHub made it. */
 	number: number | null;
@@ -39,9 +44,40 @@ export interface IssueLine {
 	made: boolean;
 	/** Whoever asked for it can take it back. */
 	undoable: boolean;
-	/** Who holds the post and has no GitHub account linked: nobody is assigned there. */
+	/** Who holds it and has no GitHub account linked: nobody is assigned there. */
 	unlinked: string | undefined;
 	at: Date;
+}
+
+/** What the page of a task or of an epic says of GitHub, once the hub is connected to it. */
+export interface OnGitHub {
+	issue: IssueLine | undefined;
+	/** They can have its issue created. */
+	mayStart: boolean;
+	/** They can tie it to an issue that is there. */
+	mayLink: boolean;
+	/** The bugfix freeze stops it. */
+	frozen: boolean;
+}
+
+/** What the page of a task or of an epic asks about it: a new issue, or the number of one. */
+export const GITHUB_ASKS = ['issue', 'issue-link'] as const;
+export type GitHubAsk = (typeof GITHUB_ASKS)[number];
+
+/** That question, when this person can answer it. */
+export function readGitHubAsk(
+	github: OnGitHub | undefined,
+	ask: string | undefined
+): GitHubAsk | undefined {
+	if (ask === 'issue' && github?.mayStart) return ask;
+	return ask === 'issue-link' && github?.mayLink ? ask : undefined;
+}
+
+/** Why there is no issue, or no link to it. */
+export interface NotOnGitHub {
+	why: 'issue' | 'away' | 'failed' | 'taken' | 'frozen';
+	/** What has this issue already. */
+	by?: Subject;
 }
 
 export const issueAddress = (project: string, number: number): string =>

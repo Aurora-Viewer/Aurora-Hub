@@ -135,6 +135,9 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   "Like", then "4 people", which opens the names.
 - **Team menu**: a shield, the word "Team", and a `warn` dot when work is waiting. Each row has its
   count, dark on `warn`. On a phone the same rows are in the menu, whose button has the dot.
+- **The issue of a task or of an epic**: "GitHub" and its number, as one more line of the facts beside
+  the text. The link "Create the GitHub issue" is among the quiet ones under them, and the question
+  opens in its place.
 - **My work**: rows, not cards: the icon of the kind, the title, the status, the issue, and who holds
   it on the right, as a menu for who gives work. On a phone, one under the other. A highlighted row
   has its frame and fill, and "Super important" with the reason under the title.

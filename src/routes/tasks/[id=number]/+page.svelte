@@ -120,9 +120,12 @@
 				who={data.person}
 				labels={data.labels}
 				epics={data.epics}
+				github={data.github}
+				freeze={data.freeze}
 				{ask}
 				{done}
 				refused={latest ? undefined : form?.team}
+				by={form?.by}
 				ondone={say}
 			/>
 		{/key}

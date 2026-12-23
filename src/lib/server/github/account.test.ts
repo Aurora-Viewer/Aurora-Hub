@@ -14,7 +14,8 @@ import { readHolder } from '../work.ts';
 import { linkAccount, linkAt, readLogin, forgetAccount } from './account.ts';
 import { findPlace, keepApp, readConnection, type Connection, type Means } from './connection.ts';
 import { followGitHub } from './follow.ts';
-import { readIssue, tellGitHub } from './issues.ts';
+import { readIssue } from './issues.ts';
+import { tellGitHub } from './tell.ts';
 import { pretendAccounts, pretendGitHub, pretendIssues, pretendStrangers } from './pretend.ts';
 
 // Linking an account, then the name on the issue, which goes both ways.
