@@ -22,7 +22,7 @@
 	/** Where one can do what the answer says. */
 	const places = $derived<Partial<Record<Answer, { to: ResolvedPathname; text: string }>>>({
 		news: { to: profileAddress('settings'), text: i18n.t.privacy.choices.toSettings },
-		known: { to: resolve('/privacy'), text: i18n.t.privacy.title },
+		known: { to: resolve('/privacy'), text: t.everything },
 		leave: { to: profileAddress('settings'), text: i18n.t.privacy.choices.toSettings }
 	});
 </script>

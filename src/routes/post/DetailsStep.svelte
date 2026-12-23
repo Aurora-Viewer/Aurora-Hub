@@ -7,20 +7,18 @@
 	import IconLoader from '@tabler/icons-svelte/icons/loader-2';
 	import IconPencil from '@tabler/icons-svelte/icons/pencil';
 	import { postingAction, postingAddress, type Posting } from '#lib/address.ts';
-	import { LONGEST_BODY, LONGEST_MORE, MOST_PICTURES } from '#lib/board.ts';
+	import { MOST_PICTURES } from '#lib/board.ts';
+	import PostFields from '#lib/components/PostFields.svelte';
 	import { sayStopped } from '#lib/components/refused.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
-	import { readViewer } from '#lib/viewer.ts';
-	import type { WritingBox, Written } from '#lib/writing/box.ts';
-	import Editor from '#lib/writing/Editor.svelte';
+	import type { PostDraft, WritingBox } from '#lib/writing/box.ts';
 	import type { ActionData } from './$types';
-	import type { Draft } from './draft.ts';
 	import SamePost from './SamePost.svelte';
 
 	// The second step: the details, then one last look at the posts that say the same thing.
 	interface Props {
 		posting: Posting;
-		draft: Draft;
+		draft: PostDraft;
 		/** What the server refused, when the page was sent without JavaScript. */
 		form: ActionData;
 		/** A moderator reads it before everyone. */
@@ -37,7 +35,7 @@
 	let different = $state<number[]>(untrack(() => form?.different ?? []));
 	let sending = $state(false);
 	let heading: HTMLHeadingElement;
-	let editor: WritingBox;
+	let fields: Pick<WritingBox, 'focus' | 'open'>;
 	let whole: HTMLFormElement;
 
 	untrack(() => {
@@ -49,10 +47,6 @@
 	const same = $derived(
 		refused?.same && !different.includes(refused.same.id) ? refused.same : undefined
 	);
-	const wrongText = $derived.by(() => {
-		if (wrong?.why === 'empty') return t.empty[kind];
-		return i18n.t.comments.long(wrong?.field === 'body' ? LONGEST_BODY : LONGEST_MORE);
-	});
 	/** What is wrong with all of it, said above the button. */
 	const error = $derived.by(() => {
 		if (answer === 'signed-out') return t.signedOut;
@@ -75,7 +69,7 @@
 	/** Brings the person to what needs them. */
 	async function show() {
 		await tick();
-		if (wrong?.field === 'body') editor.focus();
+		if (wrong?.field === 'body') fields.focus();
 		else whole.querySelector<HTMLElement>('[aria-invalid="true"], .ask h2')?.focus();
 	}
 
@@ -83,33 +77,9 @@
 		heading.focus();
 	}
 	export function open(text: string) {
-		editor.open(text);
+		fields.open(text);
 	}
 </script>
-
-{#snippet wrongLine(id: string)}
-	<p {id} class="error" role="alert"><IconAlert size={20} aria-hidden="true" />{wrongText}</p>
-{/snippet}
-
-{#snippet more(name: 'steps' | 'why', label: string, hint: string | undefined, example: string)}
-	{@const isWrong = wrong?.field === name}
-	<div class="field">
-		<label for={name}>{label} <span>{t.optional}</span></label>
-		<textarea
-			id={name}
-			{name}
-			rows="3"
-			bind:value={draft[name]}
-			placeholder={example}
-			readonly={sending}
-			aria-invalid={isWrong}
-			aria-describedby={[isWrong && `${name}-error`, hint && `${name}-hint`]
-				.filter(Boolean)
-				.join(' ') || undefined}></textarea>
-		{#if isWrong}{@render wrongLine(`${name}-error`)}{/if}
-		{#if hint}<p id="{name}-hint" class="hint">{hint}</p>{/if}
-	</div>
-{/snippet}
 
 <div class="heading">
 	<h1 bind:this={heading} tabindex="-1">{t.details}</h1>
@@ -161,55 +131,7 @@
 			};
 		}}
 	>
-		<div class="field">
-			<h2 id="body-title">{t.body[kind]}</h2>
-			<p id="body-hint" class="hint">{t.bodyHint[kind]}</p>
-			<Editor
-				bind:this={editor}
-				id="body"
-				name="body"
-				text={draft.body}
-				tall
-				labelledby="body-title"
-				describedby={wrong?.field === 'body' ? 'body-error body-hint' : 'body-hint'}
-				placeholder={t.bodyExample[kind]}
-				invalid={wrong?.field === 'body'}
-				busy={sending}
-				onchange={({ text, pictures }: Written) => {
-					putRight();
-					draft.body = text;
-					draft.pictures = pictures;
-				}}
-			/>
-			{#if wrong?.field === 'body'}{@render wrongLine('body-error')}{/if}
-		</div>
-
-		{#if kind === 'problem'}
-			{@render more('steps', t.steps, t.stepsHint, t.stepsExample)}
-			<div class="field">
-				<label for="viewer">{t.viewer} <span>{t.optional}</span></label>
-				<textarea
-					id="viewer"
-					name="viewer"
-					class="line"
-					rows="1"
-					bind:value={draft.viewer}
-					placeholder={t.viewerExample}
-					readonly={sending}
-					spellcheck="false"
-					aria-describedby="viewer-hint"
-					onpaste={(event) => {
-						// The long text of the viewer becomes one line, without the place.
-						const pasted = event.clipboardData?.getData('text/plain') ?? '';
-						if (!pasted.trim().includes('\n')) return;
-						event.preventDefault();
-						draft.viewer = readViewer(pasted);
-					}}></textarea>
-				<p id="viewer-hint" class="hint">{t.viewerHint}</p>
-			</div>
-		{:else}
-			{@render more('why', t.why, undefined, t.whyExample)}
-		{/if}
+		<PostFields bind:this={fields} {kind} bind:draft {wrong} busy={sending} onwrite={putRight} />
 
 		{#each different as id (id)}<input type="hidden" name="different" value={id} />{/each}
 		{#if same}
@@ -319,65 +241,11 @@
 		gap: 32px;
 	}
 
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-	}
-
-	.field h2,
-	.field label {
-		font-size: 19px;
-		line-height: 28px;
-		font-weight: 600;
-	}
-
-	.field label span {
-		color: var(--text-3);
-		font-size: 16px;
-		font-weight: 400;
-	}
-
 	.hint {
 		max-width: 720px;
 		color: var(--text-2);
 		font-size: 15px;
 		line-height: 22px;
-	}
-
-	textarea {
-		display: block;
-		width: 100%;
-		min-height: 104px;
-		max-height: 60vh;
-		padding: 12px 16px;
-		border: 1px solid var(--field-border);
-		border-radius: var(--radius);
-		background: var(--field);
-		resize: vertical;
-		field-sizing: content;
-	}
-
-	textarea.line {
-		min-height: 52px;
-		resize: none;
-	}
-
-	textarea:hover {
-		border-color: var(--border-hover);
-	}
-
-	textarea:focus {
-		border-color: var(--violet);
-	}
-
-	textarea[aria-invalid='true'] {
-		border-color: var(--danger);
-	}
-
-	textarea::placeholder {
-		color: var(--text-3);
-		opacity: 1;
 	}
 
 	.error {

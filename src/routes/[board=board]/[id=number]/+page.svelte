@@ -1,9 +1,10 @@
 <script lang="ts">
 	import IconCheck from '@tabler/icons-svelte/icons/circle-check';
 	import IconFlag from '@tabler/icons-svelte/icons/flag';
+	import IconPencil from '@tabler/icons-svelte/icons/pencil';
 	import { page } from '$app/state';
-	import { postAddress, readsEnglish, signInFor } from '#lib/address.ts';
-	import { readCommentsShown, type Answer } from '#lib/board.ts';
+	import { correctAddress, postAddress, readsEnglish, signInFor } from '#lib/address.ts';
+	import { isCorrectable, readCommentsShown, type Answer } from '#lib/board.ts';
 	import FollowButton from '#lib/components/FollowButton.svelte';
 	import MetaLine from '#lib/components/MetaLine.svelte';
 	import PostText from '#lib/components/PostText.svelte';
@@ -44,6 +45,7 @@
 	const over = $derived(isOver(post.status));
 	// Only its author and the moderators are here: nothing to vote for nor to follow.
 	const shown = $derived(!post.hidden);
+	const mayCorrect = $derived(post.mine && !data.readOnly && isCorrectable(post));
 	const mayReportIt = $derived(
 		shown && !post.reported && !data.blocked && mayReport(data.person, post)
 	);
@@ -73,6 +75,7 @@
 						<time datetime={post.createdAt.toISOString()}>
 							{i18n.t.ago(post.createdAt, data.now)}
 						</time>
+						{#if post.edited}<span>{i18n.t.comments.edited}</span>{/if}
 						{#if data.english}
 							<ReadInEnglish
 								href={postAddress(
@@ -85,12 +88,22 @@
 							/>
 						{/if}
 					</MetaLine>
-					{#if shown}
+					{#if shown || mayCorrect}
 						<div class="side">
-							<FollowButton {post} ondone={say} />
+							{#if shown}<FollowButton {post} ondone={say} />{/if}
+							{#if mayCorrect}
+								<a
+									class="tool"
+									title={i18n.t.correcting.title}
+									aria-label={i18n.t.correcting.title}
+									href={correctAddress(post)}
+								>
+									<IconPencil size={20} aria-hidden="true" />
+								</a>
+							{/if}
 							{#if mayReportIt && !reporting}
 								<a
-									class="flag"
+									class="tool"
 									id="report-post"
 									title={i18n.t.reporting.post}
 									aria-label={i18n.t.reporting.post}
@@ -247,7 +260,7 @@
 		gap: 4px;
 	}
 
-	.flag {
+	.tool {
 		width: 44px;
 		height: 44px;
 		display: grid;
@@ -257,7 +270,7 @@
 		color: var(--text-3);
 	}
 
-	.flag:hover {
+	.tool:hover {
 		background: var(--surface-2);
 		color: var(--text);
 	}

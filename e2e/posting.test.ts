@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+	another,
 	askCode,
 	CODE,
 	holdBack,
 	isDrawn,
 	isPhone,
+	isReadable,
 	nameFor,
 	open,
 	picture,
@@ -184,6 +186,83 @@ test('a text that only looks the same is posted, once its author says so', async
 	await expect(comments).toHaveText([/Here it is again\./]);
 });
 
+test('someone corrects what they posted, until the team starts on it', async ({
+	page,
+	browser
+}) => {
+	test.slow();
+	const [name, better] = isPhone(page)
+		? ['Marbel statues whisper', 'Marble statues whisper']
+		: ['Copper umbrelas fold', 'Copper umbrellas fold'];
+	await signIn(page, nameFor(page, 'corrector'));
+	await open(page, `/post?title=${encodeURIComponent(name)}&step=2`);
+	await write(whatHappened(page), 'At noon.');
+	await page
+		.locator('input[type="file"]')
+		.first()
+		.setInputFiles([await picture(page, 'red.png', '#dc2626')]);
+	await post(page).click();
+	await expect(page.getByText('Thank you! It’s posted.')).toBeVisible();
+	const main = page.getByRole('main');
+	const address = page.url();
+
+	const pencil = page.getByRole('link', { name: 'Correct what you wrote' });
+	await pencil.click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Correct what you wrote');
+	const newTitle = page.getByRole('textbox', { name: 'Title' });
+	const save = page.getByRole('button', { name: 'Save' });
+	await expect(newTitle).toHaveValue(name);
+	await ready(whatHappened(page));
+	await isReadable(page, 'the page that corrects a post');
+	await newTitle.fill(' ');
+	await save.click();
+	await expect(page.getByRole('alert')).toHaveText('Write a title first.');
+	await expect(newTitle).toBeFocused();
+	await newTitle.fill(better);
+	await write(whatHappened(page), 'At **midnight**.');
+	const pictures = page.getByRole('list', { name: 'Your pictures' }).getByRole('listitem');
+	await expect(pictures).toHaveCount(1);
+	// Someone who goes away by mistake is asked first.
+	await Promise.all([
+		page.waitForEvent('dialog').then((dialog) => dialog.dismiss()),
+		page.getByRole('link', { name: 'Cancel' }).click()
+	]);
+	await save.click();
+	await expect(page).toHaveURL(address);
+	await expect(page.getByText('Your changes are saved.')).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(better);
+	await expect(main).toContainText('At midnight.');
+	await expect(main.getByText('edited', { exact: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Open picture 1 of 1 in full' })).toBeVisible();
+
+	// Someone else sees that it was edited, and cannot change it.
+	const manager = await another(browser, page, 'manager.corrects');
+	await open(manager, address);
+	await expect(manager.getByText('edited', { exact: true })).toBeVisible();
+	await expect(manager.getByRole('link', { name: 'Correct what you wrote' })).toHaveCount(0);
+	await open(manager, `${address}/edit`);
+	await expect(manager).toHaveURL(address);
+
+	// The team starts on it while its author writes.
+	await pencil.click();
+	await write(whatHappened(page), 'At one in the morning.');
+	const team = manager.getByRole('region', { name: 'For the team' });
+	await team.getByRole('button', { name: 'Change the status' }).click();
+	await team.getByRole('button', { name: 'Looking into it', exact: true }).click();
+	await expect(manager.locator('[aria-current="step"]')).toContainText('Looking into it');
+	await save.click();
+	await expect(page.getByRole('alert')).toContainText('It can’t be changed any more');
+	await expect(whatHappened(page)).toHaveText('At one in the morning.');
+	await Promise.all([
+		page.waitForEvent('dialog').then((dialog) => dialog.accept()),
+		page.getByRole('link', { name: 'Cancel' }).click()
+	]);
+	await expect(page).toHaveURL(address);
+	await expect(main).toContainText('At midnight.');
+	await expect(pencil).toHaveCount(0);
+	await manager.context().close();
+});
+
 test('leaving with something written asks first', async ({ page }) => {
 	await signIn(page, nameFor(page, 'leaver'));
 	await open(page, '/post?title=Left+halfway&step=2');
@@ -265,5 +344,17 @@ test.describe('without JavaScript', () => {
 		await post(page).click();
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 		await expect(page.getByRole('main').getByRole('strong').first()).toHaveText('did');
+
+		await page.getByRole('link', { name: 'Correct what you wrote' }).click();
+		await expect(whatHappened(page)).toHaveValue('It **did**.');
+		await whatHappened(page).fill('');
+		await page.getByRole('textbox', { name: 'Title' }).fill(`${name}!`);
+		await page.getByRole('button', { name: 'Save' }).click();
+		await expect(page.getByRole('alert')).toHaveText('Tell us what happened first.');
+		await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(`${name}!`);
+		await whatHappened(page).fill('It did.');
+		await page.getByRole('button', { name: 'Save' }).click();
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${name}!`);
+		await expect(page.getByRole('main').getByText('edited', { exact: true })).toBeVisible();
 	});
 });

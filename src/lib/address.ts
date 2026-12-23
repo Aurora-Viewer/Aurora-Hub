@@ -58,6 +58,10 @@ export function postAddress(
 	return resolve(`${boardOf(post.kind)}/${String(post.id)}${text && (`?${text}` as const)}`);
 }
 
+/** Where its author changes a post. */
+export const correctAddress = (post: PostId): ResolvedPathname =>
+	resolve('/[board=board]/[id=number]/edit', { board: boardOf(post.kind), id: post.id });
+
 /** What this page asks about, before it is hidden or for a report. */
 export function readHiding(
 	params: Pick<URLSearchParams, 'get'>,

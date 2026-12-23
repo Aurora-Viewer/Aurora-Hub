@@ -382,6 +382,8 @@ export const post = pgTable(
 		mergedInto: integer('merged_into').references((): AnyPgColumn => post.id, {
 			onDelete: 'set null'
 		}),
+		/** When its author last changed it: posting.ts. */
+		editedAt: timestamp('edited_at', { withTimezone: true }),
 		createdAt
 	},
 	(table) => [

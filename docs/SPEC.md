@@ -209,6 +209,12 @@ Two steps:
   founder can change it. Moderators and up have no such limit.
 - A wrong suggestion never blocks: anyone can still post.
 - "Something else? Write to the team" leads to a private request (section 9).
+- **Its author can correct a post** as long as it is "New", or still waits for a moderator: the
+  title, the texts and the pictures, on a page of its own, from a pencil beside the star. Everyone
+  then sees "edited" beside its date; the text of before is not kept. Once the team started on it, it
+  does not change any more, since the work follows what it says: a comment says what is right. The AI
+  looks at it again (section 6), and what a moderator said of the text of before does not count any
+  more. Ten changes an hour at most for one person. Nobody else changes a post, not even the team.
 - **First posts wait.** When the Second Life account is less than 7 days old and has no payment
   info on file, a post waits in the moderation queue until one of that person's posts is
   published. Three wait at most. The person knows it before posting, sees their own post, and
@@ -370,7 +376,7 @@ post, and it never answers a private request.
   to it.
 
 **The look at each new post.** Once a post is there for everyone, the hub looks at it once, by itself,
-within a minute or so. Nothing waits for it.
+within a minute or so, and once more when its author changes what it says. Nothing waits for it.
 
 - It asks three things: whether the post may be spam, with a reason in one line; which pictures look
   like adult content; and what the post says in English, when it is in another language.

@@ -211,6 +211,7 @@ export const fr: Messages = {
 			unfollowed: 'On ne vous en parlera plus.',
 			created: 'Merci\u202f! C’est publié. On vous prévient quand ça avance.',
 			joined: 'Merci\u202f! Votre vote est compté, et vos détails sont dans les commentaires.',
+			corrected: 'Vos modifications sont enregistrées.',
 			unmerged: 'La fusion est annulée. Les deux sujets sont comme avant.',
 			published: 'Tout le monde peut le voir.'
 		},
@@ -1348,6 +1349,20 @@ export const fr: Messages = {
 		next: 'Image suivante'
 	},
 
+	correcting: {
+		title: 'Corriger ce que vous avez écrit',
+		hint: (status) =>
+			`Vous pouvez le faire tant que le statut est «\u00a0${status}\u00a0». Tout le monde voit que le sujet a été modifié.`,
+		name: 'Titre',
+		nameEmpty: 'Écrivez d’abord un titre.',
+		late: 'Ce sujet ne peut plus être modifié\u00a0: l’équipe s’en occupe. Dites ce qui est juste dans un commentaire.',
+		tooMany: (minutes) =>
+			`Ça fait beaucoup de modifications en peu de temps. Réessayez dans ${plural(minutes, 'minute', 'minutes')}.`,
+		signedOut:
+			'Vous êtes déconnecté. Reconnectez-vous dans un autre onglet, puis revenez ici pour enregistrer.',
+		leave: 'Quitter cette page\u202f? Vos modifications ne sont pas encore enregistrées.'
+	},
+
 	comments: {
 		title: 'Commentaires',
 		none: 'Pas encore de commentaire.',
@@ -2473,6 +2488,7 @@ export const fr: Messages = {
 		title: 'Aide',
 		intro: 'Des réponses courtes aux questions les plus fréquentes.',
 		ask: 'Pas trouvé\u202f? Demandez à l’équipe',
+		everything: 'Tout, ligne par ligne\u00a0: pourquoi, qui le voit, combien de temps',
 		groups: {
 			signIn: 'Se connecter',
 			posting: 'Publier',
@@ -2532,7 +2548,8 @@ export const fr: Messages = {
 			mistake: {
 				title: 'J’ai fait une erreur dans mon sujet',
 				text: [
-					'Corrigez-la dans un commentaire. Vous pouvez modifier ou retirer vos propres commentaires.',
+					'Tant que votre sujet est «\u00a0Nouveau\u00a0», le crayon à côté de l’étoile permet de le modifier. Tout le monde voit qu’il a été modifié.',
+					'Ensuite, l’équipe travaille avec ce que vous avez écrit\u00a0: dites ce qui est juste dans un commentaire. Vous pouvez toujours modifier ou retirer vos propres commentaires.',
 					'Si quelque chose doit disparaître d’un sujet, par exemple un détail sur vous, écrivez à l’équipe.'
 				]
 			},
@@ -2579,7 +2596,13 @@ export const fr: Messages = {
 			},
 			known: {
 				title: 'Que sait le hub sur moi\u202f?',
-				text: ['Votre nom Second Life, ce que vous écrivez ici, et presque rien d’autre.']
+				text: [
+					'De Second Life\u00a0: votre nom, la clé de votre avatar, l’âge de votre compte, et s’il a un moyen de paiement enregistré. Oui ou non, jamais lequel.',
+					'De ce site\u00a0: ce que vous écrivez, vos images, vos votes, ce que vous suivez et lisez, et vos réglages.',
+					'De vos appareils\u00a0: le genre d’appareil, le navigateur, le pays de votre fuseau horaire, et votre adresse IP, un jour au plus, pour arrêter les abus.',
+					'Si vous reliez votre compte GitHub ou un agent IA, il le sait aussi.',
+					'Il ne demande jamais votre vrai nom, votre adresse e-mail ni votre mot de passe Second Life.'
+				]
 			},
 			leave: {
 				title: 'Comment avoir mes données, ou supprimer mon compte\u202f?',

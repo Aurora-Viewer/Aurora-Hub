@@ -222,6 +222,7 @@ export const en = {
 			unfollowed: 'We won’t tell you about it any more.',
 			created: 'Thank you! It’s posted. We’ll tell you when something changes.',
 			joined: 'Thanks! Your vote is counted, and your details are in the comments.',
+			corrected: 'Your changes are saved.',
 			unmerged: 'The merge is undone. Both posts are as they were.',
 			published: 'Everyone can see it now.'
 		},
@@ -1387,6 +1388,20 @@ export const en = {
 		close: 'Close',
 		previous: 'Previous picture',
 		next: 'Next picture'
+	},
+
+	/** The page where someone changes their own post. */
+	correcting: {
+		title: 'Correct what you wrote',
+		hint: (status: string) =>
+			`You can, as long as its status is “${status}”. Everyone sees that it was edited.`,
+		name: 'Title',
+		nameEmpty: 'Write a title first.',
+		late: 'It can’t be changed any more: the team has taken it up. Say what is right in a comment.',
+		tooMany: (minutes: number) =>
+			`That’s a lot of changes in a short time. Try again in ${plural(minutes, 'minute', 'minutes')}.`,
+		signedOut: 'You are signed out. Sign in again in another tab, then come back here and save.',
+		leave: 'Leave this page? Your changes are not saved yet.'
 	},
 
 	comments: {
@@ -2565,6 +2580,8 @@ export const en = {
 		title: 'Help',
 		intro: 'Short answers to what residents ask most.',
 		ask: 'Not here? Ask the team',
+		/** From what the hub knows of someone to the Privacy page. */
+		everything: 'All of it, line by line: why, who sees it, for how long',
 		groups: {
 			signIn: 'Signing in',
 			posting: 'Posting',
@@ -2622,7 +2639,8 @@ export const en = {
 			mistake: {
 				title: 'I made a mistake in my post',
 				text: [
-					'Say what is right in a comment. You can change or remove your own comments.',
+					'As long as your post is “New”, the pencil beside its star lets you change it. Everyone sees that it was edited.',
+					'After that, the team works from what you wrote: say what is right in a comment. You can always change or remove your own comments.',
 					'If something has to go from a post, such as a detail about you, write to the team.'
 				]
 			},
@@ -2669,7 +2687,13 @@ export const en = {
 			},
 			known: {
 				title: 'What does the hub know about me?',
-				text: ['Your Second Life name, what you write here, and very little else.']
+				text: [
+					'From Second Life: your name, the key of your avatar, the age of your account, and whether it has payment info on file. Yes or no, never which.',
+					'From this site: what you write, your pictures, your votes, what you follow and read, and your settings.',
+					'From your devices: the kind of device, the browser, the country your time zone is in, and your IP address, for a day at most, to stop abuse.',
+					'If you link your GitHub account or an AI agent, it knows that too.',
+					'It never asks for your real name, your e-mail address or your Second Life password.'
+				]
 			},
 			leave: {
 				title: 'How do I get my data, or delete my account?',
