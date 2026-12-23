@@ -6,10 +6,20 @@ import { SiteAway, type WayOut } from '../way-out.ts';
 // founder.
 
 export const HOST = 'api.anthropic.com';
-export const MODEL = 'claude-sonnet-5-6';
 
-/** What a question costs, in millionths of a dollar for each token of the model above. */
-const PRICE = { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 };
+/** The models, and what a question costs: in millionths of a dollar for each token. */
+export const MODELS = {
+	/** Compares, looks and writes. */
+	sonnet: {
+		id: 'claude-sonnet-5-6',
+		price: { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 }
+	},
+	/** Goes through a long list for twenty times less. Over 100,000 tokens it would cost more than this. */
+	haiku: {
+		id: 'claude-haiku-5-5',
+		price: { input: 0.1, output: 0.5, cacheWrite: 0.125, cacheRead: 0.01 }
+	}
+};
 
 /** Claude will not answer until a founder does something: the key is wrong, or nothing is left on it. */
 export class AiRefused extends Error {
@@ -61,16 +71,18 @@ function read(reason: unknown): unknown {
 	return reason;
 }
 
-/** Whether a key opens the model. It costs nothing. */
+/** Whether a key opens the models. It costs nothing. */
 export async function tryKey(out: WayOut, key: string): Promise<void> {
 	try {
-		await open(out, key, 10_000).models.retrieve(MODEL);
+		const { models } = open(out, key, 10_000);
+		await Promise.all(Object.values(MODELS).map(({ id }) => models.retrieve(id)));
 	} catch (reason) {
 		throw read(reason);
 	}
 }
 
 export interface Question {
+	model?: keyof typeof MODELS;
 	/** What Claude has to do. */
 	task: string;
 	/** What is the same from one question to the next: it is kept for a few minutes, and costs less. */
@@ -113,6 +125,7 @@ export async function askClaude(
 	out: WayOut,
 	key: string,
 	{
+		model = 'sonnet',
 		task,
 		known,
 		pictures = [],
@@ -123,9 +136,10 @@ export async function askClaude(
 		patience
 	}: Question
 ): Promise<{ answer: unknown; cost: number }> {
+	const { id, price } = MODELS[model];
 	try {
 		const { content, stop_reason, usage } = await open(out, key, patience).beta.messages.create({
-			model: MODEL,
+			model: id,
 			max_tokens: longest,
 			system: [
 				{ type: 'text', text: task },
@@ -140,15 +154,17 @@ export async function askClaude(
 				}
 			],
 			output_config: { effort, format: { type: 'json_schema', schema: fields } },
-			// Another model of the same price answers what this one declines.
-			betas: ['server-side-fallback-2026-07-01'],
-			fallbacks: 'default'
+			// Another model of the same price answers what this one declines. Haiku has none.
+			...(model === 'sonnet' && {
+				betas: ['server-side-fallback-2026-07-01'],
+				fallbacks: 'default'
+			})
 		});
 		const cost =
-			usage.input_tokens * PRICE.input +
-			usage.output_tokens * PRICE.output +
-			(usage.cache_creation_input_tokens ?? 0) * PRICE.cacheWrite +
-			(usage.cache_read_input_tokens ?? 0) * PRICE.cacheRead;
+			usage.input_tokens * price.input +
+			usage.output_tokens * price.output +
+			(usage.cache_creation_input_tokens ?? 0) * price.cacheWrite +
+			(usage.cache_read_input_tokens ?? 0) * price.cacheRead;
 		const said = content.find((one) => one.type === 'text')?.text;
 		if (stop_reason !== 'end_turn' || !said) return { answer: undefined, cost };
 		return { answer: readJson(said), cost };

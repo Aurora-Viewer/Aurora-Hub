@@ -339,6 +339,10 @@ post, and it never answers a private request.
   it 12 seconds, then does without. It looks 30 times an hour at most for one person.
 - It gets the kind, the title and the text of the new post, and the titles and first words of the 500
   newest posts that everyone sees. Never a name, a private request, or a post that waits or is hidden.
+- Two models share that work, because the whole list is paid for at each question. A small one, twenty
+  times cheaper, goes through it and picks 25 posts at most. The other one compares only those, with
+  the ones that share words, and says why. When the small one gives no answer, the other one reads
+  them all.
 - It is Claude, by Anthropic, with the team's own account. A founder connects it with a key, in
   Settings. A question that one model declines goes to another one of the same price.
 - Settings shows what it cost this month, and a founder sets the most it may cost: 20 dollars at

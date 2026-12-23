@@ -31,6 +31,19 @@ const means: AiMeans = {
 };
 const KEY = 'sk-ant-made-up-key';
 
+interface Sent {
+	model: string;
+	fallbacks?: string;
+	system: { text: string }[];
+	messages: { content: { text: string }[] }[];
+}
+/** What each model read: the one that picks, then the one that compares. */
+const sent = () =>
+	asked.map(({ body }) => {
+		const { model, fallbacks, system, messages } = JSON.parse(body ?? '') as Sent;
+		return { model, fallbacks, known: system[1]?.text ?? '', read: messages[0]!.content[0]!.text };
+	});
+
 /** A title of its own each time: what was found is kept. */
 let turn = 0;
 const noisy = (more: Partial<Writing> = {}): Writing => ({
@@ -139,13 +152,13 @@ describe('the same thing in other words', () => {
 		const writing = noisy();
 		await Promise.all([find(writing), find(writing)]);
 		await find(writing);
-		expect(asked).toHaveLength(1);
+		expect(asked).toHaveLength(2);
 	});
 
 	it('is not looked for all day long by one person', async () => {
 		for (let time = 0; time < 30; time++) await find(noisy(), 'curious');
 		expect(await find(noisy(), 'curious')).toBeUndefined();
-		expect(asked).toHaveLength(30);
+		expect(asked).toHaveLength(60);
 		expect(await find(noisy(), 'another')).toHaveLength(1);
 	});
 
@@ -179,6 +192,48 @@ describe('the same thing in other words', () => {
 	});
 });
 
+describe('the posts that are compared', () => {
+	/** The model that picks says this. */
+	const pick = (text: string) => {
+		instead = (host, one) =>
+			(one.body?.includes('"claude-haiku') ? say(text) : pretendClaude)(host, one);
+	};
+	const lines = (text: string) => text.match(/^\[\d+,/gm) ?? [];
+
+	it('are picked among all of them by the model that costs little', async () => {
+		pick(JSON.stringify({ posts: [quiet, fans, 9999] }));
+		expect(await find(noisy())).toHaveLength(1);
+		const [first, second, ...more] = sent();
+		expect(more).toEqual([]);
+		expect(first).toMatchObject({ model: 'claude-haiku-5-5', fallbacks: undefined });
+		expect(lines(first!.known).length).toBeGreaterThan(30);
+		expect(second).toMatchObject({ model: 'claude-sonnet-5-6', fallbacks: 'default', known: '' });
+		expect(lines(second!.read).sort()).toEqual([`[${String(fans)},`, `[${String(quiet)},`].sort());
+	});
+
+	it('are also those that share words', async () => {
+		pick('{"posts":[]}');
+		await find(noisy({ title: 'Quiet mode during events', kind: 'idea' }));
+		expect(lines(sent()[1]!.read)).toContain(`[${String(quiet)},`);
+	});
+
+	it('are none when nothing is near: the other model is not asked', async () => {
+		pick('{"posts":[]}');
+		expect(await find(noisy({ title: 'Xylophone zeppelin quartz' }))).toEqual([]);
+		expect(asked).toHaveLength(1);
+	});
+
+	it.each([
+		['makes no sense', '{"other":1}'],
+		['is cut', '{"posts":[']
+	])('are all of them when the pick %s', async (_, text) => {
+		pick(text);
+		expect(await find(noisy())).toHaveLength(1);
+		const [first, second] = sent();
+		expect(lines(second!.read)).toEqual(lines(first!.known));
+	});
+});
+
 describe('an answer that makes no sense', () => {
 	it.each([
 		['a post that does not exist', '{"same":[{"post":999,"why":"x","close":"very"}]}', []],
@@ -196,8 +251,8 @@ describe('an answer that makes no sense', () => {
 	])('is no answer, but it is counted: %s', async (_, text, stop) => {
 		instead = say(text, stop);
 		expect(await find(noisy())).toBeUndefined();
-		// 100 tokens in, 100 out.
-		expect(await readAiState(db, means)).toMatchObject({ spent: 0.0012 });
+		// 100 tokens in, 100 out, from each model.
+		expect(await readAiState(db, means)).toMatchObject({ spent: 0.00126 });
 	});
 
 	it('is one line, not a whole text', async () => {
@@ -242,7 +297,6 @@ describe('the money', () => {
 		instead = () => Promise.reject(new SiteAway('nobody'));
 		const writing = noisy();
 		expect(await find(writing)).toBeUndefined();
-		expect(asked).toHaveLength(1);
 		expect(await readAiState(db, means)).toMatchObject({ spent: 0, trouble: 'silent' });
 		instead = undefined;
 		expect(await find(writing)).toHaveLength(1);
