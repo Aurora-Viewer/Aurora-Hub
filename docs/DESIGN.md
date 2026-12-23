@@ -168,6 +168,15 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 - **Crashes**: the figures and three charts in one `surface` card, then one row per group: the title,
   one meta line, the status, the count. An open row is a decision card in its place in the list. Its
   status is then beside the decisions only. A stack is folded, in a monospace block on `field`.
+- **Blog & News**: rows, not cards: the title, one meta line with the kind and the languages, the state
+  in the middle, and when on the right. The controls over them are those of the lists of posts.
+- **A post of the blog**: the two steps in one frame, each with its number; on the right, "Saved" in
+  `text-3`, the state, and one button that leads on. **Write**: the title is a field without a frame,
+  as big as it will be read; the languages are on the right, 300 px wide, under the text on a phone.
+  **Publish**: three `surface` cards of the same width, in the order one thinks of them; the only
+  violet button is in the last one. The preview is under them, over the full width.
+- **Someone else changed it**: a `surface` card over what one was writing, its title in `amber`, two
+  outlined buttons of the same weight, and what they wrote folded under them.
 - **Chart**: bars in one colour, `violet` on a `surface-2` line that is the total, each with its name
   and its number above it. Never more than six bars: the others are together in the last one.
 - **Tabs**: 17/24 600, a 3 px violet line on a `divider` baseline, arrow keys. Tabs with an address
@@ -240,6 +249,14 @@ Those of a group of crashes:
 | `driver` | `indigo` | `cpu` |
 | `fixed` | `success` | `circle-check` |
 | `back` | `amber` | `refresh-alert` |
+
+Those of a post of the blog:
+
+| Key | Colour | Icon |
+|---|---|---|
+| `draft` | `text-2` | `pencil` |
+| `scheduled` | `indigo` | `calendar` |
+| `published` | `success` | `circle-check` |
 
 ## 6. Accessibility
 

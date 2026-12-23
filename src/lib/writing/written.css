@@ -73,3 +73,82 @@
 .written strong {
 	font-weight: 700;
 }
+
+/* Only in an article. */
+.written :is(h2, h3) {
+	margin-top: 32px;
+	font-size: 24px;
+	line-height: 32px;
+	font-weight: 600;
+}
+
+.written h3 {
+	margin-top: 26px;
+	font-size: 19px;
+	line-height: 28px;
+}
+
+.written > :is(h2, h3):first-child {
+	margin-top: 0;
+}
+
+.written :is(h2, h3) + * {
+	margin-top: 10px;
+}
+
+.written figure {
+	margin: 24px 0;
+}
+
+.written figure img {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	border-radius: var(--radius);
+}
+
+/* Where it is written: what the picture shows, and what takes it out. */
+.written figure div {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 8px;
+}
+
+.written figure input {
+	flex: 1;
+	min-width: 0;
+	height: 44px;
+	padding-inline: 12px;
+	border: 1px solid var(--field-border);
+	border-radius: var(--radius);
+	background: var(--bg);
+	font-size: 15px;
+}
+
+.written figure input::placeholder {
+	color: var(--text-3);
+	opacity: 1;
+}
+
+.written figure button {
+	min-height: 44px;
+	padding-inline: 12px;
+	border: 0;
+	border-radius: var(--radius);
+	background: transparent;
+	color: var(--text-2);
+	font-size: 15px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.written figure button:hover {
+	background: var(--surface-2);
+	color: var(--text);
+}
+
+.written .ProseMirror-selectednode img {
+	outline: 3px solid var(--focus);
+	outline-offset: 2px;
+}

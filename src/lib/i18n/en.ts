@@ -1,4 +1,5 @@
-import type { LabelChange } from '../activity.ts';
+import type { BlogChange, LabelChange } from '../activity.ts';
+import type { BlogKind, BlogRefusal, BlogState } from '../blog.ts';
 import type { Kind, Status } from '../board.ts';
 import type { EventKind, WrongField } from '../calendar.ts';
 import type { Common, Counted, CrashAsk, CrashKind } from '../crashes.ts';
@@ -16,6 +17,7 @@ import type { TestGroup, Verdict } from '../tests.ts';
 import { agoIn, countryIn, dayIn, monthIn, usedIn, weekdayIn } from './ago.ts';
 import type { Left, Shows } from '../releases.ts';
 import { daysIn, hourIn } from './days.ts';
+import type { Locale } from './index.ts';
 
 // The hub's texts in English, the language the others follow. Words: docs/SPEC.md, section 2.
 
@@ -82,6 +84,7 @@ export const en = {
 		calendar: 'Calendar',
 		releases: 'Releases',
 		crashes: 'Crashes',
+		blog: 'Blog & News',
 		members: 'Members & roles',
 		settings: 'Settings'
 	},
@@ -942,7 +945,8 @@ export const en = {
 			tests: 'Tests',
 			planning: 'Planning',
 			viewer: 'The viewer',
-			agents: 'Agents'
+			agents: 'Agents',
+			site: 'The website'
 		},
 		rights: {
 			moderation: {
@@ -1012,6 +1016,10 @@ export const en = {
 			'write-api': {
 				title: 'Let an agent write',
 				hint: 'With a token that writes, their AI agents can comment, move tasks and change statuses in their name.'
+			},
+			blog: {
+				title: 'Blog & News',
+				hint: 'Write the blog and the news of Aurora’s website, and publish them.'
 			}
 		} satisfies Record<Switched, { title: string; hint: string }>,
 		needs: (right: string) => `Switch on “${right}” first.`
@@ -1305,7 +1313,13 @@ export const en = {
 		tooManyPictures: (most: number) => `${number.format(most)} pictures at most.`,
 		wrongPicture: (name: string) =>
 			`We can’t read “${name}”. Try a PNG or JPEG picture of less than 4 MB.`,
-		still: 'A moving picture becomes a still one here.'
+		still: 'A moving picture becomes a still one here.',
+		/** Only in an article. */
+		heading: 'Heading',
+		subheading: 'Smaller heading',
+		describe: 'What the picture shows, for people who can’t see it',
+		remove: 'Remove',
+		adding: 'Adding the picture…'
 	},
 
 	/** Pictures, where they are read: src/lib/components/Pictures.svelte. */
@@ -2656,6 +2670,191 @@ export const en = {
 			source: 'The code of the hub is public: anyone can check what this page says.',
 			toSource: 'See the code'
 		}
+	},
+
+	blog: {
+		add: 'New post',
+		all: 'All posts',
+		search: 'Search the posts',
+		example: 'e.g. release, weather',
+		hint: 'In the titles and the texts, in every language.',
+		show: 'Show',
+		shown: { all: 'All', draft: 'Drafts', scheduled: 'Scheduled', published: 'Published' },
+		none: 'No post yet.',
+		noneHint: 'Start one with “New post”. Nobody but the team sees it until you publish it.',
+		notFound: 'No post like this.',
+		notFoundHint: 'Try fewer words, or show all of them.',
+		kinds: { blog: 'Blog', news: 'News' } satisfies Record<BlogKind, string>,
+		states: {
+			draft: 'Draft',
+			scheduled: 'Scheduled',
+			published: 'Published'
+		} satisfies Record<BlogState, string>,
+		languages: { en: 'English', fr: 'French', ja: 'Japanese' } satisfies Record<Locale, string>,
+		untitled: 'No title yet',
+		changed: (ago: string) => `Changed ${ago}`,
+		on: (day: string) => days.full(day),
+		/** The team's clock: everyone here plans with it. */
+		at: (at: Date) => `${hourOf(at)}, Paris time`,
+		did: {
+			deleted: (title: string) => `“${title || 'No title yet'}” is deleted.`,
+			removed: (language: string) => `The ${language} version is removed.`
+		},
+
+		steps: 'Steps',
+		write: 'Write',
+		publish: 'Publish',
+		next: 'Next: Publish',
+		saving: {
+			saved: 'Saved',
+			sending: 'Saving…',
+			failed: 'Not saved yet. Keep this page open: the hub tries again by itself.',
+			'signed-out':
+				'You are signed out, and this is not saved yet. Sign in again in another tab, and keep this one open.'
+		},
+		leave: 'Leave this page? Your last changes are not saved.',
+		live: 'This post is on the site: what you change is seen there at once.',
+		save: 'Save',
+
+		title: { en: 'Title', fr: 'French title', ja: 'Japanese title' } satisfies Record<
+			Locale,
+			string
+		>,
+		titleExample: 'Add a title',
+		text: { en: 'Text', fr: 'French text', ja: 'Japanese text' } satisfies Record<Locale, string>,
+		textExample: 'Write here…',
+		textHint: 'Paste or drop pictures where you want them.',
+		inEnglish: (title: string) => `In English: ${title}`,
+		versions: 'Languages',
+		versionsHint:
+			'People who read the site in French or Japanese see their version. Without one, they see the English text.',
+		length: (count: number, minutes: number, language: Locale) =>
+			count === 0
+				? 'Nothing written yet'
+				: `${language === 'ja' ? plural(count, 'character', 'characters') : plural(count, 'word', 'words')} · ${String(minutes)} min to read`,
+		addVersion: (language: string) => `Add ${language}`,
+		removeVersion: (language: string) => `Remove the ${language} version`,
+
+		changedBy: {
+			title: 'Someone else just changed this.',
+			hint: 'Nothing is saved until you choose.',
+			mine: 'Keep mine',
+			theirs: 'Take theirs',
+			see: 'What they wrote'
+		},
+		wrong: {
+			changed: 'Someone else just changed this. Look at it, then save again.',
+			gone: 'This post is not there any more.',
+			title: 'It’s on the site, or soon will be: it needs a title.',
+			text: 'It’s on the site, or soon will be: it needs a text.',
+			long: 'This text is too long: 60,000 characters at most.',
+			slug: 'Another post has this address. Choose another one.',
+			day: 'Choose a day.',
+			time: 'Choose a time.',
+			past: 'This moment is already past.',
+			pictures: '40 pictures at most in one post.',
+			picture: 'We can’t read this picture. Try a PNG or JPEG picture of less than 4 MB.',
+			'too-many': 'That’s a lot of pictures in one hour. Try again a little later.'
+		} satisfies Record<BlogRefusal, string>,
+
+		cover: {
+			title: 'Cover and summary',
+			none: 'Add a cover',
+			hint: 'Optional. A wide picture looks best.',
+			label: 'Cover',
+			replace: 'Replace',
+			remove: 'Remove',
+			removed: 'The cover is removed.',
+			undo: 'Undo',
+			says: 'What the cover shows',
+			saysHint: 'For people who can’t see it.'
+		},
+		summary: {
+			label: 'Summary',
+			in: (language: string) => `Summary in ${language}`,
+			hint: 'Shown in the lists, under the title. Without one, they show the start of the text.'
+		},
+		site: 'On the site',
+		kind: 'Kind',
+		tags: {
+			label: 'Tags',
+			hint: 'Up to 5. They help people find posts on the same topic.',
+			commas: 'With a comma between them.',
+			add: 'Add',
+			remove: (tag: string) => `Remove “${tag}”`
+		},
+		author: 'Author',
+		me: (name: string) => `${name} (you)`,
+		team: 'The Aurora team',
+		free: 'Free to share',
+		freeHint:
+			'Anyone may copy the text and its pictures, as long as they credit Aurora Viewer (CC BY 4.0).',
+		address: {
+			label: 'Address',
+			change: 'Change the address',
+			field: 'End of the address',
+			hint: 'It’s made from the day and the title. Once the post was on the site, it never changes.',
+			again: 'Empty it to make it from the day and the title again.'
+		},
+
+		when: {
+			title: 'When',
+			now: 'Now',
+			later: 'Later',
+			day: 'Day',
+			time: 'Time in Paris',
+			out: (at: Date) => `On the site since ${hourOf(at)}, Paris time.`,
+			done: 'It’s scheduled.',
+			atOnce: 'What you change is seen there at once.',
+			coming: (day: string, time: string) =>
+				`It goes out by itself on ${days.long(day)} at ${time}, Paris time.`,
+			publish: 'Publish',
+			schedule: 'Schedule',
+			move: 'Save the new time',
+			ask: 'Publish it now?',
+			askHint: 'Everyone can read it on the site at once.',
+			yes: 'Yes, publish',
+			cancel: 'Cancel',
+			incomplete: 'To publish it, write a title and a text in English first.',
+			write: 'Write them',
+			notWhole: (languages: string[]) =>
+				`${list.format(languages)}: without a title and a text, these readers see the English one.`
+		},
+		unpublish: {
+			open: 'Take it off the site',
+			ask: 'Take it off the site?',
+			hint: 'It goes back to the drafts. If you publish it again, it has the same address.',
+			yes: 'Take it off',
+			cancel: 'Cancel the schedule'
+		},
+		remove: {
+			open: 'Delete the draft',
+			ask: 'Delete this draft?',
+			yes: 'Delete'
+		},
+		preview: {
+			show: 'Show the preview',
+			hide: 'Hide the preview',
+			title: 'Preview',
+			languages: 'Language of the preview',
+			empty: 'Nothing is written yet.'
+		},
+		/** What the site says around a post: the preview reads it in the language of the post. */
+		around: {
+			by: 'By ',
+			team: 'The Aurora team',
+			free: 'Free to share: you may copy and adapt this text and its pictures, even commercially, as long as you credit Aurora Viewer (CC BY 4.0).',
+			blog: 'Blog',
+			news: 'News'
+		},
+		/** In the activity log. */
+		log: {
+			published: 'Published on the blog',
+			scheduled: 'Scheduled a blog post',
+			cancelled: 'Cancelled a scheduled blog post',
+			'taken-off': 'Took a blog post off the site',
+			deleted: 'Deleted a draft of the blog'
+		} satisfies Record<BlogChange, string>
 	},
 
 	soon: {

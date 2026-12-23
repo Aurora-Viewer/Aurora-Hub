@@ -21,12 +21,23 @@ export const CHANGES = [
 	'freeze-every-week',
 	'label',
 	'feed',
-	'release'
+	'release',
+	'blog'
 ] as const;
 
 /** A label of the team is new, is gone, or can start during a bugfix freeze or no more. */
 export const LABEL_CHANGES = ['added', 'removed', 'allowed', 'stopped'] as const;
 export type LabelChange = (typeof LABEL_CHANGES)[number];
+
+/** What becomes of a post of the blog. */
+export const BLOG_CHANGES = [
+	'published',
+	'scheduled',
+	'cancelled',
+	'taken-off',
+	'deleted'
+] as const;
+export type BlogChange = (typeof BLOG_CHANGES)[number];
 
 interface PostNamed {
 	id: number;
@@ -83,6 +94,8 @@ export type Deed =
 	| { is: 'freeze'; on: boolean; until: Date | null; byItself: boolean }
 	| { is: 'freeze-every-week'; on: boolean }
 	| { is: 'label'; name: string; did: LabelChange }
+	/** Its page is there until someone deletes it. */
+	| { is: 'blog'; did: BlogChange; title: string; id: number; deleted: boolean; undone: boolean }
 	/** In the calendar. New without a before, gone without an after. */
 	| { is: 'release'; before: Date | null; after: Date | null; many: boolean }
 	/** Who works on something, and whose work it was about. */

@@ -52,6 +52,7 @@ export const ja: Messages = {
 		calendar: 'カレンダー',
 		releases: 'リリース',
 		crashes: 'クラッシュ',
+		blog: 'ブログとニュース',
 		members: 'メンバーと役割',
 		settings: '設定'
 	},
@@ -870,7 +871,8 @@ export const ja: Messages = {
 			tests: 'テスト',
 			planning: '予定',
 			viewer: 'ビューア',
-			agents: 'エージェント'
+			agents: 'エージェント',
+			site: 'ウェブサイト'
 		},
 		rights: {
 			moderation: {
@@ -940,6 +942,10 @@ export const ja: Messages = {
 			'write-api': {
 				title: 'エージェントに書かせる',
 				hint: '書き込めるトークンがあれば、AI エージェントが本人の名前でコメントし、タスクを動かし、ステータスを変更できます。'
+			},
+			blog: {
+				title: 'ブログとニュース',
+				hint: 'Aurora のサイトのブログとニュースを書いて公開します。'
 			}
 		},
 		needs: (right) => `先に「${right}」をオンにしてください。`
@@ -1225,7 +1231,12 @@ export const ja: Messages = {
 		tooManyPictures: (most) => `画像は ${number.format(most)} 枚までです。`,
 		wrongPicture: (name) =>
 			`「${name}」を読み込めません。4 MB 未満の PNG か JPEG でお試しください。`,
-		still: '動く画像は、ここでは静止画になります。'
+		still: '動く画像は、ここでは静止画になります。',
+		heading: '見出し',
+		subheading: '小見出し',
+		describe: '画像に写っているもの（見られない人のための説明）',
+		remove: '外す',
+		adding: '画像を追加しています…'
 	},
 
 	pictures: {
@@ -2515,6 +2526,180 @@ export const ja: Messages = {
 				'私たちの答えで足りないときは、お住まいの国の個人データ保護機関に申し立てができます。',
 			source: 'ハブのコードは公開されています。このページの内容は、だれでも確かめられます。',
 			toSource: 'コードを見る'
+		}
+	},
+
+	blog: {
+		add: '新しい記事',
+		all: 'すべての記事',
+		search: '記事を検索',
+		example: '例：リリース、天気',
+		hint: 'すべての言語のタイトルと本文から探します。',
+		show: '表示',
+		shown: { all: 'すべて', draft: '下書き', scheduled: '予約済み', published: '公開済み' },
+		none: '記事はまだありません。',
+		noneHint: '「新しい記事」から始めてください。公開するまで、チーム以外には見えません。',
+		notFound: '該当する記事はありません。',
+		notFoundHint: '言葉を減らすか、すべてを表示してみてください。',
+		kinds: { blog: 'ブログ', news: 'ニュース' },
+		states: { draft: '下書き', scheduled: '予約済み', published: '公開済み' },
+		languages: { en: '英語', fr: 'フランス語', ja: '日本語' },
+		untitled: 'タイトル未入力',
+		changed: (ago) => `更新：${ago}`,
+		on: (day) => days.full(day),
+		at: (at) => `${hourOf(at)}（パリ時間）`,
+		did: {
+			deleted: (title) => `「${title || 'タイトル未入力'}」を削除しました。`,
+			removed: (language) => `${language}版を外しました。`
+		},
+
+		steps: '手順',
+		write: '書く',
+		publish: '公開する',
+		next: '次へ：公開する',
+		saving: {
+			saved: '保存済み',
+			sending: '保存中…',
+			failed:
+				'まだ保存されていません。自動でもう一度試すので、このページを開いたままにしてください。',
+			'signed-out':
+				'サインアウトされていて、まだ保存されていません。別のタブでサインインし、このタブは開いたままにしてください。'
+		},
+		leave: 'このページを離れますか？最後の変更は保存されていません。',
+		live: 'この記事はサイトに公開されています。変更はすぐに反映されます。',
+		save: '保存',
+
+		title: { en: 'タイトル', fr: 'フランス語のタイトル', ja: '日本語のタイトル' },
+		titleExample: 'タイトルを入力',
+		text: { en: '本文', fr: 'フランス語の本文', ja: '日本語の本文' },
+		textExample: 'ここに書いてください…',
+		textHint: '画像は入れたい場所に貼り付けるか、ドロップしてください。',
+		inEnglish: (title) => `英語：${title}`,
+		versions: '言語',
+		versionsHint:
+			'フランス語または日本語でサイトを読む人には、その言語版が表示されます。ない場合は英語の文章が表示されます。',
+		length: (count, minutes, language) =>
+			count === 0
+				? 'まだ何も書かれていません'
+				: `${number.format(count)}${language === 'ja' ? '文字' : '語'}・約${String(minutes)}分で読めます`,
+		addVersion: (language) => `${language}を追加`,
+		removeVersion: (language) => `${language}版を外す`,
+
+		changedBy: {
+			title: 'ほかの人がたった今、変更しました。',
+			hint: '選ぶまで何も保存されません。',
+			mine: '自分の内容を残す',
+			theirs: '相手の内容にする',
+			see: '相手が書いた内容'
+		},
+		wrong: {
+			changed: 'ほかの人がたった今、変更しました。確認してから、もう一度保存してください。',
+			gone: 'この記事はもうありません。',
+			title: '公開中または公開予定の記事には、タイトルが必要です。',
+			text: '公開中または公開予定の記事には、本文が必要です。',
+			long: '文章が長すぎます。60,000文字までです。',
+			slug: 'このアドレスは別の記事が使っています。別のものにしてください。',
+			day: '日にちを選んでください。',
+			time: '時刻を選んでください。',
+			past: 'この日時はもう過ぎています。',
+			pictures: '1つの記事に入れられる画像は40枚までです。',
+			picture: 'この画像を読み込めません。4 MB 未満の PNG か JPEG を試してください。',
+			'too-many': '1時間に送った画像が多すぎます。しばらくしてからもう一度お試しください。'
+		},
+
+		cover: {
+			title: 'カバーと概要',
+			none: 'カバーを追加',
+			hint: '任意です。横長の画像がきれいに見えます。',
+			label: 'カバー',
+			replace: '差し替える',
+			remove: '外す',
+			removed: 'カバーを外しました。',
+			undo: '元に戻す',
+			says: 'カバーに写っているもの',
+			saysHint: '画像を見られない人のための説明です。'
+		},
+		summary: {
+			label: '概要',
+			in: (language) => `概要（${language}）`,
+			hint: '一覧でタイトルの下に表示されます。ない場合は本文の冒頭が表示されます。'
+		},
+		site: 'サイトでの表示',
+		kind: '種類',
+		tags: {
+			label: 'タグ',
+			hint: '5個まで。同じ話題の記事を見つけやすくなります。',
+			commas: 'コンマで区切ってください。',
+			add: '追加',
+			remove: (tag) => `「${tag}」を外す`
+		},
+		author: '投稿者',
+		me: (name) => `${name}（自分）`,
+		team: 'Aurora チーム',
+		free: 'シェア自由',
+		freeHint: 'Aurora Viewer のクレジットを表記すれば、誰でも文章と画像を使えます（CC BY 4.0）。',
+		address: {
+			label: 'アドレス',
+			change: 'アドレスを変更',
+			field: 'アドレスの末尾',
+			hint: '日付とタイトルから作られます。一度公開すると変わりません。',
+			again: '空にすると、日付とタイトルから作り直します。'
+		},
+
+		when: {
+			title: '公開日時',
+			now: '今すぐ',
+			later: 'あとで',
+			day: '日にち',
+			time: '時刻（パリ時間）',
+			out: (at) => `${hourOf(at)}（パリ時間）から公開中です。`,
+			done: '公開を予約しました。',
+			atOnce: '変更はすぐに反映されます。',
+			coming: (day, time) => `${days.long(day)} ${time}（パリ時間）に自動で公開されます。`,
+			publish: '公開する',
+			schedule: '予約する',
+			move: '新しい日時を保存',
+			ask: '今すぐ公開しますか？',
+			askHint: 'すぐに誰でもサイトで読めるようになります。',
+			yes: '公開する',
+			cancel: 'キャンセル',
+			incomplete: '公開するには、まず英語のタイトルと本文を書いてください。',
+			write: '書く',
+			notWhole: (languages) =>
+				`${languages.join('、')}：タイトルと本文がそろうまで、英語版が表示されます。`
+		},
+		unpublish: {
+			open: 'サイトから取り下げる',
+			ask: 'サイトから取り下げますか？',
+			hint: '下書きに戻ります。もう一度公開すると、同じアドレスになります。',
+			yes: '取り下げる',
+			cancel: '予約を取り消す'
+		},
+		remove: {
+			open: '下書きを削除',
+			ask: 'この下書きを削除しますか？',
+			yes: '削除する'
+		},
+		preview: {
+			show: 'プレビューを表示',
+			hide: 'プレビューを隠す',
+			title: 'プレビュー',
+			languages: 'プレビューの言語',
+			empty: 'まだ何も書かれていません。'
+		},
+		around: {
+			by: '投稿者：',
+			team: 'Aurora チーム',
+			free: 'シェア自由：Aurora Viewer のクレジットを表記すれば、この文章と画像を商用目的も含めてコピー・改変できます（CC BY 4.0）。',
+			blog: 'ブログ',
+			news: 'ニュース'
+		},
+		log: {
+			published: 'ブログに記事を公開',
+			scheduled: 'ブログの記事を予約',
+			cancelled: 'ブログの記事の予約を取り消し',
+			'taken-off': 'ブログの記事をサイトから取り下げ',
+			deleted: 'ブログの下書きを削除'
 		}
 	},
 

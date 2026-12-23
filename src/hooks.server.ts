@@ -62,8 +62,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 	response.headers.set('x-content-type-options', 'nosniff');
 	response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
 	response.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=()');
-	// What one person sees is never kept for another.
-	if (!response.headers.has('cache-control')) {
+	// What one person sees is never kept for another, nor is their cookie.
+	const kept = response.headers.get('cache-control');
+	if (!kept || (kept.startsWith('public') && response.headers.has('set-cookie'))) {
 		response.headers.set('cache-control', 'private, no-cache');
 	}
 	if (SITE === 'test') response.headers.set('x-robots-tag', 'noindex, nofollow');

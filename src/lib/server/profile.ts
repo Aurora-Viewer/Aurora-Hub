@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, isNotNull, isNull, notInArray, or, type SQL } fr
 import { boardOf, type Kind, type PostRow } from '../board.ts';
 import { collectTokens } from './api/tokens.ts';
 import { isFollowed, isShown, readRows } from './board.ts';
+import { collectBlog, forgetInBlog } from './blog/posts.ts';
 import { collectEvents } from './calendar.ts';
 import type { Database } from './db/index.ts';
 import {
@@ -128,6 +129,7 @@ export async function deleteAccount(db: Database, me: string): Promise<boolean> 
 				and(eq(comment.authorId, me), or(isNotNull(comment.removedAt), isNotNull(comment.hiddenAt)))
 			);
 		await forgetInFeed(step, me);
+		await forgetInBlog(step, me);
 		await step
 			.delete(taskComment)
 			.where(and(eq(taskComment.authorId, me), isNotNull(taskComment.removedAt)));
@@ -176,7 +178,8 @@ export async function collectData(db: Database, me: string, site: string) {
 		givenTasks,
 		calendar,
 		tests,
-		agents
+		agents,
+		blogPosts
 	] = await Promise.all([
 		db.select().from(person).where(eq(person.id, me)),
 		db.select().from(change).where(eq(change.aboutId, me)).orderBy(asc(change.id)),
@@ -233,7 +236,8 @@ export async function collectData(db: Database, me: string, site: string) {
 			.orderBy(asc(work.id)),
 		collectEvents(db, me),
 		collectTests(db, me, site),
-		collectTokens(db, me)
+		collectTokens(db, me),
+		collectBlog(db, me, site)
 	]);
 	if (!who) return undefined;
 
@@ -320,6 +324,7 @@ export async function collectData(db: Database, me: string, site: string) {
 		calendar,
 		...pulls,
 		...tests,
-		...(teamFeed && { teamFeed })
+		...(teamFeed && { teamFeed }),
+		...(blogPosts && { blogPosts })
 	};
 }

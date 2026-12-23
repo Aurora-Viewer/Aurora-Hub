@@ -90,11 +90,11 @@ most.
   posts, show adult content, linked GitHub account (8.2), AI agents. A setting is on the page only
   once what it changes exists.
 - Download my data (one file, with their private requests, their pull requests, their agents, and what
-  they wrote in the Team feed).
+  they wrote in the Team feed and for the blog).
 - Delete my hub account: it asks once. Votes, follows, the photo and every session go, and so do the
   posts nobody else ever saw and the comments the team hid; the other posts and comments stay,
-  signed "deleted account", those of the Team feed too. The only founder cannot: someone else
-  becomes one first.
+  signed "deleted account", those of the Team feed too. Their posts of the blog stay under the name
+  of the Aurora team. The only founder cannot: someone else becomes one first.
 
 ## 4. Roles and rights
 
@@ -631,10 +631,51 @@ assigning, labels and highlight; merging groups.
 
 ### 7.9 Blog & News
 
-- One editor for both, the kind being chosen per post. Two steps: write (English, French,
-  Japanese), then publish (cover, place on the site, now or scheduled). It saves as you
-  write.
-- It is made for someone who does not code.
+- One editor for both, the kind being chosen per post. It is made for someone who does not code. Only
+  who has the right sees any of it: a draft or a scheduled post, its title and its pictures are for
+  nobody else.
+- **The list** (`/blog`): the drafts, then what is to come, then what is on the site. A search in every
+  language, and one menu for the state. An empty draft one started is opened again, not doubled.
+- **Write**: the title and the text in English, then French and Japanese when someone adds them.
+  Without a version, or with one that has no title or no text, readers see the English one. The editor
+  is the one of the hub, with two levels of headings, and pictures between the paragraphs, each with
+  what it shows for people who cannot see it. 60,000 characters and 40 pictures at most.
+- **It saves as one writes**, a second after the last letter, three for a post that is on the site.
+  When the network goes, it says so, tries again by itself, and asks before one leaves. When someone
+  else changed the same thing meanwhile, nothing is written over: one sees theirs, and chooses. A
+  version that is taken out can come back for an hour.
+- **Publish**: a cover, a summary per language, the kind, up to five tags, the author, "Free to share"
+  (CC BY 4.0, on at first for the news), and the address. Then now, which asks once, or a day and an
+  hour, in Paris. The author is someone who may write the blog, or the Aurora team. A preview, in the
+  page, shows each language.
+- **The address** is made from the day and the title (`2027-01-08-aurora-0-9-16`), or typed. It follows
+  them until the post is on the site, then never changes, even when the post is taken off and put back.
+  Two posts never have the same.
+- A published post changes on the site as one writes, and the page says so. Taken off the site, it is a
+  draft again. A scheduled one can be cancelled. Only a draft is deleted, with Undo for an hour.
+
+**What the website reads**, without an account: `GET /blog/posts.json`, for a minute in a cache. A
+scheduled post is in it by itself once its time has come. `version` changes only when what is there
+means something else.
+
+| Field of a post | What it is |
+|---|---|
+| `slug` | The end of its address |
+| `kind` | `blog` or `news` |
+| `date`, `changed` | When it was published, and last changed |
+| `author`, `byTeam` | A name. `byTeam` says that it is the whole team |
+| `tags`, `freeToShare` | Words, and yes or no |
+| `cover` | `url`, `description`, `width` and `height`, or nothing |
+| `languages` | `en`, and `fr` or `ja` when they are there: `title`, `summary` and `html` |
+
+- The HTML is drawn by the hub from what it read in the Markdown. It has `p`, `h2`, `h3`, `ul`, `ol`,
+  `li`, `blockquote`, `pre`, `code`, `strong`, `em`, `s`, `a`, `br`, `figure` and `img`, and nothing
+  that was typed goes in it as it is. Without a summary, the start of the text is one.
+- The pictures of a post are open to everyone as long as it is on the site: the cover, and those of its
+  texts. A browser keeps one for five minutes at most.
+
+Later: the website reads it; the posts that are on the website today come in; a link from a post to its
+page there; videos; a first translation by the AI; comments and figures.
 
 ### 7.10 Team feed
 
@@ -678,7 +719,8 @@ assigning, labels and highlight; merging groups.
   team does with posts, who gets them, what it highlights and hides, the photos it removes, what a
   project manager or a founder removes from the Team feed when someone else wrote it, never its
   words, the switch of 7.2, the tasks written, given, done, cancelled and removed, the epics made and
-  closed, the tests written, closed and removed, what is decided about a crash (7.7), and what founders change. The smaller moves are in the history of the task. A decision that
+  closed, the tests written, closed and removed, what is decided about a crash (7.7), the posts of the
+  blog that are published, scheduled, taken off the site and deleted, and what founders change. The smaller moves are in the history of the task. A decision that
   was undone stays, with a mark. A status or an update taken back within the hour leaves no line: it
   never counted. What moved by itself is there under the name of GitHub,
   or of the hub for a freeze that starts or ends by itself. Of the calendar, it has the releases only.
@@ -895,7 +937,10 @@ Nothing changes on GitHub or Fider before step 4.
 - Uploaded pictures are checked and re-encoded, and their metadata removed. The file that was
   sent is never kept.
 - Text from users is always escaped. Markdown never becomes HTML: the hub reads the few signs it
-  knows and shows them with its own components. A link goes to a web address only.
+  knows and shows them with its own components. A link goes to a web address only. The posts of the
+  blog are the exception, for the website: the hub writes their HTML itself, with the tags of 7.9.
+- What is published on the blog is open to everyone, with the name of its author and nothing else
+  about them. The rest of the blog is checked for whoever asks, pictures too.
 - Someone who is not signed in cannot send anything large to the hub.
 - The token of an agent opens the API and no page. The hub keeps its fingerprint only, reads the role of
   its owner at each request, and gives the agent none of the rights that decide (section 11).

@@ -2,6 +2,7 @@
 	import IconEmpty from '@tabler/icons-svelte/icons/history';
 	import type { Deed } from '#lib/activity.ts';
 	import {
+		blogPostAddress,
 		crashAddress,
 		epicAddress,
 		postAddress,
@@ -95,6 +96,8 @@
 				return tests.log[deed.is];
 			case 'take-work':
 				return work.log.taking(deed.on);
+			case 'blog':
+				return i18n.t.blog.log[deed.did];
 			case 'crash': {
 				const { log } = i18n.t.crashes;
 				if (deed.what === 'linked') return log.linked(deed.problem);
@@ -136,6 +139,10 @@
 						<a href={testAddress(deed.test.id)}>{deed.test.title}</a>
 					{:else if 'test' in deed}
 						<p class="gone">{deed.test.title}</p>
+					{:else if deed.is === 'blog' && !deed.deleted}
+						<a href={blogPostAddress(deed.id)}>{deed.title}</a>
+					{:else if deed.is === 'blog'}
+						<p class="gone">{deed.title || i18n.t.blog.untitled}</p>
 					{:else if deed.is === 'crash'}
 						<a href={crashAddress(deed.crash.id)}>
 							{callCrash(i18n.t.crashes.kinds, deed.crash)}
