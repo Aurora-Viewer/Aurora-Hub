@@ -115,6 +115,7 @@
 						work={data.work}
 						plan={data.plan}
 						crashes={data.crashes}
+						doubles={data.doubles}
 						tests={data.tests}
 						asking={data.comments.pinned !== undefined}
 						{done}

@@ -75,3 +75,9 @@ export interface MergedPost {
 	/** The merge, for whoever may still undo it. */
 	undo: number | null;
 }
+
+/** A post that may say the same as another one: nobody merged them, nor kept them separate. */
+export interface Double {
+	id: number;
+	title: string;
+}

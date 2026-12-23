@@ -155,8 +155,28 @@ test('two posts become one, and two again', async ({ page, browser }) => {
 test('look-alikes can stay two posts, even without JavaScript', async ({ page, browser }) => {
 	const title = isPhone(page) ? 'Pillows float above beds' : 'Lanterns float above harbours';
 	await signIn(page, nameFor(page, 'twice'));
-	await postIt(page, title);
-	await postIt(page, `${title} again`);
+	const one = await postIt(page, title);
+	const two = await postIt(page, `${title} again`);
+
+	// The page of each one says it, to who may merge them.
+	const warned = (who: Page) => who.getByRole('link', { name: /^Compare with #/ });
+	await expect(warned(page)).toHaveCount(0);
+	const community = await another(browser, page, 'community.twins');
+	await open(community, two);
+	await expect(community.getByRole('region', { name: 'For the team' })).toBeVisible();
+	await expect(warned(community)).toHaveCount(0);
+	const looks = await another(browser, page, 'moderator.twins');
+	for (const [address, twin] of [
+		[one, `${title} again`],
+		[two, title]
+	] as const) {
+		await open(looks, address);
+		const team = looks.getByRole('region', { name: 'For the team' });
+		await expect(team).toContainText(`Possible duplicate ${twin} Compare with #`);
+	}
+	await isReadable(looks, 'a post that has a twin');
+	await warned(looks).click();
+	await expect(main(looks).getByRole('article')).toContainText(['Would go', 'Would stay']);
 
 	const moderator = await another(browser, page, 'manager', false);
 	await moderator.goto('/moderation');
@@ -171,6 +191,8 @@ test('look-alikes can stay two posts, even without JavaScript', async ({ page, b
 	await bring(moderator, `${title} again`);
 	await press(moderator, 'Keep separate');
 	await expect(said(moderator)).toHaveText(stay);
+	await open(looks, two);
+	await expect(warned(looks)).toHaveCount(0);
 });
 
 test('each role finds its own part of the queue', async ({ page, browser }) => {

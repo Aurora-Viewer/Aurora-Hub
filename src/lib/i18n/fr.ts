@@ -319,6 +319,7 @@ export const fr: Messages = {
 				`${name} n’a pas lié de compte GitHub\u00a0: personne n’est assigné là-bas.`,
 			linkYours: 'Liez votre compte GitHub pour qu’elle soit à votre nom là-bas'
 		},
+		compareWith: (id) => `Comparer avec #${String(id)}`,
 		change: 'Changer le statut',
 		send: 'Enregistrer',
 		cancel: 'Annuler',

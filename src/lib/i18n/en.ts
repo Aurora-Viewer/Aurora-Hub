@@ -339,6 +339,7 @@ export const en = {
 				`${name} hasn’t linked a GitHub account, so nobody is assigned there.`,
 			linkYours: 'Link your GitHub account to have your name on it there'
 		},
+		compareWith: (id: number) => `Compare with #${String(id)}`,
 		change: 'Change the status',
 		send: 'Save',
 		cancel: 'Cancel',

@@ -390,7 +390,9 @@ at the end of the line, for the person who skips only.
   moderators, nobody else.
 - **A possible duplicate** is a post that someone published although the hub found one "Very
   similar", or that the AI found so since (section 6), with its reason. "Merge", or "Keep separate":
-  the pair is then not shown again. Only who may merge duplicates sees them.
+  the pair is then not shown again. Only who may merge duplicates sees them. The pages of both posts
+  say it to them too, above what the team can do, with a link that puts the two side by side: a post
+  gets its issue only once someone had the chance to see its twin. It warns, and stops nothing.
 - **May be spam**: the AI says why. "Hide this post", the same as from its page (below), or "It's
   fine". A post that a moderator published is not asked about, nor, for someone who may not hide it,
   one of the team.

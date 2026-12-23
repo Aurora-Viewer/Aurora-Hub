@@ -9,6 +9,7 @@ import {
 	IN_QUEUE,
 	UNMERGE_LASTS,
 	type Decided,
+	type Double,
 	type MergedPost
 } from '../moderation.ts';
 import { canUndo } from '../progress.ts';
@@ -79,8 +80,8 @@ export async function readHold(
 
 const other = alias(post, 'other');
 
-/** The pairs nobody looked at yet, both in the lists. */
-function openPairs(db: Database) {
+/** The pairs nobody looked at yet, both in the lists: all of them, or those of one post. */
+function openPairs(db: Database, id?: number) {
 	const apart = and(
 		eq(decision.what, 'separate'),
 		isOpen,
@@ -94,14 +95,31 @@ function openPairs(db: Database) {
 			id: lookAlike.postId,
 			title: post.title,
 			otherId: lookAlike.otherId,
+			otherTitle: other.title,
 			shared: lookAlike.shared,
 			why: lookAlike.why
 		})
 		.from(lookAlike)
 		.innerJoin(post, and(eq(post.id, lookAlike.postId), isShown))
 		.innerJoin(other, and(eq(other.id, lookAlike.otherId), isNull(other.hidden)))
-		.where(sql`not exists (select 1 from ${decision} where ${apart})`)
+		.where(
+			and(
+				sql`not exists (select 1 from ${decision} where ${apart})`,
+				id === undefined ? undefined : or(eq(lookAlike.postId, id), eq(lookAlike.otherId, id))
+			)
+		)
 		.orderBy(asc(lookAlike.postId), asc(lookAlike.place));
+}
+
+/** The posts that may say the same as this one, for who may merge them. */
+export async function readDoubles(db: Database, id: number): Promise<Double[]> {
+	const doubles = (await openPairs(db, id)).map((pair) =>
+		pair.id === id
+			? { id: pair.otherId, title: pair.otherTitle }
+			: { id: pair.id, title: pair.title }
+	);
+	// Each of the two can have been found from the other.
+	return [...new Map(doubles.map((one) => [one.id, one])).values()];
 }
 
 interface Waiting {
@@ -131,7 +149,9 @@ async function readWaiting(db: Database, who: Moderator): Promise<Waiting[]> {
 	]);
 	const all: Waiting[] = [
 		...held.map((one) => ({ ...one, is: 'new-account' as const })),
-		...pairs.map(({ id, title, ...pair }) => ({ id, title, is: 'double' as const, pair })),
+		...pairs.map(({ id, title, otherId, shared, why }) => {
+			return { id, title, is: 'double' as const, pair: { otherId, shared, why } };
+		}),
 		...spam.map((one) => ({ ...one, is: 'spam' as const })),
 		...adult.map((one) => ({ ...one, is: 'adult' as const })),
 		...unexplained.map((one) => ({ ...one, is: 'closed' as const })),
