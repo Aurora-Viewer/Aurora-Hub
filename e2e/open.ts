@@ -33,6 +33,8 @@ export async function holdBack(page: Page) {
 
 /** Nothing keeps anyone from reading it, and it does not scroll sideways. */
 export async function isReadable(page: Page, address: string) {
+	// What is still fading in has not its colours yet, and news can come at any time.
+	await page.emulateMedia({ reducedMotion: 'reduce' });
 	const { violations } = await new AxeBuilder({ page }).analyze();
 	expect(
 		violations.map(({ id, nodes }) => [id, nodes[0]?.html]),
