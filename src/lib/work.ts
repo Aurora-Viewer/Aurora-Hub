@@ -2,18 +2,22 @@ import { isOver } from './progress.ts';
 import type { Reader } from './moderation.ts';
 import { can, type Role } from './roles.ts';
 import { STATUSES, type Kind, type Status } from './board.ts';
+import type { TaskRow } from './tasks.ts';
 
-// Who works on a post, and what matters most (docs/SPEC.md, 7.2 and 7.3), shared by the pages and the
-// server.
+// Who works on a post or a task, and what matters most (docs/SPEC.md, 7.2 and 7.3), shared by the pages
+// and the server.
 
-/** What is kept about who holds a post. */
+/** What someone can hold: a post, by its number, or a task. */
+export type Thing = number | { task: number };
+
+/** What is kept about who holds it. */
 export const HOLDS = ['assigned', 'taken', 'let-go', 'unassigned'] as const;
 /** What is kept about how much it matters. */
 export const HIGHLIGHTS = ['highlighted', 'unhighlighted'] as const;
 export const WORK = [...HOLDS, ...HIGHLIGHTS] as const;
 export type Work = (typeof WORK)[number];
 
-/** The roles that work on posts. */
+/** The roles that work on posts and on tasks. */
 export const HOLDERS = ['developer', 'manager', 'founder'] as const satisfies readonly Role[];
 export const canHold = (role: Role): boolean => HOLDERS.some((one) => one === role);
 
@@ -41,7 +45,7 @@ export interface Worker {
 	username: string;
 	/** The person who reads this. */
 	me: boolean;
-	/** How many posts they hold. */
+	/** How many posts and tasks they hold. */
 	holds: number;
 }
 
@@ -73,8 +77,8 @@ export interface PostWork {
 	done: WorkDone | undefined;
 }
 
-/** One line of "My work". */
-export interface WorkRow {
+/** A post in "My work". */
+export interface PostWorkRow {
 	id: number;
 	kind: Kind;
 	title: string;
@@ -85,17 +89,35 @@ export interface WorkRow {
 	issue: { number: number; address: string } | undefined;
 }
 
+/** A task there. */
+export type TaskWorkRow = TaskRow & { kind: 'task' };
+
+/** One line of "My work". */
+export type WorkRow = PostWorkRow | TaskWorkRow;
+
+/** What the line is about. */
+export const thingOf = ({ kind, id }: Pick<WorkRow, 'kind' | 'id'>): Thing =>
+	kind === 'task' ? { task: id } : id;
+/** How a form names it: its field, and its number. */
+export const fieldOf = (thing: Thing) =>
+	typeof thing === 'number'
+		? ({ name: 'post', id: thing } as const)
+		: ({ name: 'task', id: thing.task } as const);
+/** Two lines about the same thing, or about two. */
+export const isSame = (one: Thing, other: Thing): boolean =>
+	typeof one === 'number' || typeof other === 'number' ? one === other : one.task === other.task;
+
 export interface MyWork {
 	/** What they hold. Nothing for who only gives work. */
 	mine: WorkRow[] | undefined;
-	/** What the others hold, and what is being fixed or built without a name. */
+	/** What the others hold, and what is being done without a name. */
 	team: WorkRow[];
-	/** What the team said yes to and nobody holds, for who can give it or take it. */
+	/** What there is to do and nobody holds, for who can give it or take it. */
 	free: { rows: WorkRow[]; more: boolean } | undefined;
 }
 
 /** What the last button of "My work" did, or why it did not. */
 export type WorkAnswer =
-	/** The post as it is now. Nothing is done any more once it is taken back. */
+	/** The post or the task as it is now. Nothing is done any more once it is taken back. */
 	| { row: WorkRow; workers: Worker[] | undefined; done: WorkDone | undefined }
-	| { why: 'changed' | 'late' | 'failed'; post: number };
+	| { why: 'changed' | 'late' | 'failed'; about: Thing };

@@ -25,6 +25,7 @@ import { MARKS } from '../../progress.ts';
 import { CHECKS, PULL_STATES, REVIEWS } from '../../pulls.ts';
 import { TOPICS } from '../../requests.ts';
 import { ROLES } from '../../roles.ts';
+import { COLUMNS, PRIORITIES } from '../../tasks.ts';
 import { WORK } from '../../work.ts';
 import { LOCALES } from '../../i18n/index.ts';
 import { DEVICES } from '../sign-in/device.ts';
@@ -539,7 +540,7 @@ export const comment = pgTable(
 	]
 );
 
-/** A picture of what someone wrote, made again by the hub: src/lib/server/pictures.ts. */
+/** A picture of something people wrote, made again by the hub: src/lib/server/pictures.ts. */
 export const picture = pgTable(
 	'picture',
 	{
@@ -549,6 +550,11 @@ export const picture = pgTable(
 		commentId: integer('comment_id').references(() => comment.id, { onDelete: 'cascade' }),
 		/** Said in private: only src/lib/server/requests.ts reads those. */
 		messageId: integer('message_id').references((): AnyPgColumn => message.id, {
+			onDelete: 'cascade'
+		}),
+		/** For the team only: src/lib/server/tasks.ts reads those of a task and of its comments. */
+		taskId: integer('task_id').references((): AnyPgColumn => task.id, { onDelete: 'cascade' }),
+		taskCommentId: integer('task_comment_id').references((): AnyPgColumn => taskComment.id, {
 			onDelete: 'cascade'
 		}),
 		/** On the wall of the team: only src/lib/server/feed.ts reads those. */
@@ -571,10 +577,12 @@ export const picture = pgTable(
 		index('picture_post_idx').on(table.postId),
 		index('picture_comment_idx').on(table.commentId),
 		index('picture_message_idx').on(table.messageId),
+		index('picture_task_idx').on(table.taskId),
+		index('picture_task_comment_idx').on(table.taskCommentId),
 		index('picture_feed_post_idx').on(table.feedPostId),
 		check(
 			'picture_of_one_text',
-			sql`num_nonnulls(${table.postId}, ${table.commentId}, ${table.messageId}, ${table.feedPostId}) = 1`
+			sql`num_nonnulls(${table.postId}, ${table.commentId}, ${table.messageId}, ${table.taskId}, ${table.taskCommentId}, ${table.feedPostId}) = 1`
 		)
 	]
 );
@@ -660,16 +668,16 @@ export const decision = pgTable(
 );
 
 /**
- * Who works on a post, and what matters most, the oldest first: src/lib/server/work.ts reads who holds
- * what from it. One that was taken back stays, for the activity log.
+ * Who works on a post or a task, and what matters most, the oldest first: src/lib/server/work.ts reads
+ * who holds what from it. One that was taken back stays, for the activity log.
  */
 export const work = pgTable(
 	'work',
 	{
 		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-		postId: integer('post_id')
-			.notNull()
-			.references(() => post.id, { onDelete: 'cascade' }),
+		/** A post, or else a task. */
+		postId: integer('post_id').references(() => post.id, { onDelete: 'cascade' }),
+		taskId: integer('task_id').references((): AnyPgColumn => task.id, { onDelete: 'cascade' }),
 		what: text('what', { enum: WORK }).notNull(),
 		/** Who holds it from then on, or does not any more. */
 		aboutId: uuid('about_id').references(() => person.id, { onDelete: 'set null' }),
@@ -677,8 +685,11 @@ export const work = pgTable(
 		why: text('why'),
 		/** The post it came with, when that one was merged into this one. */
 		cameFrom: integer('came_from').references(() => post.id, { onDelete: 'cascade' }),
-		/** The status that came with it. */
+		/** The status that came with it, or the column of the task. */
 		stepId: integer('step_id').references(() => postStep.id, { onDelete: 'set null' }),
+		taskStepId: integer('task_step_id').references((): AnyPgColumn => taskStep.id, {
+			onDelete: 'set null'
+		}),
 		// Who did it. Residents never see it.
 		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
 		createdAt,
@@ -686,10 +697,13 @@ export const work = pgTable(
 	},
 	(table) => [
 		index('work_post_idx').on(table.postId),
+		index('work_task_idx').on(table.taskId),
 		index('work_about_idx').on(table.aboutId),
 		index('work_came_from_idx').on(table.cameFrom),
 		index('work_step_idx').on(table.stepId),
+		index('work_task_step_idx').on(table.taskStepId),
 		index('work_person_idx').on(table.personId),
+		check('work_on_one_thing', sql`num_nonnulls(${table.postId}, ${table.taskId}) = 1`),
 		check(
 			'work_why_only_when_highlighted',
 			sql`${table.why} is null or ${table.what} = 'highlighted'`
@@ -853,5 +867,177 @@ export const feedRead = pgTable(
 	(table) => [
 		primaryKey({ columns: [table.feedPostId, table.personId] }),
 		index('feed_read_person_idx').on(table.personId)
+	]
+);
+
+/** Something the team has to do, for the team only: src/lib/server/tasks.ts. */
+export const task = pgTable(
+	'task',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		title: text('title').notNull(),
+		body: text('body').notNull().default(''),
+		/** Where its newest step put it. */
+		column: text('in_column', { enum: COLUMNS }).notNull().default('backlog'),
+		/** Empty until someone says how much it matters. */
+		priority: text('priority', { enum: PRIORITIES }),
+		/** The problem or the idea it is for. */
+		postId: integer('post_id').references(() => post.id, { onDelete: 'set null' }),
+		authorId: uuid('author_id').references(() => person.id, { onDelete: 'set null' }),
+		createdAt,
+		/** When its title or its text last changed. */
+		editedAt: timestamp('edited_at', { withTimezone: true }),
+		// Whoever removed it can put it back for a while. Then only the activity log has its title.
+		removedAt: timestamp('removed_at', { withTimezone: true }),
+		removedBy: uuid('removed_by').references(() => person.id, { onDelete: 'set null' })
+	},
+	(table) => [
+		index('task_column_idx').on(table.column),
+		index('task_post_idx').on(table.postId),
+		index('task_author_idx').on(table.authorId),
+		index('task_removed_by_idx').on(table.removedBy)
+	]
+);
+
+/** Where a task went, the oldest first. The first one is made with it. */
+export const taskStep = pgTable(
+	'task_step',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		taskId: integer('task_id')
+			.notNull()
+			.references(() => task.id, { onDelete: 'cascade' }),
+		column: text('in_column', { enum: COLUMNS }).notNull(),
+		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
+		createdAt,
+		undoneAt: timestamp('undone_at', { withTimezone: true })
+	},
+	(table) => [
+		index('task_step_task_idx').on(table.taskId),
+		index('task_step_person_idx').on(table.personId)
+	]
+);
+
+export const taskLabel = pgTable(
+	'task_label',
+	{
+		taskId: integer('task_id')
+			.notNull()
+			.references(() => task.id, { onDelete: 'cascade' }),
+		labelId: integer('label_id')
+			.notNull()
+			.references(() => label.id, { onDelete: 'cascade' })
+	},
+	(table) => [
+		primaryKey({ columns: [table.taskId, table.labelId] }),
+		index('task_label_label_idx').on(table.labelId)
+	]
+);
+
+export const taskComment = pgTable(
+	'task_comment',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		taskId: integer('task_id')
+			.notNull()
+			.references(() => task.id, { onDelete: 'cascade' }),
+		authorId: uuid('author_id').references(() => person.id, { onDelete: 'set null' }),
+		body: text('body').notNull(),
+		createdAt,
+		editedAt: timestamp('edited_at', { withTimezone: true }),
+		// Like a comment of a post: its author can put it back for a while, then the row goes.
+		removedAt: timestamp('removed_at', { withTimezone: true })
+	},
+	(table) => [
+		index('task_comment_task_idx').on(table.taskId, table.createdAt),
+		index('task_comment_author_idx').on(table.authorId)
+	]
+);
+
+/** When someone last read a task that had news for them. */
+export const taskRead = pgTable(
+	'task_read',
+	{
+		taskId: integer('task_id')
+			.notNull()
+			.references(() => task.id, { onDelete: 'cascade' }),
+		personId: uuid('person_id')
+			.notNull()
+			.references(() => person.id, { onDelete: 'cascade' }),
+		at: timestamp('at', { withTimezone: true }).notNull()
+	},
+	(table) => [
+		primaryKey({ columns: [table.taskId, table.personId] }),
+		index('task_read_person_idx').on(table.personId)
+	]
+);
+
+/** A big piece of work that groups tasks, problems and ideas: src/lib/server/epics.ts. */
+export const epic = pgTable(
+	'epic',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		title: text('title').notNull(),
+		/** What it is for, in a sentence or two. */
+		goal: text('goal').notNull().default(''),
+		ownerId: uuid('owner_id').references(() => person.id, { onDelete: 'set null' }),
+		/** The version it should be in: "1.0". */
+		release: text('release'),
+		highlighted: boolean('highlighted').notNull().default(false),
+		/** Why it matters most. */
+		why: text('why'),
+		authorId: uuid('author_id').references(() => person.id, { onDelete: 'set null' }),
+		createdAt,
+		editedAt: timestamp('edited_at', { withTimezone: true }),
+		closedAt: timestamp('closed_at', { withTimezone: true }),
+		closedBy: uuid('closed_by').references(() => person.id, { onDelete: 'set null' })
+	},
+	(table) => [
+		index('epic_owner_idx').on(table.ownerId),
+		index('epic_author_idx').on(table.authorId),
+		index('epic_closed_by_idx').on(table.closedBy),
+		check('epic_why_only_when_highlighted', sql`${table.why} is null or ${table.highlighted}`)
+	]
+);
+
+export const epicLabel = pgTable(
+	'epic_label',
+	{
+		epicId: integer('epic_id')
+			.notNull()
+			.references(() => epic.id, { onDelete: 'cascade' }),
+		labelId: integer('label_id')
+			.notNull()
+			.references(() => label.id, { onDelete: 'cascade' })
+	},
+	(table) => [
+		primaryKey({ columns: [table.epicId, table.labelId] }),
+		index('epic_label_label_idx').on(table.labelId)
+	]
+);
+
+/** A task or a post in an epic: one epic at most for each. */
+export const epicItem = pgTable(
+	'epic_item',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		epicId: integer('epic_id')
+			.notNull()
+			.references(() => epic.id, { onDelete: 'cascade' }),
+		taskId: integer('task_id').references(() => task.id, { onDelete: 'cascade' }),
+		postId: integer('post_id').references(() => post.id, { onDelete: 'cascade' }),
+		createdAt,
+		/** The epic was closed before it was done. It comes back when the epic is opened again. */
+		leftAt: timestamp('left_at', { withTimezone: true })
+	},
+	(table) => [
+		index('epic_item_epic_idx').on(table.epicId),
+		uniqueIndex('epic_item_task_idx')
+			.on(table.taskId)
+			.where(sql`${table.leftAt} is null`),
+		uniqueIndex('epic_item_post_idx')
+			.on(table.postId)
+			.where(sql`${table.leftAt} is null`),
+		check('epic_item_is_one_thing', sql`num_nonnulls(${table.taskId}, ${table.postId}) = 1`)
 	]
 );

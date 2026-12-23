@@ -7,7 +7,17 @@ import { rightsOf, type Role } from '../../roles.ts';
 import { readActivity } from '../activity.ts';
 import { readBoard, readPost } from '../board.ts';
 import type { Database } from '../db/index.ts';
-import { aiLook, aiMonth, lookAlike, person, picture, post, setting } from '../db/schema.ts';
+import {
+	aiLook,
+	aiMonth,
+	epic,
+	lookAlike,
+	person,
+	picture,
+	post,
+	setting,
+	task
+} from '../db/schema.ts';
 import { openForTests } from '../db/testing.ts';
 import { setPostHidden } from '../hiding.ts';
 import {
@@ -150,6 +160,8 @@ beforeAll(async () => {
 beforeEach(async () => {
 	vi.spyOn(console, 'error').mockImplementation(() => {});
 	await db.delete(post);
+	await db.delete(task);
+	await db.delete(epic);
 	await db.delete(setting);
 	await db.delete(aiMonth);
 	instead = undefined;

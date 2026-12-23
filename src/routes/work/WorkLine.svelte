@@ -4,23 +4,25 @@
 	import IconGitHub from '@tabler/icons-svelte/icons/brand-github';
 	import IconHighlight from '@tabler/icons-svelte/icons/highlight';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { postAddress } from '#lib/address.ts';
+	import { postAddress, taskAddress } from '#lib/address.ts';
+	import ColumnLabel from '#lib/components/ColumnLabel.svelte';
 	import HolderMenu from '#lib/components/HolderMenu.svelte';
 	import { KIND_ICONS } from '#lib/components/looks.ts';
 	import Photo from '#lib/components/Photo.svelte';
+	import PriorityLabel from '#lib/components/PriorityLabel.svelte';
 	import StatusLabel from '#lib/components/StatusLabel.svelte';
 	import TakeButton from '#lib/components/TakeButton.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
-	import type { WorkAnswer, Worker, WorkRow } from '#lib/work.ts';
+	import { fieldOf, thingOf, type WorkAnswer, type Worker, type WorkRow } from '#lib/work.ts';
 
-	// One post, who works on it, and what gives it to someone else.
+	// One post or task, who works on it, and what gives it to someone else.
 	interface Props {
 		row: WorkRow;
 		me: string;
 		/** For who gives work. */
 		workers: Worker[] | undefined;
 		mayTake: boolean;
-		/** What the last button did, when it was about this post. */
+		/** What the last button did, when it was about this one. */
 		answer: WorkAnswer | undefined;
 		send: SubmitFunction;
 	}
@@ -28,7 +30,10 @@
 	const i18n = getI18n();
 	const t = $derived(i18n.t.work);
 	const Icon = $derived(KIND_ICONS[row.kind]);
-	const titleId = $derived(`work-${String(row.id)}-title`);
+	const about = $derived(thingOf(row));
+	const field = $derived(fieldOf(about));
+	const rowId = $derived(`${field.name}-${String(field.id)}`);
+	const titleId = $derived(`${rowId}-title`);
 	const mine = $derived(row.holder?.id === me);
 	const said = $derived.by(() => {
 		if (!answer || 'why' in answer) return undefined;
@@ -38,12 +43,12 @@
 	const why = $derived(answer && 'why' in answer ? answer.why : undefined);
 </script>
 
-<article id="work-{row.id}" class:highlight={row.highlight} aria-labelledby={titleId}>
+<article id={rowId} class:highlight={row.highlight} aria-labelledby={titleId}>
 	<span class="kind"><Icon size={20} aria-hidden="true" /></span>
 	<div class="text">
 		<h3 id={titleId}>
 			<!-- The link covers the whole row; what is to press stays above it. -->
-			<a href={postAddress(row)}>{row.title}</a>
+			<a href={row.kind === 'task' ? taskAddress(row.id) : postAddress(row)}>{row.title}</a>
 		</h3>
 		{#if row.highlight}
 			<p class="important">
@@ -52,9 +57,15 @@
 			</p>
 		{/if}
 	</div>
-	<div class="status"><StatusLabel post={row} /></div>
+	<div class="status">
+		{#if row.kind === 'task'}<ColumnLabel column={row.column} />{:else}<StatusLabel
+				post={row}
+			/>{/if}
+	</div>
 	<div class="issue">
-		{#if row.issue}
+		{#if row.kind === 'task'}
+			<PriorityLabel priority={row.priority} />
+		{:else if row.issue}
 			<a href={row.issue.address} target="_blank" rel="external noopener">
 				<IconGitHub size={16} aria-hidden="true" />#{row.issue.number}
 			</a>
@@ -63,7 +74,7 @@
 	<div class="holder">
 		{#if workers}
 			<HolderMenu
-				post={row.id}
+				{about}
 				holder={row.holder?.id}
 				{workers}
 				label={t.whoOn(row.title)}
@@ -71,7 +82,7 @@
 				{send}
 			/>
 		{:else if mine || (!row.holder && mayTake)}
-			<TakeButton post={row.id} {mine} describedby={titleId} action="?/assign" {send} />
+			<TakeButton {about} {mine} describedby={titleId} action="?/assign" {send} />
 		{:else if row.holder}
 			<p>
 				<Photo username={row.holder.username} photo={row.holder.photo} />{row.holder.username}
@@ -86,7 +97,7 @@
 				<p><IconDone size={20} aria-hidden="true" />{said}</p>
 				{#if answer && 'done' in answer && answer.done}
 					<form method="POST" action="?/undo" use:enhance={send}>
-						<input type="hidden" name="post" value={row.id} />
+						<input type="hidden" name={field.name} value={field.id} />
 						<input type="hidden" name="work" value={answer.done.id} />
 						<button class="text-link undo">{i18n.t.teamHalf.undo}</button>
 					</form>

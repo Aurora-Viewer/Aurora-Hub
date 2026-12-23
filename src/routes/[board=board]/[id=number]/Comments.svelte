@@ -12,9 +12,9 @@
 		type Kind
 	} from '#lib/board.ts';
 	import { page } from '$app/state';
+	import CommentBox from '#lib/components/CommentBox.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { ActionData, PageData } from './$types';
-	import CommentBox from './CommentBox.svelte';
 	import CommentLine from './CommentLine.svelte';
 	import Question from './Question.svelte';
 

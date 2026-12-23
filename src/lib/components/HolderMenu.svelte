@@ -1,12 +1,12 @@
 <script lang="ts">
 	import type { SubmitFunction } from '$app/forms';
 	import { getI18n } from '#lib/i18n/context.ts';
-	import type { Worker } from '#lib/work.ts';
+	import { fieldOf, type Thing, type Worker } from '#lib/work.ts';
 	import ChoiceMenu from './ChoiceMenu.svelte';
 
-	// Who works on a post, for who gives work: the name is the menu that changes it.
+	// Who works on a post or a task, for who gives work: the name is the menu that changes it.
 	interface Props {
-		post: number;
+		about: Thing;
 		holder: string | undefined;
 		workers: Worker[];
 		/** What a screen reader calls it. */
@@ -14,9 +14,10 @@
 		action: string;
 		send: SubmitFunction;
 	}
-	let { post, holder = '', workers, label, action, send }: Props = $props();
+	let { about, holder = '', workers, label, action, send }: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.work);
+	const field = $derived(fieldOf(about));
 
 	const choices = $derived([
 		{ value: '', label: holder ? t.nobody : t.assign },
@@ -29,7 +30,7 @@
 </script>
 
 <ChoiceMenu
-	id="holder-{post}"
+	id="holder-{field.name}-{field.id}"
 	name="to"
 	value={holder}
 	{choices}
@@ -38,6 +39,6 @@
 	{action}
 	{send}
 >
-	<input type="hidden" name="post" value={post} />
+	<input type="hidden" name={field.name} value={field.id} />
 	<input type="hidden" name="from" value={holder} />
 </ChoiceMenu>

@@ -124,6 +124,7 @@
 						labels={data.labels}
 						freeze={data.freeze}
 						work={data.work}
+						plan={data.plan}
 						asking={data.comments.pinned !== undefined}
 						{done}
 						ondone={say}

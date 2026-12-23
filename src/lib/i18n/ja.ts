@@ -41,6 +41,7 @@ export const ja: Messages = {
 	teamPages: {
 		feed: 'チームフィード',
 		work: '自分の担当',
+		tasks: 'タスクとエピック',
 		moderation: 'モデレーション',
 		inbox: '受信トレイ',
 		reviews: 'プルリクエスト',
@@ -352,7 +353,8 @@ export const ja: Messages = {
 		name: '半角の英数字で 24 文字まで使えます。',
 		known: 'このラベルはすでにあります。',
 		remove: (label) => `「${label}」を削除`,
-		ask: (label) => `「${label}」を削除しますか？付いている投稿から外れます。GitHub には残ります。`,
+		ask: (label) =>
+			`「${label}」を削除しますか？付いている投稿とタスクから外れます。GitHub には残ります。`,
 		yes: 'はい、削除する',
 		back: '戻る'
 	},
@@ -401,8 +403,8 @@ export const ja: Messages = {
 		mineNone: '今、あなたの担当はありません。',
 		mineNoneHint: '担当になるとここに届き、ベルでもお知らせします。',
 		free: 'まだ担当者がいないもの',
-		freeHint: 'チームが対応すると決めた投稿です。',
-		freeNone: '対応すると決めた投稿には、すべて担当者がいます。',
+		freeHint: 'チームが対応すると決めた投稿と、これからのタスクです。',
+		freeNone: 'することには、すべて担当者がいます。',
 		team: 'チームの担当',
 		teamNone: '今、ほかの人の担当はありません。',
 		taking: {
@@ -419,6 +421,192 @@ export const ja: Messages = {
 			unhighlighted: '投稿の最優先を外す',
 			taking: (on) => `開発者が自分で作業を選べる：${on ? 'オン' : 'オフ'}`
 		}
+	},
+
+	tasks: {
+		tasks: 'タスク',
+		epics: 'エピック',
+		columns: {
+			backlog: 'あとで',
+			todo: 'これから',
+			doing: '進行中',
+			check: 'グリッドで確認',
+			done: '完了',
+			cancelled: '中止'
+		},
+		priorities: { low: '低', medium: '中', high: '高', urgent: '緊急' },
+
+		add: '新しいタスクを書く',
+		example: 'タスクを書いて Enter キー',
+		send: '追加',
+		empty: '先に、することを書いてください。',
+		search: 'タスクを検索',
+		searchExample: '検索',
+		only: '表示',
+		all: 'すべてのタスク',
+		who: '担当者',
+		mine: '自分の担当',
+		nobody: '担当者なし',
+		column: '段階',
+		view: 'タスクの表示方法',
+		board: 'ボード',
+		list: 'リスト',
+		seeAll: 'すべて見る',
+		older: '前のものを見る',
+		nothing: '何もありません。',
+		none: 'タスクが見つかりません',
+		noneHint: '別の言葉で探すか、すべて表示してください。',
+		showAll: 'すべてのタスクを表示',
+		comments: (count) => `コメント ${cases(count)}`,
+
+		move: (title) => `「${title}」を移動`,
+		moveTo: '移動先',
+		did: {
+			added: (title) => `「${title}」を「あとで」に追加しました。`,
+			moved: (title, column) => `「${title}」を「${column}」に移しました。`,
+			back: (title) => `「${title}」を元に戻しました。`,
+			removed: (title) => `「${title}」を削除しました。`,
+			movedHere: (column) => `「${column}」に移しました。`,
+			undone: '元に戻しました。',
+			saved: '保存しました。'
+		},
+		open: '開く',
+
+		wrote: (name) => `${name} さんが作成`,
+		edit: 'タイトルや内容を変更',
+		noText: '詳しい内容はまだありません。',
+		title: 'タイトル',
+		text: '詳しい内容',
+		textHint: '何をするのか、終わったことをどう確かめるのか。空のままでもかまいません。',
+		save: '保存',
+		wrong: {
+			title: 'タイトルが必要です。',
+			long: (most) => `長すぎます。${number.format(most)} 文字以内で書いてください。`,
+			changed:
+				'書いている間に、ほかの人が変更しました。あなたの文章は残っています。下にある今の内容と合わせてから、保存してください。'
+		},
+		theirs: '今の内容',
+
+		about: '概要',
+		holder: '担当者',
+		priority: '優先度',
+		noPriority: '未設定',
+		epic: 'エピック',
+		noEpic: 'なし',
+		post: '不具合またはアイデア',
+		link: {
+			open: '不具合やアイデアと結び付ける',
+			label: 'どの不具合、アイデアのためのタスクですか？',
+			hint: '番号またはアドレス。そのページにもタスクが表示されます（チームだけ）。',
+			example: '例：214',
+			send: '結び付ける',
+			wrong: 'この番号の不具合やアイデアはありません。',
+			remove: '結び付きを外す'
+		},
+		remove: 'このタスクを削除',
+		said: 'コメント',
+		sayExample: '例：2 つのリージョンで確認しました。問題ありません。',
+		commented: 'コメントを追加しました。',
+		history: '履歴',
+		events: {
+			made: (who) => `${who} さんがタスクを作成`,
+			moved: (who, column) => `${who} さんが「${column}」に移動`,
+			assigned: (who, whom) => `${who} さんが ${whom} さんの担当にした`,
+			taken: (who) => `${who} さんが担当`,
+			'let-go': (who) => `${who} さんが担当をやめた`,
+			unassigned: (who, whom) => `${who} さんが ${whom} さんの担当を外した`
+		},
+
+		ofPost: 'タスク',
+
+		log: {
+			made: 'タスクを作成',
+			removed: 'タスクを削除',
+			moved: (column) => `タスクを「${column}」に移動`,
+			assigned: (name) => `${name} の担当にする`,
+			taken: () => 'タスクを担当',
+			'let-go': () => 'タスクの担当をやめる',
+			unassigned: (name) => `${name} の担当を外す`,
+			highlighted: 'タスクを最優先にする',
+			unhighlighted: 'タスクの最優先を外す',
+			epicMade: 'エピックを開始',
+			epicClosed: 'エピックを終了'
+		},
+		news: (news) => {
+			switch (news.what) {
+				case 'assigned':
+					return 'あなたが担当になりました';
+				case 'highlighted':
+					return news.why ? `最優先：${news.why}` : '最優先になりました';
+				case 'commented':
+					return news.count === 1
+						? `${news.by ? `${news.by} さん` : '誰か'}がコメントしました`
+						: `新しいコメントが${number.format(news.count)}件あります`;
+			}
+		}
+	},
+
+	epics: {
+		add: '新しいエピックを始める',
+		example: '新しいエピックの名前を書いて Enter キー',
+		send: '始める',
+		none: 'エピックはまだありません',
+		noneHint: 'エピックは、大きな作業のタスク、不具合、アイデアをまとめたものです。',
+		closed: (count) => `終了したエピック（${number.format(count)}）`,
+		open: '進行中のエピックに戻る',
+		closedTitle: '終了したエピック',
+		progress: (done, total) =>
+			total === 0
+				? 'まだ何もありません'
+				: `${number.format(total)}件中 ${number.format(done)}件が完了`,
+		closedOn: (day) => `${day}に終了`,
+
+		edit: 'このエピックを変更',
+		title: 'タイトル',
+		goal: '目的',
+		goalHint: '使う人にとって何が変わるのか、1〜2 文で。',
+		goalExample: '例：どこでも影が正しく表示され、動作は遅くならない。',
+		noGoal: '目的はまだありません。',
+		owner: '責任者',
+		release: '目標のバージョン',
+		releaseExample: '例：1.0',
+		noRelease: '未設定',
+		wrong: {
+			title: 'タイトルが必要です。',
+			goal: (most) => `目的が長すぎます。${number.format(most)} 文字以内で書いてください。`,
+			release: '1.0 や 0.9.17 のように、バージョンを書いてください。',
+			changed: '書いている間に、ほかの人が変更しました。これが今の内容です。'
+		},
+
+		left: '残り',
+		over: '完了',
+		empty: 'まだ何もありません。',
+		emptyHint: 'タスク、不具合、アイデアを検索して追加してください。',
+		emptyRead: 'プロジェクトマネージャーが、タスク、不具合、アイデアを追加します。',
+		find: 'エピックに追加する',
+		findHint: 'まだ終わっていないタスク、不具合、アイデアから探します。',
+		findExample: '例：影',
+		notFound: 'この言葉を含む、終わっていないものはありません。',
+		found: (count) => `${number.format(count)}件見つかりました`,
+		elsewhere: (epic) => `今は「${epic}」に入っています`,
+		put: '追加',
+		putThis: (title) => `「${title}」を追加`,
+		takeOut: (title) => `「${title}」をエピックから外す`,
+		did: {
+			put: (title) => `「${title}」をエピックに追加しました。`,
+			out: (title) => `「${title}」をエピックから外しました。`,
+			closed: 'エピックを終了しました。',
+			opened: 'エピックを再開しました。',
+			saved: '保存しました。',
+			highlighted: '最優先にしました。',
+			unhighlighted: '最優先を外しました。'
+		},
+
+		close: 'エピックを終了',
+		ask: (count) =>
+			`終わっていないものが ${cases(count)}あります。終了しますか？それらは未完了のまま、エピックから外れます。`,
+		yes: 'はい、終了する',
+		reopen: '再開する'
 	},
 
 	moderation: {
@@ -500,7 +688,7 @@ export const ja: Messages = {
 		intro: 'チームの役割ごとにできることです。創設者はいつでもすべてできます。',
 		see: '見る',
 		nobody: 'この役割の人はまだいません。',
-		groups: { moderating: 'モデレーション', posts: '投稿' },
+		groups: { moderating: 'モデレーション', posts: '投稿', tasks: 'タスク' },
 		rights: {
 			moderation: {
 				title: 'モデレーションの確認',
@@ -532,7 +720,19 @@ export const ja: Messages = {
 			},
 			assign: {
 				title: 'ほかの人に作業を割り当てる',
-				hint: '投稿の担当者を決め、特に重要なものを目立たせます。'
+				hint: '担当者を決め、特に重要なものを目立たせます。'
+			},
+			tasks: {
+				title: 'タスクの管理',
+				hint: 'チームのタスクを書き、変更し、移動します。エピックも読めます。'
+			},
+			'task-priority': {
+				title: 'タスクの優先度を決める',
+				hint: '低から緊急まで、どのくらい重要かを示します。'
+			},
+			epics: {
+				title: 'エピックの管理',
+				hint: 'エピックを始め、入れるものを選び、終了します。'
 			}
 		},
 		needs: (right) => `先に「${right}」をオンにしてください。`

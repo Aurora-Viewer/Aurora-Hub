@@ -19,6 +19,7 @@
 	import { STATUSES, type Answer, type Done, type Kind, type Status } from '#lib/board.ts';
 	import Asking from '#lib/components/Asking.svelte';
 	import HolderMenu from '#lib/components/HolderMenu.svelte';
+	import Labels from '#lib/components/Labels.svelte';
 	import StatusLabel from '#lib/components/StatusLabel.svelte';
 	import TakeButton from '#lib/components/TakeButton.svelte';
 	import TeamBox from '#lib/components/TeamBox.svelte';
@@ -30,8 +31,9 @@
 	import { can } from '#lib/roles.ts';
 	import { readAnswer, stay } from '#lib/stay.ts';
 	import { isToDo, type PostWork } from '#lib/work.ts';
+	import type { PostPlan as Plan } from '#lib/tasks.ts';
 	import { askAddress, bring, focusOn as focusOnId, leave, readAsked } from './hiding.ts';
-	import Labels from './PostLabels.svelte';
+	import PostPlan from './PostPlan.svelte';
 
 	// What the team can do with a post, beside what everyone reads. The server asks for the rights
 	// again: +page.server.ts.
@@ -52,12 +54,15 @@
 		labels: PostLabels | undefined;
 		freeze: Freeze | undefined;
 		work: PostWork;
+		/** For who manages tasks. */
+		plan: Plan | undefined;
 		/** A question already waits for an answer. */
 		asking: boolean;
 		done: Done | undefined;
 		ondone: (answer: Answer | undefined) => void;
 	}
-	let { post, now, who, github, labels, freeze, work, asking, done, ondone }: Props = $props();
+	let { post, now, who, github, labels, freeze, work, plan, asking, done, ondone }: Props =
+		$props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.teamHalf);
 
@@ -386,7 +391,7 @@
 			{/if}
 			{#if work.workers && isToDo(post.status)}
 				<HolderMenu
-					post={post.id}
+					about={post.id}
 					holder={work.holder}
 					workers={work.workers}
 					label={i18n.t.work.who}
@@ -394,7 +399,7 @@
 					send={act}
 				/>
 			{:else if work.mayTake && !work.holder && isToDo(post.status)}
-				<TakeButton post={post.id} mine={false} main={!mayStart} action="?/assign" send={act} />
+				<TakeButton about={post.id} mine={false} main={!mayStart} action="?/assign" send={act} />
 			{/if}
 		{/if}
 		{#if post.status !== 'declined' && moves.length > 0}
@@ -436,7 +441,7 @@
 		{#if open !== 'status'}
 			<div class="more">
 				{#if work.mine && !work.workers}
-					<TakeButton post={post.id} mine action="?/assign" send={act} />
+					<TakeButton about={post.id} mine action="?/assign" send={act} />
 				{/if}
 				{@render opener('update', IconMessage, t.update.open)}
 				{#if post.status !== 'declined'}
@@ -501,6 +506,7 @@
 	</div>
 
 	{#if labels}<Labels {labels} {who} {freeze} />{/if}
+	{#if plan}<PostPlan {plan} send={act} />{/if}
 </section>
 
 <style>

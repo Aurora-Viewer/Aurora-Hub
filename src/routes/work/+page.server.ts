@@ -17,7 +17,7 @@ import {
 	readWorkRow,
 	setTaking
 } from '#lib/server/work.ts';
-import { mayTake, seesWork, type WorkAnswer } from '#lib/work.ts';
+import { mayTake, seesWork, type Thing, type WorkAnswer } from '#lib/work.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Who is asking, when they do work or give it. */
@@ -51,14 +51,20 @@ export const load: PageServerLoad = async (event) => {
 
 const refuse = (status: number, answer: WorkAnswer) => fail(status, answer);
 
+/** What a form is about: a post or a task. */
+function readThing(form: FormData): Thing {
+	const task = readPostNumber(typed(form, 'task'));
+	return task ? { task } : (readPostNumber(typed(form, 'post')) ?? 0);
+}
+
 /** The line as it is now, and what can be taken back. */
-async function answer(db: Database, person: Person, id: number, undone = false) {
+async function answer(db: Database, person: Person, about: Thing, undone = false) {
 	const [row, workers, done] = await Promise.all([
-		readWorkRow(db, id),
+		readWorkRow(db, about),
 		can(person, 'assign') ? readWorkers(db, person.id) : undefined,
-		undone ? undefined : readDone(db, id, person.id)
+		undone ? undefined : readDone(db, about, person.id)
 	]);
-	if (!row) return refuse(409, { why: 'changed', post: id });
+	if (!row) return refuse(409, { why: 'changed', about });
 	return { row, workers, done } satisfies WorkAnswer;
 }
 
@@ -67,25 +73,25 @@ export const actions: Actions = {
 	assign: async (event) => {
 		const person = works(event);
 		const form = await event.request.formData();
-		const post = readPostNumber(typed(form, 'post')) ?? 0;
+		const about = readThing(form);
 		const db = await database();
-		const done = await giveTo(db, person, post, readGiving(form, person.id));
+		const done = await giveTo(db, person, about, readGiving(form, person.id));
 		if (done === 'not-theirs') error(403, 'Not theirs to give');
-		if (done !== 'done') return refuse(409, { why: 'changed', post });
+		if (done !== 'done') return refuse(409, { why: 'changed', about });
 		await tellGitHubNow(db, await readMeans());
-		return answer(db, person, post);
+		return answer(db, person, about);
 	},
 
 	undo: async (event) => {
 		const person = works(event);
 		const form = await event.request.formData();
-		const post = readPostNumber(typed(form, 'post')) ?? 0;
+		const about = readThing(form);
 		const db = await database();
 		if (!(await undoWork(db, person, readPostNumber(typed(form, 'work')) ?? 0))) {
-			return refuse(409, { why: 'late', post });
+			return refuse(409, { why: 'late', about });
 		}
 		await tellGitHubNow(db, await readMeans());
-		return answer(db, person, post, true);
+		return answer(db, person, about, true);
 	},
 
 	/** "Developers can take work themselves". */

@@ -127,7 +127,8 @@ rights beyond that, which founders can change per role:
 | Assign work to others, highlight | – | – | – | – | – | yes |
 | Manage tasks, see the archive | – | – | – | – | yes | yes |
 | Set task priority | – | – | – | – | – | yes |
-| Manage labels, manage epics | – | – | – | – | – | yes |
+| Manage epics | – | – | – | – | – | yes |
+| Manage labels | – | – | – | – | – | yes |
 | Create tests and choose testers | – | – | – | – | – | yes |
 | Answer pull request reviews | – | – | – | – | – | yes, except the locked ones (8.3) |
 | Blog & News: draft, publish, delete | – | – | – | yes | – | yes |
@@ -413,12 +414,13 @@ What is already published is hidden from the page of the post, by who has this r
 
 ### 7.2 Giving and taking work
 
-On problems and ideas today; on tasks, crash groups and epics once they are there.
+On problems, ideas and tasks today; on crash groups once they are there. An epic has an owner
+instead (7.3).
 
 - **"Assign to…"** (project manager, founders) is a menu on the post and on "My work" (7.4). It
-  lists the developers, project managers and founders with how many open posts each one holds,
-  whoever uses it first. One person holds a post, and "Nobody" takes it away. An Undo follows each
-  change, for an hour, by who made it.
+  lists the developers, project managers and founders with how many open posts and tasks each one
+  holds, whoever uses it first. One person holds a post, and "Nobody" takes it away. An Undo follows
+  each change, for an hour, by who made it.
 - **"I'll take it"** (developers, for themselves) exists only while **"Developers can
   take work themselves"** is on. The project manager and the founders flip that switch
   on "My work". It is **off by default**. "Let go" is always there for who holds the post. Whoever
@@ -427,6 +429,9 @@ On problems and ideas today; on tasks, crash groups and epics once they are ther
   into it", "Planned" becomes "Being fixed". Giving a post never says yes in the place of who
   approves. Undo takes this status back too. Nothing else moves it: "Let go" does not, and a status
   chosen by hand stays.
+- **A task** follows the same rules, with its column in place of the status: who takes one from
+  "Backlog" or "To do" starts it, so it moves to "In progress". Being given one does not start it.
+  Once done it is nobody's work any more, and theirs again if it moves back. Cancelling it ends that.
 - **What ends it by itself**: the post is hidden, not planned or merged into another one, or the
   person gets a role that does not work on posts, or deletes their account. An Undo of the first
   ones, or their role given back within the hour, gives the work back. A post that is fixed is
@@ -448,30 +453,54 @@ On problems and ideas today; on tasks, crash groups and epics once they are ther
     It asks once before it removes one, because every post loses it. It is never removed on GitHub,
     where pull requests can have it. A label has no second name: a new one is made instead.
 - **Epics**: a big piece of work that groups tasks, problems and ideas, one epic at most
-  per item. It has a goal, an owner, a target release, labels and a progress count. It
-  is a GitHub issue of type Epic, and its items' issues are its sub-issues. Closing an
-  epic with open items asks first; the items stay open and leave it. Residents never see
-  epics.
+  per item. It has a goal in a sentence or two, an owner, a target release, labels, a highlight and a
+  progress count, "4 of 9 done".
+  - The project manager makes, changes and closes them. Whoever manages tasks reads them. Residents
+    never see them.
+  - Things are added from the page of the epic, where one searches among what is open, or from the
+    menu "Epic" of a task or of a post. What was in another epic leaves it, and the search says so
+    before.
+  - Closing an epic with open items asks first; the items stay open and leave it. A closed one keeps
+    what was done, behind a link under the list, and can be opened again.
+  - Later: an epic is a GitHub issue of type Epic, and its items' issues are its sub-issues. Its place
+    is on the page of the epic, under the labels.
 - **Highlight** (who may assign): marks what matters most for its developers, with an optional
-  "Why it matters" in one sentence. On problems and ideas today. Highlighted items come first in
-  their lists, in a yellow frame. It ends when the item is done: fixed, released or not planned. A
+  "Why it matters" in one sentence. On problems, ideas, tasks and epics. Highlighted items come first
+  in their lists, in a yellow frame. It ends when the item is done: fixed, released or not planned. A
   merge brings it along, as it does who holds the post. Residents never see it, in the data of the
   page either, and it stays on the hub.
 
 ### 7.4 Tasks
 
-- Tabs: Tasks, Epics, Archive. Columns: Backlog, To do, In progress, Grid check, Done,
-  Cancelled. A board or a list.
-- **"My work"**, in the Team menu, gathers everything a person holds: problems and ideas today,
-  tasks and crash groups later. It is a list, the highlighted first, then what the team works on, each
+- Two tabs, Tasks and Epics; the Archive comes later. For who has the right "Manage tasks", and
+  nobody else gets anything of them, in the data of a page either.
+- **Adding one** is a line at the top and Enter. It goes to the backlog, and the rest is said later on
+  its page.
+- **Columns**: Backlog, To do, In progress, Grid check, Done, Cancelled. The board has the first
+  five: the backlog and Done show their first ones only, with a link to them all. "Cancelled" is in
+  the list. The list has everything, what is being done first.
+- One search, and one menu "Show": someone's tasks, a column, an epic or a label. What is shown is in
+  the address.
+- **A task** has a title, a text with pictures, a column, who does it, a priority (a right of its
+  own), labels, a highlight, an epic, comments, and a short history of who moved it. Everything is
+  changed in its place, on its page. A menu on the card moves it too; on a computer it can also be
+  dragged.
+- **It can be for a problem or an idea**, found by its number or its address. The task is then on the
+  page of the post, in the team's half.
+- Undo follows what is easy to do by mistake: moved, given, highlighted, removed.
+- When two people change the same thing at once, the second one is told. A text is never lost: theirs
+  stays in the field, with the other one under it.
+- **"My work"**, in the Team menu, gathers everything a person holds: problems, ideas and tasks
+  today, crash groups later. It is a list, the highlighted first, then what the team works on, each
   with its status and its GitHub issue. It is there for who can hold work or give it.
-- Whoever may assign also finds there what nobody holds among the posts the team said yes to, and
-  gives it from the list. Developers find it too, while they can take work themselves (7.2). A post
-  that was just given stays in its place until the page is opened again.
-- A task has no GitHub issue until the project manager or a founder creates it. Some
-  never need one.
-- The old It's a Plan list is imported once into the Archive, read only. The new list
-  starts empty.
+- Whoever may assign also finds there what nobody holds, among the posts the team said yes to and
+  the tasks out of the backlog, and gives it from the list. Developers find it too, while they can
+  take work themselves (7.2). A post that was just given stays in its place until the page is opened
+  again.
+- Later: a task has no GitHub issue until the project manager or a founder creates it. Some never need
+  one. Its place is on the page of the task, under the post it is for.
+- Later: the old It's a Plan list is imported once into the Archive, read only. The new list starts
+  empty.
 
 ### 7.5 Bugfix freeze
 
@@ -570,9 +599,10 @@ On problems and ideas today; on tasks, crash groups and epics once they are ther
 - **Activity log** (founders): who, what, on which post, and when, the newest first. It has what the
   team does with posts, who gets them, what it highlights and hides, the photos it removes, what a
   project manager or a founder removes from the Team feed when someone else wrote it, never its
-  words, the switch of 7.2 and what founders change. A decision that was undone stays, with a mark.
-  A status or an update taken back within the hour leaves no line: it never counted. What moved by
-  itself is there under the name of GitHub.
+  words, the switch of 7.2, the tasks written, given, done, cancelled and removed, the epics made and
+  closed, and what founders change. The smaller moves are in the history of the task. A decision that
+  was undone stays, with a mark. A status or an update taken back within the hour leaves no line: it
+  never counted. What moved by itself is there under the name of GitHub.
 
 ## 8. GitHub connection
 
@@ -686,15 +716,15 @@ Later:
 ## 10. Notifications
 
 - A bell in the header, for everyone signed in, with a count of unread rows.
-- **One row per post**, never one per event: the title, then one line of what changed
+- **One row per post** or task, never one per event: the title, then one line of what changed
   since the last look, the most important first.
-- What notifies, for posts someone follows, voted for or wrote: a status change, a team
-  question, an answer marked helpful, a reply to their comment, a merge, a release. Whoever
-  wrote a held post also hears that it is published, or not, and whoever wrote a post that the team
-  hid hears that, and nothing else about it. Also answers to their requests and reviews. For the
-  team: a post assigned to them, a highlight on one they hold, with its reason, tests asked of
-  them, failed tests, and a reply in a private request they have. A request has one row too, read
-  once it is open.
+- What notifies, for posts someone follows, voted for or wrote: a status change, a team question, an
+  answer marked helpful, a reply to their comment, a merge, a release. Whoever wrote a held post
+  also hears that it is published, or not, and whoever wrote a post that the team hid hears that,
+  and nothing else about it. Also answers to their requests and reviews. For the team: a post or a
+  task assigned to them, a highlight on one they hold, with its reason, a comment on a task they
+  hold or wrote, tests asked of them, failed tests, and a reply in a private request they have. A
+  request has one row too, read once it is open.
 - Of the Team feed: a comment on their own post, or their name after "@" in a post or a comment. One
   row per post too, read once all its comments are on the page. A new post tells nobody.
 - Never: votes, every single comment, AI suggestions, what the person did themselves, and

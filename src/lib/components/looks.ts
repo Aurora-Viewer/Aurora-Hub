@@ -8,6 +8,9 @@ import IconFailed from '@tabler/icons-svelte/icons/circle-x';
 import IconEye from '@tabler/icons-svelte/icons/eye';
 import IconRocket from '@tabler/icons-svelte/icons/rocket';
 import IconTool from '@tabler/icons-svelte/icons/tool';
+import IconBacklog from '@tabler/icons-svelte/icons/circle-dashed';
+import IconToDo from '@tabler/icons-svelte/icons/circle';
+import IconTask from '@tabler/icons-svelte/icons/checkbox';
 import IconRejected from '@tabler/icons-svelte/icons/eye-off';
 import IconToWrite from '@tabler/icons-svelte/icons/file-pencil';
 import IconMerged from '@tabler/icons-svelte/icons/git-merge';
@@ -19,16 +22,22 @@ import IconHeld from '@tabler/icons-svelte/icons/hourglass';
 import IconAnswered from '@tabler/icons-svelte/icons/message-circle';
 import IconToChange from '@tabler/icons-svelte/icons/pencil';
 import IconPaused from '@tabler/icons-svelte/icons/player-pause';
+import IconGridCheck from '@tabler/icons-svelte/icons/zoom-check';
 import type { Hidden, Kind, Status } from '#lib/board.ts';
 import type { PullStep } from '#lib/pulls.ts';
 import type { RequestState } from '#lib/requests.ts';
+import type { Column } from '#lib/tasks.ts';
 
 export interface Look {
 	icon: typeof IconDot;
 	color: string;
 }
 
-export const KIND_ICONS: Record<Kind, typeof IconDot> = { problem: IconProblem, idea: IconIdea };
+export const KIND_ICONS: Record<Kind | 'task', typeof IconDot> = {
+	problem: IconProblem,
+	idea: IconIdea,
+	task: IconTask
+};
 
 /** The one table of docs/DESIGN.md, "Statuses": the same colours and icons everywhere. */
 export const LOOKS: Record<Status, Look> = {
@@ -72,4 +81,14 @@ export const PULL_LOOKS: Record<PullStep, Look> = {
 	draft: { icon: IconDraft, color: 'var(--text-3)' },
 	merged: { icon: IconMerged, color: 'var(--success)' },
 	closed: { icon: IconClosed, color: 'var(--text-3)' }
+};
+
+/** Where a task is. What it shares with a post looks the same. */
+export const COLUMN_LOOKS: Record<Column, Look> = {
+	backlog: { icon: IconBacklog, color: 'var(--text-3)' },
+	todo: { icon: IconToDo, color: 'var(--text-2)' },
+	doing: { icon: IconTool, color: 'var(--violet-text)' },
+	check: { icon: IconGridCheck, color: 'var(--amber)' },
+	done: { icon: IconCheck, color: 'var(--success)' },
+	cancelled: { icon: IconMinus, color: 'var(--text-3)' }
 };

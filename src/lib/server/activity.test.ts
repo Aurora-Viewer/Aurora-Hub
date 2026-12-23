@@ -3,13 +3,16 @@ import { beforeAll, beforeEach, expect, it } from 'vitest';
 import { rightsOf, type Holder } from '../roles.ts';
 import { readActivity } from './activity.ts';
 import type { Database } from './db/index.ts';
-import { change, person, post } from './db/schema.ts';
+import { change, epic, person, post, task } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
+import { addEpic, closeEpic, reopenEpic } from './epics.ts';
+import { giveTo } from './giving.ts';
 import { setRole } from './members.ts';
 import { decideHeld, keepApart, mergePosts, undoDecision } from './moderation.ts';
 import { addPost } from './posting.ts';
 import { setSetting } from './settings.ts';
 import { moveTo, postUpdate } from './steps.ts';
+import { addTask, moveTask, removeTask, undoMove } from './tasks.ts';
 
 let db: Database;
 let turn = 0;
@@ -37,6 +40,8 @@ beforeAll(async () => {
 beforeEach(async () => {
 	await db.delete(post);
 	await db.delete(change);
+	await db.delete(task);
+	await db.delete(epic);
 	ada = await newPerson();
 });
 
@@ -70,6 +75,36 @@ it('stops where it is asked to, and says that it goes on', async () => {
 	for (const text of ['a', 'b', 'c']) await postUpdate(db, 'problems', id, ada.id, text, next());
 	expect(await readActivity(db, 2)).toMatchObject({ rows: [{}, {}], more: true });
 	expect(await readActivity(db, 3)).toMatchObject({ rows: [{}, {}, {}], more: false });
+});
+
+it('has the tasks made, given, over and removed, and not every small move', async () => {
+	const by = { ...ada, role: 'founder' as const };
+	const id = await addTask(db, by, 'Count the doors', undefined, next());
+	await giveTo(db, by, { task: id }, { from: undefined, to: ada.id }, next());
+	await moveTask(db, by, id, { from: 'doing', to: 'check' }, next());
+	await moveTask(db, by, id, { from: 'check', to: 'done' }, next());
+	const about = { task: { id, title: 'Count the doors', removed: false } };
+	expect(await deeds()).toMatchObject([
+		{ is: 'task-moved', column: 'done', undone: false, ...about },
+		{ is: 'taken', undone: false, ...about },
+		{ is: 'task-made', ...about }
+	]);
+	const [newest] = await db.query.taskStep.findMany({ orderBy: (step, { desc }) => desc(step.id) });
+	await undoMove(db, by, id, newest?.id ?? 0, next());
+	expect((await deeds(1))[0]).toMatchObject({ is: 'task-moved', undone: true });
+	await removeTask(db, by, id, next());
+	expect((await deeds(1))[0]).toMatchObject({ is: 'task-removed', task: { removed: true } });
+});
+
+it('has the epics made and closed', async () => {
+	const id = (await addEpic(db, ada, 'Doors that open', next())) ?? 0;
+	await closeEpic(db, ada, id, 0, next());
+	expect(await deeds()).toMatchObject([
+		{ is: 'epic-closed', epic: { title: 'Doors that open' } },
+		{ is: 'epic-made', epic: { id } }
+	]);
+	await reopenEpic(db, ada, id);
+	expect(await deeds()).toMatchObject([{ is: 'epic-made' }]);
 });
 
 it('keeps what someone did once their account is gone, without a name', async () => {

@@ -11,11 +11,13 @@
 		mine?: boolean;
 		/** At the top of their profile. */
 		large?: boolean;
+		/** On a card of the board. */
+		small?: boolean;
 	}
-	let { username, photo, mine = false, large = false }: Props = $props();
+	let { username, photo, mine = false, large = false, small = false }: Props = $props();
 </script>
 
-<span class:mine class:large aria-hidden="true">
+<span class:mine class:large class:small aria-hidden="true">
 	{#if photo}
 		<img src={resolve('/photos/[id=uuid]', { id: photo })} alt="" />
 	{:else if username}
@@ -50,6 +52,12 @@
 		height: 88px;
 		border-radius: var(--radius-card);
 		font-size: 36px;
+	}
+
+	.small {
+		width: 28px;
+		height: 28px;
+		font-size: 14px;
 	}
 
 	img {

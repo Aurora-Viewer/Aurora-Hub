@@ -64,11 +64,13 @@ GitHub runs the same checks, on a real PostgreSQL, and plays the life of the ser
 | `src/lib/progress.ts`         | The steps of a post, and who may move it from one to another                                   |
 | `src/lib/labels.ts`           | The labels of the team's work, and the bugfix freeze                                           |
 | `src/lib/moderation.ts`       | What moderators decide, and for how long it can be undone                                      |
-| `src/lib/work.ts`             | Who can hold a post, and what giving it changes                                                |
+| `src/lib/work.ts`             | Who can hold a post or a task, and what giving it changes                                      |
 | `src/lib/server/work.ts`      | Who holds what, and what ends it. `giving.ts` beside it changes it                             |
 | `src/lib/requests.ts`         | Private requests: their topics, their states, how long they last                               |
 | `src/lib/pulls.ts`            | Pull requests: where each one is, and what comes next                                          |
 | `src/lib/server/reviews.ts`   | Asking for a review, and the answer of the team. `github/pulls.ts` follows them                |
+| `src/lib/tasks.ts`            | The team's tasks and epics: columns, priorities, what a page gets                              |
+| `src/lib/server/tasks.ts`     | What reads and changes them. `epics.ts` and `task-news.ts` are beside it                       |
 | `src/lib/server/feed.ts`      | The Team feed, private to the team. `src/lib/feed.ts`: its address                             |
 | `src/app.css`                 | The colours, spacing and shared styles of `docs/DESIGN.md`                                     |
 | `src/env.ts`                  | The only place that reads an environment variable of the app                                   |

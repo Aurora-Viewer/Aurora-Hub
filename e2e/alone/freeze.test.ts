@@ -155,7 +155,9 @@ test('the project manager edits the list of labels', async ({ browser }) => {
 	await expect(labels(moderator).getByRole('button', { name: 'Edit the list' })).toHaveCount(0);
 
 	await remove.click();
-	await expect(list).toContainText('Remove “snapshot-studio”? The posts that have it lose it.');
+	await expect(list).toContainText(
+		'Remove “snapshot-studio”? The posts and tasks that have it lose it.'
+	);
 	await expect(list.getByRole('button', { name: 'Yes, remove it' })).toBeFocused();
 	await list.getByRole('button', { name: 'Yes, remove it' }).click();
 	await expect(remove).toHaveCount(0);
