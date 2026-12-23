@@ -653,7 +653,8 @@ export async function readMoved(
 	return found && { ...found, step: done && 'step' in done ? done.step : undefined };
 }
 
-const linked = {
+/** What a task or a test says of the post it is for. */
+export const linked = {
 	id: post.id,
 	kind: post.kind,
 	title: post.title,

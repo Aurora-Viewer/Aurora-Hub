@@ -34,7 +34,7 @@
 	let waiting: ReturnType<typeof setTimeout> | undefined;
 
 	const address = (step: 1 | 2) =>
-		postingAddress({ kind, title: title.trim(), step, not: data.posting.not });
+		postingAddress({ ...data.posting, kind, title: title.trim(), step });
 	function look() {
 		clearTimeout(waiting);
 		void goto(address(1), { replace: true, reset: false });
@@ -155,6 +155,7 @@
 			<IconAlert size={20} aria-hidden="true" />{t.nameEmpty}
 		</p>
 	{/if}
+	{#if data.posting.test}<input type="hidden" name="test" value={data.posting.test} />{/if}
 	{#if data.posting.not.length > 0}
 		<input type="hidden" name="not" value={data.posting.not.join('.')} />
 	{/if}

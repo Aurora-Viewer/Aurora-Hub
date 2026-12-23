@@ -20,6 +20,7 @@
 	import IssueHints from '#lib/components/IssueHints.svelte';
 	import IssueLink from '#lib/components/IssueLink.svelte';
 	import Labels from '#lib/components/Labels.svelte';
+	import LinkedTests from '#lib/components/LinkedTests.svelte';
 	import StartIssue from '#lib/components/StartIssue.svelte';
 	import StatusLabel from '#lib/components/StatusLabel.svelte';
 	import TakeButton from '#lib/components/TakeButton.svelte';
@@ -35,6 +36,7 @@
 	import { readAnswer, stay } from '#lib/stay.ts';
 	import { isToDo, type PostWork } from '#lib/work.ts';
 	import type { PostPlan as Plan } from '#lib/tasks.ts';
+	import type { TestRow } from '#lib/tests.ts';
 	import { askAddress, bring, focusOn as focusOnId, leave, readAsked } from './hiding.ts';
 	import PostPlan from './PostPlan.svelte';
 
@@ -61,13 +63,27 @@
 		plan: Plan | undefined;
 		/** For who may see them. */
 		crashes: CrashLine[];
+		tests: TestRow[];
 		/** A question already waits for an answer. */
 		asking: boolean;
 		done: Done | undefined;
 		ondone: (answer: Answer | undefined) => void;
 	}
-	let { post, now, who, github, labels, freeze, work, plan, crashes, asking, done, ondone }: Props =
-		$props();
+	let {
+		post,
+		now,
+		who,
+		github,
+		labels,
+		freeze,
+		work,
+		plan,
+		tests,
+		crashes,
+		asking,
+		done,
+		ondone
+	}: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.teamHalf);
 
@@ -487,6 +503,7 @@
 
 	{#if labels}<Labels {labels} {who} {freeze} />{/if}
 	{#if plan}<PostPlan {plan} send={act} />{/if}
+	{#if tests.length > 0}<LinkedTests {tests} />{/if}
 </section>
 
 <style>

@@ -3,7 +3,7 @@ import { beforeAll, beforeEach, expect, it } from 'vitest';
 import { rightsOf, type Holder } from '../roles.ts';
 import { readActivity } from './activity.ts';
 import type { Database } from './db/index.ts';
-import { change, crash, epic, person, post, task } from './db/schema.ts';
+import { change, crash, epic, person, post, task, test } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
 import { addEpic, closeEpic, reopenEpic } from './epics.ts';
 import { giveTo } from './giving.ts';
@@ -13,6 +13,7 @@ import { addPost } from './posting.ts';
 import { setSetting } from './settings.ts';
 import { moveTo, postUpdate } from './steps.ts';
 import { addTask, moveTask, removeTask, undoMove } from './tasks.ts';
+import { addTest, closeTest, putTestBack, removeTest } from './tests.ts';
 
 let db: Database;
 let turn = 0;
@@ -43,6 +44,7 @@ beforeEach(async () => {
 	await db.delete(change);
 	await db.delete(task);
 	await db.delete(epic);
+	await db.delete(test);
 	ada = await newPerson();
 });
 
@@ -76,6 +78,34 @@ it('stops where it is asked to, and says that it goes on', async () => {
 	for (const text of ['a', 'b', 'c']) await postUpdate(db, 'problems', id, ada.id, text, next());
 	expect(await readActivity(db, 2)).toMatchObject({ rows: [{}, {}], more: true });
 	expect(await readActivity(db, 3)).toMatchObject({ rows: [{}, {}, {}], more: false });
+});
+
+it('has the tests written, closed and removed', async () => {
+	const by = await newPerson();
+	const text = {
+		title: 'Open every door',
+		steps: [{ text: 'Open one.', expect: '' }],
+		build: null,
+		link: null,
+		due: null,
+		postId: null,
+		groups: ['tester' as const],
+		people: []
+	};
+	const id = await addTest(db, by, text, undefined, next());
+	await closeTest(db, by, id, true, next());
+	const about = { test: { id, title: 'Open every door', removed: false } };
+	expect(await deeds(2)).toEqual([
+		{ is: 'test-closed', ...about },
+		{ is: 'test-made', ...about }
+	]);
+	const removed = next();
+	await removeTest(db, by, id, removed);
+	expect((await deeds(1))[0]).toMatchObject({ is: 'test-removed', test: { removed: true } });
+	// What was undone was not done.
+	await putTestBack(db, by, id, removed);
+	await closeTest(db, by, id, false, next());
+	expect(await deeds(1)).toEqual([{ is: 'test-made', ...about }]);
 });
 
 it('has the tasks made, given, over and removed, and not every small move', async () => {

@@ -15,6 +15,7 @@ import { markRequestRead, openRequest, say, takeRequest } from './requests.ts';
 import { ObjectAway } from './sign-in/relay.ts';
 import { moveTo, takeBack } from './steps.ts';
 import { addTask, addTaskComment } from './tasks.ts';
+import { addTest, answerTest, readTest } from './tests.ts';
 
 const SITE = 'https://hub.example';
 
@@ -85,6 +86,9 @@ async function wait(minutes: number) {
 		feed_read: ['at'],
 		task: ['created_at'],
 		task_comment: ['created_at'],
+		test: ['created_at', 'steps_at'],
+		test_ask: ['created_at'],
+		test_answer: ['answered_at'],
 		person: ['all_read_at', 'told_until', 'told_at']
 	};
 	for (const [table, columns] of Object.entries(times)) {
@@ -159,6 +163,40 @@ describe('the news in local chat', () => {
 			expect.stringMatching(/“Ask evil\. example too”: dev\d+\.test commented\n/)
 		]);
 		expect(texts(dev)).toHaveLength(1);
+	});
+
+	it('tells who is asked to try something, and whoever asked when it failed', async () => {
+		const tries = await newPerson('tries');
+		const [by, who] = [team.id, tries.id].map((id) => ({
+			id,
+			role: 'founder' as const,
+			rights: rightsOf('founder')
+		}));
+		if (!by || !who) throw new Error('Nobody');
+		await moment();
+		const about = await addTest(db, by, {
+			title: 'Open evil.example',
+			steps: [{ text: 'Open it.', expect: '' }],
+			build: null,
+			link: null,
+			due: null,
+			postId: null,
+			groups: [],
+			people: [who.id]
+		});
+		await tell(11);
+		expect(texts(tries)).toEqual([
+			expect.stringContaining(
+				`“Open evil. example”: There is something for you to try\n${SITE}/tests/${String(about)}\n`
+			)
+		]);
+		expect(texts(team)).toEqual([]);
+		const version = (await readTest(db, about, who))?.version ?? '';
+		const pictures = { added: [], kept: [] };
+		await answerTest(db, who, about, { verdict: 'failed', body: '', pictures, version });
+		await tell(61);
+		expect(texts(team)).toEqual([expect.stringMatching(/“Open evil\. example”: .*tries\d+\.test/)]);
+		expect(texts(tries)).toHaveLength(1);
 	});
 
 	it('tells whoever voted or follows, each in their language, and nobody else', async () => {

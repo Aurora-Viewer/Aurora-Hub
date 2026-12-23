@@ -89,7 +89,23 @@ export interface TaskNews {
 	news: TaskWhat[];
 }
 
-export type BellLine = BellRow | RequestNews | PullNews | TaskNews | FeedNews;
+/** One line about a test. */
+export interface TestNews {
+	kind: 'test';
+	id: number;
+	title: string;
+	at: Date;
+	unread: boolean;
+	/**
+	 * It asks for them, or asks again because its steps changed. And for whoever wrote it: someone failed,
+	 * or everyone passed.
+	 */
+	what: 'asked' | 'again' | 'failed' | 'passed';
+	/** Who failed. Nobody's name once their account is deleted. */
+	by: string | null;
+}
+
+export type BellLine = BellRow | RequestNews | PullNews | TaskNews | FeedNews | TestNews;
 
 export const MOST_ROWS_IN_BELL = 30;
 

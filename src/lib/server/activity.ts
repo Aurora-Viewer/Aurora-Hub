@@ -16,6 +16,7 @@ import {
 	postStep,
 	task,
 	taskStep,
+	test,
 	work
 } from './db/schema.ts';
 
@@ -230,6 +231,34 @@ async function readCrashDecisions(db: Database, rows: number): Promise<ActivityR
 	});
 }
 
+/** The tests written, those that are closed, and those that were removed. */
+async function readTestsDone(db: Database, rows: number): Promise<ActivityRow[]> {
+	const select = (is: 'test-made' | 'test-closed' | 'test-removed') => {
+		const [at, by] = {
+			'test-made': [test.createdAt, test.authorId],
+			'test-closed': [test.closedAt, test.closedBy],
+			'test-removed': [test.removedAt, test.removedBy]
+		}[is] as [typeof test.closedAt, typeof test.closedBy];
+		const named = { id: test.id, title: test.title, removedAt: test.removedAt };
+		return db
+			.select({ test: named, at, who: person.username })
+			.from(test)
+			.leftJoin(person, eq(person.id, by))
+			.where(isNotNull(at))
+			.orderBy(desc(at), desc(test.id))
+			.limit(rows)
+			.then((found) =>
+				found.flatMap(({ test, at, who }): ActivityRow[] =>
+					at
+						? [{ key: `${is} ${String(test.id)}`, who, at, deed: { is, test: nameTask(test) } }]
+						: []
+				)
+			);
+	};
+	const all = [select('test-made'), select('test-closed'), select('test-removed')];
+	return (await Promise.all(all)).flat();
+}
+
 type Changed = typeof change.$inferSelect;
 
 /** Nothing for a role, a right or a setting that this version of the hub does not know. */
@@ -304,7 +333,8 @@ export async function readActivity(
 		readWorkDone(db, rows + 1),
 		readTasksDone(db, rows + 1),
 		readEpicsDone(db, rows + 1),
-		readCrashDecisions(db, rows + 1)
+		readCrashDecisions(db, rows + 1),
+		readTestsDone(db, rows + 1)
 	]);
 	const all = found.flat().sort((a, b) => b.at.getTime() - a.at.getTime());
 	return { rows: all.slice(0, rows), more: all.length > rows };

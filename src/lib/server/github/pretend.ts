@@ -42,6 +42,7 @@ export const pretendStrangers = new Set<number>();
 interface Pull {
 	number: number;
 	title: string;
+	body?: string;
 	/** The account of its author. */
 	by: number;
 	state: 'OPEN' | 'CLOSED' | 'MERGED';
@@ -88,9 +89,40 @@ export function pretendPull(by: number, some: Partial<Pull> = {}): Pull {
 		reviews: [],
 		...some
 	};
-	pretendPulls.set(number, made);
+	pretendPulls.set(made.number, made);
 	return made;
 }
+
+const MERGED = { state: 'MERGED', endedAt: '2026-12-20T18:00:00Z' } as const;
+// Two that are merged, to write a test from: one says how to test it, the other one has nothing to say.
+pretendPull(7, {
+	...MERGED,
+	number: 41,
+	title: 'fix(ui): keep the names of the mini-map apart',
+	body: `Closes #12
+
+## What it is for
+The names on the mini-map no longer cover each other.
+
+## How to test
+<!-- Numbered steps, each one followed by a line that starts with "Expect:". -->
+1. Go to a busy place and open the **mini-map** (Ctrl+Shift+M).
+   Expect: every name can be read.
+2. Zoom in with the wheel, then out again.
+   Expect: the names move apart, and none of them jumps.
+3. Point at a dot.
+   Expected: the name of that person shows, with how far away they are.
+
+## Tests
+check.ps1 is green.
+`
+});
+pretendPull(7, {
+	...MERGED,
+	number: 42,
+	title: 'chore(tooling): build the viewer with fewer steps',
+	body: '## How to test\nNot applicable.\n'
+});
 
 const authorOf = (id: number) => ({ login: pretendAccounts.get(id) ?? 'someone', databaseId: id });
 
@@ -98,6 +130,7 @@ const authorOf = (id: number) => ({ login: pretendAccounts.get(id) ?? 'someone',
 const seen = (one: Pull) => ({
 	number: one.number,
 	title: one.title,
+	body: one.body ?? '',
 	state: one.state,
 	isDraft: one.draft,
 	isInMergeQueue: one.queued,

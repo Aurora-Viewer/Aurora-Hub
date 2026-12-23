@@ -22,7 +22,7 @@
 				{#if count > 0}
 					<span class="count" aria-hidden="true">{count > 99 ? '99+' : count}</span>
 					<span class="read-out">
-						{name === 'inbox' ? i18n.t.inbox.waiting(count) : i18n.t.moderation.waiting(count)}
+						{i18n.t[name === 'inbox' || name === 'tests' ? name : 'moderation'].waiting(count)}
 					</span>
 				{/if}
 			</a>

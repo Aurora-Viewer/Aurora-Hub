@@ -122,6 +122,7 @@
 				epics={data.epics}
 				github={data.github}
 				freeze={data.freeze}
+				tests={data.tests}
 				{ask}
 				{done}
 				refused={latest ? undefined : form?.team}

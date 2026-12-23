@@ -8,8 +8,15 @@
 	import IconHighlight from '@tabler/icons-svelte/icons/highlight';
 	import IconLink from '@tabler/icons-svelte/icons/link';
 	import IconRemove from '@tabler/icons-svelte/icons/trash';
+	import IconTests from '@tabler/icons-svelte/icons/test-pipe';
 	import IconUnlink from '@tabler/icons-svelte/icons/x';
-	import { epicAddress, postAddress, taskAddress, type TaskAsk } from '#lib/address.ts';
+	import {
+		epicAddress,
+		newTestAddress,
+		postAddress,
+		taskAddress,
+		type TaskAsk
+	} from '#lib/address.ts';
 	import ChoiceMenu from '#lib/components/ChoiceMenu.svelte';
 	import EpicMenu from '#lib/components/EpicMenu.svelte';
 	import GitHubAsk from '#lib/components/GitHubAsk.svelte';
@@ -17,6 +24,7 @@
 	import IssueHints from '#lib/components/IssueHints.svelte';
 	import IssueLink from '#lib/components/IssueLink.svelte';
 	import Labels from '#lib/components/Labels.svelte';
+	import LinkedTests from '#lib/components/LinkedTests.svelte';
 	import { KIND_ICONS } from '#lib/components/looks.ts';
 	import StatusLabel from '#lib/components/StatusLabel.svelte';
 	import TakeButton from '#lib/components/TakeButton.svelte';
@@ -36,6 +44,7 @@
 		type TaskDid,
 		type TaskPage
 	} from '#lib/tasks.ts';
+	import type { TestRow } from '#lib/tests.ts';
 
 	// Where a task is, who does it and how much it matters: each word is the menu that changes it, for
 	// who may. The server asks for the rights again: +page.server.ts.
@@ -44,6 +53,7 @@
 		who: Reader;
 		labels: Label[];
 		epics: EpicName[];
+		tests: TestRow[];
 		/** Once the hub is connected to it. */
 		github: OnGitHub | undefined;
 		freeze: Freeze | undefined;
@@ -55,7 +65,7 @@
 		by: Subject | undefined;
 		ondone: (done: TaskDid | undefined) => void;
 	}
-	let { task, who, labels, epics, github, freeze, ask, done, refused, by, ondone }: Props =
+	let { task, who, labels, epics, tests, github, freeze, ask, done, refused, by, ondone }: Props =
 		$props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.tasks);
@@ -278,6 +288,8 @@
 		</div>
 	{/if}
 
+	{#if tests.length > 0}<LinkedTests {tests} />{/if}
+
 	{#if github && gitHubAsk}
 		<GitHubAsk
 			about={{ task: task.id }}
@@ -337,6 +349,11 @@
 				{@render opener('issue', IconGitHub, i18n.t.onGitHub.open)}
 			{:else if github?.mayLink}
 				{@render opener('issue-link', IconGitHub, i18n.t.teamHalf.link.open)}
+			{/if}
+			{#if can(who, 'create-tests')}
+				<a class="text-link" href={newTestAddress({ task: task.id })}>
+					<IconTests size={20} aria-hidden="true" />{i18n.t.tests.write}
+				</a>
 			{/if}
 			<form method="POST" action="?/remove" use:enhance>
 				<button class="text-link">

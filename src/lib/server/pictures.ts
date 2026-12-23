@@ -143,7 +143,8 @@ type Owner =
 	| { messageId: number }
 	| { taskId: number }
 	| { taskCommentId: number }
-	| { feedPostId: number };
+	| { feedPostId: number }
+	| { testAnswerId: number };
 
 function isOf(owner: Owner): SQL {
 	if ('postId' in owner) return eq(picture.postId, owner.postId);
@@ -151,6 +152,7 @@ function isOf(owner: Owner): SQL {
 	if ('messageId' in owner) return eq(picture.messageId, owner.messageId);
 	if ('taskId' in owner) return eq(picture.taskId, owner.taskId);
 	if ('taskCommentId' in owner) return eq(picture.taskCommentId, owner.taskCommentId);
+	if ('testAnswerId' in owner) return eq(picture.testAnswerId, owner.testAnswerId);
 	return eq(picture.feedPostId, owner.feedPostId);
 }
 
@@ -201,6 +203,7 @@ interface OfMany {
 	messageId: number | null;
 	taskCommentId: number | null;
 	feedPostId: number | null;
+	testAnswerId: number | null;
 }
 
 /** What a page needs to know about pictures, never the pictures themselves. */
@@ -215,6 +218,7 @@ export async function readPictureRows(
 			messageId: picture.messageId,
 			feedPostId: picture.feedPostId,
 			taskCommentId: picture.taskCommentId,
+			testAnswerId: picture.testAnswerId,
 			adult: picture.adult,
 			width: picture.width,
 			height: picture.height
@@ -226,8 +230,9 @@ export async function readPictureRows(
 
 /**
  * One picture. Those of a removed comment are gone with it, and those of a post or a comment that
- * everyone does not see are for its author and the moderators. Those of a private request, of a task and
- * of the wall of the team are never found here: src/lib/server/requests.ts, tasks.ts and feed.ts.
+ * everyone does not see are for its author and the moderators. Those of a private request, of a task, of
+ * the wall of the team and of a test are never found here: src/lib/server/requests.ts, tasks.ts, feed.ts
+ * and tests.ts.
  */
 export async function readPicture(
 	db: Database,

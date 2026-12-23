@@ -45,6 +45,7 @@ export const ja: Messages = {
 		feed: 'チームフィード',
 		work: '自分の担当',
 		tasks: 'タスクとエピック',
+		tests: 'テストベンチ',
 		moderation: 'モデレーション',
 		inbox: '受信トレイ',
 		reviews: 'プルリクエスト',
@@ -567,6 +568,158 @@ export const ja: Messages = {
 			}
 		}
 	},
+	tests: {
+		tab: 'テスト',
+		add: '新しいテスト',
+		waiting: (count) => `あなたの回答待ち ${cases(count)}`,
+		forYou: 'あなたへ',
+		others: 'ほかのテスト',
+		answered: '回答済み',
+		nothing: '今は試すものがありません',
+		nothingHint: 'テストの依頼があると、ここと、ベルと、ローカルチャットでお知らせします。',
+		none: 'テストはまだありません',
+		noneHint: 'ビューアで試すことを手順ごとに書いて、試す人を選んでください。',
+		closed: (count) => `終了したテスト ${cases(count)}`,
+		closedTitle: '終了したテスト',
+		open: '受付中のテスト',
+		closedOn: (day) => `${day}に終了`,
+		passed: (count) => `成功 ${cases(count)}`,
+		failed: (count) => `失敗 ${cases(count)}`,
+		blocked: (count) => `試せず ${cases(count)}`,
+		left: (count) => `回答待ち ${cases(count)}`,
+		due: (day) => `${day}まで`,
+		late: (day) => `期限は${day}でした`,
+		removed: (title) => `「${title}」を削除しました。`,
+		back: (title) => `「${title}」を元に戻しました。`,
+		tooLate: '時間が過ぎたため、元に戻せません。',
+
+		verdicts: { passed: '成功', failed: '失敗', blocked: '試せなかった' },
+		groups: { tester: 'テスター全員', qa: 'QA チーム' },
+		wrote: (name) => `${name} さんが作成`,
+		edit: 'このテストを変更',
+		steps: '手順',
+		expect: '期待する結果：',
+		about: '概要',
+		build: 'ビルド',
+		day: '期限',
+		overdue: (day) => `${day}（期限切れ）`,
+		asked: '試す人',
+		noAnswer: '回答待ち',
+		task: 'タスク',
+		post: '不具合またはアイデア',
+		pull: 'プルリクエスト',
+
+		yours: 'あなたの回答',
+		again: '回答のあとに手順が変わりました。今はどうですか？',
+		more: '詳しく（任意）',
+		moreExample: '例：拡大すると名前が重なります。',
+		send: '回答を送る',
+		sending: '送信中…',
+		change: '回答を変更',
+		cancel: 'キャンセル',
+		sent: 'ありがとうございます。回答を送りました。',
+		report: '不具合を報告',
+		reportHint: '手順は入力済みです。確認するまで何も投稿されません。',
+		choose: '結果を選んでください。',
+		changed: '試している間にテストが変わりました。もう一度見てから回答してください。',
+		failedToSend:
+			'うまくいきませんでした。回答は残っています。少し待ってからもう一度お試しください。',
+
+		answers: '回答',
+		nobody: 'まだ回答がありません。',
+		earlier: '前の手順についての回答',
+		good: '問題ありません。依頼した全員が成功しました。',
+		move: 'タスクを「完了」に移す',
+		moved: 'タスクを「完了」に移しました。',
+		close: 'このテストを終了',
+		reopen: 'もう一度受け付ける',
+		closedBy: (name) => `${name} さんが終了`,
+		didClose: 'もう誰にも依頼しません。',
+		didOpen: '受付を再開しました。',
+		saved: '保存しました。',
+		remove: 'このテストを削除',
+		stale: 'ほかの人が先に変更しました。これが今の状態です。',
+
+		form: {
+			change: 'テストを変更',
+			from: {
+				label: 'マージ済みのプルリクエストから始める',
+				hint: 'タイトルとテスト方法を読み取ります。GitHub では何も変わりません。',
+				example: '例：214、またはアドレス',
+				send: '読み込む',
+				reading: '読み込み中…',
+				filled: (count) =>
+					`タイトルと手順 ${cases(count)}を入力しました。送る前にもう一度確認してください。`,
+				noSteps:
+					'タイトルを入力しました。テスト方法が書かれていないので、手順は自分で書いてください。',
+				cut: (most) => `手順は ${number.format(most)} 個までです。残りは入っていません。`,
+				none: 'この番号のプルリクエストはこのプロジェクトにありません。',
+				open: 'まだマージされていません。',
+				away: 'GitHub が応答しません。少し待ってからもう一度お試しください。'
+			},
+			title: '何を試しますか？',
+			titleExample: '例：混雑した場所で新しいミニマップを試す',
+			stepsHint: '短い手順と、そのあとに起こるはずのこと。',
+			stepsAgain: '変更すると、回答済みの人にもう一度依頼します。',
+			step: (place) => `手順 ${number.format(place)}`,
+			text: 'すること',
+			textExample: '例：ミニマップを開いて拡大する',
+			expect: '期待する結果',
+			expectExample: '例：周りの人の名前が表示される',
+			addStep: '手順を追加',
+			removeStep: (place) => `手順 ${number.format(place)} を外す`,
+			groups: 'グループ全員',
+			people: '個人',
+			others: 'ほかの人',
+			othersHint: 'ユーザーネーム。複数の場合はコンマで区切ってください。',
+			othersExample: '例：nova.wren, milo.fern',
+			told: 'ベルとローカルチャットでお知らせします。',
+			which: 'どのビルドですか？',
+			build: '名前（任意）',
+			buildExample: '例：0.9.18、今日の main',
+			link: '入手先（任意）',
+			linkExample: 'https://…',
+			due: '期限（任意）',
+			for: '何のためのテストですか？',
+			task: 'タスク（任意）',
+			post: '不具合またはアイデア（任意）',
+			number: '番号またはアドレス',
+			send: 'テストを送る',
+			save: '保存',
+			wrong: {
+				title: 'タイトルが必要です。',
+				steps: '手順を一つ以上書いてください。',
+				step: 'どの手順にも、することを書いてください。',
+				link: 'https:// で始まるアドレス全体を書いてください',
+				due: '2026-12-31 のように日付を書いてください。',
+				task: 'この番号のタスクはありません。',
+				post: 'この番号の不具合やアイデアはありません。',
+				who: '試す人を選んでください。',
+				others: (names) =>
+					`${either.format(names)} という人はここにいません。一度サインインしてもらう必要があります。`
+			},
+			changed:
+				'書いている間に、ほかの人が変更しました。あなたの文章は残っています。今の内容を見てから、保存してください。',
+			theirs: '今の内容',
+			failed: 'うまくいきませんでした。文章は残っています。少し待ってからもう一度お試しください。',
+			leave: 'このページを離れますか？書いた内容はまだ送られていません。'
+		},
+
+		of: 'テスト',
+		write: 'テストを書く',
+
+		log: {
+			'test-made': 'テストを作成',
+			'test-closed': 'テストを終了',
+			'test-removed': 'テストを削除'
+		},
+		news: {
+			asked: () => 'あなたに試してほしいことがあります',
+			again: () => '手順が変わりました。もう一度試せますか？',
+			failed: (by) => `${by} さんが「失敗」と回答しました`,
+			passed: () => '問題なし：全員が成功しました'
+		}
+	},
 
 	epics: {
 		add: '新しいエピックを始める',
@@ -714,6 +867,7 @@ export const ja: Messages = {
 			moderating: 'モデレーション',
 			posts: '投稿',
 			tasks: 'タスク',
+			tests: 'テスト',
 			planning: '予定',
 			viewer: 'ビューア'
 		},
@@ -761,6 +915,14 @@ export const ja: Messages = {
 			epics: {
 				title: 'エピックの管理',
 				hint: 'エピックを始め、入れるものを選び、終了します。'
+			},
+			'test-bench': {
+				title: 'テストベンチを開く',
+				hint: 'すべてのテストと、みんなの回答を見る。'
+			},
+			'create-tests': {
+				title: 'テストを書く',
+				hint: 'ビューアで試すことを書き、試す人を選び、テストを終了する。'
 			},
 			calendar: {
 				title: 'チームのカレンダー',

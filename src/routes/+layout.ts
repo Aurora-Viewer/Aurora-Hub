@@ -8,6 +8,7 @@ export const load: LayoutLoad = async ({ data }) => ({
 	bell: data.bell,
 	waiting: data.waiting,
 	gitHub: data.gitHub,
+	bench: data.bench,
 	freeze: data.freeze,
 	hours: data.hours,
 	next: data.next,

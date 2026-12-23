@@ -71,6 +71,9 @@ GitHub runs the same checks, on a real PostgreSQL, and plays the life of the ser
 | `src/lib/server/reviews.ts`   | Asking for a review, and the answer of the team. `github/pulls.ts` follows them                |
 | `src/lib/tasks.ts`            | The team's tasks and epics: columns, priorities, what a page gets                              |
 | `src/lib/server/tasks.ts`     | What reads and changes them. `epics.ts` and `task-news.ts` are beside it                       |
+| `src/lib/tests.ts`            | The Test bench: what a test is, who sees them all, what a page gets                            |
+| `src/lib/server/tests.ts`     | What reads and changes them. `test-form.ts` and `test-news.ts` are beside it                   |
+| `src/lib/how-to-test.ts`      | Reads the steps of a pull request. `server/github/merged.ts` asks GitHub for it                |
 | `src/lib/calendar.ts`         | The events of the team. `repeat.ts`: when one comes back. `days.ts`                            |
 | `src/lib/releases.ts`         | The two weeks before a release, from the calendar                                              |
 | `src/lib/server/feed.ts`      | The Team feed, private to the team. `src/lib/feed.ts`: its address                             |

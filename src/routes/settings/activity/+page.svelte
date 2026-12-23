@@ -6,7 +6,8 @@
 		epicAddress,
 		postAddress,
 		settingsAddress,
-		taskAddress
+		taskAddress,
+		testAddress
 	} from '#lib/address.ts';
 	import { ROWS_PER_PAGE } from '#lib/board.ts';
 	import EmptyList from '#lib/components/EmptyList.svelte';
@@ -26,7 +27,7 @@
 	}
 
 	function say(deed: Deed): string {
-		const { roles, members, settings, status, work, tasks } = i18n.t;
+		const { roles, members, settings, status, work, tasks, tests } = i18n.t;
 		switch (deed.is) {
 			case 'status':
 				return t.status(status(deed.post.kind, deed.status, deed.releasedIn));
@@ -88,6 +89,10 @@
 				return tasks.log.epicMade;
 			case 'epic-closed':
 				return tasks.log.epicClosed;
+			case 'test-made':
+			case 'test-closed':
+			case 'test-removed':
+				return tests.log[deed.is];
 			case 'take-work':
 				return work.log.taking(deed.on);
 			case 'crash': {
@@ -124,6 +129,10 @@
 						<a href={taskAddress(deed.task.id)}>{deed.task.title}</a>
 					{:else if 'task' in deed}
 						<p class="gone">{deed.task.title}</p>
+					{:else if 'test' in deed && !deed.test.removed}
+						<a href={testAddress(deed.test.id)}>{deed.test.title}</a>
+					{:else if 'test' in deed}
+						<p class="gone">{deed.test.title}</p>
 					{:else if deed.is === 'crash'}
 						<a href={crashAddress(deed.crash.id)}>
 							{callCrash(i18n.t.crashes.kinds, deed.crash)}

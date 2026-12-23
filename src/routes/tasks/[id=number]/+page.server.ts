@@ -30,6 +30,7 @@ import {
 	setTaskLabel,
 	undoMove
 } from '#lib/server/tasks.ts';
+import { readTestsFor } from '#lib/server/tests.ts';
 import { isTaskOver, readColumn, readPriority, type TaskDid } from '#lib/tasks.ts';
 import type { Actions, PageServerLoad, PageServerLoadEvent } from './$types';
 
@@ -43,15 +44,16 @@ export const load: PageServerLoad = async (event) => {
 	// Before anything is read: what comes meanwhile is still news.
 	const now = new Date();
 	const db = await database();
-	const [task, labels, epics] = await Promise.all([
+	const [task, labels, epics, tests] = await Promise.all([
 		readTask(db, event.params.id, person, now),
 		readLabels(db),
-		readEpicNames(db)
+		readEpicNames(db),
+		readTestsFor(db, person, { task: event.params.id })
 	]);
 	if (!task) error(404, 'No such task');
 	const isOpen = !isTaskOver(task.column);
 	const github = await readOnGitHub(db, { task: task.id }, person, isOpen, now);
-	return { task, labels, epics, github, now };
+	return { task, labels, epics, tests, github, now };
 };
 
 const did = (done: TaskDid) => ({ done });

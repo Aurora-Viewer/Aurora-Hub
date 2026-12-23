@@ -8,7 +8,8 @@
 	import IconLogin from '@tabler/icons-svelte/icons/login-2';
 	import IconMenu from '@tabler/icons-svelte/icons/menu-2';
 	import IconPlus from '@tabler/icons-svelte/icons/plus';
-	import { postingAddress, pullsAddress, signInAddress } from '#lib/address.ts';
+	import IconTests from '@tabler/icons-svelte/icons/test-pipe';
+	import { postingAddress, pullsAddress, signInAddress, testsAddress } from '#lib/address.ts';
 	import logo from '#lib/assets/aurora-logo.svg';
 	import type { BellLine } from '#lib/bell.ts';
 	import type { Reminder } from '#lib/calendar.ts';
@@ -37,8 +38,10 @@
 		next: Reminder | undefined;
 		/** Its hour is theirs, and not the team's. */
 		hoursKnown: boolean;
+		/** Tests ask for them, and no menu of the team leads there. */
+		bench: boolean;
 	}
-	let { locale, person, bell, waiting, gitHub, next, hoursKnown }: Props = $props();
+	let { locale, person, bell, waiting, gitHub, next, hoursKnown, bench }: Props = $props();
 	const i18n = getI18n();
 
 	const sections: { board: Board; icon: typeof IconBug }[] = [
@@ -82,6 +85,15 @@
 			aria-current={page.route.id === '/pull-requests' ? 'page' : undefined}
 		>
 			<IconGitHub size={20} aria-hidden="true" />{i18n.t.pulls.tab}
+		</a>
+	{/if}
+	{#if bench}
+		<a
+			class="tab"
+			href={testsAddress()}
+			aria-current={page.route.id?.startsWith('/tests') ? 'page' : undefined}
+		>
+			<IconTests size={20} aria-hidden="true" />{i18n.t.tests.tab}
 		</a>
 	{/if}
 {/snippet}

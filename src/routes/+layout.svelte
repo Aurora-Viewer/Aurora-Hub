@@ -58,6 +58,7 @@
 		gitHub={data.gitHub}
 		next={data.next}
 		hoursKnown={data.hours?.known ?? false}
+		bench={data.bench}
 	/>
 	<FreezeStrip freeze={data.freeze} person={data.person} />
 	{#if data.next}

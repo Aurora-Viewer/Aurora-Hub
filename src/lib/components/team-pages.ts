@@ -8,9 +8,11 @@ import IconWork from '@tabler/icons-svelte/icons/list-check';
 import IconTasks from '@tabler/icons-svelte/icons/layout-kanban';
 import IconFeed from '@tabler/icons-svelte/icons/messages';
 import IconReleases from '@tabler/icons-svelte/icons/rocket';
+import IconTests from '@tabler/icons-svelte/icons/test-pipe';
 import IconMembers from '@tabler/icons-svelte/icons/users';
 import type { Reader } from '#lib/moderation.ts';
 import { can, isTeam, type Right } from '#lib/roles.ts';
+import { seesAllTests } from '#lib/tests.ts';
 import { seesWork } from '#lib/work.ts';
 
 /** The pages of the team, in the order of the header's menu. */
@@ -18,6 +20,7 @@ const PAGES = [
 	{ name: 'feed', address: '/feed', icon: IconFeed },
 	{ name: 'work', address: '/work', right: 'assign', icon: IconWork },
 	{ name: 'tasks', address: '/tasks', right: 'tasks', icon: IconTasks },
+	{ name: 'tests', address: '/tests', right: 'test-bench', icon: IconTests },
 	{ name: 'moderation', address: '/moderation', right: 'moderation', icon: IconModeration },
 	{ name: 'inbox', address: '/inbox', right: 'requests', icon: IconInbox },
 	{ name: 'reviews', address: '/reviews', right: 'answer-reviews', icon: IconReviews },
@@ -43,6 +46,8 @@ export type Waiting = Partial<Record<TeamPage['name'], number>>;
 export const teamPagesFor = (who: Reader | undefined): TeamPage[] =>
 	PAGES.filter((page) => {
 		if (page.name === 'feed') return isTeam(who?.role);
+		// A tester has this page too, and no menu of the team: the header shows it to them.
+		if (page.name === 'tests') return seesAllTests(who);
 		return page.name === 'work' ? seesWork(who) : can(who, page.right);
 	});
 

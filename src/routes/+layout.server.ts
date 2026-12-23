@@ -11,6 +11,8 @@ import { readTheirZone } from '#lib/server/cookies.ts';
 import { countWaiting } from '#lib/server/moderation.ts';
 import { countForTeam } from '#lib/server/requests.ts';
 import { countReviews } from '#lib/server/reviews.ts';
+import { countTestsFor, hasTests } from '#lib/server/tests.ts';
+import { seesAllTests } from '#lib/tests.ts';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({
@@ -27,7 +29,8 @@ export const load: LayoutServerLoad = async ({
 	const waiting: Waiting = {
 		...(person && can(person, 'moderation') && { moderation: await countWaiting(db, person) }),
 		...(person && can(person, 'requests') && { inbox: await countForTeam(db, person.id) }),
-		...(person && can(person, 'answer-reviews') && { reviews: await countReviews(db) })
+		...(person && can(person, 'answer-reviews') && { reviews: await countReviews(db) }),
+		...(person && seesAllTests(person) && { tests: await countTestsFor(db, person) })
 	};
 	const hours = person && can(person, 'calendar') ? readTheirZone(cookies) : undefined;
 	return {
@@ -44,6 +47,8 @@ export const load: LayoutServerLoad = async ({
 		waiting,
 		/** They linked their GitHub account: the header shows its page. */
 		gitHub: !!person && (await readLogin(db, person.id)) !== undefined,
+		/** The Test bench is not in a menu of theirs, and has something for them. */
+		bench: !!person && !seesAllTests(person) && (await hasTests(db, person)),
 		freeze: isTeam(person?.role) ? await readFreeze(db, at) : undefined,
 		// The next event, for who has the calendar: nobody else gets anything of it.
 		hours,

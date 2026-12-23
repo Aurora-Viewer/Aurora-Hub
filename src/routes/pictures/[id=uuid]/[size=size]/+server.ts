@@ -5,6 +5,7 @@ import { readFeedPicture } from '#lib/server/feed.ts';
 import { readPicture } from '#lib/server/pictures.ts';
 import { readRequestPicture } from '#lib/server/requests.ts';
 import { readTaskPicture } from '#lib/server/tasks.ts';
+import { readTestPicture } from '#lib/server/tests.ts';
 import type { RequestHandler } from './$types';
 
 // A picture never changes: another one has another address.
@@ -13,14 +14,15 @@ export const GET: RequestHandler = async ({ locals: { person }, params }) => {
 	const db = await database();
 	const { id, size } = params;
 	const seen = await readPicture(db, id, size, person?.id, moderates);
-	// Said in private, or on the wall of the team: the browser keeps nothing of it for whoever sits
+	// Said in private, or in the team: the browser keeps nothing of it for whoever sits
 	// there next.
 	const own =
 		seen || !person
 			? undefined
 			: ((await readRequestPicture(db, id, size, person)) ??
 				(await readTaskPicture(db, id, size, person)) ??
-				(await readFeedPicture(db, id, size, person)));
+				(await readFeedPicture(db, id, size, person)) ??
+				(await readTestPicture(db, id, size, person)));
 	const file = seen ?? own;
 	if (!file) error(404, 'No such picture');
 	return new Response(file as Uint8Array<ArrayBuffer>, {

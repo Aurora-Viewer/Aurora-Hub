@@ -836,10 +836,16 @@
 
 	.plain {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 8px;
 		padding: 0 16px 8px;
 		color: var(--text-2);
 		font-size: 15px;
+	}
+
+	/* In a narrow box, the browser's own button for files is wider than it. */
+	.plain input {
+		max-width: 100%;
 	}
 
 	.foot {

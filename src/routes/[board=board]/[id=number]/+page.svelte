@@ -126,6 +126,7 @@
 						work={data.work}
 						plan={data.plan}
 						crashes={data.crashes}
+						tests={data.tests}
 						asking={data.comments.pinned !== undefined}
 						{done}
 						ondone={say}

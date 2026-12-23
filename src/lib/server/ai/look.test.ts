@@ -17,7 +17,8 @@ import {
 	picture,
 	post,
 	setting,
-	task
+	task,
+	test
 } from '../db/schema.ts';
 import { openForTests } from '../db/testing.ts';
 import { setPostHidden } from '../hiding.ts';
@@ -164,6 +165,7 @@ beforeEach(async () => {
 	await db.delete(task);
 	await db.delete(epic);
 	await db.delete(crash);
+	await db.delete(test);
 	await db.delete(setting);
 	await db.delete(aiMonth);
 	instead = undefined;

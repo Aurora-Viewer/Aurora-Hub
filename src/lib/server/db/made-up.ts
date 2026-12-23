@@ -7,6 +7,7 @@ import { wordsToKeep } from '../words.ts';
 import type { Database } from './index.ts';
 import { addMadeUpTasks } from './made-up-tasks.ts';
 import { fillWithMadeUpCrashes } from './made-up-crashes.ts';
+import { addMadeUpTests } from './made-up-tests.ts';
 import {
 	comment,
 	epic,
@@ -18,6 +19,7 @@ import {
 	postStep,
 	setting,
 	task,
+	test,
 	vote,
 	work
 } from './schema.ts';
@@ -26,10 +28,10 @@ import {
 // nothing was really reported: never copy a real post, name or place into this file.
 
 /**
- * Change it with what is below, and in made-up-tasks.ts and made-up-crashes.ts: a PC and the test site then get the new posts
- * for the old ones.
+ * Change it with what is below, and in made-up-tasks.ts, made-up-tests.ts and made-up-crashes.ts: a PC and the test site
+ * then get the new posts for the old ones.
  */
-const EDITION = '9';
+const EDITION = '10';
 
 interface MadeUpPost {
 	kind: Kind;
@@ -565,6 +567,7 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 		await step.delete(feedComment).where(inArray(feedComment.authorId, them));
 		await step.delete(task).where(inArray(task.authorId, them));
 		await step.delete(epic).where(inArray(epic.authorId, them));
+		await step.delete(test).where(inArray(test.authorId, them));
 		await step.delete(person).where(nobody);
 
 		const usernames = [
@@ -760,6 +763,7 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 				);
 		}
 
+		await addMadeUpTests(step, now);
 		const problem = posts[POSTS.findIndex(({ title }) => title.startsWith('Inventory window'))];
 		await fillWithMadeUpCrashes(step, team?.id, problem?.id, now);
 	});
