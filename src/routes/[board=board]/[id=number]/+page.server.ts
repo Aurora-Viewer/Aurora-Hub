@@ -33,6 +33,7 @@ import {
 } from '#lib/server/hiding.ts';
 import { giveTo, highlight, readGiving, undoWork, type Given } from '#lib/server/giving.ts';
 import { readEpicNames, readEpicOf, setEpic } from '#lib/server/epics.ts';
+import { readCrashesOf } from '#lib/server/crashes/groups.ts';
 import { readPictures } from '#lib/server/pictures.ts';
 import { addLabel, readLabels, readLabelsOf, removeLabel, setLabel } from '#lib/server/labels.ts';
 import { HourlyLimit } from '#lib/server/limit.ts';
@@ -63,21 +64,33 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		if (there) redirect(302, `/${boardOf(there.kind)}/${String(there.id)}`);
 		error(404, 'No such post');
 	}
-	const [progress, comments, merged, github, labels, holder, work, plan, justHid, translated] =
-		await Promise.all([
-			readSteps(db, post.id, viewer),
-			readComments(db, post.id, readCommentsShown(url.searchParams), viewer, moderates),
-			readMerged(db, post.id, person, now),
-			readGitHub(db, post.id, person, now),
-			person && isTeam(person.role) ? readItsLabels(db, post.id, now) : undefined,
-			readHolder(db, post.id),
-			// What matters most, and who may give it, stay in the team.
-			person && isTeam(person.role) ? readPostWork(db, post.id, person, now) : undefined,
-			readPlan(db, post.id, person),
-			moderates && post.hidden === 'rejected' && justHidPost(db, viewer, post.id),
-			// For the team only.
-			isTeam(person?.role) ? readInEnglish(db, [post.id]) : undefined
-		]);
+	const [
+		progress,
+		comments,
+		merged,
+		github,
+		labels,
+		holder,
+		work,
+		plan,
+		justHid,
+		translated,
+		crashes
+	] = await Promise.all([
+		readSteps(db, post.id, viewer),
+		readComments(db, post.id, readCommentsShown(url.searchParams), viewer, moderates),
+		readMerged(db, post.id, person, now),
+		readGitHub(db, post.id, person, now),
+		person && isTeam(person.role) ? readItsLabels(db, post.id, now) : undefined,
+		readHolder(db, post.id),
+		// What matters most, and who may give it, stay in the team.
+		person && isTeam(person.role) ? readPostWork(db, post.id, person, now) : undefined,
+		readPlan(db, post.id, person),
+		moderates && post.hidden === 'rejected' && justHidPost(db, viewer, post.id),
+		// For the team only.
+		isTeam(person?.role) ? readInEnglish(db, [post.id]) : undefined,
+		can(person, 'crashes') ? readCrashesOf(db, post.id) : []
+	]);
 	return {
 		post: { ...post, progress, justHid, holder: holder?.username },
 		comments,
@@ -87,6 +100,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		work,
 		plan,
 		english: translated?.get(post.id),
+		crashes,
 		now
 	};
 };

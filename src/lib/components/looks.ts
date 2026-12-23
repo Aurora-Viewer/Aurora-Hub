@@ -10,6 +10,8 @@ import IconTest from '@tabler/icons-svelte/icons/map-pin';
 import IconAway from '@tabler/icons-svelte/icons/plane-departure';
 import IconMeeting from '@tabler/icons-svelte/icons/users';
 import IconEye from '@tabler/icons-svelte/icons/eye';
+import IconDriver from '@tabler/icons-svelte/icons/cpu';
+import IconBack from '@tabler/icons-svelte/icons/refresh-alert';
 import IconRocket from '@tabler/icons-svelte/icons/rocket';
 import IconTool from '@tabler/icons-svelte/icons/tool';
 import IconBacklog from '@tabler/icons-svelte/icons/circle-dashed';
@@ -28,6 +30,7 @@ import IconToChange from '@tabler/icons-svelte/icons/pencil';
 import IconPaused from '@tabler/icons-svelte/icons/player-pause';
 import IconGridCheck from '@tabler/icons-svelte/icons/zoom-check';
 import type { Hidden, Kind, Status } from '#lib/board.ts';
+import type { CrashState } from '#lib/crashes.ts';
 import type { PullStep } from '#lib/pulls.ts';
 import type { EventKind } from '#lib/calendar.ts';
 import type { RequestState } from '#lib/requests.ts';
@@ -105,4 +108,12 @@ export const EVENT_LOOKS: Record<EventKind, Look> = {
 	meeting: { icon: IconMeeting, color: 'var(--text-3)' },
 	test: { icon: IconTest, color: 'var(--text-3)' },
 	away: { icon: IconAway, color: 'var(--text-3)' }
+};
+
+/** Where a group of crashes stands. */
+export const CRASH_LOOKS: Record<CrashState['is'], Look> = {
+	open: { icon: IconDot, color: 'var(--text-2)' },
+	driver: { icon: IconDriver, color: 'var(--indigo)' },
+	fixed: { icon: IconCheck, color: 'var(--success)' },
+	back: { icon: IconBack, color: 'var(--amber)' }
 };

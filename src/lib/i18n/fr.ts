@@ -59,6 +59,7 @@ export const fr: Messages = {
 		reviews: 'Pull requests',
 		calendar: 'Calendrier',
 		releases: 'Versions',
+		crashes: 'Crashs',
 		members: 'Membres et rôles',
 		settings: 'Réglages'
 	},
@@ -746,7 +747,8 @@ export const fr: Messages = {
 			moderating: 'Modération',
 			posts: 'Sujets',
 			tasks: 'Tâches',
-			planning: 'Organisation'
+			planning: 'Organisation',
+			viewer: 'Le viewer'
 		},
 		rights: {
 			moderation: {
@@ -800,6 +802,10 @@ export const fr: Messages = {
 			releases: {
 				title: 'Versions',
 				hint: 'Voir la prochaine version d’Aurora, et ce qu’elle contient.'
+			},
+			crashes: {
+				title: 'Crashs',
+				hint: 'Lire les rapports qu’Aurora envoie après un crash, et dire où en est chacun.'
 			}
 		},
 		needs: (right) => `Activez d’abord «\u00a0${right}\u00a0».`
@@ -837,6 +843,11 @@ export const fr: Messages = {
 				title: 'Dépense maximum pour l’IA par mois',
 				hint: 'Au-delà, le hub s’en passe jusqu’au mois suivant.',
 				choice: (most) => dollars.format(most)
+			},
+			'crash-months': {
+				title: 'Garder les rapports de crash',
+				hint: 'Ensuite, chaque rapport est effacé. Le nombre de crashs reste.',
+				choice: (months) => `${number.format(months)} mois`
 			}
 		},
 		freeze: {
@@ -877,7 +888,7 @@ export const fr: Messages = {
 
 		ai: {
 			title: 'IA',
-			hint: 'Elle trouve les sujets qui disent la même chose avec d’autres mots, signale ce qui est peut-être du spam ou une image pour adultes, et traduit les sujets en anglais pour l’équipe. Elle ne fait que proposer\u00a0: les personnes décident.',
+			hint: 'Elle trouve les sujets qui disent la même chose avec d’autres mots, signale ce qui est peut-être du spam ou une image pour adultes, traduit les sujets en anglais pour l’équipe et nomme les crashs. Elle ne fait que proposer\u00a0: les personnes décident.',
 			key: 'Clé du compte Anthropic de l’équipe',
 			keyHint: 'Elle est gardée sous clé sur ce serveur. Personne ne peut la relire ici.',
 			connect: 'Connecter',
@@ -1964,6 +1975,115 @@ export const fr: Messages = {
 		silentHint: 'Rouvrez cette page dans quelques minutes.',
 		unconnected: 'Le hub n’est pas encore connecté à GitHub.',
 		unconnectedHint: 'Un fondateur le connecte dans les réglages.'
+	},
+
+	crashes: {
+		intro: 'Ce qu’Aurora envoie après un crash. Les rapports du même crash sont ensemble.',
+		all: 'Tous les crashs',
+		reports: (count) => plural(count, 'rapport', 'rapports'),
+		figures: { reports: 'Rapports', groups: 'Crashs différents', fresh: 'Nouveaux cette semaine' },
+		charts: { version: 'Version d’Aurora', vendor: 'Carte graphique', system: 'Système' },
+		names: { other: 'Une autre', others: 'Plus anciennes ou plus rares', unknown: 'Non précisé' },
+		groups: 'Crashs différents, les plus fréquents d’abord',
+		search: 'Chercher dans les crashs',
+		example: 'ex. RTX 40, mémoire, pilote',
+		hint: 'Le titre, le type de crash, l’endroit dans le code ou la carte graphique.',
+		version: 'Version',
+		everyVersion: 'Toutes',
+		none: 'Aucun crash pour le moment.',
+		noneHint: 'Les rapports arrivent ici dès qu’Aurora en envoie un.',
+		notFound: 'Aucun crash comme ça.',
+		notFoundHint: 'Essayez avec moins de mots, ou une autre version.',
+		kinds: {
+			panic: 'Panic Rust',
+			exception: 'Exception Windows',
+			signal: 'Signal natif',
+			memory: 'Mémoire épuisée',
+			freeze: 'Gel de la fenêtre',
+			'gpu-stall': 'La carte graphique ne répond plus',
+			'gpu-lost': 'Carte graphique perdue',
+			shutdown: 'Arrêt inattendu',
+			'window-refused': 'Fenêtre refusée par le pilote',
+			'start-failed': 'Échec au démarrage'
+		},
+		versions: (count) => plural(count, 'version', 'versions'),
+		inVersion: (version) => `en ${version}`,
+		first: (ago) => `Apparu ${ago}`,
+		last: (ago) => `Revu ${ago}`,
+		states: {
+			open: 'Ouvert',
+			driver: 'Bug du pilote',
+			fixed: (version) => `Corrigé en ${version}`,
+			back: (version) => `De retour en ${version}`
+		},
+		backHint: 'Il était corrigé, puis un rapport est venu de cette version.',
+		linked: 'Il s’agit de ce problème\u00a0:',
+		shared: 'Ce que ces rapports ont en commun',
+		groupedBy: 'Regroupés par',
+		unsure: 'Ces rapports en disent trop peu pour être sûr que c’est le même crash.',
+		common: {
+			settings: 'Réglages activés',
+			cards: 'Cartes',
+			drivers: 'Versions du pilote'
+		},
+		share: (name, percent) => `${name} (${number.format(percent)}\u00a0%)`,
+		newest: 'Derniers rapports',
+		erased: 'Les rapports eux-mêmes sont effacés au bout d’un moment. Les nombres restent.',
+		problem: (id) => `Problème #${String(id)}`,
+		stack: 'Pile d’appels',
+		details: 'Détails',
+		ask: {
+			problem: {
+				open: 'Relier à un problème',
+				label: 'De quel problème s’agit-il\u202f?',
+				hint: 'Sa page mène ensuite ici, pour ceux qui voient les crashs.',
+				example: 'ex. 6412, ou son adresse',
+				send: 'Relier',
+				wrong: 'Aucun problème n’a ce numéro ou cette adresse.'
+			},
+			version: {
+				open: 'Corrigé dans une version',
+				label: 'Quelle version a la correction\u202f?',
+				hint: 'Si un rapport vient de cette version ou d’une plus récente, le crash se rouvre tout seul.',
+				example: 'ex. 0.9.17',
+				send: 'Enregistrer',
+				wrong: 'Écrivez son numéro, comme 0.9.17.'
+			},
+			title: {
+				open: 'Écrire un autre titre',
+				label: 'Comment appeler ce crash\u202f?',
+				hint: 'En quelques mots simples\u00a0: ce qui se passe, et où.',
+				example: 'ex. Le pilote redémarre la carte dans une région animée',
+				send: 'Enregistrer',
+				wrong: 'Écrivez d’abord un titre.'
+			}
+		},
+		tooLong: (most) => `Écrivez ${number.format(most)} caractères au maximum.`,
+		driver: 'C’est un bug du pilote',
+		reopen: 'Rouvrir',
+		unlink: 'Ce n’est pas ce problème',
+		did: {
+			named: 'Le titre est enregistré.',
+			linked: 'Le problème est enregistré.',
+			unlinked: 'Il n’est relié à aucun problème.',
+			driver: 'Marqué comme bug du pilote.',
+			fixed: 'Marqué comme corrigé.',
+			open: 'Il est de nouveau ouvert.',
+			undone: 'C’est annulé.'
+		},
+		gone: 'Ce crash n’est plus là.',
+		late: 'Il est trop tard pour revenir en arrière, ou quelqu’un l’a changé depuis.',
+		onProblem: (reports) => plural(reports, 'rapport de crash', 'rapports de crash'),
+		log: {
+			named: (title) => `A nommé un crash «\u00a0${title}\u00a0»`,
+			linked: (problem) =>
+				problem === null
+					? 'A délié un crash de son problème'
+					: `A relié un crash au problème #${String(problem)}`,
+			driver: 'A marqué un crash comme bug du pilote',
+			fixed: (version) => `A marqué un crash comme corrigé en ${version}`,
+			open: 'A rouvert un crash'
+		}
 	},
 
 	soon: {

@@ -333,7 +333,9 @@ post, and it never answers a private request.
   Settings. A question that one model declines goes to another one of the same price.
 - Settings shows what it cost this month, and a founder sets the most it may cost: 20 dollars at
   first. Past that, or when it does not answer, the hub works without it.
-- It names crash groups and suggests merges between them.
+- It gives each crash group a plain title and one sentence on what it looks like, once, those with the
+  most reports first and 30 a day at most. It gets what the reports are grouped by, their counts and
+  the settings they share, never a report. Later, it suggests merges between groups.
 - Every suggestion carries a "Suggested by AI" mark, a "Why" in one plain line, and, for similar
   posts, a confidence in words: "Very similar" or "Maybe related". The human choice sits next
   to it.
@@ -544,14 +546,40 @@ instead (7.3).
 
 ### 7.7 Crash reports
 
-- The viewer's crash window sends its reports to the hub. Personal paths and names are
-  removed on arrival, before anyone reads them, the AI included.
-- Reports are grouped by signature first, never by title. The AI then names the groups
-  and suggests merges.
-- Charts by viewer version, graphics card vendor and operating system, for all crashes
-  and per group; what the group's settings have in common; first and last seen.
-- On a group: start fixing, link to a problem, mark as a driver bug, assign.
-- Single reports are deleted after the time set in Settings. Their counts stay.
+For who has the right "Crash reports" (section 4): the page `/crashes`, in the Team menu.
+
+- **Arrival**: after a crash, the viewer sends its report to `/crash-report`: a `POST` of the text it
+  shows in its crash window, as it is. Nobody signs in for it.
+  - The text is announced as `text/markdown`, and its size is said first. SvelteKit refuses
+    `text/plain`, which any web page could send.
+  - 64 KB at most, 20 an hour from one address and 600 from everybody. The addresses are counted in
+    memory only: none is written down.
+  - Only a text with the mark of the viewer (`<!-- aurora-crash v1 -->`) is taken. Every line is read
+    again: what the viewer cannot have written is dropped. Then whatever still looks like a folder of
+    someone, an e-mail or an IP address is taken out. Nobody reads a report before that, nor does
+    the AI.
+  - The answer is `{"received": <number>}`. The same text twice is one report.
+  - To try it on a PC: `curl -H "content-type: text/markdown" --data-binary
+    @src/lib/server/crashes/example.txt http://localhost:5173/crash-report`.
+- **Groups**: by signature, never by title, with the rules of `scripts/crash-triage.ps1` of Aurora
+  Viewer. A lost graphics card and a sudden end go by the family of the card, how it ended and the
+  system; the others by their kind and the first frames that say something.
+  - The hub does not have the names of the functions yet: a stack goes by its places in the program, so
+    the same crash has another group in each build of the viewer, and does not open the old one again.
+    A panic goes by its line in the sources. The page says when a report says too little to be sure.
+- **The page**: the groups, those with the most reports first, with a search and a filter by version.
+  Charts by viewer version, graphics card vendor and system, for all crashes and for the open group.
+  A group shows what its reports have in common, and the newest ones with their stack.
+- **Decisions**, each with Undo for an hour and a line in the activity log: another title, the
+  problem it is about, "It's a driver bug", "Fixed in a version", "Open again". A report from the
+  version that has the fix, or from a newer one, opens the group again by itself, and the group says so.
+- The problem shows one line that leads to the group, to who may see the crashes. Residents never see
+  any of it.
+- **Keeping**: a report is deleted after the time set in Settings, 6 months at first. Its counts stay
+  with the group.
+
+Later: the names of the functions, from the symbols of each release; GitHub issues for groups;
+assigning, labels and highlight; merging groups.
 
 ### 7.8 Releases and calendar
 
@@ -634,7 +662,7 @@ instead (7.3).
   team does with posts, who gets them, what it highlights and hides, the photos it removes, what a
   project manager or a founder removes from the Team feed when someone else wrote it, never its
   words, the switch of 7.2, the tasks written, given, done, cancelled and removed, the epics made and
-  closed, and what founders change. The smaller moves are in the history of the task. A decision that
+  closed, what is decided about a crash (7.7), and what founders change. The smaller moves are in the history of the task. A decision that
   was undone stays, with a mark. A status or an update taken back within the hour leaves no line: it
   never counted. What moved by itself is there under the name of GitHub,
   or of the hub for a freeze that starts or ends by itself. Of the calendar, it has the releases only.
@@ -823,6 +851,8 @@ Nothing changes on GitHub or Fider before step 4.
 - Text from users is always escaped. Markdown never becomes HTML: the hub reads the few signs it
   knows and shows them with its own components. A link goes to a web address only.
 - Someone who is not signed in cannot send anything large to the hub.
+- Anyone can send a crash report, so it is read as text from a stranger (7.7). The hub keeps nothing of
+  who sent it.
 - The hub has no network. It reaches the few sites it needs by a door for each, which leads nowhere
   else.
 - A private request is read again from the database for whoever asks, on every page, every action

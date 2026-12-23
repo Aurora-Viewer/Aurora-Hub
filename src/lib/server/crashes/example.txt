@@ -1,0 +1,65 @@
+<!-- aurora-crash v1 -->
+Sent from the crash window of Aurora Viewer. Raw addresses, the text of messages, paths and the log stay on the tester's PC.
+
+| Field | Value |
+|---|---|
+| Version | 0.9.17 |
+| Commit | abcdef0123 |
+| Build | release |
+| Crash | Native exception 0xC0000005 |
+| Exit code | 0xC0000005 (access violation) |
+| Session duration | 1843 s |
+| Window | answering until the end |
+| System | Windows 11 Pro (26200, x86_64) |
+| CPU | AMD Ryzen 7 7800X3D 8-Core Processor (16 threads) |
+| PC memory total (MB) | 32680 |
+| GPU | AMD Radeon RX 7800 XT (Vulkan, driver AMD proprietary driver 26.10.2 (LLPC), memory 16368 MB dedicated) |
+| Vulkan layers installed | VK_LAYER_VALVE_steam_overlay,VK_LAYER_OBS_HOOK |
+| Stack walk | finished |
+
+### Stack
+
+```text
+00 aurora_viewer+0x1b2c3d4
+01 aurora_viewer+0x1b2a010
+02 aurora_viewer+0x90f7e2
+03 kernel32+0x2dda7
+04 ntdll+0x7ee4c
+```
+
+### Modules
+
+```text
+aurora_viewer id=0A1B2C3D4E5F60718293A4B5C6D7E8F91 code=6900000Ac5e0000
+kernel32 id=0123456789ABCDEF0123456789ABCDEF1 code=6712ABCD3f0000
+ntdll id=FEDCBA9876543210FEDCBA98765432101 code=6712ABCE1f8000
+```
+
+### Last state
+
+Noted by the viewer every few seconds.
+
+| | |
+|---|---|
+| Screen | world |
+| Frame rate | 118 |
+| Frame time (ms) | 8.4 |
+| Window size | 2560x1440 |
+| Graphics preset | high |
+| Memory (MB) | 5120 |
+| Video memory used / budget (MB) | 9120/15280 |
+| Texture memory pressure | no |
+| Objects | 8412 |
+| Avatars | 23 |
+| Window state | focused |
+| Effects on (graphics switches) | shadows3,contact-shadows,ao-gtao2,aa-smaa,scale100,draw192 |
+| Graphics options (switches on, levels; fractions in hundredths) | aa3,scale100,vsync,draw192,shadows3,contact-shadows,gtao2 |
+
+### Recent warnings and errors
+
+Time before the end of the log, level, Rust module and kind; the messages stay on the tester's PC.
+
+```text
+-62 s | WARN | aurora_net::caps | timeout (x2)
+-3 s | WARN | aurora_render::main_thread | GPU validation error
+```

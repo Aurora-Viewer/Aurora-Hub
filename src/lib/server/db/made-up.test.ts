@@ -1,7 +1,7 @@
 import { eq, isNull } from 'drizzle-orm';
 import { expect, it } from 'vitest';
 import { fillWithMadeUpPosts } from './made-up.ts';
-import { epic, feedComment, feedPost, person, post, setting, task } from './schema.ts';
+import { crash, epic, feedComment, feedPost, person, post, setting, task } from './schema.ts';
 import { openForTests } from './testing.ts';
 
 it('new made-up posts take the place of the old ones, and nothing else', async () => {
@@ -14,7 +14,15 @@ it('new made-up posts take the place of the old ones, and nothing else', async (
 		.insert(post)
 		.values({ kind: 'idea', title: 'A real one', body: 'x', authorId: someone?.id });
 	await db.insert(feedPost).values({ body: 'A real one', authorId: someone?.id });
-	const wall = async () => [await db.$count(feedPost), await db.$count(feedComment)];
+	const at = new Date();
+	await db
+		.insert(crash)
+		.values({ signature: 'a real one', kind: 'freeze', firstAt: at, lastAt: at });
+	const wall = async () => [
+		await db.$count(feedPost),
+		await db.$count(feedComment),
+		await db.$count(crash)
+	];
 	const before = await wall();
 	await db.insert(task).values({ title: 'A real task', authorId: someone?.id });
 	const [posts, tasks, epics, people] = [
@@ -40,4 +48,5 @@ it('new made-up posts take the place of the old ones, and nothing else', async (
 	expect(await wall()).toEqual(before);
 	expect(await db.$count(feedPost, eq(feedPost.body, 'A real one'))).toBe(1);
 	expect(await db.$count(task, eq(task.title, 'A real task'))).toBe(1);
+	expect(await db.$count(crash, eq(crash.signature, 'a real one'))).toBe(1);
 }, 60_000);

@@ -1,8 +1,8 @@
 import type { Answered, WayOut } from '../way-out.ts';
 
 // A made-up Claude, for a PC and for the tests: it knows a few posts of src/lib/server/db/made-up.ts
-// said in other words, and what a new post looks like by the words in it. It is not in the version that
-// goes online.
+// said in other words, what a new post looks like by the words in it, and what a crash could be called.
+// It is not in the version that goes online.
 
 interface Knows {
 	/** What someone writes. */
@@ -79,6 +79,20 @@ function look({ title, body }: Look, pictures: number) {
 	};
 }
 
+interface Crash {
+	kind: string;
+	where: string[];
+}
+
+/** What a group of crashes is called: src/lib/server/ai/crash.ts. */
+function name({ kind, where }: Crash) {
+	const place = where.find((one) => !one.startsWith('unsymbolized')) ?? 'an unknown place';
+	return {
+		title: `The viewer stops at ${place}`,
+		says: `All its reports are of the kind “${kind}” and stop at the same place.`
+	};
+}
+
 /** Those of the posts that say the same. A post is never asked about itself. */
 function findSame(asked: string, posts: [number, string, string][]) {
 	const [, written = '', language = ''] =
@@ -118,18 +132,22 @@ export const pretendClaude: WayOut = (_, { path, headers = {}, body }) => {
 		const content = messages[0]?.content ?? [];
 		const asked = content.at(-1)?.text ?? '';
 		const [, seen] = /^The post:\n(.*)$/.exec(asked) ?? [];
+		const [, crashed] = /^The crash:\n(.*)$/.exec(asked) ?? [];
 		const pictures = content.filter(({ type }) => type === 'image').length;
-		const posts = (seen ? '' : (system.at(-1)?.text ?? ''))
+		const posts = (seen || crashed ? '' : (system.at(-1)?.text ?? ''))
 			.split('\n')
 			.slice(1)
 			.map((line) => JSON.parse(line) as [number, string, string]);
-		const said = seen ? look(JSON.parse(seen) as Look, pictures) : findSame(asked, posts);
+		const answered = () => {
+			if (crashed) return name(JSON.parse(crashed) as Crash);
+			return seen ? look(JSON.parse(seen) as Look, pictures) : findSame(asked, posts);
+		};
 		return answer(200, {
 			id: 'msg_made_up',
 			type: 'message',
 			role: 'assistant',
 			model: 'made-up',
-			content: [{ type: 'text', text: JSON.stringify(said) }],
+			content: [{ type: 'text', text: JSON.stringify(answered()) }],
 			stop_reason: 'end_turn',
 			usage: {
 				input_tokens: 200,

@@ -6,6 +6,7 @@ import { addPost } from '../posting.ts';
 import { wordsToKeep } from '../words.ts';
 import type { Database } from './index.ts';
 import { addMadeUpTasks } from './made-up-tasks.ts';
+import { fillWithMadeUpCrashes } from './made-up-crashes.ts';
 import {
 	comment,
 	epic,
@@ -25,10 +26,10 @@ import {
 // nothing was really reported: never copy a real post, name or place into this file.
 
 /**
- * Change it with what is below, and in made-up-tasks.ts: a PC and the test site then get the new posts
+ * Change it with what is below, and in made-up-tasks.ts and made-up-crashes.ts: a PC and the test site then get the new posts
  * for the old ones.
  */
-const EDITION = '8';
+const EDITION = '9';
 
 interface MadeUpPost {
 	kind: Kind;
@@ -758,5 +759,8 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 					}))
 				);
 		}
+
+		const problem = posts[POSTS.findIndex(({ title }) => title.startsWith('Inventory window'))];
+		await fillWithMadeUpCrashes(step, team?.id, problem?.id, now);
 	});
 }

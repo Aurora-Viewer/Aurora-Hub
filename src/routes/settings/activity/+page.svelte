@@ -1,9 +1,16 @@
 <script lang="ts">
 	import IconEmpty from '@tabler/icons-svelte/icons/history';
 	import type { Deed } from '#lib/activity.ts';
-	import { epicAddress, postAddress, settingsAddress, taskAddress } from '#lib/address.ts';
+	import {
+		crashAddress,
+		epicAddress,
+		postAddress,
+		settingsAddress,
+		taskAddress
+	} from '#lib/address.ts';
 	import { ROWS_PER_PAGE } from '#lib/board.ts';
 	import EmptyList from '#lib/components/EmptyList.svelte';
+	import { callCrash } from '#lib/crashes.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { PageProps } from './$types';
 
@@ -83,6 +90,12 @@
 				return tasks.log.epicClosed;
 			case 'take-work':
 				return work.log.taking(deed.on);
+			case 'crash': {
+				const { log } = i18n.t.crashes;
+				if (deed.what === 'linked') return log.linked(deed.problem);
+				if (deed.what === 'driver' || deed.what === 'open') return log[deed.what];
+				return log[deed.what](deed.text ?? '');
+			}
 		}
 	}
 </script>
@@ -111,6 +124,10 @@
 						<a href={taskAddress(deed.task.id)}>{deed.task.title}</a>
 					{:else if 'task' in deed}
 						<p class="gone">{deed.task.title}</p>
+					{:else if deed.is === 'crash'}
+						<a href={crashAddress(deed.crash.id)}>
+							{callCrash(i18n.t.crashes.kinds, deed.crash)}
+						</a>
 					{/if}
 				</div>
 				<time datetime={at.toISOString()}>{i18n.t.ago(at, data.now)}</time>

@@ -10,6 +10,7 @@ import type { Database } from '../db/index.ts';
 import {
 	aiLook,
 	aiMonth,
+	crash,
 	epic,
 	lookAlike,
 	person,
@@ -162,6 +163,7 @@ beforeEach(async () => {
 	await db.delete(post);
 	await db.delete(task);
 	await db.delete(epic);
+	await db.delete(crash);
 	await db.delete(setting);
 	await db.delete(aiMonth);
 	instead = undefined;

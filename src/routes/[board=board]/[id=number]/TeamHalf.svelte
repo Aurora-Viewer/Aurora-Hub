@@ -13,6 +13,7 @@
 	import IconLink from '@tabler/icons-svelte/icons/link';
 	import IconMerge from '@tabler/icons-svelte/icons/git-merge';
 	import IconMessage from '@tabler/icons-svelte/icons/message';
+	import { crashAddress } from '#lib/address.ts';
 	import { STATUSES, type Answer, type Done, type Kind, type Status } from '#lib/board.ts';
 	import Asking from '#lib/components/Asking.svelte';
 	import HolderMenu from '#lib/components/HolderMenu.svelte';
@@ -23,6 +24,7 @@
 	import StatusLabel from '#lib/components/StatusLabel.svelte';
 	import TakeButton from '#lib/components/TakeButton.svelte';
 	import TeamBox from '#lib/components/TeamBox.svelte';
+	import { callCrash, type CrashLine } from '#lib/crashes.ts';
 	import type { IssueLine, Subject } from '#lib/github.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { notOnGitHub } from '#lib/i18n/not-on-github.ts';
@@ -57,12 +59,14 @@
 		work: PostWork;
 		/** For who manages tasks. */
 		plan: Plan | undefined;
+		/** For who may see them. */
+		crashes: CrashLine[];
 		/** A question already waits for an answer. */
 		asking: boolean;
 		done: Done | undefined;
 		ondone: (answer: Answer | undefined) => void;
 	}
-	let { post, now, who, github, labels, freeze, work, plan, asking, done, ondone }: Props =
+	let { post, now, who, github, labels, freeze, work, plan, crashes, asking, done, ondone }: Props =
 		$props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.teamHalf);
@@ -202,6 +206,15 @@
 		{#if issue}<IssueLink {issue} {who} send={act} />{/if}
 	</div>
 	{#if issue}<IssueHints {issue} {who} mine={work.mine} />{/if}
+
+	{#each crashes as crash (crash.id)}
+		<p class="hint">
+			<a href={crashAddress(crash.id)}>
+				{i18n.t.crashes.onProblem(crash.reports)}
+				{#if crashes.length > 1}· {callCrash(i18n.t.crashes.kinds, crash)}{/if}
+			</a>
+		</p>
+	{/each}
 
 	{#if work.highlight}
 		<p class="important">

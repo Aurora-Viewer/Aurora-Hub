@@ -153,6 +153,11 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   under it, on the page background.
 - **Epics**: rows, with who answers for it and a thin bar with "4 of 9 done". The page of an epic is
   a decision card too; under it are its items in rows, and what looks for others to add.
+- **Crashes**: the figures and three charts in one `surface` card, then one row per group: the title,
+  one meta line, the status, the count. An open row is a decision card in its place in the list. Its
+  status is then beside the decisions only. A stack is folded, in a monospace block on `field`.
+- **Chart**: bars in one colour, `violet` on a `surface-2` line that is the total, each with its name
+  and its number above it. Never more than six bars: the others are together in the last one.
 - **Tabs**: 17/24 600, a 3 px violet line on a `divider` baseline, arrow keys. Tabs with an address
   of their own, as in the profile, are links.
 - **Members**: one row each, with the photo, the name, one meta line, and the menu of their role on the
@@ -211,6 +216,15 @@ The same words, colours and icons everywhere. Icons are from [Tabler](https://ta
 | `fixed` | `success` | `circle-check` |
 | `released` | `success` | `rocket` |
 | `declined` | `text-3` on `surface-2`, never red | `circle-minus` |
+
+Those of a group of crashes:
+
+| Key | Colour | Icon |
+|---|---|---|
+| `open` | `text-2` | `circle-dot` |
+| `driver` | `indigo` | `cpu` |
+| `fixed` | `success` | `circle-check` |
+| `back` | `amber` | `refresh-alert` |
 
 ## 6. Accessibility
 

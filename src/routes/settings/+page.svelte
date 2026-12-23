@@ -180,6 +180,11 @@
 		/>
 		{#if data.ai.is === 'connected'}{@render value('ai-dollars')}{/if}
 	</section>
+
+	<section aria-labelledby="crashes-title">
+		<h2 id="crashes-title">{i18n.t.teamPages.crashes}</h2>
+		{@render value('crash-months')}
+	</section>
 </div>
 
 <style>

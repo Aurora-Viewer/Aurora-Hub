@@ -1,5 +1,6 @@
 import IconSettings from '@tabler/icons-svelte/icons/adjustments-horizontal';
 import IconCalendar from '@tabler/icons-svelte/icons/calendar-event';
+import IconCrashes from '@tabler/icons-svelte/icons/device-desktop-x';
 import IconModeration from '@tabler/icons-svelte/icons/clipboard-check';
 import IconReviews from '@tabler/icons-svelte/icons/git-pull-request';
 import IconInbox from '@tabler/icons-svelte/icons/inbox';
@@ -22,6 +23,7 @@ const PAGES = [
 	{ name: 'reviews', address: '/reviews', right: 'answer-reviews', icon: IconReviews },
 	{ name: 'calendar', address: '/calendar', right: 'calendar', icon: IconCalendar },
 	{ name: 'releases', address: '/releases', right: 'releases', icon: IconReleases },
+	{ name: 'crashes', address: '/crashes', right: 'crashes', icon: IconCrashes },
 	{ name: 'members', address: '/members', right: 'members', icon: IconMembers },
 	{ name: 'settings', address: '/settings', right: 'settings', icon: IconSettings }
 ] as const satisfies {

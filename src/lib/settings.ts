@@ -15,13 +15,15 @@ export const SETTINGS = {
 	/** The votes that make the queue ask whether the team will do it. */
 	'votes-ready': { usual: 10, choices: [5, 10, 20, 50, 100] },
 	/** The most the AI costs in a month, in dollars. */
-	'ai-dollars': { usual: 20, choices: [5, 10, 20, 50, 100] }
+	'ai-dollars': { usual: 20, choices: [5, 10, 20, 50, 100] },
+	/** How many months a crash report is kept. */
+	'crash-months': { usual: 6, choices: [1, 3, 6, 12, 24] }
 } as const;
 
 export type SettingName = keyof typeof SETTINGS;
 export const SETTING_NAMES = Object.keys(SETTINGS) as SettingName[];
 export type Settings = Record<SettingName, number>;
-/** Those about posts. The other one is beside the AI. */
+/** Those about posts. The others are beside what they are about. */
 export const POST_SETTINGS = ['hold-days', 'most-waiting', 'posts-an-hour', 'votes-ready'] as const;
 
 /** What the last button of the settings did, or why it did not. */

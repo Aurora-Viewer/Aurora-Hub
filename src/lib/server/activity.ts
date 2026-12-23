@@ -1,4 +1,4 @@
-import { desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { LABEL_CHANGES, type ActivityRow, type Deed } from '../activity.ts';
 import { ROLES, SWITCHES } from '../roles.ts';
@@ -6,6 +6,8 @@ import { SETTING_NAMES } from '../settings.ts';
 import type { Database } from './db/index.ts';
 import {
 	change,
+	crash,
+	crashDecision,
 	decision,
 	epic,
 	issue,
@@ -198,6 +200,36 @@ async function readEpicsDone(db: Database, rows: number): Promise<ActivityRow[]>
 	return (await Promise.all([select('epic-made'), select('epic-closed')])).flat();
 }
 
+async function readCrashDecisions(db: Database, rows: number): Promise<ActivityRow[]> {
+	const title = sql<string | null>`(
+		select text from ${crashDecision} as named
+		where named.crash_id = ${crash.id} and named.what = 'named' and named.undone_at is null
+		order by named.id desc limit 1
+	)`;
+	const found = await db
+		.select({ made: crashDecision, crash, title, who: person.username })
+		.from(crashDecision)
+		.innerJoin(crash, eq(crash.id, crashDecision.crashId))
+		.leftJoin(person, eq(person.id, crashDecision.personId))
+		.orderBy(desc(crashDecision.createdAt), desc(crashDecision.id))
+		.where(ne(crashDecision.what, 'back'))
+		.limit(rows);
+	return found.flatMap(({ made, crash: { id, kind, place, aiTitle }, title, who }) => {
+		const { what, text, postId: problem, undoneAt } = made;
+		if (what === 'back') return [];
+		const named = { id, kind, place, title: title ?? aiTitle, byAi: title === null && !!aiTitle };
+		const deed: Deed = {
+			is: 'crash',
+			what,
+			crash: named,
+			text,
+			problem,
+			undone: undoneAt !== null
+		};
+		return { key: `crash ${String(made.id)}`, who, at: made.createdAt, deed };
+	});
+}
+
 type Changed = typeof change.$inferSelect;
 
 /** Nothing for a role, a right or a setting that this version of the hub does not know. */
@@ -271,7 +303,8 @@ export async function readActivity(
 		readIssues(db, rows + 1),
 		readWorkDone(db, rows + 1),
 		readTasksDone(db, rows + 1),
-		readEpicsDone(db, rows + 1)
+		readEpicsDone(db, rows + 1),
+		readCrashDecisions(db, rows + 1)
 	]);
 	const all = found.flat().sort((a, b) => b.at.getTime() - a.at.getTime());
 	return { rows: all.slice(0, rows), more: all.length > rows };

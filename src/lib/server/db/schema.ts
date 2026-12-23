@@ -21,6 +21,7 @@ import {
 import { CHANGES } from '../../activity.ts';
 import { HIDDEN, KINDS, STATUSES } from '../../board.ts';
 import { EVENT_KINDS } from '../../calendar.ts';
+import { COUNTED, CRASH_DECISIONS, CRASH_KINDS } from '../../crashes.ts';
 import { LABEL_COLOURS } from '../../labels.ts';
 import { DECISIONS } from '../../moderation.ts';
 import { MARKS } from '../../progress.ts';
@@ -1113,3 +1114,97 @@ export const calendarLink = pgTable('calendar_link', {
 	locale: text('locale', { enum: LOCALES }).notNull(),
 	createdAt
 });
+
+/**
+ * Crashes of the viewer that look the same: src/lib/server/crashes. Only who has the right to see them
+ * gets any of these tables.
+ */
+export const crash = pgTable(
+	'crash',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		/** What makes two crashes the same one: src/lib/server/crashes/signature.ts. */
+		signature: text('signature').notNull().unique(),
+		kind: text('kind', { enum: CRASH_KINDS }).notNull(),
+		place: text('place'),
+		keys: words('keys'),
+		/** False when its reports say too little to be sure that it is one crash. */
+		whole: boolean('whole').notNull().default(true),
+		firstAt: timestamp('first_at', { withTimezone: true }).notNull(),
+		lastAt: timestamp('last_at', { withTimezone: true }).notNull(),
+		/** What the AI calls it, and what it looks like: src/lib/server/ai/crash.ts. */
+		aiTitle: text('ai_title'),
+		aiSays: text('ai_says'),
+		/** How many times the hub asked, and when it last did. */
+		tries: integer('tries').notNull().default(0),
+		triedAt: timestamp('tried_at', { withTimezone: true })
+	},
+	(table) => [index('crash_first_idx').on(table.firstAt)]
+);
+
+/** One report, kept for a while: a founder chooses how long. It says nothing of who sent it. */
+export const crashReport = pgTable(
+	'crash_report',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		crashId: integer('crash_id')
+			.notNull()
+			.references(() => crash.id, { onDelete: 'cascade' }),
+		/** Made from its text, so that a report that is sent twice counts once. */
+		digest: text('digest').notNull().unique(),
+		version: text('version').notNull(),
+		system: text('system').notNull(),
+		card: text('card').notNull(),
+		/** The vendor and the generation of the card. */
+		family: text('family').notNull(),
+		driver: text('driver'),
+		/** The settings that were on. */
+		settings: words('settings'),
+		/** All that was read of it. */
+		text: text('text').notNull(),
+		createdAt
+	},
+	(table) => [
+		index('crash_report_crash_idx').on(table.crashId, table.createdAt),
+		index('crash_report_created_idx').on(table.createdAt)
+	]
+);
+
+/** How many reports came from a version, a vendor of graphics cards or a system. They stay for good. */
+export const crashCount = pgTable(
+	'crash_count',
+	{
+		crashId: integer('crash_id')
+			.notNull()
+			.references(() => crash.id, { onDelete: 'cascade' }),
+		what: text('what', { enum: COUNTED }).notNull(),
+		name: text('name').notNull(),
+		reports: integer('reports').notNull()
+	},
+	(table) => [primaryKey({ columns: [table.crashId, table.what, table.name] })]
+);
+
+/** What someone decided about a group. One that was taken back stays, for the activity log. */
+export const crashDecision = pgTable(
+	'crash_decision',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		crashId: integer('crash_id')
+			.notNull()
+			.references(() => crash.id, { onDelete: 'cascade' }),
+		what: text('what', { enum: CRASH_DECISIONS }).notNull(),
+		/** The problem it is about from then on. Empty when it is about none any more. */
+		postId: integer('post_id').references(() => post.id, { onDelete: 'set null' }),
+		/** Its title, or the version that has the fix, or the one it came back in. */
+		text: text('text'),
+		// Empty when the hub said it, or once their account is deleted.
+		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
+		createdAt,
+		undoneAt: timestamp('undone_at', { withTimezone: true })
+	},
+	(table) => [
+		index('crash_decision_crash_idx').on(table.crashId),
+		index('crash_decision_post_idx').on(table.postId),
+		index('crash_decision_person_idx').on(table.personId)
+	]
+);
