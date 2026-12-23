@@ -1,5 +1,6 @@
 import { generateKeyPairSync } from 'node:crypto';
 import type { Answered, Asked, WayOut } from '../way-out.ts';
+import { pretendChanges } from './pretend-changes.ts';
 
 // GitHub on a PC, where the hub never reaches the real one: it says yes to everything, and forgets
 // it all when the hub stops. Its issues begin at 101, and two are there already: 7, and 9, which someone
@@ -241,6 +242,8 @@ const ANSWERS: [
 	[
 		/^POST \/graphql$/,
 		(_, body) => {
+			const changes = pretendChanges(body);
+			if (changes) return answer(200, changes);
 			const { query } = body as { query: string };
 			const issues = query.matchAll(/(i\d+): issue\(number: (\d+)\)/g);
 			const pulls = query.matchAll(/(p\d+): pullRequest\(number: (\d+)\)/g);

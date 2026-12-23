@@ -17,8 +17,10 @@ export const CHANGES = [
 	'photo',
 	'take-work',
 	'freeze',
+	'freeze-every-week',
 	'label',
-	'feed'
+	'feed',
+	'release'
 ] as const;
 
 /** A label of the team is new, is gone, or can start during a bugfix freeze or no more. */
@@ -72,9 +74,12 @@ export type Deed =
 	/** The project the hub is connected to, or was. */
 	| { is: 'github'; project: string; connected: boolean }
 	| { is: 'ai'; connected: boolean }
-	/** Until a day, or until a founder turns it off. */
-	| { is: 'freeze'; on: boolean; until: Date | null }
+	/** Until a day, or until a founder turns it off. The hub does it by itself too. */
+	| { is: 'freeze'; on: boolean; until: Date | null; byItself: boolean }
+	| { is: 'freeze-every-week'; on: boolean }
 	| { is: 'label'; name: string; did: LabelChange }
+	/** In the calendar. New without a before, gone without an after. */
+	| { is: 'release'; before: Date | null; after: Date | null; many: boolean }
 	/** Who works on something, and whose work it was about. */
 	| ({ is: Work; username: string | null; undone: boolean } & WorkNamed)
 	| { is: 'task-made' | 'task-removed'; task: TaskNamed }

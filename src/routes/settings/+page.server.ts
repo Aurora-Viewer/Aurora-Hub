@@ -1,16 +1,18 @@
 import { fail } from '@sveltejs/kit';
 import { typed } from '#lib/form.ts';
 import { GITHUB_CAME } from '#lib/github.ts';
-import { readFreezeUntil, releaseDays, writeFreeze } from '#lib/labels.ts';
+import { readFreezeUntil, writeFreeze } from '#lib/labels.ts';
 import { loadMessages } from '#lib/i18n/index.ts';
 import { database } from '#lib/server/db/index.ts';
 import { disconnect, readMeans, readState } from '#lib/server/github/connection.ts';
 import { wordOf } from '#lib/server/github/state.ts';
 import { connectAi, disconnectAi, readAiMeans, readAiState } from '#lib/server/ai/connection.ts';
 import { readFreeze, setFreeze } from '#lib/server/freeze.ts';
+import { readEveryWeek, setEveryWeek } from '#lib/server/freeze-week.ts';
 import { allowed } from '#lib/server/guard.ts';
 import { allowLabel, readLabels } from '#lib/server/labels.ts';
 import { readAvatarKey } from '#lib/server/members.ts';
+import { readReleaseDays } from '#lib/server/releases.ts';
 import { readSettings, setSetting } from '#lib/server/settings.ts';
 import { secondLife } from '#lib/server/sign-in/in-world.ts';
 import { ObjectAway } from '#lib/server/sign-in/relay.ts';
@@ -31,9 +33,11 @@ export const load: PageServerLoad = async (event) => {
 		readAiMeans()
 	]);
 	const now = new Date();
-	const [values, freeze, labels, github, ai] = await Promise.all([
+	const freeze = await readFreeze(db, now);
+	const [values, days, everyWeek, labels, github, ai] = await Promise.all([
 		readSettings(db),
-		readFreeze(db, now),
+		readReleaseDays(db, freeze?.until, now),
+		readEveryWeek(db),
 		readLabels(db),
 		readState(db, means, wordOf(event)),
 		readAiState(db, aiMeans)
@@ -41,7 +45,7 @@ export const load: PageServerLoad = async (event) => {
 	const came = GITHUB_CAME.find((one) => one === event.url.searchParams.get('github'));
 	return {
 		values,
-		freeze: { value: writeFreeze(freeze), days: releaseDays(now) },
+		freeze: { value: writeFreeze(freeze), days, everyWeek },
 		kinds: labels.filter(({ isKind }) => isKind),
 		object: world.presence(),
 		github,
@@ -70,11 +74,20 @@ export const actions: Actions = {
 		const after = typed(form, 'value');
 		const now = new Date();
 		const until = readFreezeUntil(after, now);
+		const db = await database();
 		// One of the days of the menu, and nothing further away.
-		const known = releaseDays(now).some((day) => day.getTime() === until?.until?.getTime());
+		const days = await readReleaseDays(db, (await readFreeze(db, now))?.until, now);
+		const known = days.some((day) => day.getTime() === until?.until?.getTime());
 		if (after !== 'off' && after !== 'on' && !known) return refuse(400, { why: 'failed' });
-		const before = await setFreeze(await database(), founder, until, now);
+		const before = await setFreeze(db, founder, until, now);
 		return say({ freeze: { before, after }, undone: typed(form, 'undo') === 'yes' });
+	},
+
+	everyWeek: async (event) => {
+		const founder = allowed(event, 'freeze');
+		const wanted = typed(await event.request.formData(), 'wanted') === 'yes';
+		await setEveryWeek(await database(), founder, wanted);
+		return say({ everyWeek: wanted });
 	},
 
 	allow: async (event) => {

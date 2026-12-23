@@ -36,6 +36,7 @@ export type HubAnswer =
 	| { ask: 'github' | 'ai' }
 	/** The bugfix freeze, as src/lib/labels.ts writes it, and what goes on meanwhile. */
 	| { freeze: { before: string; after: string }; undone: boolean }
+	| { everyWeek: boolean }
 	| { allowed: number }
 	| { why: 'failed' };
 

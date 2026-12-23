@@ -11,6 +11,7 @@
 	import { postingAddress, pullsAddress, signInAddress } from '#lib/address.ts';
 	import logo from '#lib/assets/aurora-logo.svg';
 	import type { BellLine } from '#lib/bell.ts';
+	import type { Reminder } from '#lib/calendar.ts';
 	import { kindOf, type Board } from '#lib/board.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { Locale } from '#lib/i18n/index.ts';
@@ -19,6 +20,7 @@
 	import AccountMenu from './AccountMenu.svelte';
 	import Bell from './Bell.svelte';
 	import LanguageMenu from './LanguageMenu.svelte';
+	import NextEvent from './NextEvent.svelte';
 	import { isTeamPage, teamPagesFor, type Waiting } from './team-pages.ts';
 	import TeamLinks from './TeamLinks.svelte';
 	import TeamMenu from './TeamMenu.svelte';
@@ -31,8 +33,12 @@
 		waiting: Waiting;
 		/** They linked their GitHub account. */
 		gitHub: boolean;
+		/** The next event of the calendar, for who opens it. */
+		next: Reminder | undefined;
+		/** Its hour is theirs, and not the team's. */
+		hoursKnown: boolean;
 	}
-	let { locale, person, bell, waiting, gitHub }: Props = $props();
+	let { locale, person, bell, waiting, gitHub, next, hoursKnown }: Props = $props();
 	const i18n = getI18n();
 
 	const sections: { board: Board; icon: typeof IconBug }[] = [
@@ -94,6 +100,7 @@
 				<TeamMenu pages={teamPages} {waiting} here={isTeamPage(page.route.id)} />
 			{/if}
 		</nav>
+		{#if next}<div class="next"><NextEvent {next} known={hoursKnown} /></div>{/if}
 		<div class="right">
 			<div class="wide"><LanguageMenu {locale} /></div>
 			{#if person && page.route.id !== '/post'}
@@ -125,6 +132,7 @@
 			</button>
 		</div>
 		<div id="header-sheet" class="sheet" hidden={!open}>
+			{#if next}<NextEvent {next} known={hoursKnown} />{/if}
 			<nav aria-label={i18n.t.header.sections}>{@render links()}</nav>
 			{#if teamPages.length > 0}
 				<nav class="sheet-team" aria-labelledby="sheet-team">
@@ -205,15 +213,28 @@
 	}
 
 	.right {
+		flex: 1 1 0;
 		min-width: 0;
-		margin-left: auto;
 		display: flex;
 		align-items: center;
+		justify-content: flex-end;
 		gap: 12px;
 	}
 
 	.account {
 		min-width: 0;
+	}
+
+	/* It gives way to the rest of the bar. */
+	.next {
+		flex: 0 1 auto;
+		min-width: 0;
+		margin-left: auto;
+	}
+
+	.next + .right {
+		flex: none;
+		max-width: 50%;
 	}
 
 	.sheet-account {
@@ -259,6 +280,18 @@
 
 	.sheet {
 		display: none;
+	}
+
+	/* No room for the next event in the bar: src/routes/+layout.svelte has a line for it. */
+	@media (max-width: 1599.98px) {
+		.next {
+			display: none;
+		}
+
+		.next + .right {
+			flex: 1 1 0;
+			max-width: none;
+		}
 	}
 
 	@media (max-width: 999.98px) {

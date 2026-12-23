@@ -1,10 +1,12 @@
 import IconSettings from '@tabler/icons-svelte/icons/adjustments-horizontal';
+import IconCalendar from '@tabler/icons-svelte/icons/calendar-event';
 import IconModeration from '@tabler/icons-svelte/icons/clipboard-check';
 import IconReviews from '@tabler/icons-svelte/icons/git-pull-request';
 import IconInbox from '@tabler/icons-svelte/icons/inbox';
 import IconWork from '@tabler/icons-svelte/icons/list-check';
 import IconTasks from '@tabler/icons-svelte/icons/layout-kanban';
 import IconFeed from '@tabler/icons-svelte/icons/messages';
+import IconReleases from '@tabler/icons-svelte/icons/rocket';
 import IconMembers from '@tabler/icons-svelte/icons/users';
 import type { Reader } from '#lib/moderation.ts';
 import { can, isTeam, type Right } from '#lib/roles.ts';
@@ -18,6 +20,8 @@ const PAGES = [
 	{ name: 'moderation', address: '/moderation', right: 'moderation', icon: IconModeration },
 	{ name: 'inbox', address: '/inbox', right: 'requests', icon: IconInbox },
 	{ name: 'reviews', address: '/reviews', right: 'answer-reviews', icon: IconReviews },
+	{ name: 'calendar', address: '/calendar', right: 'calendar', icon: IconCalendar },
+	{ name: 'releases', address: '/releases', right: 'releases', icon: IconReleases },
 	{ name: 'members', address: '/members', right: 'members', icon: IconMembers },
 	{ name: 'settings', address: '/settings', right: 'settings', icon: IconSettings }
 ] as const satisfies {

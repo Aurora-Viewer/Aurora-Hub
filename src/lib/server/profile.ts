@@ -1,8 +1,10 @@
 import { and, asc, eq, inArray, isNotNull, isNull, notInArray, or, type SQL } from 'drizzle-orm';
 import { boardOf, type Kind, type PostRow } from '../board.ts';
 import { isFollowed, isShown, readRows } from './board.ts';
+import { collectEvents } from './calendar.ts';
 import type { Database } from './db/index.ts';
 import {
+	calendarEvent,
 	change,
 	comment,
 	decision,
@@ -127,6 +129,10 @@ export async function deleteAccount(db: Database, me: string): Promise<boolean> 
 		await step
 			.delete(taskComment)
 			.where(and(eq(taskComment.authorId, me), isNotNull(taskComment.removedAt)));
+		// Their other events stay: the team still meets.
+		await step
+			.delete(calendarEvent)
+			.where(and(eq(calendarEvent.personId, me), eq(calendarEvent.kind, 'away')));
 		// The tables say what goes with it: the sessions, the photo, the votes, the stars,
 		// the private requests, the GitHub account, the likes on the wall of the team.
 		await step.delete(person).where(eq(person.id, me));
@@ -165,7 +171,8 @@ export async function collectData(db: Database, me: string, site: string) {
 		teamFeed,
 		tasks,
 		saidOfTasks,
-		givenTasks
+		givenTasks,
+		calendar
 	] = await Promise.all([
 		db.select().from(person).where(eq(person.id, me)),
 		db.select().from(change).where(eq(change.aboutId, me)).orderBy(asc(change.id)),
@@ -219,7 +226,8 @@ export async function collectData(db: Database, me: string, site: string) {
 			.from(work)
 			.innerJoin(task, eq(task.id, work.taskId))
 			.where(and(eq(work.aboutId, me), isNull(work.undoneAt), isNull(task.removedAt)))
-			.orderBy(asc(work.id))
+			.orderBy(asc(work.id)),
+		collectEvents(db, me)
 	]);
 	if (!who) return undefined;
 
@@ -302,6 +310,7 @@ export async function collectData(db: Database, me: string, site: string) {
 			body
 		})),
 		requests,
+		calendar,
 		...pulls,
 		...(teamFeed && { teamFeed })
 	};

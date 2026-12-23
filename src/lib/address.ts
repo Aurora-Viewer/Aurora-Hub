@@ -13,9 +13,11 @@ import {
 	type BoardSearch,
 	type Kind
 } from './board.ts';
+import type { EventKind, Which } from './calendar.ts';
 import { writeFeedPlace, type FeedPlace } from './feed.ts';
 import type { GitHubCame, LinkingCame } from './github.ts';
 import { writeMemberSearch, type MemberSearch } from './members.ts';
+import type { Shows } from './releases.ts';
 import { writeInboxSearch, type InboxSearch, type Topic } from './requests.ts';
 import type { Role } from './roles.ts';
 import { writeTaskSearch, type TaskSearch } from './tasks.ts';
@@ -328,4 +330,44 @@ export const readPull = (params: Pick<URLSearchParams, 'get'>): number | undefin
 export function feedAddress(place: Partial<FeedPlace> = {}): ResolvedPathname {
 	const text = writeFeedPlace(place);
 	return resolve(text ? `/feed?${text}` : '/feed');
+}
+
+/** What the calendar shows: a month or a list, one event with its details, and what is asked of it. */
+interface CalendarView {
+	month?: string | undefined;
+	list?: boolean;
+	rows?: number;
+	event?: string | undefined;
+	ask?: 'change' | 'remove' | undefined;
+}
+
+export function calendarAddress(view: CalendarView = {}): ResolvedPathname {
+	const { month, list, rows = 0, event, ask } = view;
+	const params = new URLSearchParams();
+	if (list) params.set('view', 'list');
+	if (month) params.set('month', month);
+	if (rows > ROWS_PER_PAGE) params.set('rows', String(rows));
+	if (event) params.set('event', event);
+	if (event && ask) params.set('ask', ask);
+	const text = params.toString();
+	return resolve(text ? `/calendar?${text}` : '/calendar');
+}
+
+/** What goes in the next release, one list of it. */
+export function releasesAddress(shows: Shows = 'merged', rows = 0): ResolvedPathname {
+	const params = new URLSearchParams();
+	if (shows !== 'merged') params.set('show', shows);
+	if (rows > ROWS_PER_PAGE) params.set('rows', String(rows));
+	const text = params.toString();
+	return resolve(text ? `/releases?${text}` : '/releases');
+}
+
+/** The form of a new event, on that day, or of one that is there. */
+export function eventAddress(
+	asked: { day?: string; kind?: EventKind } | { event: string; which: Which }
+): ResolvedPathname {
+	const params = new URLSearchParams();
+	for (const [name, value] of Object.entries(asked)) if (value) params.set(name, value);
+	const text = params.toString();
+	return resolve(text ? `/calendar/event?${text}` : '/calendar/event');
 }

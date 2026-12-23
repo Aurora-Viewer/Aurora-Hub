@@ -7,6 +7,8 @@ import { issue, label, postLabel, setting } from './db/schema.ts';
 // The bugfix freeze (docs/SPEC.md, section 7.5): while it lasts, only some posts get an issue on GitHub.
 
 const NAME = 'freeze';
+/** In the log, when nobody did it. */
+const ITSELF = 'itself';
 
 async function readKept(db: Database): Promise<string> {
 	const [kept] = await db
@@ -28,10 +30,10 @@ export async function readFreeze(db: Database, now = new Date()): Promise<Freeze
 	return { ...on, labels: allowed.map(({ name }) => name) };
 }
 
-/** Turns it on or off, and gives how it was. */
+/** Turns it on or off, and gives how it was. Nobody does when it starts by itself. */
 export async function setFreeze(
 	db: Database,
-	by: { id: string },
+	by: { id: string } | undefined,
 	freeze: Pick<Freeze, 'until'> | undefined,
 	now = new Date()
 ): Promise<string> {
@@ -44,8 +46,26 @@ export async function setFreeze(
 			.insert(setting)
 			.values({ name: NAME, ...next })
 			.onConflictDoUpdate({ target: setting.name, set: next });
-		await keepChange(step, by, { what: 'freeze', before, after }, now);
+		const name = by ? null : ITSELF;
+		await keepChange(step, by, { what: 'freeze', name, before, after }, now);
 		return before;
+	});
+}
+
+/** The log says once that a freeze reached its end, at that moment. */
+export async function endOver(db: Database, now = new Date()): Promise<boolean> {
+	return db.transaction(async (step) => {
+		const before = await readKept(step);
+		if (before === 'off' || readFreezeUntil(before, now)) return false;
+		const ended = await step
+			.update(setting)
+			.set({ value: 'off', updatedAt: now })
+			.where(and(eq(setting.name, NAME), eq(setting.value, before)))
+			.returning({ name: setting.name });
+		if (ended.length === 0) return false;
+		const made = { what: 'freeze', name: ITSELF, before, after: 'off' } as const;
+		await keepChange(step, undefined, made, new Date(before));
+		return true;
 	});
 }
 

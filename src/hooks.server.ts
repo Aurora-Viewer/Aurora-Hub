@@ -5,6 +5,7 @@ import { startLooks } from '#lib/server/ai/look.ts';
 import { startChatNews } from '#lib/server/chat-news.ts';
 import { sessionCookie } from '#lib/server/cookies.ts';
 import { database } from '#lib/server/db/index.ts';
+import { startFreezes } from '#lib/server/freeze-week.ts';
 import { startGitHub } from '#lib/server/github/watch.ts';
 import { checkPictures } from '#lib/server/pictures.ts';
 import { secondLife } from '#lib/server/sign-in/in-world.ts';
@@ -18,6 +19,7 @@ export const init: ServerInit = async () => {
 	if (ORIGIN) startChatNews(db, world, ORIGIN);
 	startGitHub(db);
 	startLooks(db);
+	startFreezes(db);
 };
 
 /** The login object and GitHub: they say who they are first, and what they send is measured there. */

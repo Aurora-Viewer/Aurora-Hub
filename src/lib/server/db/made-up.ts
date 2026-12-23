@@ -444,7 +444,7 @@ const AUTHORS = ['nova.wren', 'juniper.vale', 'orin.moss', 'lumi.hart', 'sora.fi
 /** Someone with an account of three days. */
 const NEWCOMER = 'robin.newleaf';
 /** Someone of the team, who answers the most talked about posts. */
-const TEAM = 'kai.lumen';
+export const TEAM = 'kai.lumen';
 const COMMENTS: Record<Kind, { said: string[]; team: string }> = {
 	problem: {
 		said: [

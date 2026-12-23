@@ -185,7 +185,16 @@ for (const locale of ['en', 'fr', 'ja']) {
 			await page.locator('li summary').click();
 			await isReadable(page, 'every step, and an answered question');
 
-			for (const address of ['/moderation', '/moderation?pair=14.11']) {
+			for (const address of [
+				'/moderation',
+				'/moderation?pair=14.11',
+				'/calendar',
+				'/calendar?view=list',
+				'/calendar/event',
+				'/calendar/event?kind=away',
+				'/releases',
+				'/releases?show=planned'
+			]) {
 				await open(page, address);
 				await isReadable(page, address);
 			}

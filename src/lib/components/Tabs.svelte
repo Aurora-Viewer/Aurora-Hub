@@ -63,10 +63,15 @@
 		nav {
 			gap: 0;
 			margin-top: 24px;
+			/* Long words do not make the page wider. */
+			overflow: auto hidden;
+			scrollbar-width: none;
 		}
 
 		a {
+			margin-bottom: 0;
 			padding-inline: 12px;
+			outline-offset: -3px;
 		}
 
 		a:first-child {

@@ -71,8 +71,9 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 - **Header**: full window width, side padding `clamp(16px, 4vw, 48px)`. Logo and sections on the
   left; on the right, in this order: language, Post, bell, profile. Team members get the "Team"
   menu, opened on hover, click or Enter, and the next calendar event. There is no left side menu.
-- Where the header has no room, the next event moves to one thin line under it. With a freeze on,
-  the freeze line comes first.
+- Where the header has no room (under 1600 px), the next event moves to one thin line under it, with
+  no border of its own. With a freeze on, the freeze line comes first. Under 1200 px, the account is
+  its photo alone. A phone has the next event first in its menu.
 - **Footer**: one slim line with the disclaimer, Help, Contact the team, Privacy, Legal notice.
   "Contact the team" is not there on a page that already has it.
 
@@ -156,6 +157,12 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   Someone who gets another role stays where they are in the list until it is opened again.
 - **Chips**: 44 px high, outlined; the chosen one is `violet-soft` with a violet border. For a short
   choice under tabs.
+- **Calendar**: a month of light lines, no boxes in boxes. An event is one line: the icon and colour of
+  its kind, the hour, the title. Several days are one bar. Today is a violet number. The details open
+  in a card in their place, over the rows under them. A phone has the list of the coming days only.
+- **Releases**: one panel with the time left in big figures, and the two weeks as two bars of 48 px,
+  filled up to today: a white mark with "Today" on it. The week that is over steps back. Under it,
+  tabs with their counts over one plain list: title, who, when.
 - **Labels**: a dot of its colour and its name, never a coloured chip: colours stay for the statuses.
   To choose, they are chips of 36 px, the chosen ones as above. One that is not for this person has a
   lock in place of its dot, and a line under them says why.

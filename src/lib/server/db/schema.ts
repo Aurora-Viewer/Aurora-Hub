@@ -8,6 +8,7 @@ import {
 	foreignKey,
 	index,
 	integer,
+	jsonb,
 	pgEnum,
 	pgTable,
 	primaryKey,
@@ -19,10 +20,12 @@ import {
 } from 'drizzle-orm/pg-core';
 import { CHANGES } from '../../activity.ts';
 import { HIDDEN, KINDS, STATUSES } from '../../board.ts';
+import { EVENT_KINDS } from '../../calendar.ts';
 import { LABEL_COLOURS } from '../../labels.ts';
 import { DECISIONS } from '../../moderation.ts';
 import { MARKS } from '../../progress.ts';
 import { CHECKS, PULL_STATES, REVIEWS } from '../../pulls.ts';
+import type { Repeat } from '../../repeat.ts';
 import { TOPICS } from '../../requests.ts';
 import { ROLES } from '../../roles.ts';
 import { COLUMNS, PRIORITIES } from '../../tasks.ts';
@@ -1041,3 +1044,53 @@ export const epicItem = pgTable(
 		check('epic_item_is_one_thing', sql`num_nonnulls(${table.taskId}, ${table.postId}) = 1`)
 	]
 );
+
+/**
+ * An event of the team calendar: src/lib/server/calendar.ts. One that comes back is one row, with its
+ * rhythm. A day of it that was changed alone is a row of its own.
+ */
+export const calendarEvent = pgTable(
+	'calendar_event',
+	{
+		id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+		kind: text('kind', { enum: EVENT_KINDS }).notNull(),
+		title: text('title'),
+		text: text('text'),
+		// Its first day and its hour, as a clock says them where it was made up.
+		day: date('day').notNull(),
+		time: text('time'),
+		zone: text('zone').notNull(),
+		/** How long it lasts: in minutes with an hour, in days without one. */
+		minutes: integer('minutes'),
+		days: integer('days').notNull().default(1),
+		repeat: jsonb('repeat').$type<Repeat>(),
+		/** The days it does not come: taken away, or with a row of their own. */
+		skipped: words('skipped'),
+		/** The event this one is a day of, and which day it was there. */
+		partOf: integer('part_of').references((): AnyPgColumn => calendarEvent.id, {
+			onDelete: 'cascade'
+		}),
+		insteadOf: date('instead_of'),
+		// Who made it, or who is away.
+		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
+		createdAt,
+		/** For Undo. The row goes a little later. */
+		removedAt: timestamp('removed_at', { withTimezone: true })
+	},
+	(table) => [
+		index('calendar_event_day_idx').on(table.day),
+		index('calendar_event_part_of_idx').on(table.partOf),
+		index('calendar_event_person_idx').on(table.personId)
+	]
+);
+
+/** The private address of the calendar for someone's own app. Only its fingerprint is kept. */
+export const calendarLink = pgTable('calendar_link', {
+	personId: uuid('person_id')
+		.primaryKey()
+		.references(() => person.id, { onDelete: 'cascade' }),
+	fingerprint: text('fingerprint').notNull().unique(),
+	/** The language the events are said in. */
+	locale: text('locale', { enum: LOCALES }).notNull(),
+	createdAt
+});

@@ -1,6 +1,8 @@
 import type { LabelChange } from '../activity.ts';
 import type { Kind, Status } from '../board.ts';
+import type { EventKind, WrongField } from '../calendar.ts';
 import type { Mark } from '../progress.ts';
+import type { Repeat, RhythmName, Unit } from '../repeat.ts';
 import type { Role, Switched } from '../roles.ts';
 import type { SettingName } from '../settings.ts';
 import type { News, TaskWhat } from '../bell.ts';
@@ -9,6 +11,8 @@ import type { MyPull } from '../pulls.ts';
 import type { RequestState, Shown, Topic } from '../requests.ts';
 import type { Column, Priority } from '../tasks.ts';
 import { agoIn, countryIn, dayIn, monthIn, usedIn, weekdayIn } from './ago.ts';
+import type { Left, Shows } from '../releases.ts';
+import { daysIn, hourIn } from './days.ts';
 
 // The hub's texts in English, the language the others follow. Words: docs/SPEC.md, section 2.
 
@@ -23,6 +27,8 @@ const list = new Intl.ListFormat('en');
 const either = new Intl.ListFormat('en', { type: 'disjunction' });
 const weekday = weekdayIn('en');
 const month = monthIn('en');
+const days = daysIn('en');
+const hourOf = hourIn('en');
 const plural = (count: number, one: string, other: string) =>
 	`${number.format(count)} ${count === 1 ? one : other}`;
 
@@ -69,6 +75,8 @@ export const en = {
 		moderation: 'Moderation queue',
 		inbox: 'Inbox',
 		reviews: 'Pull requests',
+		calendar: 'Calendar',
+		releases: 'Releases',
 		members: 'Members & roles',
 		settings: 'Settings'
 	},
@@ -743,7 +751,7 @@ export const en = {
 		intro: 'What each role of the team can do. A founder can do everything, always.',
 		see: 'See them',
 		nobody: 'Nobody has this role yet.',
-		groups: { moderating: 'Moderating', posts: 'Posts', tasks: 'Tasks' },
+		groups: { moderating: 'Moderating', posts: 'Posts', tasks: 'Tasks', planning: 'Planning' },
 		rights: {
 			moderation: {
 				title: 'Moderation queue',
@@ -788,6 +796,14 @@ export const en = {
 			epics: {
 				title: 'Manage epics',
 				hint: 'Start an epic, choose what is in it, and close it.'
+			},
+			calendar: {
+				title: 'Team calendar',
+				hint: 'See the calendar and add events to it. Everyone changes their own.'
+			},
+			releases: {
+				title: 'Releases',
+				hint: 'See the next release, and what goes in it.'
 			}
 		} satisfies Record<Switched, { title: string; hint: string }>,
 		needs: (right: string) => `Switch on “${right}” first.`
@@ -835,7 +851,10 @@ export const en = {
 			on: 'No end date',
 			until: (day: Date) => `Until ${weekday(day)}`,
 			labels: 'What goes on during a freeze',
-			labelsHint: 'Posts with one of these labels. One at least.'
+			labelsHint: 'Posts with one of these labels. One at least.',
+			everyWeek: 'Freeze before each release',
+			everyWeekHint:
+				'It starts by itself with the release candidate, seven days before a release of the calendar, and ends with it.'
 		},
 		save: 'Save',
 		saved: 'Saved.',
@@ -930,10 +949,23 @@ export const en = {
 			github: (project: string, connected: boolean) =>
 				`${connected ? 'Connected' : 'Disconnected'} GitHub: ${project}`,
 			ai: (connected: boolean) => `${connected ? 'Connected' : 'Disconnected'} the AI`,
+			release: (before: Date | null, after: Date | null, many: boolean) => {
+				if (!before) return `Planned ${many ? 'releases from' : 'the release of'} ${hourOf(after)}`;
+				if (!after)
+					return `Removed ${many ? 'the releases from' : 'the release of'} ${hourOf(before)}`;
+				if (before.getTime() === after.getTime()) {
+					return `Changed how often a release comes, from ${hourOf(after)}`;
+				}
+				return `Moved ${many ? 'the releases' : 'a release'}: ${hourOf(before)} → ${hourOf(after)}`;
+			},
 			freeze: (on: boolean, until: Date | null) => {
 				if (!on) return 'Ended the bugfix freeze';
 				return `Turned on the bugfix freeze${until ? ` until ${weekday(until)}` : ''}`;
 			},
+			freezeEveryWeek: (on: boolean) =>
+				`The bugfix freeze starts by itself before each release: ${on ? 'on' : 'off'}`,
+			/** Who did it, when it goes by itself. */
+			hub: 'The hub',
 			label: {
 				added: (label) => `Added the label “${label}”`,
 				removed: (label) => `Removed the label “${label}”`,
@@ -1790,6 +1822,185 @@ export const en = {
 			post: (name: string) => `Removed a post of ${name} from the Team feed`,
 			comment: (name: string) => `Removed a comment of ${name} from the Team feed`
 		}
+	},
+
+	/** The team calendar: src/routes/calendar. */
+	calendar: {
+		title: 'Calendar',
+		days,
+		kinds: {
+			release: 'Release',
+			candidate: 'Release candidate',
+			meeting: 'Team meeting',
+			test: 'Grid test',
+			away: 'Day away'
+		} satisfies Record<EventKind, string>,
+		away: (name: string) => `${name} is away`,
+		/** Hours, of someone who reads them elsewhere than where they were said. */
+		zone: (city: string) => `Hours are those of ${city}.`,
+		there: (when: string, city: string) => `${when} in ${city}`,
+
+		today: 'Today',
+		tomorrow: 'Tomorrow',
+		thisWeek: 'This week',
+		nextWeek: 'Next week',
+		previous: 'The month before',
+		next: 'The month after',
+		view: 'Show',
+		views: { month: 'Month', list: 'List' },
+		add: 'Add an event',
+		addOn: (day: string) => `Add an event on ${day}`,
+		empty: 'Nothing is planned yet.',
+		emptyHint:
+			'A release, a team meeting, a grid test or a day away: it shows up here for the team.',
+
+		until: (day: string) => `until ${day}`,
+		wholeDay: 'The whole day',
+		repeats: ({ every, unit, weekdays, until, times }: Repeat, day: string) => {
+			const on = list.format(weekdays.map(days.weekday));
+			const often = {
+				day: every === 1 ? 'Every day' : `Every ${String(every)} days`,
+				week: `${every === 1 ? 'Every week' : `Every ${String(every)} weeks`} on ${on}`,
+				month: `${every === 1 ? 'Every month' : `Every ${String(every)} months`} on day ${String(Number(day.slice(8)))}`
+			}[unit];
+			const end = until ? `, until ${days.full(until)}` : '';
+			return `${often}${times ? `, ${plural(times, 'time', 'times')}` : end}`;
+		},
+		length: (minutes: number) => {
+			if (minutes < 60) return `${String(minutes)} min`;
+			const rest = minutes % 60;
+			return `${String(Math.floor(minutes / 60))} h${rest ? ` ${String(rest)}` : ''}`;
+		},
+		by: (name: string) => `Added by ${name}`,
+
+		change: 'Change',
+		remove: 'Remove',
+		close: 'Close',
+		cancel: 'Cancel',
+		ask: { change: 'Change which ones?', remove: 'Remove which ones?' },
+		which: { one: 'Only this one', next: 'This and the following', all: 'All of them' },
+		did: { removed: 'Removed.', undone: 'It’s back.', saved: 'Saved.' },
+		undo: 'Undo',
+		gone: 'Someone else just changed or removed this event.',
+
+		link: {
+			title: 'In your own calendar',
+			hint: 'A private link for Google Calendar, Outlook or Apple Calendar. It updates by itself.',
+			hintMade:
+				'You have a private link. If someone else saw it, make a new one: the old one stops.',
+			make: 'Make my link',
+			renew: 'Make a new link',
+			stop: 'Stop it',
+			label: 'Your private link',
+			once: 'Copy it now: the hub shows it only once.',
+			copy: 'Copy',
+			copied: 'Copied',
+			open: 'Open in my calendar app',
+			stopped: 'The link does not work any more.'
+		},
+
+		form: {
+			change: 'Change an event',
+			some: {
+				one: 'Only this one changes.',
+				next: 'This one and the following change.',
+				all: 'All of them change, the past ones too.'
+			},
+			kind: 'What is it?',
+			title: 'Title',
+			titleExample: 'e.g. Plan the next release',
+			titleHint: (kind: string) => `Leave it empty to call it “${kind}”.`,
+			day: 'Day',
+			firstDay: 'First day',
+			lastDay: 'Last day',
+			lastDayHint: 'Empty for one day.',
+			time: 'Time',
+			timeIn: (city: string) => `Time in ${city}`,
+			zone: 'Time zone',
+			whole: 'The whole day',
+			lasts: 'How long',
+			repeat: 'Repeat',
+			rhythms: {
+				never: 'Never',
+				week: 'Every week',
+				'two-weeks': 'Every 2 weeks',
+				month: 'Every month',
+				custom: 'Another rhythm'
+			} satisfies Record<RhythmName, string>,
+			every: 'Every',
+			units: { day: 'days', week: 'weeks', month: 'months' } satisfies Record<Unit, string>,
+			on: 'On these days',
+			ends: 'End',
+			endings: { never: 'Never', day: 'On a day', times: 'A number of times' },
+			until: 'Until which day',
+			times: 'How many times',
+			text: 'Details',
+			textHint: 'Optional. Only the team sees it.',
+			save: 'Save',
+			dates: 'When it is',
+			forYou: (when: string, city: string) => `For you in ${city}: ${when}`,
+			more: 'And so on.',
+			wrong: {
+				day: 'Choose a day.',
+				time: 'Choose a time.',
+				last: 'Choose a last day that comes after the first one, within 60 days.',
+				every: 'Type a number from 1 to 99.',
+				until: 'Choose a day that comes after the first one.',
+				times: 'Type a number from 1 to 200.',
+				text: 'This is too long: 1,000 characters at most.'
+			} satisfies Record<WrongField, string>
+		},
+
+		/** The bar on top. */
+		reminder: {
+			label: 'Next event',
+			when: (inDays: number, hour: string | null) => {
+				if (inDays > 1) return `in ${String(inDays)} days`;
+				return `${inDays === 1 ? 'tomorrow' : 'today'}${hour ? ` ${hour}` : ''}`;
+			},
+			now: 'now'
+		}
+	},
+
+	releases: {
+		next: 'Next release',
+		left: ({ days, hours, minutes }: Left) => {
+			if (days > 0) return `${plural(days, 'day', 'days')} ${String(hours)} h`;
+			return `${hours > 0 ? `${String(hours)} h ` : ''}${String(minutes)} min`;
+		},
+		now: 'Now',
+		inCalendar: 'See it in the calendar',
+		cycle: 'The two weeks before a release',
+		opens: 'Open to pull requests',
+		candidate: 'Release candidate, fixes only',
+		today: 'Today',
+		latest: 'Latest version',
+		beta: 'Latest beta',
+		none: 'No release is planned.',
+		noneHint: 'Usually, one comes out every two weeks, on a Thursday at 21:00 in Paris.',
+		plan: 'Plan the next release',
+
+		what: 'What goes in it',
+		shows: { merged: 'Merged', review: 'In review', planned: 'Planned' } satisfies Record<
+			Shows,
+			string
+		>,
+		empty: {
+			merged: 'Nothing was merged since the last release.',
+			review: 'No pull request waits for a review.',
+			planned: 'Nothing is planned.'
+		} satisfies Record<Shows, string>,
+		emptyHint: {
+			merged: 'Pull requests show up here once they’re merged on GitHub.',
+			review: 'Pull requests show up here once they’re open on GitHub.',
+			planned: 'A problem or an idea shows up here once the team says yes to it.'
+		} satisfies Record<Shows, string>,
+		all: 'See all on GitHub',
+		old: (ago: string) => `GitHub isn’t answering. Its last answer: ${ago}.`,
+		silent: 'GitHub isn’t answering.',
+		silentHint: 'Open this page again in a few minutes.',
+		unconnected: 'The hub isn’t connected to GitHub yet.',
+		unconnectedHint: 'A founder connects it in Settings.'
 	},
 
 	soon: {

@@ -1,4 +1,5 @@
 import { agoIn, countryIn, dayIn, monthIn, usedIn, weekdayIn } from './ago.ts';
+import { daysIn, hourIn } from './days.ts';
 import type { Messages } from './en.ts';
 
 // The hub's texts in French. Before « ? », « ! », « : » and inside the quotes, the space is one
@@ -15,6 +16,8 @@ const list = new Intl.ListFormat('fr');
 const either = new Intl.ListFormat('fr', { type: 'disjunction' });
 const weekday = weekdayIn('fr');
 const month = monthIn('fr');
+const days = daysIn('fr');
+const hourOf = hourIn('fr');
 // French counts zero as one: « 0 commentaire ».
 const plural = (count: number, one: string, other: string) =>
 	`${number.format(count)} ${count < 2 ? one : other}`;
@@ -54,6 +57,8 @@ export const fr: Messages = {
 		moderation: 'Modération',
 		inbox: 'Boîte de réception',
 		reviews: 'Pull requests',
+		calendar: 'Calendrier',
+		releases: 'Versions',
 		members: 'Membres et rôles',
 		settings: 'Réglages'
 	},
@@ -720,7 +725,12 @@ export const fr: Messages = {
 		intro: 'Ce que chaque rôle de l’équipe peut faire. Un fondateur peut toujours tout faire.',
 		see: 'Voir qui',
 		nobody: 'Personne n’a encore ce rôle.',
-		groups: { moderating: 'Modération', posts: 'Sujets', tasks: 'Tâches' },
+		groups: {
+			moderating: 'Modération',
+			posts: 'Sujets',
+			tasks: 'Tâches',
+			planning: 'Organisation'
+		},
 		rights: {
 			moderation: {
 				title: 'File de modération',
@@ -765,6 +775,14 @@ export const fr: Messages = {
 			epics: {
 				title: 'Gérer les epics',
 				hint: 'Commencer un epic, choisir ce qu’il contient, et le fermer.'
+			},
+			calendar: {
+				title: 'Calendrier de l’équipe',
+				hint: 'Voir le calendrier et y ajouter des événements. Chacun modifie les siens.'
+			},
+			releases: {
+				title: 'Versions',
+				hint: 'Voir la prochaine version d’Aurora, et ce qu’elle contient.'
 			}
 		},
 		needs: (right) => `Activez d’abord «\u00a0${right}\u00a0».`
@@ -811,7 +829,10 @@ export const fr: Messages = {
 			on: 'Sans date de fin',
 			until: (day) => `Jusqu’au ${weekday(day)}`,
 			labels: 'Ce qui continue pendant un gel',
-			labelsHint: 'Les sujets avec l’une de ces étiquettes. Une au moins.'
+			labelsHint: 'Les sujets avec l’une de ces étiquettes. Une au moins.',
+			everyWeek: 'Geler avant chaque version',
+			everyWeekHint:
+				'Il démarre tout seul avec la version candidate, sept jours avant une version du calendrier, et finit avec elle.'
 		},
 		save: 'Enregistrer',
 		saved: 'Enregistré.',
@@ -907,10 +928,23 @@ export const fr: Messages = {
 			github: (project, connected) =>
 				`GitHub ${connected ? 'connecté' : 'déconnecté'}\u00a0: ${project}`,
 			ai: (connected) => `IA ${connected ? 'connectée' : 'déconnectée'}`,
+			release: (before, after, many) => {
+				if (!before)
+					return `A prévu ${many ? 'des versions à partir du' : 'la version du'} ${hourOf(after)}`;
+				if (!after)
+					return `A retiré ${many ? 'les versions à partir du' : 'la version du'} ${hourOf(before)}`;
+				if (before.getTime() === after.getTime()) {
+					return `A changé le rythme des versions, à partir du ${hourOf(after)}`;
+				}
+				return `A déplacé ${many ? 'les versions' : 'une version'}\u00a0: ${hourOf(before)} → ${hourOf(after)}`;
+			},
 			freeze: (on, until) => {
 				if (!on) return 'A mis fin au gel des nouveautés';
 				return `A lancé le gel des nouveautés${until ? ` jusqu’au ${weekday(until)}` : ''}`;
 			},
+			freezeEveryWeek: (on) =>
+				`Le gel des nouveautés démarre tout seul avant chaque version\u00a0: ${on ? 'oui' : 'non'}`,
+			hub: 'Le hub',
 			label: {
 				added: (label) => `Étiquette «\u00a0${label}\u00a0» ajoutée`,
 				removed: (label) => `Étiquette «\u00a0${label}\u00a0» supprimée`,
@@ -1740,6 +1774,179 @@ export const fr: Messages = {
 			post: (name) => `A retiré un message de ${name} du fil de l’équipe`,
 			comment: (name) => `A retiré un commentaire de ${name} du fil de l’équipe`
 		}
+	},
+
+	calendar: {
+		title: 'Calendrier',
+		days,
+		kinds: {
+			release: 'Nouvelle version',
+			candidate: 'Version candidate',
+			meeting: 'Réunion d’équipe',
+			test: 'Test sur la grille',
+			away: 'Absence'
+		},
+		away: (name) => `Absence\u00a0: ${name}`,
+		zone: (city) => `Les heures sont celles de ${city}.`,
+		there: (when, city) => `${when} à ${city}`,
+
+		today: 'Aujourd’hui',
+		tomorrow: 'Demain',
+		thisWeek: 'Cette semaine',
+		nextWeek: 'La semaine prochaine',
+		previous: 'Le mois d’avant',
+		next: 'Le mois d’après',
+		view: 'Afficher',
+		views: { month: 'Mois', list: 'Liste' },
+		add: 'Ajouter un événement',
+		addOn: (day) => `Ajouter un événement le ${day}`,
+		empty: 'Rien n’est prévu pour l’instant.',
+		emptyHint:
+			'Une nouvelle version, une réunion, un test sur la grille ou une absence\u00a0: l’équipe le voit ici.',
+
+		until: (day) => `jusqu’au ${day}`,
+		wholeDay: 'Toute la journée',
+		repeats: ({ every, unit, weekdays, until, times }, day) => {
+			const on = list.format(weekdays.map((one) => `le ${days.weekday(one)}`));
+			const often = {
+				day: every === 1 ? 'Tous les jours' : `Tous les ${String(every)} jours`,
+				week: `${every === 1 ? 'Toutes les semaines' : `Toutes les ${String(every)} semaines`}, ${on}`,
+				month: `${every === 1 ? 'Tous les mois' : `Tous les ${String(every)} mois`}, le ${String(Number(day.slice(8)))}`
+			}[unit];
+			const end = until ? `, jusqu’au ${days.full(until)}` : '';
+			return `${often}${times ? `, ${String(times)}\u00a0fois` : end}`;
+		},
+		length: (minutes) => {
+			if (minutes < 60) return `${String(minutes)}\u00a0min`;
+			const rest = minutes % 60;
+			return `${String(Math.floor(minutes / 60))}\u00a0h${rest ? `\u00a0${String(rest)}` : ''}`;
+		},
+		by: (name) => `Ajouté par ${name}`,
+
+		change: 'Modifier',
+		remove: 'Supprimer',
+		close: 'Fermer',
+		cancel: 'Annuler',
+		ask: { change: 'Modifier lesquels\u202f?', remove: 'Supprimer lesquels\u202f?' },
+		which: { one: 'Seulement celui-ci', next: 'Celui-ci et les suivants', all: 'Tous' },
+		did: { removed: 'Supprimé.', undone: 'Il est de retour.', saved: 'Enregistré.' },
+		undo: 'Annuler',
+		gone: 'Quelqu’un vient de modifier ou de supprimer cet événement.',
+
+		link: {
+			title: 'Dans votre propre calendrier',
+			hint: 'Un lien privé pour Google Agenda, Outlook ou Calendrier d’Apple. Il se met à jour tout seul.',
+			hintMade:
+				'Vous avez un lien privé. Si quelqu’un d’autre l’a vu, créez-en un nouveau\u00a0: l’ancien s’arrête.',
+			make: 'Créer mon lien',
+			renew: 'Créer un nouveau lien',
+			stop: 'L’arrêter',
+			label: 'Votre lien privé',
+			once: 'Copiez-le maintenant\u00a0: le hub ne le montre qu’une fois.',
+			copy: 'Copier',
+			copied: 'Copié',
+			open: 'Ouvrir dans mon calendrier',
+			stopped: 'Le lien ne marche plus.'
+		},
+
+		form: {
+			change: 'Modifier un événement',
+			some: {
+				one: 'Seul celui-ci change.',
+				next: 'Celui-ci et les suivants changent.',
+				all: 'Tous changent, ceux du passé aussi.'
+			},
+			kind: 'Qu’est-ce que c’est\u202f?',
+			title: 'Titre',
+			titleExample: 'ex. Préparer la prochaine version',
+			titleHint: (kind) => `Laissez vide pour l’appeler «\u00a0${kind}\u00a0».`,
+			day: 'Jour',
+			firstDay: 'Premier jour',
+			lastDay: 'Dernier jour',
+			lastDayHint: 'Vide pour un seul jour.',
+			time: 'Heure',
+			timeIn: (city) => `Heure à ${city}`,
+			zone: 'Fuseau horaire',
+			whole: 'Toute la journée',
+			lasts: 'Durée',
+			repeat: 'Répéter',
+			rhythms: {
+				never: 'Jamais',
+				week: 'Toutes les semaines',
+				'two-weeks': 'Toutes les 2 semaines',
+				month: 'Tous les mois',
+				custom: 'Un autre rythme'
+			},
+			every: 'Tous les',
+			units: { day: 'jours', week: 'semaines', month: 'mois' },
+			on: 'Ces jours-là',
+			ends: 'Fin',
+			endings: { never: 'Jamais', day: 'À une date', times: 'Un nombre de fois' },
+			until: 'Jusqu’à quel jour',
+			times: 'Combien de fois',
+			text: 'Détails',
+			textHint: 'Facultatif. Seule l’équipe les voit.',
+			save: 'Enregistrer',
+			dates: 'Quand c’est',
+			forYou: (when, city) => `Pour vous à ${city}\u00a0: ${when}`,
+			more: 'Et ainsi de suite.',
+			wrong: {
+				day: 'Choisissez un jour.',
+				time: 'Choisissez une heure.',
+				last: 'Choisissez un dernier jour après le premier, à 60 jours au plus.',
+				every: 'Tapez un nombre de 1 à 99.',
+				until: 'Choisissez un jour après le premier.',
+				times: 'Tapez un nombre de 1 à 200.',
+				text: 'C’est trop long\u00a0: 1\u202f000 caractères au plus.'
+			}
+		},
+
+		reminder: {
+			label: 'Prochain événement',
+			when: (inDays, hour) => {
+				if (inDays > 1) return `dans ${String(inDays)}\u00a0jours`;
+				return `${inDays === 1 ? 'demain' : 'aujourd’hui'}${hour ? ` ${hour}` : ''}`;
+			},
+			now: 'maintenant'
+		}
+	},
+
+	releases: {
+		next: 'Prochaine version',
+		left: ({ days, hours, minutes }) => {
+			if (days > 0) return `${plural(days, 'jour', 'jours')} ${String(hours)}\u00a0h`;
+			return `${hours > 0 ? `${String(hours)}\u00a0h ` : ''}${String(minutes)}\u00a0min`;
+		},
+		now: 'Maintenant',
+		inCalendar: 'La voir dans le calendrier',
+		cycle: 'Les deux semaines avant une version',
+		opens: 'Ouvert aux pull requests',
+		candidate: 'Version candidate, corrections seulement',
+		today: 'Aujourd’hui',
+		latest: 'Dernière version',
+		beta: 'Dernière bêta',
+		none: 'Aucune version n’est prévue.',
+		noneHint: 'D’habitude, il en sort une toutes les deux semaines, un jeudi à 21:00 à Paris.',
+		plan: 'Prévoir la prochaine version',
+
+		what: 'Ce qu’elle contient',
+		shows: { merged: 'Fusionné', review: 'En revue', planned: 'Prévu' },
+		empty: {
+			merged: 'Rien n’a été fusionné depuis la dernière version.',
+			review: 'Aucune pull request n’attend de relecture.',
+			planned: 'Rien n’est prévu.'
+		},
+		emptyHint: {
+			merged: 'Les pull requests arrivent ici une fois fusionnées sur GitHub.',
+			review: 'Les pull requests arrivent ici une fois ouvertes sur GitHub.',
+			planned: 'Un problème ou une idée arrive ici quand l’équipe dit oui.'
+		},
+		all: 'Tout voir sur GitHub',
+		old: (ago) => `GitHub ne répond pas. Sa dernière réponse\u00a0: ${ago}.`,
+		silent: 'GitHub ne répond pas.',
+		silentHint: 'Rouvrez cette page dans quelques minutes.',
+		unconnected: 'Le hub n’est pas encore connecté à GitHub.',
+		unconnectedHint: 'Un fondateur le connecte dans les réglages.'
 	},
 
 	soon: {

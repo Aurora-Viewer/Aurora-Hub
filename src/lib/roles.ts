@@ -62,7 +62,8 @@ export const NEEDS: Partial<Record<Right, Right>> = {
 export const SWITCHES = {
 	moderating: ['moderation', 'merge-duplicates', 'requests'],
 	posts: ['change-posts', 'approve-posts', 'link-github', 'assign', 'labels-and-epics'],
-	tasks: ['tasks', 'task-priority', 'epics']
+	tasks: ['tasks', 'task-priority', 'epics'],
+	planning: ['calendar', 'releases']
 } as const satisfies Record<string, readonly Right[]>;
 export type Switched = (typeof SWITCHES)[keyof typeof SWITCHES][number];
 
