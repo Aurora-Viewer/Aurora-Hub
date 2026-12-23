@@ -16,6 +16,7 @@ import {
 	work
 } from './db/schema.ts';
 import { collectRequests } from './requests.ts';
+import { collectPulls } from './reviews.ts';
 
 // What someone finds on their profile (docs/SPEC.md, section 3).
 
@@ -151,7 +152,8 @@ export async function collectData(db: Database, me: string, site: string) {
 		ofPosts,
 		ofComments,
 		requests,
-		[onGitHub]
+		[onGitHub],
+		pulls
 	] = await Promise.all([
 		db.select().from(person).where(eq(person.id, me)),
 		db.select().from(change).where(eq(change.aboutId, me)).orderBy(asc(change.id)),
@@ -184,7 +186,8 @@ export async function collectData(db: Database, me: string, site: string) {
 		readPictures(isTheirs(me)),
 		readPictures(eq(comment.authorId, me)),
 		collectRequests(db, me, site),
-		db.select().from(githubAccount).where(eq(githubAccount.personId, me))
+		db.select().from(githubAccount).where(eq(githubAccount.personId, me)),
+		collectPulls(db, me)
 	]);
 	if (!who) return undefined;
 
@@ -247,6 +250,7 @@ export async function collectData(db: Database, me: string, site: string) {
 		votes: votes.map(({ about, on }) => ({ ...named(about), votedOn: on })),
 		follows: follows.map(({ about, on, follows }) => ({ ...named(about), follows, chosenOn: on })),
 		work: given.map(({ about, on, what }) => ({ ...named(about), what, on })),
-		requests
+		requests,
+		...pulls
 	};
 }

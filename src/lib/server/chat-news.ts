@@ -1,6 +1,7 @@
 import { and, eq, isNotNull, isNull, lte, or, sql, type Column, type SQL } from 'drizzle-orm';
 import type { BellRow, News, RequestNews } from '../bell.ts';
 import { boardOf } from '../board.ts';
+import type { PullNews } from '../pulls.ts';
 import { loadMessages, type Locale } from '../i18n/index.ts';
 import { rightsOf } from '../roles.ts';
 import { readFresh } from './bell.ts';
@@ -13,12 +14,15 @@ import {
 	person,
 	post,
 	postStep,
+	pull,
 	request,
+	reviewRequest,
 	vote,
 	work
 } from './db/schema.ts';
 import { readChoices } from './members.ts';
 import { readRequestNews } from './requests.ts';
+import { readPullNews } from './reviews.ts';
 import { ObjectAway, type InWorld } from './sign-in/relay.ts';
 
 // The news of the bell, said in local chat in Second Life (docs/SPEC.md, section 10). Nothing waits
@@ -89,7 +93,8 @@ export async function writeNews(
 	rows: Pick<BellRow, 'id' | 'kind' | 'title' | 'news'>[],
 	locale: Locale,
 	site: string,
-	requests: Pick<RequestNews, 'id' | 'what'>[] = []
+	requests: Pick<RequestNews, 'id' | 'what'>[] = [],
+	pulls: Pick<PullNews, 'id' | 'title' | 'what' | 'by'>[] = []
 ): Promise<string> {
 	const t = await loadMessages(locale);
 	const letters = requests.map(({ id, what }) => {
@@ -101,8 +106,14 @@ export async function writeNews(
 		const what = news.map((one) => t.bell.news(kind, harmlessNews(one))).join(' · ');
 		return `${named} ${cut(what, LONGEST_NEWS)}\n${site}/${boardOf(kind)}/${String(id)}`;
 	});
+	const changes = pulls.map(({ id, title, what, by }) => {
+		const { said, someone, wasMerged } = t.pulls;
+		const named = t.chat.post(cut(harmless(title), LONGEST_TITLE));
+		const words = what === 'merged' ? wasMerged : said[what](by ?? someone);
+		return `${named} ${words}\n${site}/pull-requests?pr=${String(id)}`;
+	});
 	// What is for them alone comes first.
-	const lines = [...letters, ...posts];
+	const lines = [...letters, ...changes, ...posts];
 	// Not every font of a viewer has the narrow spaces of French.
 	const all = (count: number) =>
 		[
@@ -161,6 +172,15 @@ async function findConcerned(db: Database, now: number): Promise<string[]> {
 					case when said.from_team then asked.author_id else asked.holder_id end
 				from ${message} as said join ${request} as asked on asked.id = said.request_id
 				where not said.note and ${lately(sql`said.created_at`)}
+				union all
+				select ${reviewRequest.answeredAt}, ${pull.personId}
+				from ${reviewRequest} join ${pull} using (project, number)
+				where ${lately(reviewRequest.answeredAt)}
+				union all
+				select ${pull.reviewedAt}, ${pull.personId} from ${pull} where ${lately(pull.reviewedAt)}
+				union all
+				select ${pull.endedAt}, ${pull.personId}
+				from ${pull} where state = 'merged' and ${lately(pull.endedAt)}
 			) as lately`
 		)
 		.innerJoin(person, eq(person.id, sql`lately.person_id`))
@@ -215,9 +235,10 @@ export async function tellNews(
 			const rights = rightsOf(who.role, await readChoices(db));
 			const rows = await readFresh(db, id, after, until);
 			const requests = await readRequestNews(db, { id, rights }, { after, until });
-			const some = rows.length + requests.length > 0;
+			const pulls = await readPullNews(db, id, { after, until });
+			const some = rows.length + requests.length + pulls.length > 0;
 			if (some) {
-				const news = await writeNews(rows, who.locale ?? 'en', site, requests);
+				const news = await writeNews(rows, who.locale ?? 'en', site, requests, pulls);
 				await world.tellLater(who.key, news);
 			}
 			// Written once the object has it: when it is away, the next round tries again.

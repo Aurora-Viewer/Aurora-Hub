@@ -86,12 +86,17 @@ test('someone links their GitHub account, and their issues get their name', asyn
 	await row(plain).getByRole('button', { name: 'Unlink' }).click();
 	await expect(row(plain)).toContainText('Your GitHub account is no longer linked.');
 
-	// It is for who works on posts.
+	// Whoever is signed in can, for their pull requests. A visitor cannot.
 	const resident = await visit(browser, 'resident.linking');
 	await open(resident, '/profile/settings');
-	await expect(row(resident)).toHaveCount(0);
-	const headers = { origin: new URL(resident.url()).origin };
-	expect((await resident.request.post('/profile/github', { headers })).status()).toBe(403);
+	await expect(row(resident)).toContainText('Follow your pull requests on the hub');
+	await expect(row(resident)).not.toContainText('The posts you work on');
+	const visitor = await (await browser.newContext()).newPage();
+	await open(visitor, '/problems');
+	const headers = { origin: new URL(visitor.url()).origin };
+	const sent = { headers, form: { from: 'settings' }, maxRedirects: 0 };
+	expect((await visitor.request.post('/profile/github', sent)).status()).toBe(303);
+	await expect(row(resident).getByRole('button', { name: 'Link it' })).toBeVisible();
 
 	await connectGitHub(founder, false);
 });

@@ -11,14 +11,20 @@
 	import IconUser from '@tabler/icons-svelte/icons/user';
 	import IconMessage from '@tabler/icons-svelte/icons/message';
 	import IconThumb from '@tabler/icons-svelte/icons/thumb-up';
-	import { inboxAddress, postAddress, profileAddress, requestsAddress } from '#lib/address.ts';
+	import {
+		inboxAddress,
+		postAddress,
+		profileAddress,
+		pullsAddress,
+		requestsAddress
+	} from '#lib/address.ts';
 	import { BELL, type BellLine, type News } from '#lib/bell.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { tellRead } from '#lib/read.ts';
-	import { LOOKS, type Look } from './looks.ts';
+	import { LOOKS, PULL_LOOKS, type Look } from './looks.ts';
 	import Popup from './Popup.svelte';
 
-	// What happened to the posts someone follows and to their private requests: one line for each
+	// What happened to the posts someone follows, to their private requests and to their pull requests: one line for each
 	// (docs/SPEC.md, section 10).
 	let { rows, at }: { rows: BellLine[]; at: Date } = $props();
 	const i18n = getI18n();
@@ -55,6 +61,12 @@
 		update: { icon: IconMessage, color: 'var(--text-2)' },
 		answer: { icon: IconMessage, color: 'var(--text-2)' }
 	};
+	const STEP_OF = {
+		approved: 'approved',
+		changes: 'unchanged',
+		comment: 'answered',
+		merged: 'merged'
+	} as const;
 	const REQUEST: Look = { icon: IconRequest, color: 'var(--violet-text)' };
 	const lookOf = (news: News | undefined) =>
 		news?.what === 'status' ? LOOKS[news.status] : LOOKS_LIKE[news?.what ?? 'update'];
@@ -64,6 +76,11 @@
 		if (row.kind === 'request') {
 			const address = row.what === 'answered' ? requestsAddress(row.id) : inboxAddress({}, row.id);
 			return { address, look: REQUEST, words: i18n.t.requests.news[row.what](row.by) };
+		}
+		if (row.kind === 'pull') {
+			const { said, someone, wasMerged } = i18n.t.pulls;
+			const words = row.what === 'merged' ? wasMerged : said[row.what](row.by ?? someone);
+			return { address: pullsAddress(row.id), look: PULL_LOOKS[STEP_OF[row.what]], words };
 		}
 		const words = row.news.map((one) => t.news(row.kind, one)).join(' · ');
 		return { address: postAddress(row), look: lookOf(row.news[0]), words };

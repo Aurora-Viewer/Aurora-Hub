@@ -5,8 +5,10 @@ import { can, isTeam } from '#lib/roles.ts';
 import { readWholeBell } from '#lib/server/bell.ts';
 import { database } from '#lib/server/db/index.ts';
 import { readFreeze } from '#lib/server/freeze.ts';
+import { readLogin } from '#lib/server/github/account.ts';
 import { countWaiting } from '#lib/server/moderation.ts';
 import { countForTeam } from '#lib/server/requests.ts';
+import { countReviews } from '#lib/server/reviews.ts';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ depends, locals: { locale, person }, url }) => {
@@ -17,7 +19,8 @@ export const load: LayoutServerLoad = async ({ depends, locals: { locale, person
 	const db = await database();
 	const waiting: Waiting = {
 		...(person && can(person, 'moderation') && { moderation: await countWaiting(db, person) }),
-		...(person && can(person, 'requests') && { inbox: await countForTeam(db, person.id) })
+		...(person && can(person, 'requests') && { inbox: await countForTeam(db, person.id) }),
+		...(person && can(person, 'answer-reviews') && { reviews: await countReviews(db) })
 	};
 	return {
 		locale,
@@ -31,6 +34,8 @@ export const load: LayoutServerLoad = async ({ depends, locals: { locale, person
 		},
 		bell: person && { rows: await readWholeBell(db, person), at },
 		waiting,
+		/** They linked their GitHub account: the header shows its page. */
+		gitHub: !!person && (await readLogin(db, person.id)) !== undefined,
 		freeze: isTeam(person?.role) ? await readFreeze(db, at) : undefined
 	};
 };

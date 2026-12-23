@@ -58,6 +58,7 @@
 			bind:this={field}
 			bind:value={text}
 			id="team-text"
+			class="words"
 			name="text"
 			autocomplete="off"
 			maxlength="200"
@@ -70,6 +71,7 @@
 			bind:this={field}
 			bind:value={text}
 			id="team-text"
+			class="words"
 			name="text"
 			rows="4"
 			maxlength={LONGEST_SENTENCES}
@@ -111,33 +113,6 @@
 
 	label {
 		font-weight: 600;
-	}
-
-	input,
-	textarea {
-		width: 100%;
-		padding: 12px 14px;
-		border: 1px solid var(--field-border);
-		border-radius: var(--radius);
-		background: var(--field);
-		font-size: 16px;
-		line-height: 24px;
-	}
-
-	textarea {
-		resize: vertical;
-		/* It grows with the text, where the browser can. */
-		field-sizing: content;
-		min-height: 98px;
-	}
-
-	::placeholder {
-		color: var(--text-3);
-		opacity: 1;
-	}
-
-	[aria-invalid='true'] {
-		border-color: var(--danger);
 	}
 
 	.hint {

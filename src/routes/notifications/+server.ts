@@ -3,9 +3,10 @@ import { typed } from '#lib/form.ts';
 import { markAllRead, markRead } from '#lib/server/bell.ts';
 import { database } from '#lib/server/db/index.ts';
 import { markRequestRead } from '#lib/server/requests.ts';
+import { markPullsRead } from '#lib/server/reviews.ts';
 import type { RequestHandler } from './$types';
 
-/** Someone read a post, a private request, or everything in their bell: src/lib/read.ts. */
+/** Someone read a post, a private request, their pull requests, or everything in their bell: src/lib/read.ts. */
 export const POST: RequestHandler = async ({ locals, request }) => {
 	const { person } = locals;
 	if (!person) error(401, 'Not signed in');
@@ -17,6 +18,10 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	if (seen && Number.isNaN(seen.getTime())) error(400, 'Not a date');
 
 	const db = await database();
+	if (seen && form.has('pulls')) {
+		await markPullsRead(db, person.id, seen);
+		return json({ before: null });
+	}
 	const one = (['post', 'request'] as const).find((name) => form.has(name));
 	if (!one) return json({ before: await markAllRead(db, person.id, seen) });
 	const id = Number(typed(form, one));

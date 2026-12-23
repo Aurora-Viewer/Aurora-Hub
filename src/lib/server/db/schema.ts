@@ -5,6 +5,7 @@ import {
 	check,
 	customType,
 	date,
+	foreignKey,
 	index,
 	integer,
 	pgEnum,
@@ -21,6 +22,7 @@ import { HIDDEN, KINDS, STATUSES } from '../../board.ts';
 import { LABEL_COLOURS } from '../../labels.ts';
 import { DECISIONS } from '../../moderation.ts';
 import { MARKS } from '../../progress.ts';
+import { CHECKS, PULL_STATES, REVIEWS } from '../../pulls.ts';
 import { TOPICS } from '../../requests.ts';
 import { ROLES } from '../../roles.ts';
 import { WORK } from '../../work.ts';
@@ -105,8 +107,82 @@ export const githubAccount = pgTable('github_account', {
 	/** Its number there. Its name can change. */
 	githubId: bigint('github_id', { mode: 'number' }).notNull().unique(),
 	login: text('login').notNull(),
+	/** Locked, and only for who answers reviews: what lets the hub write there in their name. */
+	keys: text('keys'),
+	/** When they last looked at their pull requests on the hub. */
+	readAt: timestamp('read_at', { withTimezone: true }),
 	createdAt
 });
+
+/** A pull request of someone who linked their account, as GitHub last said it was. */
+export const pull = pgTable(
+	'pull',
+	{
+		/** "Aurora-Viewer/Aurora-Viewer". */
+		project: text('project').notNull(),
+		number: integer('number').notNull(),
+		// Whoever wrote it. The hub forgets it when they unlink their account.
+		personId: uuid('person_id')
+			.notNull()
+			.references(() => githubAccount.personId, { onDelete: 'cascade' }),
+		title: text('title').notNull(),
+		state: text('state', { enum: PULL_STATES }).notNull(),
+		draft: boolean('draft').notNull(),
+		queued: boolean('queued').notNull(),
+		conflict: boolean('conflict').notNull(),
+		checks: text('checks', { enum: CHECKS }).notNull(),
+		labels: words('labels'),
+		/** The last commit. */
+		head: text('head').notNull(),
+		additions: integer('additions').notNull(),
+		deletions: integer('deletions').notNull(),
+		files: integer('files').notNull(),
+		/** The first one of its author in this project. */
+		first: boolean('first').notNull(),
+		/** It changes a file that has an owner, and the commit and the list of owners that said so. */
+		locked: boolean('locked').notNull(),
+		lockedFor: text('locked_for').notNull(),
+		/** The last review that says yes or no, from someone who may write in the project. */
+		review: text('review', { enum: REVIEWS }),
+		/** The number and the name of who wrote it, there. */
+		reviewerId: bigint('reviewer_id', { mode: 'number' }),
+		reviewer: text('reviewer'),
+		reviewText: text('review_text'),
+		reviewHead: text('review_head'),
+		reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+		/** When it was merged or closed. */
+		endedAt: timestamp('ended_at', { withTimezone: true })
+	},
+	(table) => [
+		primaryKey({ columns: [table.project, table.number] }),
+		index('pull_person_idx').on(table.personId)
+	]
+);
+
+/** Its author asked the team to look at a pull request, and what the team answered from the hub. */
+export const reviewRequest = pgTable(
+	'review_request',
+	{
+		project: text('project').notNull(),
+		number: integer('number').notNull(),
+		message: text('message'),
+		answer: text('answer', { enum: REVIEWS }),
+		answerText: text('answer_text'),
+		/** The commit that was read. */
+		answerHead: text('answer_head'),
+		// Empty once their account is deleted.
+		answeredBy: uuid('answered_by').references(() => person.id, { onDelete: 'set null' }),
+		answeredAt: timestamp('answered_at', { withTimezone: true }),
+		createdAt
+	},
+	(table) => [
+		primaryKey({ columns: [table.project, table.number] }),
+		foreignKey({
+			columns: [table.project, table.number],
+			foreignColumns: [pull.project, pull.number]
+		}).onDelete('cascade')
+	]
+);
 
 /** One browser someone is signed in with. It keeps a secret, and this is its fingerprint. */
 export const session = pgTable(

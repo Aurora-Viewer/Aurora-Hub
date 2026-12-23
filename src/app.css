@@ -132,6 +132,33 @@ textarea {
 	color: inherit;
 }
 
+/* A line or a box to write in, inside a card. */
+.words {
+	width: 100%;
+	padding: 12px 14px;
+	border: 1px solid var(--field-border);
+	border-radius: var(--radius);
+	background: var(--field);
+	font-size: 16px;
+	line-height: 24px;
+}
+
+textarea.words {
+	resize: vertical;
+	/* It grows with the text, where the browser can. */
+	field-sizing: content;
+	min-height: 98px;
+}
+
+.words::placeholder {
+	color: var(--text-3);
+	opacity: 1;
+}
+
+.words[aria-invalid='true'] {
+	border-color: var(--danger);
+}
+
 /* A box to tick, in the colours of the rest. */
 input[type='checkbox'] {
 	flex: none;
