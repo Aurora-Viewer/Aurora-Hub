@@ -3,11 +3,14 @@
 	import '@fontsource-variable/inter/wght.css';
 	import '../app.css';
 	import logo from '#lib/assets/aurora-logo.svg';
+	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import Footer from '#lib/components/Footer.svelte';
 	import FreezeStrip from '#lib/components/FreezeStrip.svelte';
 	import Header from '#lib/components/Header.svelte';
+	import NextEvent from '#lib/components/NextEvent.svelte';
 	import { isTeamPage } from '#lib/components/team-pages.ts';
+	import { ZONE_COOKIE } from '#lib/days.ts';
 	import { setI18n } from '#lib/i18n/context.ts';
 	import type { LayoutProps } from './$types';
 
@@ -22,6 +25,18 @@
 	// The server writes the page's language; this follows a change made in the menu.
 	$effect(() => {
 		document.documentElement.lang = data.locale;
+	});
+
+	// The calendar says its hours in the time zone of the browser: only the browser knows it.
+	let told = false;
+	$effect(() => {
+		if (!data.hours || told) return;
+		told = true;
+		const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+		if (document.cookie.split('; ').includes(`${ZONE_COOKIE}=${zone}`)) return;
+		const secure = location.protocol === 'https:' ? '; secure' : '';
+		document.cookie = `${ZONE_COOKIE}=${zone}; path=/; max-age=31536000; samesite=lax${secure}`;
+		void refreshAll();
 	});
 </script>
 
@@ -41,8 +56,15 @@
 		bell={data.bell}
 		waiting={data.waiting}
 		gitHub={data.gitHub}
+		next={data.next}
+		hoursKnown={data.hours?.known ?? false}
 	/>
 	<FreezeStrip freeze={data.freeze} person={data.person} />
+	{#if data.next}
+		<nav class="next" aria-label={data.messages.teamPages.calendar}>
+			<NextEvent next={data.next} known={data.hours?.known ?? false} />
+		</nav>
+	{/if}
 	<main id="content" class="box" tabindex="-1">
 		{@render children()}
 	</main>
@@ -66,6 +88,24 @@
 		background:
 			radial-gradient(55% 100% at 30% 0%, rgb(139 92 246 / 0.2), transparent 70%),
 			radial-gradient(45% 90% at 75% 0%, rgb(94 234 212 / 0.1), transparent 70%);
+	}
+
+	/* Where the bar on top has no room for it. A phone has it in the menu. */
+	.next {
+		position: relative;
+		display: flex;
+		justify-content: flex-end;
+		padding: 4px calc(var(--header-side) - 12px) 0;
+	}
+
+	.next > :global(a) {
+		min-height: 32px;
+	}
+
+	@media (max-width: 999.98px), (min-width: 1600px) {
+		.next {
+			display: none;
+		}
 	}
 
 	.test-site {

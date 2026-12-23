@@ -1,4 +1,5 @@
 import { agoIn, countryIn, dayIn, monthIn, usedIn, weekdayIn } from './ago.ts';
+import { daysIn, hourIn } from './days.ts';
 import type { Messages } from './en.ts';
 
 // The hub's texts in Japanese. No plural: the count takes 件.
@@ -13,6 +14,8 @@ const dollars = new Intl.NumberFormat('ja', {
 const either = new Intl.ListFormat('ja', { type: 'disjunction' });
 const weekday = weekdayIn('ja');
 const month = monthIn('ja');
+const days = daysIn('ja');
+const hourOf = hourIn('ja');
 const cases = (count: number) => `${number.format(count)}件`;
 
 export const ja: Messages = {
@@ -45,6 +48,8 @@ export const ja: Messages = {
 		moderation: 'モデレーション',
 		inbox: '受信トレイ',
 		reviews: 'プルリクエスト',
+		calendar: 'カレンダー',
+		releases: 'リリース',
 		members: 'メンバーと役割',
 		settings: '設定'
 	},
@@ -688,7 +693,7 @@ export const ja: Messages = {
 		intro: 'チームの役割ごとにできることです。創設者はいつでもすべてできます。',
 		see: '見る',
 		nobody: 'この役割の人はまだいません。',
-		groups: { moderating: 'モデレーション', posts: '投稿', tasks: 'タスク' },
+		groups: { moderating: 'モデレーション', posts: '投稿', tasks: 'タスク', planning: '予定' },
 		rights: {
 			moderation: {
 				title: 'モデレーションの確認',
@@ -733,6 +738,14 @@ export const ja: Messages = {
 			epics: {
 				title: 'エピックの管理',
 				hint: 'エピックを始め、入れるものを選び、終了します。'
+			},
+			calendar: {
+				title: 'チームのカレンダー',
+				hint: 'カレンダーを見て、予定を追加できます。変更できるのは自分の予定です。'
+			},
+			releases: {
+				title: 'リリース',
+				hint: '次のリリースと、その内容を見られます。'
 			}
 		},
 		needs: (right) => `先に「${right}」をオンにしてください。`
@@ -778,7 +791,10 @@ export const ja: Messages = {
 			on: '終了日なし',
 			until: (day) => `${weekday(day)}まで`,
 			labels: '期間中も続けるもの',
-			labelsHint: 'このどれかのラベルがある投稿です。少なくとも 1 つ必要です。'
+			labelsHint: 'このどれかのラベルがある投稿です。少なくとも 1 つ必要です。',
+			everyWeek: 'リリースのたびに自動で開始',
+			everyWeekHint:
+				'カレンダーのリリースの 7 日前、リリース候補と同時に始まり、リリースとともに終わります。'
 		},
 		save: '保存',
 		saved: '保存しました。',
@@ -872,8 +888,18 @@ export const ja: Messages = {
 				`${anyway ? 'バグ修正期間中に、' : ''}GitHub の issue${number ? ` #${String(number)}` : ''} を${made ? '作成' : 'リンク'}`,
 			github: (project, connected) => `GitHub を${connected ? '接続' : '接続解除'}：${project}`,
 			ai: (connected) => `AI を${connected ? '接続' : '接続解除'}`,
+			release: (before, after, many) => {
+				if (!before) return `${hourOf(after)}${many ? 'からのリリース' : 'のリリース'}を予定`;
+				if (!after) return `${hourOf(before)}${many ? 'からのリリース' : 'のリリース'}を取り消し`;
+				if (before.getTime() === after.getTime()) {
+					return `${hourOf(after)}からのリリースの間隔を変更`;
+				}
+				return `リリースを移動：${hourOf(before)} → ${hourOf(after)}${many ? '（以降も）' : ''}`;
+			},
 			freeze: (on, until) =>
 				on ? `バグ修正期間を開始${until ? `（${weekday(until)}まで）` : ''}` : 'バグ修正期間を終了',
+			freezeEveryWeek: (on) => `リリースのたびにバグ修正期間を自動で開始：${on ? 'オン' : 'オフ'}`,
+			hub: 'ハブ',
 			label: {
 				added: (label) => `ラベル「${label}」を追加`,
 				removed: (label) => `ラベル「${label}」を削除`,
@@ -1683,6 +1709,178 @@ export const ja: Messages = {
 			post: (name) => `チームフィードから ${name} の投稿を削除`,
 			comment: (name) => `チームフィードから ${name} のコメントを削除`
 		}
+	},
+
+	calendar: {
+		title: 'カレンダー',
+		days,
+		kinds: {
+			release: 'リリース',
+			candidate: 'リリース候補',
+			meeting: 'チームミーティング',
+			test: 'グリッドテスト',
+			away: '休み'
+		},
+		away: (name) => `${name} さんは休み`,
+		zone: (city) => `時刻は ${city} の時間です。`,
+		there: (when, city) => `${city} では ${when}`,
+
+		today: '今日',
+		tomorrow: '明日',
+		thisWeek: '今週',
+		nextWeek: '来週',
+		previous: '前の月',
+		next: '次の月',
+		view: '表示',
+		views: { month: '月', list: '一覧' },
+		add: '予定を追加',
+		addOn: (day) => `${day}に予定を追加`,
+		empty: 'まだ予定はありません。',
+		emptyHint: 'リリース、ミーティング、グリッドテスト、休みを追加すると、チームに表示されます。',
+
+		until: (day) => `${day}まで`,
+		wholeDay: '終日',
+		repeats: ({ every, unit, weekdays, until, times }, day) => {
+			const on = weekdays.map(days.weekday).join('・');
+			const often = {
+				day: every === 1 ? '毎日' : `${String(every)}日ごと`,
+				week: every === 1 ? `毎週${on}` : `${String(every)}週間ごとの${on}`,
+				month: `${every === 1 ? '毎月' : `${String(every)}か月ごとの`}${String(Number(day.slice(8)))}日`
+			}[unit];
+			const end = until ? `（${days.full(until)}まで）` : '';
+			return `${often}${times ? `（${String(times)}回）` : end}`;
+		},
+		length: (minutes) => {
+			if (minutes < 60) return `${String(minutes)}分`;
+			const rest = minutes % 60;
+			return `${String(Math.floor(minutes / 60))}時間${rest ? `${String(rest)}分` : ''}`;
+		},
+		by: (name) => `${name} さんが追加`,
+
+		change: '変更',
+		remove: '削除',
+		close: '閉じる',
+		cancel: 'キャンセル',
+		ask: { change: 'どれを変更しますか？', remove: 'どれを削除しますか？' },
+		which: { one: 'これだけ', next: 'これ以降', all: 'すべて' },
+		did: { removed: '削除しました。', undone: '元に戻しました。', saved: '保存しました。' },
+		undo: '元に戻す',
+		gone: 'ほかの人がこの予定を変更または削除しました。',
+
+		link: {
+			title: '自分のカレンダーで見る',
+			hint: 'Google カレンダー、Outlook、Apple カレンダー用の非公開リンクです。自動で更新されます。',
+			hintMade:
+				'非公開リンクがあります。ほかの人に見られたら、新しく作ってください。前のリンクは使えなくなります。',
+			make: 'リンクを作る',
+			renew: '新しいリンクを作る',
+			stop: 'リンクを止める',
+			label: 'あなたの非公開リンク',
+			once: '今コピーしてください。表示されるのは一度だけです。',
+			copy: 'コピー',
+			copied: 'コピーしました',
+			open: 'カレンダーアプリで開く',
+			stopped: 'リンクは使えなくなりました。'
+		},
+
+		form: {
+			change: '予定を変更',
+			some: {
+				one: 'これだけが変わります。',
+				next: 'これ以降の予定が変わります。',
+				all: '過去のものも含めて、すべて変わります。'
+			},
+			kind: '種類',
+			title: 'タイトル',
+			titleExample: '例：次のリリースの準備',
+			titleHint: (kind) => `空欄にすると「${kind}」になります。`,
+			day: '日付',
+			firstDay: '最初の日',
+			lastDay: '最後の日',
+			lastDayHint: '1日だけなら空欄にしてください。',
+			time: '時刻',
+			timeIn: (city) => `時刻（${city}）`,
+			zone: 'タイムゾーン',
+			whole: '終日',
+			lasts: '長さ',
+			repeat: '繰り返し',
+			rhythms: {
+				never: 'しない',
+				week: '毎週',
+				'two-weeks': '2週間ごと',
+				month: '毎月',
+				custom: 'その他'
+			},
+			every: '間隔',
+			units: { day: '日ごと', week: '週間ごと', month: 'か月ごと' },
+			on: '曜日',
+			ends: '終わり',
+			endings: { never: 'なし', day: '日付', times: '回数' },
+			until: 'いつまで',
+			times: '回数',
+			text: '詳細',
+			textHint: '任意です。チームだけが見られます。',
+			save: '保存',
+			dates: '日程',
+			forYou: (when, city) => `あなたの時間（${city}）：${when}`,
+			more: 'この後も続きます。',
+			wrong: {
+				day: '日付を選んでください。',
+				time: '時刻を選んでください。',
+				last: '最初の日より後で、60日以内の日付を選んでください。',
+				every: '1から99までの数を入力してください。',
+				until: '最初の日より後の日付を選んでください。',
+				times: '1から200までの数を入力してください。',
+				text: '長すぎます。1,000文字までです。'
+			}
+		},
+
+		reminder: {
+			label: '次の予定',
+			when: (inDays, hour) => {
+				if (inDays > 1) return `${String(inDays)}日後`;
+				return `${inDays === 1 ? '明日' : '今日'}${hour ? ` ${hour}` : ''}`;
+			},
+			now: '開催中'
+		}
+	},
+
+	releases: {
+		next: '次のリリース',
+		left: ({ days, hours, minutes }) => {
+			if (days > 0) return `${String(days)}日${String(hours)}時間`;
+			return `${hours > 0 ? `${String(hours)}時間` : ''}${String(minutes)}分`;
+		},
+		now: 'ただいま',
+		inCalendar: 'カレンダーで見る',
+		cycle: 'リリースまでの2週間',
+		opens: 'プルリクエスト受付中',
+		candidate: 'リリース候補（修正のみ）',
+		today: '今日',
+		latest: '最新バージョン',
+		beta: '最新ベータ版',
+		none: 'リリースの予定はありません。',
+		noneHint: '通常は2週間ごとの木曜日、パリ時間の21:00に公開します。',
+		plan: '次のリリースを予定する',
+
+		what: 'リリースの内容',
+		shows: { merged: 'マージ済み', review: 'レビュー中', planned: '予定' },
+		empty: {
+			merged: '前回のリリース以降にマージされたものはありません。',
+			review: 'レビュー待ちのプルリクエストはありません。',
+			planned: '予定はありません。'
+		},
+		emptyHint: {
+			merged: 'GitHubでマージされたプルリクエストがここに表示されます。',
+			review: 'GitHubで開かれたプルリクエストがここに表示されます。',
+			planned: 'チームが対応を決めた不具合やアイデアがここに表示されます。'
+		},
+		all: 'GitHubですべて見る',
+		old: (ago) => `GitHubが応答していません。最後の応答：${ago}`,
+		silent: 'GitHubが応答していません。',
+		silentHint: '数分後にこのページをもう一度開いてください。',
+		unconnected: 'ハブはまだGitHubに接続されていません。',
+		unconnectedHint: '創設者が設定で接続します。'
 	},
 
 	soon: {

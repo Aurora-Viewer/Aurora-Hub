@@ -6,12 +6,19 @@ import { readWholeBell } from '#lib/server/bell.ts';
 import { database } from '#lib/server/db/index.ts';
 import { readFreeze } from '#lib/server/freeze.ts';
 import { readLogin } from '#lib/server/github/account.ts';
+import { readNext } from '#lib/server/calendar.ts';
+import { readTheirZone } from '#lib/server/cookies.ts';
 import { countWaiting } from '#lib/server/moderation.ts';
 import { countForTeam } from '#lib/server/requests.ts';
 import { countReviews } from '#lib/server/reviews.ts';
 import type { LayoutServerLoad } from './$types';
 
-export const load: LayoutServerLoad = async ({ depends, locals: { locale, person }, url }) => {
+export const load: LayoutServerLoad = async ({
+	cookies,
+	depends,
+	locals: { locale, person },
+	url
+}) => {
 	// The bell is read again on every page, and when a page asks.
 	depends(BELL);
 	void url.pathname;
@@ -22,6 +29,7 @@ export const load: LayoutServerLoad = async ({ depends, locals: { locale, person
 		...(person && can(person, 'requests') && { inbox: await countForTeam(db, person.id) }),
 		...(person && can(person, 'answer-reviews') && { reviews: await countReviews(db) })
 	};
+	const hours = person && can(person, 'calendar') ? readTheirZone(cookies) : undefined;
 	return {
 		locale,
 		testSite: SITE === 'test',
@@ -36,6 +44,9 @@ export const load: LayoutServerLoad = async ({ depends, locals: { locale, person
 		waiting,
 		/** They linked their GitHub account: the header shows its page. */
 		gitHub: !!person && (await readLogin(db, person.id)) !== undefined,
-		freeze: isTeam(person?.role) ? await readFreeze(db, at) : undefined
+		freeze: isTeam(person?.role) ? await readFreeze(db, at) : undefined,
+		// The next event, for who has the calendar: nobody else gets anything of it.
+		hours,
+		next: person && hours ? await readNext(db, person, hours.zone, at) : undefined
 	};
 };

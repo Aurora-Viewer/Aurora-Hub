@@ -506,7 +506,11 @@ instead (7.3).
 
 - A founder turns it on, until a date or until they turn it off. It can also start by
   itself every release-candidate week (off by default).
-- Its date is one of the next three release days: a Thursday, at 21:00 in Paris. It ends by itself.
+- Its date is one of the next three releases of the calendar, or of the next three Thursdays at 21:00
+  in Paris when the calendar has none. It ends by itself.
+- The one that starts by itself begins seven days before a release and ends with it. It follows a
+  release that moves, and ends when the release is gone. A founder has the last word: one they end
+  does not come back for the same release, and one of theirs that is on already stays as it is.
 - While it is on, only items with an allowed label (`fix` and `performance` by default) can get a
   GitHub issue: posts, tasks, epics and crash groups. A crash group carries `fix`. The founders
   choose which kinds of work are allowed, one at least.
@@ -540,16 +544,35 @@ instead (7.3).
 
 ### 7.8 Releases and calendar
 
-- **Releases**: a countdown to the next release with the two-week cycle: a week of open
+- **Releases** (`/releases`): a countdown to the next release with the two-week cycle: a week of open
   pull requests, a week of release candidate (fixes only), then the release on Thursday
   at 21:00, Paris time. Below, one list of changes: merged, in review, planned.
+- The calendar alone says when a release is. The fourteen days before it are the cycle, shorter when
+  the release before was less than two weeks ago. Without a release in the calendar, the page says so
+  and offers the form, already filled in: every two weeks, a Thursday at 21:00 that leaves seven days
+  to the fixes.
+- Merged is what came in since the last release, and in review what is open and not a draft. GitHub is
+  asked when someone opens the page and the last answer is three minutes old; that answer is on the
+  page meanwhile, and says how old it is when GitHub does not answer. The page goes up to the 100
+  newest, then a link shows them all on GitHub. Planned is every post that is planned or in progress.
+  The latest version, and the latest beta when it is newer, come from GitHub too.
 - **Calendar**: releases, release-candidate starts, team meetings, grid test sessions and
   days away. Events can repeat every week, every two weeks, every month, or a custom
   rhythm, with an end. Changing a repeated event asks "Only this one", "This and the
   following" or "All of them". An iCal link is available.
+- Everyone with the right adds events, and changes or removes their own. The project manager and the
+  founders change any. A day away is always one's own: nobody says it for someone else.
+- An event keeps the time zone it was made up in, Paris unless they choose another: 21:00 stays 21:00
+  when the clocks change. Each person reads the hours of their own browser, with those of the event
+  beside them when they differ. The hub learns that time zone from a cookie; without it, the hours are
+  those of Paris, and the page says so.
+- A month that has no 31st has the event on its last day.
+- **The iCal link** is private and only reads: everything from 60 days ago to a year ahead. It is
+  shown once, when it is made, and the hub keeps its hash. A new link stops the old one, and so does
+  losing the right.
 - **Next event**: team members always see the next event in the top bar, in their own
   time zone. It is a reminder, never a banner. Nothing shows when nothing is planned in
-  the next 14 days.
+  the next 14 days. It is there while the event goes on. The days away are not in it.
 
 ### 7.9 Blog & News
 
@@ -602,7 +625,8 @@ instead (7.3).
   words, the switch of 7.2, the tasks written, given, done, cancelled and removed, the epics made and
   closed, and what founders change. The smaller moves are in the history of the task. A decision that
   was undone stays, with a mark. A status or an update taken back within the hour leaves no line: it
-  never counted. What moved by itself is there under the name of GitHub.
+  never counted. What moved by itself is there under the name of GitHub,
+  or of the hub for a freeze that starts or ends by itself. Of the calendar, it has the releases only.
 
 ## 8. GitHub connection
 

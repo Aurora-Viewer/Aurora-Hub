@@ -12,6 +12,12 @@
 	const i18n = getI18n();
 	const t = $derived(i18n.t.settings.log);
 
+	/** Nobody did it, or their account is deleted. */
+	function sayNobody(deed: Deed): string {
+		if (deed.is === 'github') return 'GitHub';
+		return deed.is === 'freeze' && deed.byItself ? t.hub : t.deleted;
+	}
+
 	function say(deed: Deed): string {
 		const { roles, members, settings, status, work, tasks } = i18n.t;
 		switch (deed.is) {
@@ -51,6 +57,10 @@
 				return t.ai(deed.connected);
 			case 'freeze':
 				return t.freeze(deed.on, deed.until);
+			case 'freeze-every-week':
+				return t.freezeEveryWeek(deed.on);
+			case 'release':
+				return t.release(deed.before, deed.after, deed.many);
 			case 'label':
 				return t.label[deed.did](deed.name);
 			case 'assigned':
@@ -87,7 +97,7 @@
 	<ul>
 		{#each data.rows as { key, who, at, deed } (key)}
 			<li>
-				<p class="who">{who ?? (deed.is === 'github' ? 'GitHub' : t.deleted)}</p>
+				<p class="who">{who ?? sayNobody(deed)}</p>
 				<div class="what">
 					<p>
 						{say(deed)}

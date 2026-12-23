@@ -20,7 +20,8 @@ import {
 // The activity log. What the team does with posts is read where it is already kept, so that nothing is
 // written twice; what the founders change has a table of its own, and so have the photos removed.
 
-/** Keeps what someone changed that is not about a post. Nobody did when GitHub says it changed there. */
+/** Keeps what someone changed that is not about a post. Nobody did when GitHub or the calendar
+ * says so. */
 export async function keepChange(
 	db: Database,
 	by: { id: string } | undefined,
@@ -214,11 +215,17 @@ function readChange(
 	if (what === 'freeze') {
 		const until = new Date(after);
 		const on = after !== 'off';
-		return { is: 'freeze', on, until: Number.isNaN(until.getTime()) ? null : until };
+		const day = Number.isNaN(until.getTime()) ? null : until;
+		return { is: 'freeze', on, until: day, byItself: name === 'itself' };
 	}
+	if (what === 'freeze-every-week') return { is: what, on: after === 'yes' };
 	if (what === 'label') {
 		const did = known(LABEL_CHANGES, after);
 		return did && name ? { is: 'label', name, did } : undefined;
+	}
+	if (what === 'release') {
+		const read = (one: string) => (one ? new Date(one) : null);
+		return { is: 'release', before: read(before), after: read(after), many: name === 'many' };
 	}
 	const setting = known(SETTING_NAMES, name);
 	return setting && { is: 'setting', name: setting, before: Number(before), after: Number(after) };

@@ -1,5 +1,6 @@
 import { dev } from '$app/env';
 import type { Cookies } from '@sveltejs/kit';
+import { readZone, TEAM_ZONE, ZONE_COOKIE } from '../days.ts';
 import { SESSION_LASTS } from './sign-in/sessions.ts';
 
 // "__Host-" makes browsers refuse a cookie that another site of the same domain would have set.
@@ -19,3 +20,9 @@ export const goodbyeCookie = {
 	read: (cookies: Cookies) => cookies.get('goodbye') === '1',
 	keep: (cookies: Cookies) => cookies.set('goodbye', '1', { path: '/goodbye', maxAge: 60 })
 };
+
+/** The time zone of a browser, that its first page says. Until then, and without scripts, the team's. */
+export function readTheirZone(cookies: Cookies): { zone: string; known: boolean } {
+	const zone = readZone(cookies.get(ZONE_COOKIE));
+	return { zone: zone ?? TEAM_ZONE, known: zone !== undefined };
+}

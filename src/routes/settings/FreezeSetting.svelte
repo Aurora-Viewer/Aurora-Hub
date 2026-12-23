@@ -4,6 +4,7 @@
 	import ChoiceMenu from '#lib/components/ChoiceMenu.svelte';
 	import LabelButton from '#lib/components/LabelButton.svelte';
 	import SettingRow from '#lib/components/SettingRow.svelte';
+	import SwitchSetting from '#lib/components/SwitchSetting.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { Label } from '#lib/labels.ts';
 
@@ -13,13 +14,15 @@
 		value: string;
 		/** The days it can last until. */
 		days: Date[];
+		/** It starts by itself before each release. */
+		everyWeek: boolean;
 		kinds: Label[];
 		/** What the last press changed. */
 		saved: { before: string; after: string } | undefined;
 		undone: boolean;
 		send: SubmitFunction;
 	}
-	let { value, days, kinds, saved, undone, send }: Props = $props();
+	let { value, days, everyWeek, kinds, saved, undone, send }: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.settings);
 
@@ -60,6 +63,14 @@
 		{/if}
 	</div>
 </SettingRow>
+<SwitchSetting
+	id="freeze-every-week"
+	title={t.freeze.everyWeek}
+	hint={t.freeze.everyWeekHint}
+	on={everyWeek}
+	action="?/everyWeek"
+	{send}
+/>
 <SettingRow id="freeze-labels" title={t.freeze.labels} hint={t.freeze.labelsHint}>
 	{#snippet control()}
 		<form

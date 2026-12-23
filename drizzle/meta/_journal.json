@@ -155,6 +155,13 @@
       "when": 1797984281676,
       "tag": "0021_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797985038761,
+      "tag": "0022_calendar",
+      "breakpoints": true
     }
   ]
 }

@@ -51,4 +51,11 @@
 		font-size: 14px;
 		line-height: 18px;
 	}
+
+	/* The team has one menu more: a letter of the name would be left. */
+	@media (max-width: 1199.98px) {
+		.who {
+			display: none;
+		}
+	}
 </style>

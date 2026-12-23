@@ -5,6 +5,10 @@ import IconCheck from '@tabler/icons-svelte/icons/circle-check';
 import IconDot from '@tabler/icons-svelte/icons/circle-dot';
 import IconMinus from '@tabler/icons-svelte/icons/circle-minus';
 import IconFailed from '@tabler/icons-svelte/icons/circle-x';
+import IconCandidate from '@tabler/icons-svelte/icons/flask';
+import IconTest from '@tabler/icons-svelte/icons/map-pin';
+import IconAway from '@tabler/icons-svelte/icons/plane-departure';
+import IconMeeting from '@tabler/icons-svelte/icons/users';
 import IconEye from '@tabler/icons-svelte/icons/eye';
 import IconRocket from '@tabler/icons-svelte/icons/rocket';
 import IconTool from '@tabler/icons-svelte/icons/tool';
@@ -25,6 +29,7 @@ import IconPaused from '@tabler/icons-svelte/icons/player-pause';
 import IconGridCheck from '@tabler/icons-svelte/icons/zoom-check';
 import type { Hidden, Kind, Status } from '#lib/board.ts';
 import type { PullStep } from '#lib/pulls.ts';
+import type { EventKind } from '#lib/calendar.ts';
 import type { RequestState } from '#lib/requests.ts';
 import type { Column } from '#lib/tasks.ts';
 
@@ -91,4 +96,13 @@ export const COLUMN_LOOKS: Record<Column, Look> = {
 	check: { icon: IconGridCheck, color: 'var(--amber)' },
 	done: { icon: IconCheck, color: 'var(--success)' },
 	cancelled: { icon: IconMinus, color: 'var(--text-3)' }
+};
+
+/** The events of the calendar. Only a release has a colour: it is what the others lead to. */
+export const EVENT_LOOKS: Record<EventKind, Look> = {
+	release: { icon: IconRocket, color: 'var(--violet-text)' },
+	candidate: { icon: IconCandidate, color: 'var(--text-3)' },
+	meeting: { icon: IconMeeting, color: 'var(--text-3)' },
+	test: { icon: IconTest, color: 'var(--text-3)' },
+	away: { icon: IconAway, color: 'var(--text-3)' }
 };

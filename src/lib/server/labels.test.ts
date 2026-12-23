@@ -210,7 +210,12 @@ describe('the bugfix freeze', () => {
 		expect(await freeze(until)).toBe('off');
 		expect(await readFreeze(db, now)).toEqual({ until, labels: ['fix', 'performance'] });
 		expect(await readFreeze(db, until)).toBeUndefined();
-		expect((await log('freeze'))[0]).toEqual({ is: 'freeze', on: true, until });
+		expect((await log('freeze'))[0]).toEqual({
+			is: 'freeze',
+			on: true,
+			until,
+			byItself: false
+		});
 	});
 
 	it('says nothing twice in the activity log', async () => {
