@@ -2,10 +2,10 @@
 	import IconRejected from '@tabler/icons-svelte/icons/eye-off';
 	import IconHeld from '@tabler/icons-svelte/icons/hourglass';
 	import { enhance } from '$app/forms';
-	import { moderationAddress } from '#lib/address.ts';
+	import { blocksAddress, moderationAddress } from '#lib/address.ts';
 	import type { Answer, Hidden } from '#lib/board.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
-	import { mayHide, type Reader } from '#lib/moderation.ts';
+	import { mayBlock, mayHide, type Reader } from '#lib/moderation.ts';
 	import { can } from '#lib/roles.ts';
 	import { stay } from '#lib/stay.ts';
 	import { focusOn } from './hiding.ts';
@@ -14,7 +14,13 @@
 	interface Props {
 		why: Exclude<Hidden, 'merged'>;
 		/** `justHid`: whoever reads this hid it a moment ago. */
-		post: { mine: boolean; fromTeam: boolean; justHid: boolean };
+		post: {
+			id: number;
+			author: string | null;
+			mine: boolean;
+			fromTeam: boolean;
+			justHid: boolean;
+		};
 		who: Reader | undefined;
 		ondone: (answer: Answer | undefined) => void;
 	}
@@ -35,11 +41,18 @@
 	{#if why === 'held' && can(who, 'moderation')}
 		<a class="text-link" href={moderationAddress()}>{t.held.open}</a>
 	{:else if why === 'rejected' && mayHide(who, post)}
-		<form method="POST" action="?/publish" use:enhance={stay(published)}>
-			<button class="text-link">
-				{post.justHid ? i18n.t.moderation.undo : i18n.t.hiding.publish}
-			</button>
-		</form>
+		<div class="then">
+			<form method="POST" action="?/publish" use:enhance={stay(published)}>
+				<button class="text-link">
+					{post.justHid ? i18n.t.moderation.undo : i18n.t.hiding.publish}
+				</button>
+			</form>
+			{#if post.author && mayBlock(who, post)}
+				<a class="text-link" href={blocksAddress({ post: post.id })}>
+					{i18n.t.blocks.block(post.author)}
+				</a>
+			{/if}
+		</div>
 	{/if}
 </section>
 
@@ -74,7 +87,10 @@
 	}
 
 	/* Its words start where those above do. */
-	button {
+	.then {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 20px;
 		margin-left: -4px;
 	}
 </style>

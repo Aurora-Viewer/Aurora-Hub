@@ -139,7 +139,9 @@ export async function readAgent(
 	const rights = has.filter(
 		(right) => TO_READ.includes(right) || (writes && TO_WRITE.includes(right))
 	);
-	return { person: { ...found.who, rights, via: name }, tokenId: id, writes, endsAt };
+	// Only the team writes with one, and nobody of the team is blocked.
+	const who = { ...found.who, rights, via: name, blocked: null };
+	return { person: who, tokenId: id, writes, endsAt };
 }
 
 /** Their tokens, in what the hub has about them. */

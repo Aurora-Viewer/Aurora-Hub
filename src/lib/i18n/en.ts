@@ -1213,6 +1213,9 @@ export const en = {
 			role: (name: string, before: string, after: string) =>
 				`Role of ${name}: ${before} → ${after}`,
 			photo: (name: string) => `Removed the photo of ${name}`,
+			blocked: (name: string, until: string | null) =>
+				`Blocked ${name}${until ? ` until ${until}` : ''}`,
+			unblocked: (name: string) => `Unblocked ${name}`,
 			right: (role: string, right: string, has: boolean) =>
 				`${role}: “${right}” switched ${has ? 'on' : 'off'}`,
 			setting: (title: string, before: string, after: string) => `${title}: ${before} → ${after}`,
@@ -1496,6 +1499,49 @@ export const en = {
 				? 'Someone says that it isn’t right'
 				: `${number.format(count)} people say that it isn’t right`,
 		hint: 'Whoever wrote it never knows that someone told you.'
+	},
+
+	/** Someone who only reads for a while: what they are told, then the page of the moderators. */
+	blocks: {
+		title: 'You can only read',
+		// On top of every page of theirs.
+		strip: (until: string | null, why: string) =>
+			`A moderator blocked you${until ? ` until ${until}` : ''}: you can read, but not write. ${why}`,
+		why: (fault: string, words: string | null) => (words ? `${fault}: ${words}` : `${fault}.`),
+		/** On something they pressed or sent. */
+		stopped: 'A moderator blocked you. You can read, but not write.',
+		people: 'Blocked people',
+		intro: 'They can read, but not write. They can still contact the team in private.',
+		count: (count: number) => plural(count, 'blocked person', 'blocked people'),
+		block: (name: string) => `Block ${name}`,
+		ask: (name: string) => `Block ${name}?`,
+		reason: 'Why?',
+		words: 'A few words for them',
+		wordsHint: 'They read this, the reason and until when on top of every page.',
+		days: 'For how long?',
+		length: (days: number) =>
+			days === 0 ? 'Until a moderator unblocks them' : plural(days, 'day', 'days'),
+		already: (name: string) => `${name} is already blocked.`,
+		until: (day: string | null) => (day ? `Until ${day}` : 'Until a moderator unblocks them'),
+		by: (name: string | null, ago: string) => `Blocked by ${name ?? 'a deleted account'} ${ago}`,
+		unblock: 'Unblock',
+		unblockOne: (name: string) => `Unblock ${name}`,
+		none: 'Nobody is blocked',
+		noneHint: 'You can block someone from a post or a comment of theirs that is hidden.',
+		/** On the page of the members. */
+		member: (day: string | null) => (day ? `Blocked until ${day}` : 'Blocked'),
+		did: {
+			blocked: (name: string, day: string | null) =>
+				day ? `${name} is blocked until ${day}.` : `${name} is blocked.`,
+			unblocked: (name: string) => `${name} can write again.`,
+			again: (name: string) => `${name} is still blocked.`
+		},
+		wrong: {
+			fault: 'Choose why first.',
+			words: 'Say in a few words why.',
+			late: 'This changed in the meantime. The list is up to date now.',
+			gone: 'This person can’t be blocked. They may have deleted their account, or be on the team.'
+		}
 	},
 
 	/** What the AI saw in a post, for the team: the queue, and the post in English. */
@@ -2593,6 +2639,13 @@ export const en = {
 					'The flag is there once you’re signed in.'
 				]
 			},
+			blocked: {
+				title: 'I can read, but not write',
+				text: [
+					'A moderator blocked you because of something you wrote. The line on top of every page says why, and until when.',
+					'You can still follow posts, and write to the team in private if you think it’s a mistake.'
+				]
+			},
 			words: { title: 'What does the word under a post mean?', text: [] },
 			dates: {
 				title: 'When will it be done?',
@@ -2686,6 +2739,13 @@ export const en = {
 					why: 'So that they can look at it',
 					seen: 'The moderators, with your name',
 					until: 'As long as you have an account here'
+				},
+				blocks: {
+					what: 'If a moderator blocks you: why, and until when',
+					why: 'So that it ends on its day',
+					seen: 'You and the moderators',
+					until:
+						'One year after it ends. If you delete your account before it ends, a mark of your avatar stays until then'
 				},
 				requests: {
 					what: 'Your private requests to the team',

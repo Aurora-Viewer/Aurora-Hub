@@ -57,7 +57,7 @@
 <section aria-labelledby="subject">
 	<div class="top">
 		<h2 id="subject">{request.subject}</h2>
-		{#if !request.closed && !data.readOnly}
+		{#if !request.closed && !data.noRequests}
 			<form method="POST" action="?/close" use:enhance={send}>
 				<button class="button quiet">{t.solved}</button>
 			</form>
@@ -76,11 +76,11 @@
 		<ClosedRequest
 			bind:this={closed}
 			words={done === 'closed' ? t.did.closed : t.closed[solved ? 'solved' : 'team'](ago)}
-			until={data.readOnly ? undefined : until ? t.until(i18n.t.day(until, data.now)) : t.over}
+			until={data.noRequests ? undefined : until ? t.until(i18n.t.day(until, data.now)) : t.over}
 			action="?/reopen"
 			{send}
 			just={done === 'closed'}
-			may={until !== undefined && !data.readOnly}
+			may={until !== undefined && !data.noRequests}
 		/>
 	{:else}
 		<div role="status">
@@ -88,7 +88,7 @@
 				<p class="done"><IconDone size={20} aria-hidden="true" />{t.did[done]}</p>
 			{/if}
 		</div>
-		{#if !data.readOnly || refused?.text}
+		{#if !data.noRequests || refused?.text}
 			{#key request.id}
 				<ReplyBox
 					bind:this={box}

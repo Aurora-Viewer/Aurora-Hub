@@ -97,7 +97,8 @@ function deskOf(role: Role, writes = true): Desk {
 			via: 'Lantern bot',
 			photo: null,
 			showAdult: false,
-			chatNews: false
+			chatNews: false,
+			blocked: null
 		},
 		tokenId: 'one',
 		writes: writes && rightsOf(role).includes('write-api'),

@@ -5,11 +5,13 @@ import {
 	SETTING_NAMES,
 	SETTINGS,
 	type SettingName,
-	type Settings
+	type Settings,
+	type Stopped
 } from '../settings.ts';
 import { keepChange } from './activity.ts';
 import type { Database } from './db/index.ts';
 import { setting } from './db/schema.ts';
+import type { Person } from './sign-in/sessions.ts';
 
 // The settings of the hub. The table has other things too, that no page shows: the key of the object
 // in Second Life for example. So each one is asked for by its name.
@@ -44,9 +46,18 @@ export async function readMaintenance(
 	return { on, readOnly: on && (!person || person.role === 'resident') };
 }
 
-/** Whether this person cannot write for now: what each action of a resident asks first. */
-export const onlyReads = async (db: Database, person: { role: Role }): Promise<boolean> =>
+/** Whether a maintenance stops this person: all that a message to the team asks. */
+export const isReadOnly = async (db: Database, person: { role: Role }): Promise<boolean> =>
 	person.role === 'resident' && (await readMaintenance(db, person)).readOnly;
+
+/** Why this person cannot write for now, if so: what each action of a resident asks first. */
+export async function readStop(
+	db: Database,
+	person: Pick<Person, 'role' | 'blocked'>
+): Promise<Stopped | undefined> {
+	if (person.blocked) return 'blocked';
+	return (await isReadOnly(db, person)) ? 'read-only' : undefined;
+}
 
 /** Gives a setting one of its choices, and gives what it was. */
 export async function setSetting(

@@ -16,7 +16,7 @@
 	const GROUPS: [keyof Messages['help']['groups'], Answer[]][] = [
 		['signIn', ['sign-in', 'no-code', 'not-asked']],
 		['posting', ['kind', 'same', 'language', 'waiting', 'mistake', 'adult']],
-		['after', ['words', 'dates', 'news', 'decide', 'report']],
+		['after', ['words', 'dates', 'news', 'decide', 'report', 'blocked']],
 		['account', ['known', 'leave']]
 	];
 	/** Where one can do what the answer says. */
@@ -34,7 +34,7 @@
 <h1>{t.title}</h1>
 <p class="intro">
 	{t.intro}
-	{#if !page.data.readOnly}<a href={contactAddress()}>{t.ask}</a>{/if}
+	{#if !page.data.noRequests}<a href={contactAddress()}>{t.ask}</a>{/if}
 </p>
 
 <div class="groups">

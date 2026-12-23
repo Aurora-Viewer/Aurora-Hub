@@ -10,6 +10,7 @@
 	import { PULL_LOOKS } from '#lib/components/looks.ts';
 	import PullCard from '#lib/components/PullCard.svelte';
 	import PullLines from '#lib/components/PullLines.svelte';
+	import { sayStopped } from '#lib/components/refused.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { LONGEST_REQUEST, mayAsk, type AskAnswer, type PullStep } from '#lib/pulls.ts';
 	import { readHere } from '#lib/read-here.svelte.ts';
@@ -32,7 +33,7 @@
 	const said = $derived(answer && 'did' in answer ? t.did[answer.did] : undefined);
 	const wrong = $derived.by(() => {
 		if (why === 'changed') return t.changed;
-		if (why === 'read-only') return i18n.t.maintenance.strip;
+		if (why === 'read-only' || why === 'blocked') return sayStopped(i18n.t, why);
 		return why === 'failed' ? i18n.t.teamHalf.failed : undefined;
 	});
 	let heading = $state<HTMLElement>();

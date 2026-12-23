@@ -12,6 +12,8 @@ export interface MemberRow {
 	/** Their first day on the hub. */
 	since: Date;
 	posts: number;
+	/** They only read until then, or until a moderator says so. */
+	blocked: { until: Date | null } | null;
 }
 
 export interface MemberSearch {

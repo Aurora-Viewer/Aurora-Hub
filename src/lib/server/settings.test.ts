@@ -5,7 +5,7 @@ import { readActivity } from './activity.ts';
 import type { Database } from './db/index.ts';
 import { change, person, setting } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
-import { onlyReads, readMaintenance, readSettings, setSetting } from './settings.ts';
+import { isReadOnly, readMaintenance, readSettings, readStop, setSetting } from './settings.ts';
 
 let db: Database;
 let founder: { id: string };
@@ -64,11 +64,14 @@ it('lets residents and visitors only read, and nobody else', async () => {
 	}
 	for (const who of others) {
 		expect(await readMaintenance(db, who)).toEqual({ on: true, readOnly: false });
-		expect(await onlyReads(db, who)).toBe(false);
+		expect(await isReadOnly(db, who)).toBe(false);
 	}
-	expect(await onlyReads(db, { role: 'resident' })).toBe(true);
+	const resident = { role: 'resident' as const, blocked: null };
+	expect(await isReadOnly(db, resident)).toBe(true);
+	expect(await readStop(db, resident)).toBe('read-only');
 	await setSetting(db, founder, 'read-only', 0);
-	expect(await onlyReads(db, { role: 'resident' })).toBe(false);
+	expect(await isReadOnly(db, resident)).toBe(false);
+	expect(await readStop(db, resident)).toBeUndefined();
 });
 
 it('never comes from something else in the table', async () => {

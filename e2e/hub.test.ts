@@ -231,6 +231,7 @@ for (const locale of ['en', 'fr', 'ja']) {
 			for (const address of [
 				'/moderation',
 				'/moderation?pair=14.11',
+				'/moderation/blocked',
 				'/calendar',
 				'/calendar?view=list',
 				'/calendar/event',

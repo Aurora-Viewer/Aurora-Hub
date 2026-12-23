@@ -26,7 +26,8 @@ beforeAll(async () => {
 				via: 'Bot',
 				photo: null,
 				showAdult: false,
-				chatNews: false
+				chatNews: false,
+				blocked: null
 			},
 			tokenId: 'one',
 			writes: false,

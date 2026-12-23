@@ -59,7 +59,8 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions: Actions = {
 	photo: async (event) => {
-		const { id } = signedIn(event);
+		const { id, blocked } = signedIn(event);
+		if (blocked) return refuse(403, { why: 'blocked' });
 		const file = (await event.request.formData()).get('photo');
 		if (!(file instanceof File) || file.size === 0) {
 			return refuse(400, { why: 'picture', name: '' });
@@ -84,7 +85,8 @@ export const actions: Actions = {
 	},
 
 	photoBack: async (event) => {
-		const { id } = signedIn(event);
+		const { id, blocked } = signedIn(event);
+		if (blocked) return refuse(403, { why: 'blocked' });
 		const before = typed(await event.request.formData(), 'before');
 		const found =
 			(before === '' || UUID.test(before)) &&

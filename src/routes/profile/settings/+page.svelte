@@ -60,7 +60,9 @@
 <div class="columns" class:more={data.github}>
 	<section aria-labelledby="pictures-title">
 		<h2 id="pictures-title">{t.pictures}</h2>
-		<PhotoSetting photo={data.person?.photo ?? null} {answer} {send} />
+		{#if !data.blocked || data.person?.photo || answer}
+			<PhotoSetting photo={data.person?.photo ?? null} {answer} {send} />
+		{/if}
 		<SwitchSetting id="adult" {...t.adult} on={showAdult} action="?/adult" send={send()} />
 	</section>
 

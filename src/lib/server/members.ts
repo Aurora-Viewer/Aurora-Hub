@@ -2,9 +2,10 @@ import { and, asc, count, desc, eq, ilike, isNotNull } from 'drizzle-orm';
 import type { MemberRow, MemberSearch } from '../members.ts';
 import { isSwitchedOn, type Choice, type Role, type Switched } from '../roles.ts';
 import { keepChange } from './activity.ts';
+import { countBlock, blockColumns, isTheirBlock } from './blocks.ts';
 import { contains, isShown } from './board.ts';
 import type { Database } from './db/index.ts';
-import { person, post, roleRight } from './db/schema.ts';
+import { block, person, post, roleRight } from './db/schema.ts';
 
 // The members and what their roles open (docs/SPEC.md, section 7.11): the founders' page.
 
@@ -14,7 +15,8 @@ const isMember = isNotNull(person.avatarKey);
 /** The members, the team first. */
 export async function readMembers(
 	db: Database,
-	{ text, role, rows }: MemberSearch
+	{ text, role, rows }: MemberSearch,
+	now = new Date()
 ): Promise<{ members: MemberRow[]; total: number }> {
 	// "Nova Wren" is nova.wren.
 	const name = text.toLowerCase().replace(/\s+/g, '.');
@@ -23,7 +25,7 @@ export async function readMembers(
 		role ? eq(person.role, role) : undefined,
 		name ? ilike(person.username, contains(name)) : undefined
 	);
-	const [members, total] = await Promise.all([
+	const [found, total] = await Promise.all([
 		db
 			.select({
 				id: person.id,
@@ -31,14 +33,17 @@ export async function readMembers(
 				photo: person.photoId,
 				role: person.role,
 				since: person.createdAt,
-				posts: db.$count(post, and(eq(post.authorId, person.id), isShown))
+				posts: db.$count(post, and(eq(post.authorId, person.id), isShown)),
+				blocked: blockColumns
 			})
 			.from(person)
+			.leftJoin(block, isTheirBlock(now))
 			.where(where)
 			.orderBy(desc(person.role), asc(person.username), asc(person.id))
 			.limit(rows),
 		db.$count(person, where)
 	]);
+	const members = found.map((one) => ({ ...one, blocked: countBlock(one.role, one.blocked) }));
 	return { members, total };
 }
 

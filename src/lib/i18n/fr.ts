@@ -1173,6 +1173,8 @@ export const fr: Messages = {
 			separate: (other) => `Gardé à part de «\u00a0${other}\u00a0»`,
 			role: (name, before, after) => `Rôle de ${name}\u00a0: ${before} → ${after}`,
 			photo: (name) => `A retiré la photo de ${name}`,
+			blocked: (name, until) => `A bloqué ${name}${until ? ` jusqu’au ${until}` : ''}`,
+			unblocked: (name) => `A débloqué ${name}`,
 			right: (role, right, has) =>
 				`${role}\u00a0: «\u00a0${right}\u00a0» ${has ? 'activé' : 'désactivé'}`,
 			setting: (title, before, after) => `${title}\u00a0: ${before} → ${after}`,
@@ -1449,6 +1451,46 @@ export const fr: Messages = {
 				? 'Quelqu’un dit que ça ne va pas'
 				: `${number.format(count)} personnes disent que ça ne va pas`,
 		hint: 'La personne qui l’a écrit ne sait jamais que quelqu’un vous a prévenu.'
+	},
+
+	blocks: {
+		title: 'Vous pouvez seulement lire',
+		strip: (until, why) =>
+			`Un modérateur vous a bloqué${until ? ` jusqu’au ${until}` : ''}\u00a0: vous pouvez lire, mais pas écrire. ${why}`,
+		why: (fault, words) => (words ? `${fault}\u00a0: ${words}` : `${fault}.`),
+		stopped: 'Un modérateur vous a bloqué. Vous pouvez lire, mais pas écrire.',
+		people: 'Personnes bloquées',
+		intro:
+			'Elles peuvent lire, mais pas écrire. Elles peuvent toujours contacter l’équipe en privé.',
+		count: (count) => plural(count, 'personne bloquée', 'personnes bloquées'),
+		block: (name) => `Bloquer ${name}`,
+		ask: (name) => `Bloquer ${name}\u202f?`,
+		reason: 'Pourquoi\u202f?',
+		words: 'Quelques mots pour cette personne',
+		wordsHint: 'Elle les lit en haut de chaque page, avec la raison et la date de fin.',
+		days: 'Pour combien de temps\u202f?',
+		length: (days) =>
+			days === 0 ? 'Jusqu’à ce qu’un modérateur la débloque' : plural(days, 'jour', 'jours'),
+		already: (name) => `${name} est déjà bloqué.`,
+		until: (day) => (day ? `Jusqu’au ${day}` : 'Jusqu’à ce qu’un modérateur la débloque'),
+		by: (name, ago) => `Bloqué par ${name ?? 'un compte supprimé'} ${ago}`,
+		unblock: 'Débloquer',
+		unblockOne: (name) => `Débloquer ${name}`,
+		none: 'Personne n’est bloqué',
+		noneHint:
+			'Vous pouvez bloquer quelqu’un depuis un de ses sujets ou de ses commentaires, une fois masqué.',
+		member: (day) => (day ? `Bloqué jusqu’au ${day}` : 'Bloqué'),
+		did: {
+			blocked: (name, day) => (day ? `${name} est bloqué jusqu’au ${day}.` : `${name} est bloqué.`),
+			unblocked: (name) => `${name} peut de nouveau écrire.`,
+			again: (name) => `${name} reste bloqué.`
+		},
+		wrong: {
+			fault: 'Choisissez d’abord pourquoi.',
+			words: 'Dites en quelques mots pourquoi.',
+			late: 'Ça a changé entre-temps. La liste est maintenant à jour.',
+			gone: 'Cette personne ne peut pas être bloquée. Elle a peut-être supprimé son compte, ou elle est de l’équipe.'
+		}
 	},
 
 	looks: {
@@ -2507,6 +2549,13 @@ export const fr: Messages = {
 					'Le drapeau est là une fois que vous êtes connecté.'
 				]
 			},
+			blocked: {
+				title: 'Je peux lire, mais pas écrire',
+				text: [
+					'Un modérateur vous a bloqué à cause de quelque chose que vous avez écrit. La ligne en haut de chaque page dit pourquoi, et jusqu’à quand.',
+					'Vous pouvez toujours suivre des sujets, et écrire à l’équipe en privé si vous pensez que c’est une erreur.'
+				]
+			},
 			words: { title: 'Que veut dire le mot sous un sujet\u202f?', text: [] },
 			dates: {
 				title: 'Ce sera prêt quand\u202f?',
@@ -2600,6 +2649,13 @@ export const fr: Messages = {
 					why: 'Pour qu’ils puissent regarder',
 					seen: 'Les modérateurs, avec votre nom',
 					until: 'Tant que vous avez un compte ici'
+				},
+				blocks: {
+					what: 'Si un modérateur vous bloque\u00a0: pourquoi, et jusqu’à quand',
+					why: 'Pour que ça se termine le jour prévu',
+					seen: 'Vous et les modérateurs',
+					until:
+						'Un an après la fin. Si vous supprimez votre compte avant la fin, une marque de votre avatar reste jusque-là'
 				},
 				requests: {
 					what: 'Vos demandes privées à l’équipe',

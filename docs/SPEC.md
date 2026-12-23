@@ -75,8 +75,8 @@ most.
 
 - One server-side session per sign-in. The cookie holds a random value only
   (HttpOnly, Secure, SameSite=Lax) and the server keeps its hash.
-- A session ends by itself after 30 days without a visit. A ban ends every session
-  of the account. A role change applies to open sessions at once.
+- A session ends by itself after 30 days without a visit. A role change applies to open sessions at
+  once, and so does a block (7.1): whoever is blocked stays signed in, and only reads.
 - Profile › Settings has **"Where you're signed in"**: one line per session with the
   kind of device, the browser and system, the country, and the last use. The country is that of
   the time zone the browser gave at sign-in: no address is looked up nor kept. This device
@@ -147,7 +147,7 @@ The Team feed (7.10) comes with every team role and is not a switch.
 - A right is a switch on the site once what it opens exists.
 - Three rights are nothing alone: merging needs the moderation queue, approving needs the right to
   change a status, and creating tests needs the Test bench. Their switch stays off, and says why, as long as the other one is.
-- The moderation queue comes with the right to hide what is published (7.1). What someone of the
+- The moderation queue comes with the right to hide what is published, and to block someone (7.1). What someone of the
   team wrote is hidden, and shown again, by a project manager or a founder only. Nobody hides or
   shows again what is their own.
 
@@ -463,6 +463,30 @@ What is already published is hidden from the page of the post, by who has this r
 - What was said about a post goes along when it is merged into another, with its text.
 - It works during a maintenance too (section 4).
 
+**Blocking**: someone who only reads for a while.
+
+- It starts from something of theirs that is hidden or refused: "Block nova.wren" is beside "Undo"
+  there, and in the queue after such an answer. Who has the moderation queue can do it, never to
+  themselves nor to someone of the team: what these may do comes with their role. A block waits while
+  someone is of the team.
+- It asks why, among the reasons of a report, with a few words if one wants ("Something else" needs
+  them), and for how long: 7 days, 30 days, or until a moderator ends it.
+- They stay signed in and read everything. They cannot post, vote, comment, change a comment, ask for a
+  review, report, nor send a photo. They can still follow, remove their own comment, answer a test
+  the team asked of them, and change the rest of their profile. **They can write to the team in private**, to say
+  that it is a mistake.
+- One line on top of every page tells them until when, why, and where to write. It says "a moderator",
+  never which one. Nothing is sent in Second Life. What they were writing is refused, and stays on
+  their page.
+- What they wrote before stays where it is.
+- "Blocked people" (`/moderation/blocked`) lists them, with who did it, when and about what.
+  "Unblock" ends it at once, with Undo for an hour. The address of the question says which post or which
+  comment it is about, never who the person is. The queue leads there as long as someone is blocked.
+- Deleting the account does not end it: a fingerprint of the avatar's key stays until the block ends,
+  and it counts again when the same avatar signs in. Meanwhile it is in the list as a deleted account.
+- A block that is over is forgotten after a year, at once without an account. It is in the data of
+  whoever it was about, without the name of the moderator.
+
 ### 7.2 Giving and taking work
 
 On problems, ideas and tasks today; on crash groups once they are there. An epic has an owner
@@ -765,11 +789,13 @@ page there; videos; a first translation by the AI; comments and figures.
 - **Members & roles** (founders), in two tabs:
   - **Members**: everyone who signed in once, the team first, found by name or by role. The menu on
     the right of someone gives them another role at once, with Undo. To make someone a founder is
-    asked twice, because the role of a founder is locked on the site.
+    asked twice, because the role of a founder is locked on the site. Whoever is blocked has it in
+    their line, and until when.
   - **Roles**: one role at a time, its rights as switches. A switch needs no Undo: it is pressed
     again.
 - **Activity log** (founders): who, what, on which post, and when, the newest first. It has what the
-  team does with posts, who gets them, what it highlights and hides, the photos it removes, what a
+  team does with posts, who gets them, what it highlights and hides, the photos it removes, whom it
+  blocks and unblocks, what a
   project manager or a founder removes from the Team feed when someone else wrote it, never its
   words, the switch of 7.2, the tasks written, given, done, cancelled and removed, the epics made and
   closed, the tests written, closed and removed, what is decided about a crash (7.7), the posts of the

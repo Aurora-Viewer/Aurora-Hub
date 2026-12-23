@@ -11,8 +11,8 @@
 	let { data, form }: PageProps = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.posting);
-	/** What was refused because the hub is read-only stays there. */
-	const readOnly = $derived(data.readOnly && !form?.readOnly);
+	/** What was refused because they cannot write any more stays there. */
+	const readOnly = $derived(data.readOnly && !form?.stopped);
 	/** Nothing can be written: the steps stay out of sight. */
 	const closed = $derived(readOnly || data.hold.full);
 

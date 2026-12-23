@@ -103,6 +103,7 @@
 					<MemberLine
 						{member}
 						me={member.id === data.me}
+						now={data.at}
 						answer={member.id === about ? shown.answer : undefined}
 						{action}
 						{send}

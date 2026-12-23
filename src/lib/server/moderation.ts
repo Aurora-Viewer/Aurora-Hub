@@ -27,7 +27,7 @@ import {
 } from '../moderation.ts';
 import { canUndo } from '../progress.ts';
 import type { ReportLine } from '../reports.ts';
-import { can, type Holder } from '../roles.ts';
+import { can, isTeam, type Holder } from '../roles.ts';
 import { isOnTheWayOf, isShown, readPost, readRows, type PostPage } from './board.ts';
 import { readOneComment, type OneComment } from './comments.ts';
 import type { Database } from './db/index.ts';
@@ -332,18 +332,30 @@ async function decide(
 }
 
 async function readDecided(db: Database, id: number): Promise<Decided | undefined> {
+	const writerId = sql`case
+		when ${decision.commentId} is null then ${post.authorId} else ${comment.authorId}
+	end`;
 	const [found] = await db
 		.select({
 			id: decision.id,
 			what: sql<Decided['what']>`${decision.what}`,
 			post: { id: post.id, title: post.title },
-			other: { id: other.id, title: other.title }
+			other: { id: other.id, title: other.title },
+			commentId: decision.commentId,
+			username: person.username,
+			role: person.role
 		})
 		.from(decision)
 		.innerJoin(post, eq(post.id, decision.postId))
 		.leftJoin(other, eq(other.id, decision.otherId))
+		.leftJoin(comment, eq(comment.id, decision.commentId))
+		.leftJoin(person, eq(person.id, writerId))
 		.where(eq(decision.id, id));
-	return found;
+	if (!found) return undefined;
+	const { username, role, commentId, ...decided } = found;
+	const isHidden = ['hide', 'hide-comment', 'reject'].includes(decided.what);
+	const writer = isHidden && username && role && !isTeam(role) ? { username, commentId } : null;
+	return { ...decided, writer };
 }
 
 /** "Publish" or "Reject". Nothing when someone else just decided. */

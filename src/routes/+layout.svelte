@@ -9,6 +9,7 @@
 	import FreezeStrip from '#lib/components/FreezeStrip.svelte';
 	import Header from '#lib/components/Header.svelte';
 	import BackupStrip from '#lib/components/BackupStrip.svelte';
+	import BlockedStrip from '#lib/components/BlockedStrip.svelte';
 	import MaintenanceStrip from '#lib/components/MaintenanceStrip.svelte';
 	import NewsPopup from '#lib/components/NewsPopup.svelte';
 	import NextEvent from '#lib/components/NextEvent.svelte';
@@ -65,7 +66,10 @@
 		bench={data.bench}
 	/>
 	{#if data.backups}<BackupStrip backups={data.backups} now={data.at} />{/if}
-	{#if data.maintenance}<MaintenanceStrip readOnly={data.readOnly} />{/if}
+	{#if data.maintenance}<MaintenanceStrip readOnly={data.noRequests} />{/if}
+	{#if data.blocked}
+		<BlockedStrip blocked={data.blocked} noRequests={data.noRequests} now={data.at} />
+	{/if}
 	<FreezeStrip freeze={data.freeze} person={data.person} />
 	{#if data.next}
 		<nav class="next" aria-label={data.messages.teamPages.calendar}>

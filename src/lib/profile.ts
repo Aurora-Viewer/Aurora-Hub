@@ -12,7 +12,7 @@ export type SettingsAnswer =
 	| { did: 'signed-out'; device: DeviceName }
 	| { why: 'picture'; name: string }
 	| { why: 'too-many'; minutes: number }
-	| { why: 'photo-gone' | 'only-founder' | 'failed' };
+	| { why: 'photo-gone' | 'only-founder' | 'blocked' | 'failed' };
 
 /** The devices shown at first, besides the one that looks. */
 export const DEVICES_SHOWN = 3;

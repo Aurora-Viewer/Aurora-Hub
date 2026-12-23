@@ -103,7 +103,7 @@
 	<p {id} class="error" role="alert"><IconAlert size={20} aria-hidden="true" />{words}</p>
 {/snippet}
 
-{#if data.readOnly && form?.why !== 'read-only'}
+{#if data.noRequests && form?.why !== 'read-only'}
 	<NotYet title={i18n.t.maintenance.noRequests} />
 {:else if data.full}
 	<h1>{t.full.title(data.full)}</h1>

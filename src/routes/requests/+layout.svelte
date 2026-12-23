@@ -26,7 +26,7 @@
 		{/if}
 	</h1>
 	<p>{t.intro}</p>
-	{#if data.requests.length > 0 && !data.readOnly}
+	{#if data.requests.length > 0 && !data.noRequests}
 		<a class="button quiet" href={contactAddress()}>
 			<IconNew size={20} aria-hidden="true" />{t.new}
 		</a>
@@ -50,8 +50,8 @@
 				{/each}
 			</ul>
 		{:else}
-			<EmptyList icon={IconNone} title={t.none} text={data.readOnly ? undefined : t.noneHint}>
-				{#if !data.readOnly}
+			<EmptyList icon={IconNone} title={t.none} text={data.noRequests ? undefined : t.noneHint}>
+				{#if !data.noRequests}
 					<a class="button" href={contactAddress()}>{i18n.t.contact.title}</a>
 				{/if}
 			</EmptyList>

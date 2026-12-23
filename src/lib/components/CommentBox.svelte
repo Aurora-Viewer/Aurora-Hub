@@ -7,12 +7,14 @@
 	import { LONGEST_COMMENT, MOST_PICTURES, type Answer, type PictureRow } from '#lib/board.ts';
 	import { typed } from '#lib/form.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
+	import type { Stopped } from '#lib/settings.ts';
 	import { readAnswer } from '#lib/stay.ts';
 	import type { WritingBox } from '#lib/writing/box.ts';
 	import Editor from '#lib/writing/Editor.svelte';
+	import { sayStopped } from './refused.ts';
 
 	type Refused =
-		| { why: 'empty' | 'long' | 'gone' | 'failed' | 'pictures' | 'read-only'; text?: string }
+		| { why: 'empty' | 'long' | 'gone' | 'failed' | 'pictures' | Stopped; text?: string }
 		| { why: 'picture'; name: string; text?: string }
 		| { why: 'too-many'; minutes: number; text?: string };
 
@@ -82,7 +84,8 @@
 			case 'gone':
 				return t.gone;
 			case 'read-only':
-				return i18n.t.maintenance.strip;
+			case 'blocked':
+				return sayStopped(i18n.t, wrong.why);
 			case 'failed':
 				return t.failed;
 			default:
