@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import IconBell from '@tabler/icons-svelte/icons/bell';
 	import { profileAddress } from '#lib/address.ts';
 	import { BELL, type BellLine } from '#lib/bell.ts';
@@ -35,16 +36,23 @@
 	}
 
 	// Something may have happened while they were elsewhere. What came is shown: NewsPopup.svelte.
-	const EVERY = 30_000;
+	const EVERY = 10_000;
+	/** A page that asks while the hub restarts would load again, and lose what they were writing. */
+	const isUp = () =>
+		fetch(resolve('/health')).then(
+			({ ok }) => ok,
+			() => false
+		);
 	onMount(() => {
-		const look = () => {
-			if (document.visibilityState === 'visible') void invalidate(BELL);
+		const look = async () => {
+			if (document.visibilityState === 'visible' && (await isUp())) await invalidate(BELL);
 		};
-		const timer = setInterval(look, EVERY);
-		document.addEventListener('visibilitychange', look);
+		const timer = setInterval(() => void look(), EVERY);
+		const comeBack = () => void look();
+		document.addEventListener('visibilitychange', comeBack);
 		return () => {
 			clearInterval(timer);
-			document.removeEventListener('visibilitychange', look);
+			document.removeEventListener('visibilitychange', comeBack);
 		};
 	});
 </script>

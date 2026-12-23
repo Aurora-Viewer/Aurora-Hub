@@ -12,7 +12,7 @@
 	import PullLines from '#lib/components/PullLines.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { LONGEST_REQUEST, mayAsk, type AskAnswer, type PullStep } from '#lib/pulls.ts';
-	import { tellRead } from '#lib/read.ts';
+	import { readHere } from '#lib/read-here.svelte.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -59,14 +59,7 @@
 	};
 
 	const now = $derived(data.now);
-	// Its news is read once the page is there: pointing at a link already asks for the page.
-	let told: Date | undefined;
-	$effect(() => {
-		const news = data.bell?.rows.some((row) => row.kind === 'pull' && row.unread);
-		if (!news || told === now) return;
-		told = now;
-		void tellRead({ pulls: true, at: now });
-	});
+	readHere(() => ({ bell: data.bell, now: data.now, kind: 'pull' }));
 </script>
 
 <svelte:head>

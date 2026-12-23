@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import IconClose from '@tabler/icons-svelte/icons/x';
 	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
@@ -13,7 +14,7 @@
 
 	const MOST = 3;
 	const LASTS = 10_000;
-	/** The page they are opening may be the one the news is about: then it is read at once. */
+	/** The page they are opening may be the one the news is about: it says it, and it is read at once. */
 	const READING = 800;
 	/** When the newest one that was shown came: a reload or another tab does not show it again. */
 	const SHOWN = 'hub:news-shown';
@@ -21,7 +22,7 @@
 	const nameOf = ({ kind, id, at }: BellLine) => `${kind} ${String(id)} ${at.toISOString()}`;
 	let came = $state<string[]>([]);
 	let waiting: string[] = [];
-	const shown = $derived(rows.filter((row) => row.unread && came.includes(nameOf(row))));
+	const shown = $derived(rows.filter((row) => came.includes(nameOf(row))));
 
 	let last = 0;
 	function readLast() {
@@ -57,7 +58,11 @@
 		hiding = setTimeout(hide, LASTS);
 	}
 
+	let where: string | undefined;
 	$effect(() => {
+		// It comes on the page they were on already: they are told, also when the page is about it.
+		const isLive = page.url.pathname === where;
+		where = page.url.pathname;
 		// Whoever comes back to this tab reads the bell again, and gets it then.
 		if (document.visibilityState !== 'visible') return;
 		const since = readLast();
@@ -66,12 +71,18 @@
 		keepLast(Math.max(...rows.map((row) => row.at.getTime())));
 		// The bell shows the same.
 		if (document.querySelector('[aria-controls="bell"][aria-expanded="true"]')) return;
+		if (isLive) {
+			came = [...untrack(() => came), ...names];
+			leave();
+			return;
+		}
 		clearTimeout(coming);
 		waiting = [...waiting, ...names];
 		coming = setTimeout(() => {
-			came = [...came, ...waiting];
+			const still = rows.filter((row) => row.unread).map(nameOf);
+			came = [...came, ...waiting.filter((name) => still.includes(name))];
 			waiting = [];
-			leave();
+			if (came.length > 0) leave();
 		}, READING);
 	});
 	$effect(() => () => {

@@ -12,7 +12,7 @@
 	import Pictures from '#lib/components/Pictures.svelte';
 	import WrittenText from '#lib/components/WrittenText.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
-	import { tellRead } from '#lib/read.ts';
+	import { readHere } from '#lib/read-here.svelte.ts';
 	import { isTaskOver, type TaskDid, type TaskEvent } from '#lib/tasks.ts';
 	import type { PageProps } from './$types';
 	import TaskComment from './TaskComment.svelte';
@@ -31,17 +31,7 @@
 	const done = $derived(latest?.on === task.id ? latest.done : form?.done);
 	const say = (what: TaskDid | undefined) => (latest = { on: task.id, done: what });
 
-	// Its news is read once the page is there: pointing at a link already asks for the page.
-	let told = '';
-	$effect(() => {
-		const { now } = data;
-		const { id } = task;
-		const news = data.bell?.rows.some((row) => row.kind === 'task' && row.id === id && row.unread);
-		const once = `${String(id)} ${now.toISOString()}`;
-		if (!news || told === once) return;
-		told = once;
-		void tellRead({ task: id, at: now });
-	});
+	readHere(() => ({ bell: data.bell, now: data.now, kind: 'task', id: task.id }));
 
 	let edit = $state<HTMLAnchorElement>();
 	async function closeText(saved: boolean) {

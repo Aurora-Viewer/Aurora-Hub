@@ -10,7 +10,7 @@
 	import VerdictLabel from '#lib/components/VerdictLabel.svelte';
 	import WrittenText from '#lib/components/WrittenText.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
-	import { tellRead } from '#lib/read.ts';
+	import { readHere } from '#lib/read-here.svelte.ts';
 	import { seesAllTests, type AnswerRefused, type TestDid } from '#lib/tests.ts';
 	import type { PageProps } from './$types';
 	import TestSide from './TestSide.svelte';
@@ -34,17 +34,7 @@
 	const say = (what: TestDid | undefined) => (latest = { on: test.id, done: what });
 	const refused = $derived(form?.why ? (form as AnswerRefused) : undefined);
 
-	// Its news is read once the page is there: pointing at a link already asks for the page.
-	let told = '';
-	$effect(() => {
-		const { now } = data;
-		const { id } = test;
-		const news = data.bell?.rows.some((row) => row.kind === 'test' && row.id === id && row.unread);
-		const once = `${String(id)} ${now.toISOString()}`;
-		if (!news || told === once) return;
-		told = once;
-		void tellRead({ test: id, at: now });
-	});
+	readHere(() => ({ bell: data.bell, now: data.now, kind: 'test', id: test.id }));
 
 	/** Whose account is deleted has no name any more. */
 	const named = (username: string | null) => username ?? i18n.t.comments.deleted;
