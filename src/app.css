@@ -28,6 +28,8 @@
 	/* The button that does what cannot be undone, once it is asked a second time. */
 	--danger-face: #dc2626;
 	--danger-face-hover: #b91c1c;
+	/* How much is new, on the bell, and nothing else. */
+	--unread: #dc2626;
 	/* What matters most to the team, and nothing else. */
 	--highlight: #facc15;
 	--highlight-soft: rgb(250 204 21 / 0.06);

@@ -849,7 +849,11 @@ Later:
 
 ## 10. Notifications
 
-- A bell in the header, for everyone signed in, with a count of unread rows.
+- A bell in the header, for everyone signed in, with a count of unread rows, in red.
+- What comes also shows once in a corner of the page, for ten seconds: the same rows, three at most,
+  then how many more are in the bell. It waits while the mouse is on it. An open page looks for news
+  every 30 seconds, and as soon as someone comes back to its tab. News that came while they were away
+  shows when they arrive. The browser remembers when the last one was shown, and nothing else.
 - **One row per post** or task, never one per event: the title, then one line of what changed
   since the last look, the most important first.
 - What notifies, for posts someone follows, voted for or wrote: a status change, a team question, an

@@ -155,3 +155,58 @@ test('the team asks, someone answers, and it helps', async ({ page, browser }) =
 	await page.getByRole('button', { name: 'Undo' }).click();
 	await expect(bell(page)).toHaveAccessibleName('Notifications, 1 unread');
 });
+
+test('what just came shows by itself, once', async ({ page, browser }) => {
+	const title = isPhone(page) ? 'Mini-map forgets its zoom' : 'Search results lose my place when';
+	// It is not on its way when it is looked at.
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await signIn(page, nameFor(page, 'watcher'));
+	const address = await openPost(page, title);
+	await page.getByRole('button', { name: 'Me too' }).click();
+	await expect(page.getByText('Thanks! Your vote is counted.')).toBeVisible();
+	await open(page, '/ideas');
+	const close = page.getByRole('button', { name: 'Close', exact: true });
+	const popup = page.getByRole('status').filter({ has: close });
+	await expect(popup).toHaveCount(0);
+
+	const developer = await another(browser, page, 'developer');
+	await open(developer, address);
+	const say = async (words: string) => {
+		await team(developer).getByRole('button', { name: 'Post an update' }).click();
+		await team(developer).getByRole('textbox').fill(words);
+		await team(developer).getByRole('button', { name: 'Post it' }).click();
+		await expect(progress(developer)).toContainText(words);
+	};
+	await say('We found it, and it was tiny.');
+
+	// The page is open: nobody does anything, and it is there.
+	const look = () =>
+		page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
+	await look();
+	await expect(popup).toContainText('We found it, and it was tiny.');
+	await expect(bell(page)).toHaveAccessibleName('Notifications, 1 unread');
+	await isReadable(page, 'what just came');
+	await close.click();
+	await expect(popup).toHaveCount(0);
+	await expect(bell(page)).toHaveAccessibleName('Notifications, 1 unread');
+
+	// Closed is closed, also after a reload.
+	await page.reload({ waitUntil: 'networkidle' });
+	await expect(bell(page)).toHaveAccessibleName('Notifications, 1 unread');
+	await page.waitForTimeout(1500);
+	await expect(popup).toHaveCount(0);
+
+	// The bell says the same: it takes its place. A press on the news opens the post.
+	await say('It will be in the next one.');
+	await look();
+	await expect(popup).toContainText('It will be in the next one.');
+	await bell(page).click();
+	await expect(popup).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await say('It is ready.');
+	await look();
+	await popup.getByRole('link', { name: title }).click();
+	await expect(progress(page)).toContainText('It is ready.');
+	await expect(popup).toHaveCount(0);
+	await expect(bell(page)).toHaveAccessibleName('Notifications');
+});

@@ -9,6 +9,7 @@
 	import FreezeStrip from '#lib/components/FreezeStrip.svelte';
 	import Header from '#lib/components/Header.svelte';
 	import MaintenanceStrip from '#lib/components/MaintenanceStrip.svelte';
+	import NewsPopup from '#lib/components/NewsPopup.svelte';
 	import NextEvent from '#lib/components/NextEvent.svelte';
 	import { isTeamPage } from '#lib/components/team-pages.ts';
 	import { ZONE_COOKIE } from '#lib/days.ts';
@@ -73,6 +74,7 @@
 		{@render children()}
 	</main>
 	<Footer />
+	{#if data.bell}<NewsPopup {...data.bell} />{/if}
 </div>
 
 <style>
