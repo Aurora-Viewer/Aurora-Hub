@@ -1,20 +1,60 @@
-import { and, count, eq, gt, isNull, lt, min, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import type { Database } from '../db/index.ts';
 import { signInCode } from '../db/schema.ts';
+import { homeOf } from '../limit.ts';
+import { findBrowser } from './browsers.ts';
 import { ObjectAway, type Avatar, type InWorld } from './relay.ts';
 import { fingerprint, newCode, newSecret } from './secret.ts';
 
 // The code said in Second Life. It only works in the browser that asked for it: that browser keeps
 // a secret, the "ticket", and the database has the fingerprint of the ticket and of the code with
 // it. So a code seen by someone else is useless, and only the newest one works.
+//
+// Anyone can type the name of anyone, so what a stranger does must not keep the avatar out. The limits
+// are those of whoever asks: a browser where this avatar signed in before, or else a home. All the
+// strangers together have one more, so that nobody is sent code after code.
 
 const MINUTE = 60_000;
+const DAY = 24 * 60;
 export const CODE_LASTS = 10 * MINUTE;
 /** After too many wrong codes. */
 const LOCK_LASTS = 10 * MINUTE;
 export const TRIES = 5;
-const CODES_AN_HOUR = 3;
-const CODES_A_DAY = 10;
+
+interface Limit {
+	most: number;
+	minutes: number;
+}
+/** For one avatar, those that served not counted: signing in on three devices is fine. */
+const FOR_ONE: Limit[] = [
+	{ most: 3, minutes: 60 },
+	{ most: 6, minutes: DAY }
+];
+/** Twice as many, so that one stranger always leaves some to the others. */
+const FOR_STRANGERS: Limit[] = [
+	{ most: 6, minutes: 60 },
+	{ most: 12, minutes: DAY }
+];
+
+/** Who asks for a code, whatever name they type. */
+export interface Asker {
+	address: string;
+	/** What their browser keeps once someone signed in there: browsers.ts. */
+	browser?: string | undefined;
+}
+
+/** The codes each home asked for in a day. Kept in memory: no address is ever written down. */
+const askedFrom = new Map<string, { code: string; at: number }[]>();
+
+function codesOf(home: string, now: Date): Set<string> {
+	const dayAgo = now.getTime() - DAY * MINUTE;
+	for (const [known, codes] of askedFrom) {
+		const recent = codes.filter(({ at }) => at > dayAgo);
+		if (recent.length > 0) askedFrom.set(known, recent);
+		else askedFrom.delete(known);
+	}
+	return new Set(askedFrom.get(home)?.map(({ code }) => code));
+}
 
 export type SendResult =
 	{ ticket: string } | { why: 'unknown' | 'away' } | { why: 'too-many'; minutes: number };
@@ -24,6 +64,7 @@ export async function sendCode(
 	db: Database,
 	inWorld: InWorld,
 	username: string,
+	asker: Asker,
 	message: (code: string) => string,
 	{ code = newCode(), now = new Date() } = {}
 ): Promise<SendResult> {
@@ -31,7 +72,7 @@ export async function sendCode(
 	try {
 		const avatar = await inWorld.who(username);
 		if (!avatar) return { why: 'unknown' };
-		const minutes = await keepCode(db, avatar, ticket, code, now);
+		const minutes = await keepCode(db, avatar, asker, ticket, code, now);
 		if (minutes) return { why: 'too-many', minutes };
 		await inWorld.tell(avatar.key, message(`${code.slice(0, 3)} ${code.slice(3)}`));
 		return { ticket };
@@ -43,57 +84,62 @@ export async function sendCode(
 	}
 }
 
-/** Keeps the code, or says how many minutes to wait when this avatar had enough of them. */
+/** How many minutes to wait when these codes, the oldest first, are enough of them. */
+function waitFor(codes: { createdAt: Date }[], limits: Limit[], now: Date): number | undefined {
+	for (const { most, minutes } of limits) {
+		const since = now.getTime() - minutes * MINUTE;
+		const recent = codes.filter(({ createdAt }) => createdAt.getTime() > since);
+		// Once enough of them are old enough.
+		const last = recent.at(-most);
+		if (last) return Math.ceil((last.createdAt.getTime() - since) / MINUTE);
+	}
+	return undefined;
+}
+
+/** Keeps the code, or says how many minutes to wait when whoever asks had enough of them. */
 async function keepCode(
 	db: Database,
 	avatar: Avatar,
+	{ address, browser }: Asker,
 	ticket: string,
 	code: string,
 	now: Date
 ): Promise<number | undefined> {
-	const ago = (minutes: number) => new Date(now.getTime() - minutes * MINUTE);
 	return db.transaction(async (step) => {
 		// One at a time for each avatar, so that ten questions at once do not get ten codes.
 		await step.execute(sql`select pg_advisory_xact_lock(hashtext(${avatar.key}))`);
-		await step.delete(signInCode).where(lt(signInCode.createdAt, ago(24 * 60)));
+		await step
+			.delete(signInCode)
+			.where(lt(signInCode.createdAt, new Date(now.getTime() - DAY * MINUTE)));
 
-		const [locked] = await step
-			.select({ until: signInCode.expiresAt })
+		// The browser can send anything as its mark, nothing too.
+		const known = browser ? await findBrowser(step, browser, avatar.key, now) : undefined;
+		const home = homeOf(address);
+		const fromHome = codesOf(home, now);
+		const codes = await step
+			.select()
 			.from(signInCode)
-			.where(
-				and(
-					eq(signInCode.avatarKey, avatar.key),
-					eq(signInCode.triesLeft, 0),
-					gt(signInCode.expiresAt, now),
-					isNull(signInCode.usedAt)
-				)
-			)
-			.limit(1);
-		if (locked) return Math.ceil((locked.until.getTime() - now.getTime()) / MINUTE);
+			.where(and(eq(signInCode.avatarKey, avatar.key), isNull(signInCode.usedAt)))
+			.orderBy(asc(signInCode.createdAt));
+		const ofStrangers = codes.filter((one) => one.browserHash === null);
+		const theirs = known
+			? codes.filter((one) => one.browserHash === known)
+			: ofStrangers.filter((one) => fromHome.has(one.ticketHash));
 
-		// The codes that served are not counted: signing in on three devices is fine.
-		for (const { most, minutes } of [
-			{ most: CODES_AN_HOUR, minutes: 60 },
-			{ most: CODES_A_DAY, minutes: 24 * 60 }
-		]) {
-			const [had] = await step
-				.select({ codes: count(), oldest: min(signInCode.createdAt) })
-				.from(signInCode)
-				.where(
-					and(
-						eq(signInCode.avatarKey, avatar.key),
-						gt(signInCode.createdAt, ago(minutes)),
-						isNull(signInCode.usedAt)
-					)
-				);
-			if (had?.oldest && had.codes >= most) {
-				return Math.ceil((had.oldest.getTime() - ago(minutes).getTime()) / MINUTE);
-			}
-		}
+		const locked = theirs.find((one) => one.triesLeft === 0 && one.expiresAt > now);
+		if (locked) return Math.ceil((locked.expiresAt.getTime() - now.getTime()) / MINUTE);
+		const wait =
+			waitFor(theirs, FOR_ONE, now) ??
+			(known ? undefined : waitFor(ofStrangers, FOR_STRANGERS, now));
+		if (wait) return wait;
 
+		const ticketHash = fingerprint(ticket);
+		const before = askedFrom.get(home) ?? [];
+		askedFrom.set(home, [...before, { code: ticketHash, at: now.getTime() }]);
 		await step.insert(signInCode).values({
-			ticketHash: fingerprint(ticket),
+			ticketHash,
 			codeHash: fingerprint(ticket + code),
+			browserHash: known,
 			avatarKey: avatar.key,
 			username: avatar.username,
 			born: avatar.born,

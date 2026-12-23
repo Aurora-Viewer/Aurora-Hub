@@ -2,9 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../db/index.ts';
-import { person, session, setting, signInCode } from '../db/schema.ts';
+import { knownBrowser, person, session, setting, signInCode } from '../db/schema.ts';
 import { openForTests } from '../db/testing.ts';
-import { checkCode, readSentCode, sendCode, TRIES } from './codes.ts';
+import { BROWSER_LASTS } from './browsers.ts';
+import { checkCode, readSentCode, sendCode, TRIES, type Asker } from './codes.ts';
 import { isLoginObject, OBJECT_KEY, readCall } from './object.ts';
 import { ObjectAway, type Avatar, type InWorld } from './relay.ts';
 import { fingerprint, newCode } from './secret.ts';
@@ -26,6 +27,9 @@ beforeAll(async () => {
 	db = await openForTests();
 }, 60_000);
 
+const HOME: Asker = { address: '192.0.2.1' };
+const ELSEWHERE: Asker = { address: '192.0.2.2' };
+
 /** An avatar nobody else in these tests has, and a Second Life that knows only them. */
 function someone(username = 'nova.wren') {
 	const avatar: Avatar = { key: randomUUID(), username };
@@ -40,10 +44,10 @@ function someone(username = 'nova.wren') {
 		tellLater: () => Promise.reject(new ObjectAway()),
 		presence: () => ({ here: true, last: undefined })
 	};
-	const send = async (now = START, code = '482913') =>
-		sendCode(db, inWorld, username, (shown) => `Code ${shown}`, { code, now });
-	const sent = async (now = START, code = '482913') => {
-		const result = await send(now, code);
+	const send = async (now = START, asker = HOME, code = '482913') =>
+		sendCode(db, inWorld, username, asker, (shown) => `Code ${shown}`, { code, now });
+	const sent = async (now = START, asker = HOME, code = '482913') => {
+		const result = await send(now, asker, code);
 		if (!('ticket' in result)) throw new Error('No code was sent');
 		return result.ticket;
 	};
@@ -116,10 +120,12 @@ describe('a code', () => {
 		expect(await send(after(60))).toHaveProperty('ticket');
 	});
 
-	it('is sent ten times a day, whatever the hour', async () => {
+	it('is sent six times a day, whatever the hour', async () => {
 		const { send } = someone();
-		for (let turn = 0; turn < 10; turn++) await send(after(turn * 61));
-		expect(await send(after(10 * 61))).toMatchObject({ why: 'too-many' });
+		for (let turn = 0; turn < 6; turn++) {
+			expect(await send(after(turn * 61))).toHaveProperty('ticket');
+		}
+		expect(await send(after(6 * 61))).toEqual({ why: 'too-many', minutes: 24 * 60 - 6 * 61 });
 	});
 
 	it('does not count the ones that served', async () => {
@@ -138,13 +144,13 @@ describe('a code', () => {
 
 	it('is not sent to a name nobody has', async () => {
 		const { inWorld } = someone();
-		expect(await sendCode(db, inWorld, 'nova.wrenn', String)).toEqual({ why: 'unknown' });
+		expect(await sendCode(db, inWorld, 'nova.wrenn', HOME, String)).toEqual({ why: 'unknown' });
 	});
 
 	it('that nobody could say does not count', async () => {
 		const { avatar, inWorld } = someone();
 		const cut: InWorld = { ...inWorld, tell: () => Promise.reject(new ObjectAway()) };
-		expect(await sendCode(db, cut, avatar.username, String)).toEqual({ why: 'away' });
+		expect(await sendCode(db, cut, avatar.username, HOME, String)).toEqual({ why: 'away' });
 		expect(await db.$count(signInCode, eq(signInCode.avatarKey, avatar.key))).toBe(0);
 	});
 
@@ -155,6 +161,96 @@ describe('a code', () => {
 		const [kept] = await db.select().from(signInCode).where(eq(signInCode.avatarKey, avatar.key));
 		expect(JSON.stringify(kept)).not.toContain('482913');
 		expect(JSON.stringify(kept)).not.toContain(ticket);
+	});
+});
+
+describe('someone who types the name of another', () => {
+	const MARK = 'the mark of my browser';
+	const MINE: Asker = { address: HOME.address, browser: MARK };
+	/** Someone who signed in before, in their own browser. */
+	async function regular(now = START) {
+		const me = someone();
+		await openSession(db, me.avatar, { browser: MARK, now });
+		return me;
+	}
+
+	it('leaves codes to a stranger from another home', async () => {
+		const { send, said } = someone();
+		for (let turn = 0; turn < 3; turn++) await send(START, ELSEWHERE);
+		expect(await send(START, ELSEWHERE)).toMatchObject({ why: 'too-many' });
+		expect(await send()).toHaveProperty('ticket');
+		// Not all day long either.
+		for (let turn = 0; turn < 3; turn++) await send(after(120), ELSEWHERE);
+		expect(await send(after(240), ELSEWHERE)).toMatchObject({ why: 'too-many' });
+		expect(await send(after(240))).toHaveProperty('ticket');
+		expect(said).toHaveLength(8);
+	});
+
+	it('does not have them sent code after code, from many homes', async () => {
+		const { send, said } = someone();
+		const ask = (minute: number) =>
+			Promise.all(
+				Array.from({ length: 9 }, (_, home) =>
+					send(after(minute), { address: `198.51.100.${String(home)}` })
+				)
+			);
+		await ask(0);
+		expect(said).toHaveLength(6);
+		await ask(61);
+		await ask(122);
+		expect(said).toHaveLength(12);
+	});
+
+	it('never uses up those of a browser where the avatar signed in before', async () => {
+		const { avatar, send, sent } = await regular();
+		for (let home = 0; home < 9; home++) {
+			await send(START, { address: `203.0.113.${String(home)}` });
+		}
+		expect(await send(START, ELSEWHERE)).toMatchObject({ why: 'too-many' });
+		expect(await checkCode(db, await sent(START, MINE), '482913', START)).toEqual({ avatar });
+		// Theirs have a limit too, and leave the ones of strangers alone.
+		for (let turn = 0; turn < 3; turn++) await send(START, MINE);
+		expect(await send(START, MINE)).toEqual({ why: 'too-many', minutes: 60 });
+		expect(await send(after(61), ELSEWHERE)).toHaveProperty('ticket');
+	});
+
+	it('waits alone after too many wrong codes', async () => {
+		const { avatar, send, sent } = someone();
+		const ticket = await sent(START, ELSEWHERE);
+		for (let turn = 0; turn < TRIES; turn++) await checkCode(db, ticket, '000000', START);
+		expect(await send(START, ELSEWHERE)).toEqual({ why: 'too-many', minutes: 10 });
+		expect(await checkCode(db, await sent(), '482913', START)).toEqual({ avatar });
+	});
+
+	it('gains nothing from a mark: empty, made up, of someone else, or too old', async () => {
+		const { send } = await regular();
+		const other = someone();
+		for (const [who, browser] of [
+			[someone().send, ''],
+			[send, 'a mark I made up'],
+			[other.send, MARK]
+		] as const) {
+			for (let turn = 0; turn < 3; turn++) await who(START, { ...HOME, browser });
+			expect(await who(START, { ...HOME, browser })).toMatchObject({ why: 'too-many' });
+			expect(await who()).toMatchObject({ why: 'too-many' });
+		}
+		const later = new Date(START.getTime() + BROWSER_LASTS);
+		for (let turn = 0; turn < 3; turn++) await send(later);
+		expect(await send(later, MINE)).toMatchObject({ why: 'too-many' });
+	});
+
+	it('has a browser for each avatar, and nothing says that two of them share it', async () => {
+		const mark = randomUUID();
+		const [first, second] = [someone(), someone('luna.wren')];
+		const before = await db.$count(knownBrowser);
+		for (const { avatar } of [first, second, first]) {
+			await openSession(db, avatar, { browser: mark, now: START });
+		}
+		// One line each, with a fingerprint of its own.
+		expect(await db.$count(knownBrowser)).toBe(before + 2);
+		const kept = JSON.stringify(await db.select().from(knownBrowser));
+		expect(kept).not.toContain(mark);
+		expect(kept).not.toContain(fingerprint(mark));
 	});
 });
 

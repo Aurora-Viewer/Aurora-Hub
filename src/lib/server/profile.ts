@@ -11,6 +11,7 @@ import {
 	comment,
 	decision,
 	follow,
+	knownBrowser,
 	githubAccount,
 	person,
 	picture,
@@ -179,7 +180,8 @@ export async function collectData(db: Database, me: string, site: string) {
 		calendar,
 		tests,
 		agents,
-		blogPosts
+		blogPosts,
+		browsers
 	] = await Promise.all([
 		db.select().from(person).where(eq(person.id, me)),
 		db.select().from(change).where(eq(change.aboutId, me)).orderBy(asc(change.id)),
@@ -237,7 +239,12 @@ export async function collectData(db: Database, me: string, site: string) {
 		collectEvents(db, me),
 		collectTests(db, me, site),
 		collectTokens(db, me),
-		collectBlog(db, me, site)
+		collectBlog(db, me, site),
+		db
+			.select({ lastSignedInOn: knownBrowser.lastUsedAt })
+			.from(knownBrowser)
+			.where(eq(knownBrowser.personId, me))
+			.orderBy(asc(knownBrowser.lastUsedAt))
 	]);
 	if (!who) return undefined;
 
@@ -279,6 +286,7 @@ export async function collectData(db: Database, me: string, site: string) {
 			since: createdAt,
 			lastUsed: lastSeenAt
 		})),
+		knownBrowsers: browsers,
 		agents,
 		posts: posts.map(
 			({ id, kind, title, body, steps, viewer, why, status, hidden, createdAt }) => ({

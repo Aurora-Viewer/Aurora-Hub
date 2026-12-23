@@ -5,7 +5,17 @@ import { rightsOf, type Holder, type Role } from '../roles.ts';
 import { readBoard, readPost, setFollow, setVote } from './board.ts';
 import { addComment, readComments, removeComment } from './comments.ts';
 import type { Database } from './db/index.ts';
-import { comment, decision, follow, person, photo, post, session, vote } from './db/schema.ts';
+import {
+	comment,
+	decision,
+	follow,
+	knownBrowser,
+	person,
+	photo,
+	post,
+	session,
+	vote
+} from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
 import { setRole } from './members.ts';
 import { decideHeld, mergePosts } from './moderation.ts';
@@ -19,6 +29,7 @@ import {
 	readTheirPosts,
 	setShowAdult
 } from './profile.ts';
+import { keepBrowser } from './sign-in/browsers.ts';
 import { openSession } from './sign-in/sessions.ts';
 import { moveTo } from './steps.ts';
 
@@ -153,7 +164,11 @@ describe('my data', () => {
 			.select()
 			.from(person)
 			.where(eq(person.id, me.id));
-		await openSession(db, { key: avatarKey ?? '', username }, { country: 'FR' });
+		await openSession(
+			db,
+			{ key: avatarKey ?? '', username },
+			{ country: 'FR', browser: 'my browser' }
+		);
 
 		const data = await collectData(db, me.id, 'https://hub.example');
 		expect(data).toMatchObject({
@@ -167,6 +182,7 @@ describe('my data', () => {
 			},
 			settings: { showAdultContent: true },
 			signedIn: [{ country: 'FR' }],
+			knownBrowsers: [{ lastSignedInOn: expect.any(Date) as unknown }],
 			posts: [
 				{
 					title: 'Doors open twice',
@@ -207,6 +223,7 @@ describe('deleting my account', () => {
 		await setVote(db, 'problems', theirs, me.id, true);
 		await setFollow(db, 'problems', theirs, me.id, true);
 		await setPhoto(db, me.id, file);
+		await keepBrowser(db, 'my browser', { id: me.id, avatarKey: randomUUID() }, new Date());
 
 		expect(await deleteAccount(db, me.id)).toBe(true);
 		expect(await db.$count(person, eq(person.id, me.id))).toBe(0);
@@ -221,7 +238,8 @@ describe('deleting my account', () => {
 			[vote, vote.personId],
 			[follow, follow.personId],
 			[photo, photo.personId],
-			[session, session.personId]
+			[session, session.personId],
+			[knownBrowser, knownBrowser.personId]
 		] as const) {
 			expect(await db.$count(table, eq(column, me.id))).toBe(0);
 		}

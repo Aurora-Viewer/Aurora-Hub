@@ -5,6 +5,7 @@ import type { Database } from '../db/index.ts';
 import { readChoices } from '../members.ts';
 import type { DeviceName } from '../../profile.ts';
 import { person, session } from '../db/schema.ts';
+import { keepBrowser } from './browsers.ts';
 import { readDevice, type Device } from './device.ts';
 import type { Avatar } from './relay.ts';
 import { fingerprint, newSecret } from './secret.ts';
@@ -43,6 +44,8 @@ interface Opening {
 	userAgent?: string | null;
 	/** The country it says it is in. */
 	country?: string | undefined;
+	/** What this browser keeps, to have codes of its own next time. */
+	browser?: string;
 	now?: Date;
 }
 
@@ -50,7 +53,7 @@ interface Opening {
 export async function openSession(
 	db: Database,
 	avatar: Avatar,
-	{ role, userAgent, country, now = new Date() }: Opening = {}
+	{ role, userAgent, country, browser, now = new Date() }: Opening = {}
 ): Promise<string> {
 	const token = newSecret();
 	await db.transaction(async (step) => {
@@ -75,6 +78,7 @@ export async function openSession(
 			createdAt: now,
 			lastSeenAt: now
 		});
+		if (browser) await keepBrowser(step, browser, { id: signedIn.id, avatarKey: key }, now);
 	});
 	return token;
 }

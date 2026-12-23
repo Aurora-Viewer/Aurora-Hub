@@ -1653,7 +1653,7 @@ export const fr: Messages = {
 		},
 
 		message: (code) =>
-			`Votre code Aurora Hub est ${code}. Il expire dans 10 minutes. Ne le donnez à personne.`
+			`Votre code Aurora Hub est ${code}. Il expire dans 10 minutes. Ne le donnez à personne. Si vous n’avez rien demandé, ignorez-le.`
 	},
 
 	contact: {
@@ -2535,6 +2535,12 @@ export const fr: Messages = {
 					seen: 'Vous seul',
 					until: 'Jusqu’à votre déconnexion, ou 30\u00a0jours après votre dernière visite'
 				},
+				browsers: {
+					what: 'Dans quels navigateurs vous vous êtes déjà connecté\u00a0: une marque au hasard pour chacun, et le dernier jour',
+					why: 'Pour que personne n’épuise vos codes en tapant votre nom',
+					seen: 'Personne',
+					until: 'Un an après votre dernière connexion dans ce navigateur'
+				},
 				github: {
 					what: 'Si vous reliez votre compte GitHub\u00a0: son nom, son numéro et vos pull requests',
 					why: 'Pour vous montrer où elles en sont, et demander des relectures',
@@ -2563,7 +2569,7 @@ export const fr: Messages = {
 					why: 'Pour arrêter ceux qui demandent code sur code',
 					seen: 'Personne',
 					until:
-						'Une heure au plus, et jamais avec votre nom. Le serveur peut la noter quand quelque chose casse, jusqu’à ce que des notes plus récentes prennent sa place'
+						'Un jour au plus, dans la mémoire du serveur, et jamais à côté de votre nom. Le serveur peut la noter quand quelque chose casse, jusqu’à ce que des notes plus récentes prennent sa place'
 				}
 			},
 			months: (count) => plural(count, 'mois', 'mois'),
@@ -2595,6 +2601,7 @@ export const fr: Messages = {
 			rows: {
 				session: { what: 'Que vous êtes connecté', until: '30 jours' },
 				code: { what: 'Que vous êtes en train de taper votre code', until: '30 minutes' },
+				browser: { what: 'Que quelqu’un s’est déjà connecté ici', until: 'Un an' },
 				language: { what: 'La langue que vous avez choisie', until: 'Un an' },
 				zone: { what: 'Votre fuseau horaire, pour afficher les bonnes heures', until: 'Un an' },
 				goodbye: { what: 'Que vous venez de supprimer votre compte', until: 'Une minute' }

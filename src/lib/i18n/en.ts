@@ -1702,7 +1702,7 @@ export const en = {
 
 		/** What the object says in local chat, in the language of the page. */
 		message: (code: string) =>
-			`Your Aurora Hub code is ${code}. It expires in 10 minutes. Never share it.`
+			`Your Aurora Hub code is ${code}. It expires in 10 minutes. Never share it. If you didn’t ask for it, ignore it.`
 	},
 
 	/** Writing to the team in private: src/routes/contact. */
@@ -2616,6 +2616,12 @@ export const en = {
 					seen: 'You alone',
 					until: 'Until you sign out, or 30 days after your last visit'
 				},
+				browsers: {
+					what: 'In which browsers you signed in before: a random mark for each, and the last day',
+					why: 'So that nobody can use up your codes by typing your name',
+					seen: 'Nobody',
+					until: 'One year after you last signed in there'
+				},
 				github: {
 					what: 'If you link your GitHub account: its name, its number and your pull requests',
 					why: 'To show you how they are going, and to ask for reviews',
@@ -2644,7 +2650,7 @@ export const en = {
 					why: 'To stop whoever asks for code after code',
 					seen: 'Nobody',
 					until:
-						'An hour at most, and never with your name. The server may note it when something breaks, until newer notes take its place'
+						'A day at most, in the memory of the server, and never beside your name. The server may note it when something breaks, until newer notes take its place'
 				}
 			},
 			months: (count: number) => plural(count, 'month', 'months'),
@@ -2675,6 +2681,7 @@ export const en = {
 			rows: {
 				session: { what: 'That you’re signed in', until: '30 days' },
 				code: { what: 'That you’re typing your code', until: '30 minutes' },
+				browser: { what: 'That someone signed in here before', until: 'One year' },
 				language: { what: 'The language you chose', until: 'One year' },
 				zone: { what: 'Your time zone, to show the right hours', until: 'One year' },
 				goodbye: { what: 'That you just deleted your account', until: 'One minute' }

@@ -244,6 +244,8 @@ export const signInCode = pgTable(
 	{
 		ticketHash: text('ticket_hash').primaryKey(),
 		codeHash: text('code_hash').notNull(),
+		/** The browser that asked, when this avatar signed in there before. Empty: it can be anyone. */
+		browserHash: text('browser_hash'),
 		avatarKey: uuid('avatar_key').notNull(),
 		username: text('username').notNull(),
 		born: date('born'),
@@ -254,6 +256,23 @@ export const signInCode = pgTable(
 		usedAt: timestamp('used_at', { withTimezone: true })
 	},
 	(table) => [index('sign_in_code_avatar_idx').on(table.avatarKey, table.createdAt)]
+);
+
+/**
+ * Where someone signed in before. Those browsers have codes of their own, that nobody else can use up:
+ * src/lib/server/sign-in/codes.ts.
+ */
+export const knownBrowser = pgTable(
+	'known_browser',
+	{
+		// Of the browser and the avatar together: nothing here says that two avatars share a browser.
+		browserHash: text('browser_hash').primaryKey(),
+		personId: uuid('person_id')
+			.notNull()
+			.references(() => person.id, { onDelete: 'cascade' }),
+		lastUsedAt: timestamp('last_used_at', { withTimezone: true }).notNull()
+	},
+	(table) => [index('known_browser_person_idx').on(table.personId)]
 );
 
 /** What a founder sets for the whole hub. */
