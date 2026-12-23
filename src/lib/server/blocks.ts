@@ -241,12 +241,7 @@ export async function findBlockAgain(
 	const long = new Date(now.getTime() - KEPT);
 	await step
 		.delete(block)
-		.where(
-			or(
-				and(isNull(block.personId), over),
-				lte(sql`coalesce(${block.endedAt}, ${block.until})`, long)
-			)
-		);
+		.where(or(and(isNull(block.personId), over), lte(block.endedAt, long), lte(block.until, long)));
 	await step
 		.update(block)
 		.set({ personId: id })
