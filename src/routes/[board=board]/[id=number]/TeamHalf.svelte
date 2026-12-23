@@ -7,13 +7,14 @@
 	import IconChevron from '@tabler/icons-svelte/icons/chevron-down';
 	import IconCheck from '@tabler/icons-svelte/icons/circle-check';
 	import IconMinus from '@tabler/icons-svelte/icons/circle-minus';
+	import IconCopy from '@tabler/icons-svelte/icons/copy';
 	import IconHide from '@tabler/icons-svelte/icons/eye-off';
 	import IconHelp from '@tabler/icons-svelte/icons/help-circle';
 	import IconHighlight from '@tabler/icons-svelte/icons/highlight';
 	import IconLink from '@tabler/icons-svelte/icons/link';
 	import IconMerge from '@tabler/icons-svelte/icons/git-merge';
 	import IconMessage from '@tabler/icons-svelte/icons/message';
-	import { crashAddress } from '#lib/address.ts';
+	import { crashAddress, moderationAddress } from '#lib/address.ts';
 	import { STATUSES, type Answer, type Done, type Kind, type Status } from '#lib/board.ts';
 	import Asking from '#lib/components/Asking.svelte';
 	import HolderMenu from '#lib/components/HolderMenu.svelte';
@@ -30,7 +31,7 @@
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { notOnGitHub } from '#lib/i18n/not-on-github.ts';
 	import type { Freeze, PostLabels } from '#lib/labels.ts';
-	import { mayHide, type Reader } from '#lib/moderation.ts';
+	import { mayHide, type Double, type Reader } from '#lib/moderation.ts';
 	import { canUndo, isOver, mayMove, type Step } from '#lib/progress.ts';
 	import { can } from '#lib/roles.ts';
 	import { readAnswer, stay } from '#lib/stay.ts';
@@ -63,6 +64,8 @@
 		plan: Plan | undefined;
 		/** For who may see them. */
 		crashes: CrashLine[];
+		/** What may say the same, for who may merge them. */
+		doubles: Double[];
 		tests: TestRow[];
 		/** A question already waits for an answer. */
 		asking: boolean;
@@ -80,6 +83,7 @@
 		plan,
 		tests,
 		crashes,
+		doubles,
 		asking,
 		done,
 		ondone
@@ -230,6 +234,20 @@
 				{#if crashes.length > 1}· {callCrash(i18n.t.crashes.kinds, crash)}{/if}
 			</a>
 		</p>
+	{/each}
+
+	<!-- Before the team says yes to a post that has a twin. It never stops anyone. -->
+	{#each doubles as double (double.id)}
+		<div class="double">
+			<IconCopy size={20} aria-hidden="true" />
+			<p>
+				<strong>{i18n.t.moderation.double}</strong>
+				{double.title}
+				<a class="text-link" href={moderationAddress({ pair: [post.id, double.id] })}>
+					{t.compareWith(double.id)}
+				</a>
+			</p>
+		</div>
 	{/each}
 
 	{#if work.highlight}
@@ -573,6 +591,7 @@
 		font-size: 16px;
 	}
 
+	.double,
 	.important {
 		display: flex;
 		align-items: flex-start;
@@ -580,8 +599,23 @@
 		overflow-wrap: anywhere;
 	}
 
+	.double > :global(svg),
 	.important > :global(svg) {
+		flex: none;
 		margin-top: 3px;
+	}
+
+	.double > :global(svg),
+	.double strong {
+		color: var(--amber);
+	}
+
+	.double p {
+		min-width: 0;
+	}
+
+	.double a {
+		display: flex;
 	}
 
 	.important > :global(svg),

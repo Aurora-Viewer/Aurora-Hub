@@ -38,7 +38,13 @@ import { readCrashesOf } from '#lib/server/crashes/groups.ts';
 import { readPictures } from '#lib/server/pictures.ts';
 import { addLabel, readLabels, readLabelsOf, removeLabel, setLabel } from '#lib/server/labels.ts';
 import { HourlyLimit } from '#lib/server/limit.ts';
-import { readMerged, readPair, undoDecision, whereIsNow } from '#lib/server/moderation.ts';
+import {
+	readDoubles,
+	readMerged,
+	readPair,
+	undoDecision,
+	whereIsNow
+} from '#lib/server/moderation.ts';
 import { hurry } from '#lib/server/github/watch.ts';
 import { moveTo, postUpdate, readSteps, startWork, takeBack } from '#lib/server/steps.ts';
 import { readTasksFor } from '#lib/server/tasks.ts';
@@ -78,7 +84,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		tests,
 		justHid,
 		translated,
-		crashes
+		crashes,
+		doubles
 	] = await Promise.all([
 		readSteps(db, post.id, viewer),
 		readComments(db, post.id, readCommentsShown(url.searchParams), viewer, moderates),
@@ -93,7 +100,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		moderates && post.hidden === 'rejected' && justHidPost(db, viewer, post.id),
 		// For the team only.
 		isTeam(person?.role) ? readInEnglish(db, [post.id]) : undefined,
-		can(person, 'crashes') ? readCrashesOf(db, post.id) : []
+		can(person, 'crashes') ? readCrashesOf(db, post.id) : [],
+		can(person, 'merge-duplicates') ? readDoubles(db, post.id) : []
 	]);
 	return {
 		post: { ...post, progress, justHid, holder: holder?.username },
@@ -106,6 +114,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		tests,
 		english: translated?.get(post.id),
 		crashes,
+		doubles,
 		now
 	};
 };

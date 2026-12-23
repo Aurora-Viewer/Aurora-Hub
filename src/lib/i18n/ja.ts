@@ -307,6 +307,7 @@ export const ja: Messages = {
 				`${name} さんは GitHub アカウントを連携していないため、GitHub では担当者が未設定です。`,
 			linkYours: 'GitHub アカウントを連携すると、GitHub でも担当者になります'
 		},
+		compareWith: (id) => `#${String(id)} と比べる`,
 		change: 'ステータスを変更',
 		send: '保存',
 		cancel: 'キャンセル',

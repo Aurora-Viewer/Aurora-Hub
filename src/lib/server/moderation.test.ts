@@ -17,6 +17,7 @@ import {
 	decideHeld,
 	keepApart,
 	mergePosts,
+	readDoubles,
 	readHold,
 	readMerged,
 	readPair,
@@ -237,6 +238,32 @@ describe('the queue', () => {
 		expect(await countWaiting(db, moderator)).toBe(0);
 		await undoDecision(db, moderator, done?.id ?? 0, now);
 		expect(await countWaiting(db, moderator)).toBe(1);
+	});
+
+	it('is said on the page of both posts too, until someone decides', async () => {
+		const title = 'Hair turns grey after a teleport';
+		const [first, second] = [await write({ title }), await write({ title })];
+		const alone = await write({ title: 'Boats sink in the harbour' });
+		// The AI can find a pair from its other side.
+		await db.insert(lookAlike).values({ postId: first, otherId: second, shared: [], place: 0 });
+		expect(await readDoubles(db, first)).toEqual([{ id: second, title }]);
+		expect(await readDoubles(db, second)).toEqual([{ id: first, title }]);
+		expect(await readDoubles(db, alone)).toEqual([]);
+
+		const apart = await keepApart(db, moderator, first, second, now);
+		expect(await readDoubles(db, first)).toEqual([]);
+		expect(await readDoubles(db, second)).toEqual([]);
+		await undoDecision(db, moderator, apart?.id ?? 0, now);
+		expect(await readDoubles(db, second)).toHaveLength(1);
+
+		await mergePosts(db, moderator, second, first, now);
+		expect(await readDoubles(db, first)).toEqual([]);
+	});
+
+	it('says nothing of a post that waits', async () => {
+		const first = await write({ title: 'Hair turns grey after a teleport' });
+		await write({ title: 'Hair turns grey after a teleport', held: true });
+		expect(await readDoubles(db, first)).toEqual([]);
 	});
 
 	it('asks about a post that waits only once it is published', async () => {
