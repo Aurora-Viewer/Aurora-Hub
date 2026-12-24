@@ -11,7 +11,8 @@ import {
 	readMoved,
 	readText,
 	shorten,
-	statusOf
+	statusOf,
+	withoutMail
 } from '../../src/lib/server/import/texts.ts';
 
 // Reads the two boards before the hub, and writes the folder that a founder gives to the page
@@ -393,7 +394,7 @@ async function readGitHub(): Promise<BroughtPost[]> {
 			comments: await each(
 				nodes.filter((comment) => !comment.isMinimized && comment.author?.__typename !== 'Bot'),
 				async (comment): Promise<BroughtComment> => {
-					const its = readText(comment.body, around);
+					const its = readText(withoutMail(comment.body), around);
 					const kept = await keepAll(its.pictures, `${name}-c${String(comment.databaseId)}`);
 					return {
 						number: comment.databaseId,
@@ -498,6 +499,9 @@ const posts = [...fider, ...github].sort((a, b) => a.at.localeCompare(b.at));
 for (const one of posts) {
 	const empty = one.comments.filter((comment) => !comment.body && comment.pictures.length === 0);
 	one.comments = one.comments.filter((comment) => !empty.includes(comment));
+	// A form of e-mail that nobody saw yet: it has names, and must be looked at before the import.
+	if (one.comments.some(({ body }) => /\*{3}@|reply to this email directly/i.test(body)))
+		note(`${one.source} ${String(one.number)}: STILL HAS PART OF AN E-MAIL`);
 }
 const brought: Brought = { project: PROJECT, posts, articles };
 await writeFile(join(folder, 'posts.json'), JSON.stringify(brought));
