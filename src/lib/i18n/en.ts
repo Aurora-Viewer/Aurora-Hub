@@ -1162,6 +1162,33 @@ export const en = {
 			ask: 'Disconnect the AI? Similar posts are then found by their words only.',
 			yes: 'Yes, disconnect'
 		},
+		/** The posts of an import, that the AI compares once. */
+		imported: {
+			title: 'Posts from before the hub',
+			hint: 'The AI compares each of them with all the other posts. Two that say the same thing go to the moderation queue, where people decide.',
+			left: (count: number) =>
+				count === 1 ? 'One is not compared yet.' : `${number.format(count)} are not compared yet.`,
+			/** In dollars: about what it costs, and what is left of the limit. */
+			cost: (about: number, rest: number) =>
+				`It costs ${about > 1 ? 'about' : 'less than'} ${dollars.format(about)}, and ${dollars.format(rest)} is left this month.`,
+			waits: 'At the limit, it waits, then goes on the next month.',
+			start: 'Look for duplicates',
+			ask: (count: number, about: number) =>
+				`Compare ${plural(count, 'post', 'posts')} for ${about > 1 ? 'about' : 'less than'} ${dollars.format(about)}?`,
+			yes: 'Yes, start',
+			started: 'It started. It goes on when you leave this page.',
+			done: (done: number, all: number) =>
+				`${number.format(done)} of ${number.format(all)} compared`,
+			atLimit:
+				'It waits: the limit of the month is reached. It goes on next month, or once you raise the limit.',
+			silent: 'It waits until the AI answers again.',
+			stop: 'Stop',
+			stopped: 'It stopped. What is compared already is kept.',
+			over: 'All of them are compared.',
+			pairs: (count: number) =>
+				count === 0 ? 'No duplicates found.' : `${plural(count, 'pair', 'pairs')} proposed.`,
+			see: 'Open the queue'
+		},
 
 		object: {
 			title: 'Login object',

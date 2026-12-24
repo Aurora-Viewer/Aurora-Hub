@@ -20,6 +20,18 @@ export type AiState =
 			trouble?: 'key' | 'credit' | 'silent' | 'spent';
 	  };
 
+/** The posts from before the hub, which a founder has the AI compare with all the others. */
+export interface ImportedLooks {
+	/** How many of them had their turn, and how many did not. */
+	done: number;
+	left: number;
+	/** About what those cost, in whole dollars. Only while it does not go on. */
+	cost: number;
+	/** How many pairs it proposed. */
+	pairs: number;
+	goesOn: boolean;
+}
+
 /** A post that is in another language, in English. Only the team gets it. */
 export interface InEnglish {
 	title: string;

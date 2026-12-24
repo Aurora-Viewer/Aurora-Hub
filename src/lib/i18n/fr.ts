@@ -1121,6 +1121,35 @@ export const fr: Messages = {
 			ask: 'Déconnecter l’IA\u202f? Les sujets proches ne seront plus trouvés que par leurs mots.',
 			yes: 'Oui, déconnecter'
 		},
+		imported: {
+			title: 'Sujets d’avant le hub',
+			hint: 'L’IA compare chacun d’eux avec tous les autres sujets. Deux sujets qui disent la même chose vont dans la file de modération, où des personnes décident.',
+			left: (count) =>
+				count === 1
+					? 'Un sujet n’est pas encore comparé.'
+					: `${number.format(count)} ne sont pas encore comparés.`,
+			cost: (about, rest) =>
+				`Cela coûte ${about > 1 ? 'environ' : 'moins de'} ${dollars.format(about)}, et il reste ${dollars.format(rest)} ce mois-ci.`,
+			waits: 'Une fois la limite atteinte, la recherche attend le mois suivant.',
+			start: 'Chercher les doublons',
+			ask: (count, about) =>
+				`Comparer ${plural(count, 'sujet', 'sujets')} pour ${about > 1 ? 'environ' : 'moins de'} ${dollars.format(about)}\u202f?`,
+			yes: 'Oui, commencer',
+			started: 'C’est parti. Cela continue si vous quittez cette page.',
+			done: (done, all) =>
+				`${number.format(done)} sur ${number.format(all)} ${all > 1 ? 'comparés' : 'comparé'}`,
+			atLimit:
+				'En attente\u00a0: la limite du mois est atteinte. Cela reprend le mois prochain, ou dès que vous relevez la limite.',
+			silent: 'En attente, jusqu’à ce que l’IA réponde à nouveau.',
+			stop: 'Arrêter',
+			stopped: 'C’est arrêté. Ce qui est déjà comparé est gardé.',
+			over: 'Ils sont tous comparés.',
+			pairs: (count) =>
+				count === 0
+					? 'Aucun doublon trouvé.'
+					: `${plural(count, 'paire proposée', 'paires proposées')}.`,
+			see: 'Ouvrir la file'
+		},
 
 		object: {
 			title: 'Objet de connexion',

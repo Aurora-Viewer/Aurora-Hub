@@ -1,0 +1,1 @@
+ALTER TABLE "ai_look" ADD COLUMN "compared_with" integer[];

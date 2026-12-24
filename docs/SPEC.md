@@ -358,8 +358,12 @@ post, and it never answers a private request.
 - The posts found by their words show at once. The AI looks once the person stops typing, and adds
   what the words missed a few seconds later. Nobody waits for it: before a post goes, the hub gives
   it 12 seconds, then does without. It looks 30 times an hour at most for one person.
-- It gets the kind, the title and the text of the new post, and the titles and first words of the 500
-  newest posts that everyone sees. Never a name, a private request, or a post that waits or is hidden.
+- It gets the kind, the title and the text of the new post, and the titles and first words of about 850
+  posts that everyone sees: the 300 newest or so, the 500 that most residents want, and up to 50 that
+  share words with it. Never a name, a private request, or a post that waits or is hidden.
+- The first two kinds are the same words in the same order at each question, by their number: Claude
+  keeps them ready for five minutes, and reading them again costs ten times less. Those that share
+  words come after them.
 - Two models share that work, because the whole list is paid for at each question. A small one, twenty
   times cheaper, goes through it and picks 25 posts at most. The other one compares only those, with
   the ones that share words, and says why. When the small one gives no answer, the other one reads
@@ -383,11 +387,11 @@ within a minute or so, and once more when its author changes what it says. Nothi
 - It gets the kind, the title and the texts of the post, and the small version of its pictures. Never
   who wrote it, the Aurora version and the computer, the comments, or a picture that its author marked
   as adult.
-- It then asks which posts say the same: the same question as while someone writes, with the titles and
-  first words of the 500 newest posts. When the AI answered it then, the hub keeps that answer and
-  does not ask again.
+- It then asks which posts say the same: the same question as while someone writes, with the same
+  posts. When the AI answered it then, the hub keeps that answer and does not ask again.
 - Never a post that waits for a moderator or is hidden: it has its turn once it is published. Never
-  one of more than 7 days, so that connecting the AI does not pay for years of posts.
+  one of more than 7 days, so that connecting the AI does not pay for years of posts. Never one from
+  before the hub (below).
 - An answer that does not come, or that makes no sense, is asked again an hour later, then a day later,
   then no more. What it cost counts all the same. Without the AI, or past the most of the month, the
   posts wait for their turn.
@@ -397,6 +401,26 @@ within a minute or so, and once more when its author changes what it says. Nothi
   of the post and in the moderation queue, turns the title and the texts over in place, marked
   "Translated by AI". "Read the original" turns them back. Comments are not translated.
 
+**The posts from before the hub.** An import (section 12) brings many at once. The AI compares them
+only when a founder says so, in Settings, which says first how many are left, about how much it costs
+and how much is left of the month.
+
+- Each one that is open is compared with every other post that everyone sees, those that are done too:
+  an open idea can be done already. No pair is compared twice.
+- The small model gets the whole list, titles and first words, and picks six posts at most. Its
+  question is strict: only those that would settle the same thing, and most have none. The other
+  model compares only when something was picked, and only with those.
+- The list stays the same while it goes on, and four posts are asked about at a time, so that Claude
+  has it ready. One question holds 80,000 tokens of it at most: over 100,000, each costs five times
+  more. A longer list is cut in several questions.
+- The look is only for a post with a picture, which may be for adults, or whose words do not look
+  English. Never for spam: they were public for months.
+- It goes on after a restart of the hub, without asking again what was answered. At the most of the
+  month it waits, and goes on the next month or once the most is raised. A founder can stop it, and
+  start it again for those that are left or that were imported since.
+- What a question can cost is set aside before it is asked, so that four at a time do not go past the
+  most of the month together.
+
 ## 7. The team's pages
 
 ### 7.1 Moderation queue
@@ -404,7 +428,9 @@ within a minute or so, and once more when its author changes what it says. Nothi
 One post at a time: decide, and the next one comes. It holds what someone reported, held posts,
 possible duplicates (side by side), possible spam, pictures that may be for adults, posts closed on
 GitHub without a reason, and posts ready for development. They come in this order, the oldest first, and the
-most wanted first for those that are ready. A post raises one question at a time. "Skip" puts a post
+most wanted first for those that are ready. Two posts whose titles share the most words come before the
+other pairs, and the pairs that come from an import are asked about after what is new, before what is
+ready. A post raises one question at a time. "Skip" puts a post
 at the end of the line, for the person who skips only.
 
 - **Reported**: a post, or a comment alone, with what each person says is wrong with it (below) and
@@ -1031,7 +1057,8 @@ team comes in by a door of its own ([SERVER.md](SERVER.md)).
   Fider" or "From GitHub". Whoever wrote on GitHub gets it back by linking their account (8.2).
 - **The votes** of Fider come as a number, without who voted. It counts with the votes given here
   wherever votes are shown, sorted or compared. Only Privacy says that some are from before.
-- **Duplicates** wait in the moderation queue (7.1), for whoever may merge.
+- **Duplicates**: a founder has the AI look for them (section 6). They wait in the moderation queue
+  (7.1), for whoever may merge.
 - **At the opening**: old Fider links open the same post on the hub, and GitHub's "New issue" page
   points to the hub. Nothing changes on GitHub or Fider before that.
 - **After the opening**: the crash reports, the epics, the tasks and the old task list.

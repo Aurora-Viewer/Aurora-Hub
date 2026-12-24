@@ -14,6 +14,7 @@
 	import AiSetting from './AiSetting.svelte';
 	import FreezeSetting from './FreezeSetting.svelte';
 	import GitHubSetting from './GitHubSetting.svelte';
+	import ImportedSetting from './ImportedSetting.svelte';
 
 	let { data, form }: PageProps = $props();
 	const i18n = getI18n();
@@ -27,6 +28,7 @@
 	const test = $derived(answer && 'test' in answer ? answer.test : undefined);
 	const asking = $derived(answer && 'ask' in answer ? answer.ask : undefined);
 	const ai = $derived(answer && 'ai' in answer ? answer.ai : undefined);
+	const compare = $derived(answer && 'compare' in answer ? answer.compare : undefined);
 	const came = $derived(answer ? ('github' in answer ? answer.github : undefined) : data.came);
 	let busy = $state(false);
 
@@ -45,6 +47,10 @@
 			} else if (submitter && 'freeze' in said) {
 				await tick();
 				document.getElementById('freeze')?.focus();
+			} else if (submitter && 'compare' in said) {
+				// What starts it and what stops it take turns.
+				await tick();
+				document.getElementById('compare')?.focus();
 			}
 		};
 
@@ -187,7 +193,20 @@
 			{send}
 			oncancel={() => void keep('ask-disconnect-ai')}
 		/>
-		{#if data.ai.is === 'connected'}{@render value('ai-dollars')}{/if}
+		{#if data.ai.is === 'connected'}
+			{@render value('ai-dollars')}
+			{#if data.imported}
+				<ImportedSetting
+					looks={data.imported}
+					ai={data.ai}
+					most={data.values['ai-dollars']}
+					came={compare}
+					asking={asking === 'compare'}
+					{send}
+					oncancel={() => void keep('compare')}
+				/>
+			{/if}
+		{/if}
 		{#if data.backups}
 			{@const backups = data.backups}
 			<SettingRow id="backups" title={t.backups.title} hint={t.backups.hint}>

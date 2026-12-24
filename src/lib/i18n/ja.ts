@@ -1088,6 +1088,28 @@ export const ja: Messages = {
 			ask: 'AI の接続を解除しますか？似た投稿は言葉だけで探すようになります。',
 			yes: 'はい、解除します'
 		},
+		imported: {
+			title: 'ハブができる前の投稿',
+			hint: 'AI が一つずつ、ほかのすべての投稿と比べます。同じ内容の二つはモデレーションの確認に入り、人が決めます。',
+			left: (count) => `まだ比べていない投稿：${number.format(count)} 件。`,
+			cost: (about, rest) =>
+				`費用は${about > 1 ? `約 ${dollars.format(about)}` : ` ${dollars.format(about)} 未満`}で、今月の残りは ${dollars.format(rest)} です。`,
+			waits: '上限に達すると止まり、翌月に続きます。',
+			start: '重複を探す',
+			ask: (count, about) =>
+				`${number.format(count)} 件の投稿を${about > 1 ? `約 ${dollars.format(about)} で` : ` ${dollars.format(about)} 未満で`}比べますか？`,
+			yes: 'はい、始めます',
+			started: '始めました。このページを離れても続きます。',
+			done: (done, all) => `${number.format(all)} 件中 ${number.format(done)} 件を比較済み`,
+			atLimit: '待機中：今月の上限に達しました。来月か、上限を上げるとすぐに続きます。',
+			silent: '待機中：AI が再び応答するまで待ちます。',
+			stop: '止める',
+			stopped: '止めました。比べ終わったものはそのまま残ります。',
+			over: 'すべて比べ終わりました。',
+			pairs: (count) =>
+				count === 0 ? '重複は見つかりませんでした。' : `${number.format(count)} 組を提案しました。`,
+			see: 'モデレーションを開く'
+		},
 
 		object: {
 			title: 'サインイン用オブジェクト',

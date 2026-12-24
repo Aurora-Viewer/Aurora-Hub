@@ -40,7 +40,9 @@ export type HubAnswer =
 	| { github: GitHubCame }
 	/** The AI, and its question. */
 	| { ai: AiCame }
-	| { ask: 'github' | 'ai' }
+	| { ask: 'github' | 'ai' | 'compare' }
+	/** The AI compares the posts from before the hub, or stops. */
+	| { compare: 'started' | 'stopped' }
 	/** The bugfix freeze, as src/lib/labels.ts writes it, and what goes on meanwhile. */
 	| { freeze: { before: string; after: string }; undone: boolean }
 	| { everyWeek: boolean }

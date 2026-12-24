@@ -39,16 +39,16 @@ async function countWords(db: Database, words: string[], among: SQL | undefined)
 
 const rarityOf = (known: number, total: number) => Math.log(1 + total / (1 + known));
 
-/** The posts that may say the same thing, the closest first. */
-export async function findSimilar(
+/** The posts that share words with this one, those that share the most first. */
+async function findSharing(
 	db: Database,
-	{ kind, title, text = '', not = [] }: Asked,
-	viewer?: string
-): Promise<SimilarPost[]> {
+	{ title, text = '', not = [] }: Omit<Asked, 'kind'>,
+	most: number
+) {
 	const inTitle = wordsOf(title);
 	const inText = wordsOf(plainText(text));
 	const typed = new Map([...inText, ...inTitle].slice(0, 2 * MOST_WORDS));
-	if (typed.size === 0) return [];
+	if (typed.size === 0) return undefined;
 
 	const known = await countWords(db, [...typed.keys()], isShown);
 	const total = await db.$count(post, isShown);
@@ -74,7 +74,28 @@ export async function findSimilar(
 		.where(and(isShown, not.length > 0 ? notInArray(post.id, not) : undefined))
 		.groupBy(post.id)
 		.orderBy(desc(score), desc(post.id))
-		.limit(30);
+		.limit(most);
+	return { found, typed, inTitle, rarity };
+}
+
+/** The numbers of those that share the most words, close or not. */
+export async function findNear(
+	db: Database,
+	asked: Omit<Asked, 'kind'>,
+	most: number
+): Promise<number[]> {
+	return (await findSharing(db, asked, most))?.found.map(({ id }) => id) ?? [];
+}
+
+/** The posts that may say the same thing, the closest first. */
+export async function findSimilar(
+	db: Database,
+	{ kind, ...asked }: Asked,
+	viewer?: string
+): Promise<SimilarPost[]> {
+	const sharing = await findSharing(db, asked, 30);
+	if (!sharing) return [];
+	const { found, typed, inTitle, rarity } = sharing;
 
 	const worth = (words: string[]) => words.reduce((sum, word) => sum + rarity(word), 0);
 	const mine = worth([...inTitle.keys()]);

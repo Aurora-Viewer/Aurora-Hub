@@ -757,6 +757,8 @@ export const aiLook = pgTable('ai_look', {
 	lookedAt: timestamp('looked_at', { withTimezone: true }),
 	/** It said which posts are the same: look_alike has them. */
 	comparedAt: timestamp('compared_at', { withTimezone: true }),
+	/** One from before the hub: the posts it was compared with, so that no pair is paid for twice. */
+	comparedWith: integer('compared_with').array(),
 	/** Why it may be spam. */
 	spam: text('spam'),
 	/** The post in English, when it is in another language. */
