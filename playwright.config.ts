@@ -12,6 +12,9 @@ export default defineConfig({
 	fullyParallel: true,
 	workers: 2,
 	forbidOnly: !!process.env.CI,
+	// For a whole test: some follow three people through many pages, and the machines of GitHub are not
+	// as fast every day. What is awaited in a test keeps its own shorter time.
+	timeout: 60_000,
 	reporter: 'list',
 	use: {
 		baseURL: `http://localhost:${String(PORT)}`,
