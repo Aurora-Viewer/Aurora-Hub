@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readArticleText } from './texts.ts';
 import {
 	LONGEST,
 	readForm,
@@ -130,4 +131,20 @@ it('knows whose an idea is that the team moved from one board to the other', () 
 		'A lamp\n\n---\n_Moved from GitHub [#716](https://example.org/716), posted by @Jo-Doe._';
 	expect(readMoved(typed)).toEqual({ text: 'A lamp', login: 'Jo-Doe' });
 	expect(readMoved('A lamp\n\n---\nand a table')).toEqual({ text: 'A lamp\n\n---\nand a table' });
+});
+
+it('has an article of the former site as the editor of the hub writes one', () => {
+	const html =
+		'<h2>A <strong>living</strong> sea</h2><p>It moves, &amp; <a href="https://example.org/a">more</a>.</p><ul><li>One</li><li>Two</li></ul><figure><img src="/media/sea.jpg" alt="The &quot;sea&quot; [day]"><figcaption>By day.</figcaption></figure><h3>Snow</h3><p>Cold.</p>';
+	expect(readArticleText(html, (address) => address.replace('/media/', 'new-'))).toBe(
+		[
+			'## A **living** sea',
+			'It moves, & [more](https://example.org/a).',
+			'- One\n- Two',
+			'![The "sea" \\[day\\]](picture:new-sea.jpg)',
+			'*By day.*',
+			'### Snow',
+			'Cold.'
+		].join('\n\n')
+	);
 });

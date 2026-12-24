@@ -260,6 +260,55 @@ export function readMoved(typed: string): { text: string; login?: string } {
 	return said?.[1] ? { text: typed.slice(0, said.index), login: said[1] } : { text: typed };
 }
 
+const ENTITIES: Record<string, string> = {
+	amp: '&',
+	lt: '<',
+	gt: '>',
+	quot: '"',
+	nbsp: '\u00a0'
+};
+const withoutEntities = (html: string) =>
+	html
+		.replace(/&#(x?)([\da-f]+);/gi, (_, hex: string, code: string) =>
+			String.fromCodePoint(Number.parseInt(code, hex ? 16 : 10))
+		)
+		.replace(/&(\w+);/g, (whole, name: string) => ENTITIES[name] ?? whole);
+
+const attribute = (tag: string, name: string) =>
+	withoutEntities(new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1] ?? '');
+
+/**
+ * An article of the former site, whose editor wrote HTML, as the editor of the hub writes it. "fileOf"
+ * gives the file of a picture. What it shows is for who cannot see it: the words under it go on a line
+ * of their own.
+ */
+export function readArticleText(html: string, fileOf: (address: string) => string): string {
+	return withoutEntities(
+		html
+			.replace(/\s*\n\s*/g, ' ')
+			.replace(/<img\b[^>]*>/g, (tag) => {
+				const says = attribute(tag, 'alt').replace(/[\\[\]]/g, '\\$&');
+				return `\n\n![${says}](picture:${fileOf(attribute(tag, 'src'))})\n\n`;
+			})
+			.replace(/<figcaption>(.*?)<\/figcaption>/g, '\n\n*$1*\n\n')
+			.replace(/<a\b[^>]*>(.*?)<\/a>/g, (tag, words: string) => {
+				return `[${words}](${attribute(tag, 'href')})`;
+			})
+			.replace(/<\/?strong>/g, '**')
+			.replace(/<\/?em>/g, '*')
+			.replace(/<\/?code>/g, '`')
+			.replace(/<br\s*\/?>/g, '\n')
+			.replace(/<h2>/g, '\n\n## ')
+			.replace(/<h[34]>/g, '\n\n### ')
+			.replace(/<li>(?:<p>)?/g, '\n- ')
+			.replace(/<\/li>/g, '')
+			.replace(/<\/?[a-z][^>]*>/g, '\n\n')
+	)
+		.replace(/[ \t]+$/gm, '')
+		.replace(/\n{3,}/g, '\n\n')
+		.trim();
+}
+
 /** What the column of the team's board on GitHub says of an issue. */
 export function statusOf(column: string | undefined): BroughtPost['status'] {
 	switch (column) {

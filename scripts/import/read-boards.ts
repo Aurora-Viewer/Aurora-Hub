@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
 import type { Status } from '../../src/lib/board.ts';
-import type { Brought, BroughtComment, BroughtPost } from '../../src/lib/import.ts';
+import type { Brought, BroughtArticle, BroughtComment, BroughtPost } from '../../src/lib/import.ts';
 import {
+	readArticleText,
 	readIssue,
 	readMoved,
 	readText,
@@ -25,6 +26,7 @@ import {
 const FIDER = 'https://feedback.aurora-viewer.org';
 const PROJECT = 'Aurora-Viewer/Aurora-Viewer';
 const BOARD = 'Aurora Team Planning';
+const BLOG = 'Aurora-Viewer/Aurora-Viewer-Blog';
 
 /** What the forms of the hub shrink a picture to. */
 const LARGEST_SIDE = 2560;
@@ -75,6 +77,13 @@ async function again<Read>(ask: () => Promise<Read>): Promise<Read> {
 let kept = new Set(await readdir(pictures));
 const used = new Set<string>();
 
+const shrink = (bytes: Uint8Array) =>
+	sharp(bytes)
+		.rotate()
+		.resize(LARGEST_SIDE, LARGEST_SIDE, { fit: 'inside', withoutEnlargement: true })
+		.webp({ quality: 88 })
+		.toBuffer();
+
 /** Keeps a picture under this name. Something else gets its address back, to be a link in the text. */
 async function keepPicture(
 	address: string,
@@ -99,12 +108,7 @@ async function keepPicture(
 			}
 			const bytes = new Uint8Array(await answer.arrayBuffer());
 			if (bytes.length > HEAVIEST) return { link: from };
-			const made = await sharp(bytes)
-				.rotate()
-				.resize(LARGEST_SIDE, LARGEST_SIDE, { fit: 'inside', withoutEnlargement: true })
-				.webp({ quality: 88 })
-				.toBuffer();
-			await writeFile(join(pictures, file), made);
+			await writeFile(join(pictures, file), await shrink(bytes));
 			used.add(file);
 			return { file };
 		});
@@ -399,15 +403,95 @@ async function readGitHub(): Promise<BroughtPost[]> {
 	});
 }
 
+/* The blog of the former site, in a repository of its own. */
+
+interface Article {
+	title: string;
+	summary?: string;
+	body: string;
+	title_fr?: string;
+	summary_fr?: string;
+	body_fr?: string;
+	date: string;
+	published: boolean;
+	cover?: string;
+}
+
+/** What it says at its end is a setting on the hub. */
+const FREE = /<hr\s*\/?>\s*<p><em>Free to share\..*$/s;
+
+async function readFromBlog(path: string): Promise<Buffer> {
+	const given = [
+		'api',
+		`repos/${BLOG}/contents/${path}`,
+		'-H',
+		'Accept: application/vnd.github.raw'
+	];
+	const { stdout } = await again(() =>
+		run('gh', given, { maxBuffer: 100_000_000, encoding: 'buffer' })
+	);
+	return stdout;
+}
+
+async function readBlog(): Promise<BroughtArticle[]> {
+	const { stdout } = await run('gh', ['api', `repos/${BLOG}/contents/posts`, '--jq', '.[].name']);
+	const names = stdout.split('\n').filter((name) => name.endsWith('.json'));
+	const read = await each(names, async (name): Promise<BroughtArticle | undefined> => {
+		const one = JSON.parse((await readFromBlog(`posts/${name}`)).toString()) as Article;
+		if (!one.published) return undefined;
+		const slug = name.replace(/\.json$/, '');
+		const files = new Map<string, string>();
+		const fileOf = (address: string) => {
+			const stem = address.replace(/^.*\//, '').replace(/\.\w+$/, '');
+			const file = `blog-${stem.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.webp`;
+			files.set(address, file);
+			return file;
+		};
+		const texts: BroughtArticle['texts'] = [
+			{
+				language: 'en',
+				title: one.title,
+				summary: one.summary ?? '',
+				body: readArticleText(one.body.replace(FREE, ''), fileOf)
+			}
+		];
+		if (one.title_fr && one.body_fr) {
+			texts.push({
+				language: 'fr',
+				title: one.title_fr,
+				summary: one.summary_fr ?? '',
+				body: readArticleText(one.body_fr.replace(FREE, ''), fileOf)
+			});
+		}
+		const inTexts = [...new Set(files.values())];
+		const cover = one.cover ? fileOf(one.cover) : undefined;
+		for (const [address, file] of files) {
+			used.add(file);
+			if (!kept.has(file))
+				await writeFile(join(pictures, file), await shrink(await readFromBlog(address.slice(1))));
+		}
+		return {
+			slug,
+			kind: 'blog',
+			at: `${one.date}T12:00:00Z`,
+			free: FREE.test(one.body),
+			...(cover && { cover: { file: cover, says: one.title } }),
+			texts,
+			pictures: inTexts
+		};
+	});
+	return read.filter((one) => one !== undefined);
+}
+
 /* The folder. */
 
-const [fider, github] = await Promise.all([readFider(), readGitHub()]);
+const [fider, github, articles] = await Promise.all([readFider(), readGitHub(), readBlog()]);
 const posts = [...fider, ...github].sort((a, b) => a.at.localeCompare(b.at));
 for (const one of posts) {
 	const empty = one.comments.filter((comment) => !comment.body && comment.pictures.length === 0);
 	one.comments = one.comments.filter((comment) => !empty.includes(comment));
 }
-const brought: Brought = { project: PROJECT, posts };
+const brought: Brought = { project: PROJECT, posts, articles };
 await writeFile(join(folder, 'posts.json'), JSON.stringify(brought));
 
 // What a former run left, and no text has any more.
@@ -418,6 +502,6 @@ const size = (await readFile(join(folder, 'posts.json'))).length;
 console.log(
 	`Written in ${folder}: ${String(posts.length)} posts,`,
 	`${String(posts.reduce((all, one) => all + one.comments.length, 0))} comments,`,
-	`${String(used.size)} pictures, ${String(Math.round(size / 1000))} kB of texts.`
+	`${String(used.size)} pictures, ${String(articles.length)} articles, ${String(Math.round(size / 1000))} kB of texts.`
 );
 for (const line of notes) console.log(`- ${line}`);
