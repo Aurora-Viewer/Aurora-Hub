@@ -2,7 +2,7 @@
 	import IconChevron from '@tabler/icons-svelte/icons/chevron-down';
 	import IconMessage from '@tabler/icons-svelte/icons/message';
 	import IconUser from '@tabler/icons-svelte/icons/user';
-	import type { Kind, Status } from '#lib/board.ts';
+	import type { Kind, Source, Status } from '#lib/board.ts';
 	import { LOOKS } from '#lib/components/looks.ts';
 	import MetaLine from '#lib/components/MetaLine.svelte';
 	import StatusLabel from '#lib/components/StatusLabel.svelte';
@@ -16,6 +16,8 @@
 			status: Status;
 			releasedIn: string | null;
 			createdAt: Date;
+			/** The board before the hub it was on. */
+			from: Source | null;
 			progress: Step[];
 			/** Who works on it. */
 			holder: string | undefined;
@@ -93,7 +95,9 @@
 			<ol class="steps">
 				<li>
 					{@render icon('new')}
-					<p>{t.reached(post.kind, 'new', null)}</p>
+					<p>
+						{post.from ? t.brought(post.kind, post.from) : t.reached(post.kind, 'new', null)}
+					</p>
 					{@render day(post.createdAt)}
 				</li>
 				{#each post.progress as step (step.id)}

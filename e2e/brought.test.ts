@@ -28,6 +28,11 @@ test('a post from before the hub says where it came from, with the votes it had'
 	await expect(comments(page).filter({ hasText: 'From Fider' })).toHaveCount(7);
 	await expect(signed(page, 'From Fider')).toHaveCount(8);
 	await expect(page.getByRole('article')).not.toContainText(/deleted account/i);
+	const progress = page.getByRole('region', { name: 'How it’s going' });
+	await progress.getByText('All steps').click();
+	await expect(progress.getByRole('listitem').filter({ hasText: 'Posted' })).toContainText(
+		'Posted on Fider'
+	);
 	const team = comments(page).filter({ hasText: 'We like it.' });
 	await expect(team).toContainText('Aurora team');
 	await expect(team).not.toContainText('The team');

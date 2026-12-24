@@ -105,6 +105,53 @@ function tablesAsLists(text: string): string {
 	return read.join('\n');
 }
 
+/** What GitHub shows instead of each address, in an answer that came by e-mail. */
+const ADDRESS = '***@***.***';
+/** A line with a first and a last name, and nothing else. */
+const ONLY_A_NAME = /^\s*(?:\p{Lu}[\p{L}'’.-]*\s+){1,3}\p{Lu}[\p{L}'’.-]*\s*$/u;
+/** Where a picture was in the e-mail, which GitHub does not have. */
+const LOST_PICTURE = /\[(?:cid|image):[^\]\n]*\]/g;
+
+/**
+ * An answer by e-mail often carries the e-mail it answers, with the names of those who got it, and
+ * the signature of its author: only what they said stays.
+ */
+export function withoutMail(typed: string): string {
+	if (!typed.includes(ADDRESS)) return typed;
+	const lines = typed.replace(/\r\n?/g, '\n').split('\n');
+	const isQuoted = (line = '') => /^\s*>/.test(line);
+	/** The other e-mail starts by who wrote it, just above its text, or by its "From", "To" and "Cc". */
+	const startsOther = (at: number) => {
+		if (!lines[at]?.includes(ADDRESS)) return false;
+		let end = at;
+		while (lines[end]?.trim() && !isQuoted(lines[end])) end++;
+		const next = lines.slice(end).find((line) => line.trim());
+		return isQuoted(next) || lines.slice(at + 1, end).some((line) => line.includes(ADDRESS));
+	};
+	let other = lines.findIndex((_, at) => startsOther(at));
+	if (other === -1) other = lines.length;
+	// Its first line was too long for one, or has a line of dashes above.
+	else if (/^[^\p{L}]*$/u.test(lines[other]?.split(ADDRESS)[0] ?? '')) other--;
+	while (/^\s*(?:[-_]{2,}.*)?$/.test(lines[other - 1] ?? 'x')) other--;
+	const above = lines.slice(0, Math.max(other, 0));
+	// Under what it answers, for some.
+	const said = above.some((line) => line.trim())
+		? above
+		: lines.slice(lines.findLastIndex(isQuoted) + 1);
+
+	const parts = said
+		.join('\n')
+		.replace(LOST_PICTURE, '')
+		.split(/\n\s*\n/);
+	const signed = parts.some((part) => part.includes(ADDRESS))
+		? parts.findIndex((part) => ONLY_A_NAME.test(part))
+		: -1;
+	return parts
+		.slice(0, signed === -1 ? undefined : signed)
+		.filter((part) => !part.includes(ADDRESS))
+		.join('\n\n');
+}
+
 /** A text of one of the boards, as someone would have written it on the hub. */
 export function readText(typed: string, { project, names, called }: Around): Found {
 	const pictures: string[] = [];

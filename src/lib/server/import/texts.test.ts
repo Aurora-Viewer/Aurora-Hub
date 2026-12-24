@@ -7,6 +7,7 @@ import {
 	readMoved,
 	readText,
 	shorten,
+	withoutMail,
 	withoutNames
 } from './texts.ts';
 
@@ -67,6 +68,50 @@ describe('a text of a board before the hub', () => {
 		expect(short.length).toBeLessThan(LONGEST + 100);
 		expect(short).toMatch(/log\n```\n\n…\n\n\[The rest\]\(https:\/\/example\.org\/1\)$/);
 		expect(shorten('Short', 'https://example.org/1')).toBe('Short');
+	});
+});
+
+describe('an answer that came by e-mail', () => {
+	const foot = '> —\n> Reply to this email directly, view it on GitHub';
+	const said = 'It works now.\n\nThanks for the fix, see > 2 of them';
+
+	it.each([
+		[
+			'a line above',
+			`On Fri, Nov 6, 2026 at 4:16 PM Jo Lantern ***@***.***> wrote:\n\n> Hi\n${foot}`
+		],
+		['a line cut in two', `On Tue, 17 Nov 2026, 1:07 am Jo, ***@***.***>\nwrote:\n\n> Hi\n${foot}`],
+		['another language', `בתאריך יום ג׳, 22 בדצמ׳ 2026 מאת Jo <\n***@***.***>:\n\n> Hi\n${foot}`],
+		['no empty line under it', `Le 6 nov. 2026, Jo ***@***.***> a écrit :\n> Hi\n${foot}`],
+		[
+			'its "From" and "To"',
+			'From: Jo ***@***.***>\nSent: Sunday\nTo: Hub ***@***.***>\nSubject: Re: Mirrors\n\nHi\n\n—\nReply to this email directly'
+		],
+		[
+			'dashes',
+			`------ Original Message ------\nFrom "Jo" ***@***.***>\nTo "Hub" ***@***.***>\n\n>Hi\n${foot}`
+		]
+	])('leaves out the one it answers, under %s', (_, other) => {
+		expect(withoutMail(`${said}\n\n${other}`)).toBe(said);
+		expect(withoutMail(`${said}\n\n${other}`.replaceAll('\n', '\r\n'))).toBe(said);
+	});
+
+	it('leaves out the signature, and the pictures GitHub does not have', () => {
+		const signed =
+			'JO LANTERN\n\nKeeper of the lights\n\nEmail: ***@***.*** 12 Harbour Road\nLocation: the tower';
+		const other = `On Friday Jo ***@***.***> wrote:\n\n> Hi\n${foot}`;
+		expect(withoutMail(`${said}\n[image: shot.png]\n\n${signed}\n\n${other}`).trim()).toBe(said);
+		expect(withoutMail(`${said}\n\nWrite to ***@***.***\n\n${other}`)).toBe(said);
+	});
+
+	it('keeps what is said under the other one', () => {
+		const other = `On Friday Jo ***@***.***> wrote:\n\n> Hi\n${foot}`;
+		expect(withoutMail(`${other}\n\n${said}`).trim()).toBe(said);
+	});
+
+	it('leaves the other texts as they are', () => {
+		const typed = '> Jo wrote:\n> Hi\n\nFrom: here\r\n\r\nJo Lantern\n[image: a.png]';
+		expect(withoutMail(typed)).toBe(typed);
 	});
 });
 

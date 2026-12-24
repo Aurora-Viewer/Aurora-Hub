@@ -1054,7 +1054,8 @@ team comes in by a door of its own ([SERVER.md](SERVER.md)).
 - **From Fider**: every post, done and declined ones too, so that the old links go on working.
 - **From GitHub**: the reports and the ideas that are open. Never the closed ones, the crash reports,
   the epics nor the tasks.
-- **No names**, nor e-mail addresses. What the team wrote there is signed "The team", a comment by the mark of the team alone, and moderators
+- **No names**, nor e-mail addresses. Of an answer sent to GitHub by e-mail, only what the person
+  said comes: not the e-mail quoted under it, nor their signature. What the team wrote there is signed "The team", a comment by the mark of the team alone, and moderators
   have no more say on it than on the rest of what the team writes. Everything else is signed "From
   Fider" or "From GitHub". Whoever wrote on GitHub gets it back by linking their account (8.2).
 - **The votes** of Fider come as a number, without who voted. It counts with the votes given here
