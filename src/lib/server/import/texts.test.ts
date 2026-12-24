@@ -26,6 +26,15 @@ describe('a text of a board before the hub', () => {
 		});
 	});
 
+	it('takes the links that name a picture for pictures, unless a sentence needs them', () => {
+		const at = 'https://github.com/user-attachments/assets';
+		const typed = `Look:\n[a.png](${at}/a-1) [b 2.JPG](${at}/b-2)\n- [](https://i.example.org/c.webp)\n\nLike [d.png](${at}/d-4) does\n[log.txt](${at}/e-5)\n[f.png](${at}/f-6), [log.txt](${at}/e-5)`;
+		expect(readText(typed, nobody)).toEqual({
+			text: `Look:\n\nLike [d.png](${at}/d-4) does\n[log.txt](${at}/e-5)\n[f.png](${at}/f-6), [log.txt](${at}/e-5)`,
+			pictures: [`${at}/a-1`, `${at}/b-2`, 'https://i.example.org/c.webp']
+		});
+	});
+
 	it('has the marks of the hub instead of HTML, titles and tables', () => {
 		const typed =
 			'### What <strong>I</strong> see\r\n<p>One<br>two</p>\n\n| Setting | Value |\n|---|:--:|\n| Shadows | on |\n| Water | |\n\n---\n- [x] done\n<!-- a note -->';

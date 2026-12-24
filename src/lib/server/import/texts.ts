@@ -58,6 +58,12 @@ const HTML_PICTURE = /<img\b[^>]*?\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi;
 /** Alone on its line, GitHub shows what it is: a film, or a picture. */
 const ALONE = /^[ \t]*(https:\/\/github\.com\/user-attachments\/assets\/[\w-]+)[ \t]*$/gm;
 
+/** One or more links alone on their line: someone's screenshots, when all of them name a picture. */
+const LINKS =
+	/^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?((?:\[[^\]\n]*\]\(https:\/\/[^)\s]+\)[ \t,;]*)+)$/gm;
+const LINK = /\[([^\]\n]*)\]\((https:\/\/[^)\s]+)\)/g;
+const NAMES_A_PICTURE = /\.(?:png|jpe?g|webp|gif)$/i;
+
 const MARKS: [RegExp, string][] = [
 	[/<br\s*\/?>/gi, '\n'],
 	[/<\/?(?:strong|b)\b[^>]*>/gi, '**'],
@@ -111,7 +117,15 @@ export function readText(typed: string, { project, names, called }: Around): Fou
 		text = text
 			.replace(HTML_PICTURE, (_, address: string) => take(address))
 			.replace(PICTURE, (_, _said: string, address: string) => take(address))
-			.replace(ALONE, (_, address: string) => take(address));
+			.replace(ALONE, (_, address: string) => take(address))
+			.replace(LINKS, (line: string) => {
+				const links = [...line.matchAll(LINK)].map(([, name = '', address = '']) => ({
+					address,
+					isPicture: NAMES_A_PICTURE.test(name) || NAMES_A_PICTURE.test(address)
+				}));
+				if (!links.every(({ isPicture }) => isPicture)) return line;
+				return links.map(({ address }) => take(address)).join('');
+			});
 		for (const [sign, instead] of MARKS) text = text.replace(sign, instead);
 		text = tablesAsLists(text)
 			// A title of one's own would be larger than the one of the post.
