@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { bring, isReadable, open, signIn } from '../open.ts';
+import { bring, isReadable, lookForNews, open, signIn } from '../open.ts';
 
 // The AI compares the posts from before the hub once: there is one connection for the whole hub.
 
@@ -32,7 +32,10 @@ test('a founder has the posts from before the hub compared', async ({ page }) =>
 	const stop = main(page).getByRole('button', { name: 'Stop', exact: true });
 	await expect(stop).toBeFocused();
 
-	// The page follows it by itself, to the end.
+	// The page follows it by itself, to the end, even when the bell looks for news more often.
+	await page.evaluate(() => {
+		setInterval(() => document.dispatchEvent(new Event('visibilitychange')), 3000);
+	});
 	await expect(main(page)).toContainText(/All of them are compared\.\s+1 pair proposed\./, {
 		timeout: 45_000
 	});
@@ -46,6 +49,18 @@ test('a founder has the posts from before the hub compared', async ({ page }) =>
 	await expect(card).toContainText('Both want the mini-map to stay the way they set it.');
 	await card.getByRole('button', { name: 'Keep separate' }).click();
 	await expect(main(page).getByRole('status')).toContainText('You won’t be asked again.');
+
+	// Someone who writes a post has it looked for once, and not again each time the bell looks.
+	let asked = 0;
+	page.on('request', (one) => (asked += Number(one.url().endsWith('/post/same'))));
+	await open(page, '/post?kind=problem&title=My+quokka+hums+at+dawn');
+	await expect.poll(() => asked).toBe(1);
+	for (let turn = 0; turn < 2; turn++) {
+		await page.waitForTimeout(1200);
+		await lookForNews(page);
+	}
+	await page.waitForTimeout(1200);
+	expect(asked).toBe(1);
 
 	await open(page, '/settings');
 	await main(page).getByRole('button', { name: 'Disconnect AI' }).click();

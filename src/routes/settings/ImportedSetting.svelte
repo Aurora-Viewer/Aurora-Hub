@@ -29,9 +29,11 @@
 	const waits = $derived(looks.cost > rest);
 	const asks = $derived(asking && !looks.goesOn && looks.left > 0);
 
-	// It goes on without this page, which only shows how far it is.
+	// It goes on without this page, which only shows how far it is. The bell gives the page its data again
+	// just as often: a value of its own, so that the timer does not start over each time.
+	const goesOn = $derived(looks.goesOn);
 	$effect(() => {
-		if (!looks.goesOn) return;
+		if (!goesOn) return;
 		const timer = setInterval(() => {
 			if (!document.hidden) void refreshAll();
 		}, 10_000);

@@ -62,11 +62,15 @@
 
 	/** The AI takes a few seconds: it looks once the person stopped typing, and adds what it found. */
 	let looking = $state(false);
+	// Values of their own: the bell gives the page its data again, and it would look again each time.
+	const looks = $derived(data.look);
+	const asked = $derived(data.posting.kind);
+	const said = $derived(data.posting.title);
 	$effect(() => {
-		if (!data.look) return;
+		if (!looks) return;
 		const body = new FormData();
-		body.set('kind', data.posting.kind);
-		body.set('title', data.posting.title);
+		body.set('kind', asked);
+		body.set('title', said);
 		const stop = new AbortController();
 		const look = async () => {
 			looking = true;

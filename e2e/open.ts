@@ -77,6 +77,13 @@ export async function signIn(page: Page, name: string) {
 	await page.waitForURL('/problems');
 }
 
+/** The bell looks for news, as it does every ten seconds: the page gets its data again. */
+export async function lookForNews(page: Page) {
+	const came = page.waitForResponse((answer) => answer.url().includes('__data.json'));
+	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+	await came;
+}
+
 /** Someone else, on a screen of the same size. */
 export async function another(
 	browser: Browser,

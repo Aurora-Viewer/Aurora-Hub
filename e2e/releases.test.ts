@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { TEAM_ZONE } from '../src/lib/days.ts';
-import { another, isPhone, isReadable, nameFor, open, signIn } from './open.ts';
+import { another, isPhone, isReadable, lookForNews, nameFor, open, signIn } from './open.ts';
 
 // The next release, from the calendar, and what is planned for it. What GitHub says of it is in
 // e2e/alone/releases.test.ts.
@@ -41,6 +41,21 @@ test('the team sees when the next release is, and what is planned', async ({ pag
 	const community = await another(browser, page, 'community.release');
 	expect((await community.goto('/releases'))?.status()).toBe(403);
 	await community.context().close();
+});
+
+test('the time that is left goes on while the bell looks for news', async ({ page }) => {
+	await page.clock.install();
+	await signIn(page, nameFor(page, 'qa.clock'));
+	await open(page, '/releases');
+	const next = main(page).getByRole('region', { name: 'Next release' });
+	const read = async () => /\d+ days? \d+ h/.exec((await next.textContent()) ?? '')?.[0] ?? '';
+	const first = await read();
+	await page.clock.fastForward('02:00:00');
+	await expect.poll(read).not.toBe(first);
+	const later = await read();
+	await lookForNews(page);
+	await page.clock.runFor(10_000);
+	expect(await read()).toBe(later);
 });
 
 test('someone far away reads it on their own clock', async ({ page, browser }) => {
