@@ -1242,8 +1242,8 @@ export const fr: Messages = {
 
 	importing: {
 		title: 'Import',
-		row: 'Les tableaux d’avant le hub',
-		rowHint: 'Amène ici ce que les gens ont écrit sur Fider et sur GitHub.',
+		row: 'Fider et GitHub',
+		rowHint: 'Amène ici ce que les gens y ont écrit avant le hub.',
 		open: 'Importer',
 		intro:
 			'Amène ici ce que les gens ont écrit sur Fider et sur GitHub\u00a0: les sujets, leurs commentaires et leurs images. Les articles de l’ancien site vont dans le blog. Personne n’en reçoit de nouvelle, et rien ne change sur GitHub.',

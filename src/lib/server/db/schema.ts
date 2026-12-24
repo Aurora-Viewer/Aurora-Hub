@@ -853,6 +853,8 @@ export const work = pgTable(
 		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
 		/** Its issue changed hands there. */
 		byGitHub: boolean('by_github').notNull().default(false),
+		/** It was theirs there before the hub could know: that is no news. */
+		already: boolean('already').notNull().default(false),
 		createdAt,
 		undoneAt: timestamp('undone_at', { withTimezone: true })
 	},

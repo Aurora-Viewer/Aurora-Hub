@@ -1,0 +1,1 @@
+ALTER TABLE "work" ADD COLUMN "already" boolean DEFAULT false NOT NULL;

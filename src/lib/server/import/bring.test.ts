@@ -19,15 +19,20 @@ import {
 	issue,
 	post,
 	postStep,
-	vote
+	vote,
+	work
 } from '../db/schema.ts';
 import { openForTests } from '../db/testing.ts';
 import { findPlace, keepApp, readConnection, type Means } from '../github/connection.ts';
-import { pretendGitHub } from '../github/pretend.ts';
+import { followGitHub } from '../github/follow.ts';
+import { pretendAccounts, pretendGitHub, pretendIssues } from '../github/pretend.ts';
+import { tellGitHub } from '../github/tell.ts';
 import { setPostHidden } from '../hiding.ts';
 import { mergePosts, undoDecision } from '../moderation.ts';
 import { deleteAccount } from '../profile.ts';
 import { moveTo } from '../steps.ts';
+import type { Asked } from '../way-out.ts';
+import { readHolder } from '../work.ts';
 import { bringPosts } from './bring.ts';
 import { aComment, aPost, closeHub, later, newPerson, NOW, PROJECT } from './testing.ts';
 
@@ -395,11 +400,15 @@ it('nothing comes while the hub is open', async () => {
 });
 
 describe('the issue of a post from GitHub', () => {
+	const asked: Asked[] = [];
 	const means: Means = {
 		key: randomBytes(32),
 		site: 'https://hub.example',
 		isTest: true,
-		out: pretendGitHub
+		out: (host, one) => {
+			asked.push(one);
+			return pretendGitHub(host, one);
+		}
 	};
 	const issueOf = async (one: BroughtPost) => {
 		const [found] = await db
@@ -458,6 +467,56 @@ describe('the issue of a post from GitHub', () => {
 			expect(await bringOne(one)).toMatchObject({ is: 'new' });
 			expect(await issueOf(one)).toBeUndefined();
 			expect(await issueOf(other)).toBeDefined();
+		});
+
+		it('gives the post to who has it there, and tells nobody', async () => {
+			const developer = await newPerson(db, 'developer');
+			const account = { id: 40_404, login: 'zinnia-codes' };
+			pretendAccounts.set(account.id, account.login);
+			await db
+				.insert(githubAccount)
+				.values({ personId: developer.id, githubId: account.id, login: account.login });
+			const one = fromGitHub({ status: 'working' });
+			const { number, title } = one;
+			const there = { number, title, body: '', state: 'open', comments: [], assignees: [account] };
+			pretendIssues.set(number, there);
+			const follow = () => followGitHub(db, means);
+			const news = () => readBell(db, developer.id);
+			// The issue moved for the last time before all this.
+			await pretendGitHub('api.github.com', {
+				method: 'POST',
+				path: '/graphql',
+				body: JSON.stringify({ query: `i1: issue(number: ${String(number)})` })
+			});
+
+			const soon = new Date(Date.now() + 5000);
+			await bringOne(one, soon);
+			const { id } = await find(one);
+			const log = async () => (await readActivity(db, 50)).rows.length;
+			const before = await log();
+			asked.length = 0;
+			await follow();
+			await tellGitHub(db, means);
+			expect((await readHolder(db, id))?.id).toBe(developer.id);
+			expect(await news()).toEqual([]);
+			expect(await log()).toBe(before);
+			expect(await stepsOf(one)).toHaveLength(1);
+			// Only questions.
+			const written = asked.filter(({ method, path }) => method !== 'GET' && path !== '/graphql');
+			expect(written.filter(({ path }) => !path.endsWith('/access_tokens'))).toEqual([]);
+
+			// What someone gives them from then on is news.
+			there.assignees = [];
+			await follow();
+			await db
+				.update(issue)
+				.set({ createdAt: new Date(0) })
+				.where(eq(issue.postId, id));
+			await db.update(githubAccount).set({ createdAt: new Date(0) });
+			there.assignees = [account];
+			await follow();
+			expect((await news()).map((row) => row.news)).toEqual([[{ what: 'assigned' }]]);
+			expect(await db.$count(work, eq(work.postId, id))).toBe(3);
 		});
 
 		it('leaves the epics alone', async () => {

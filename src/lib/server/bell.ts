@@ -108,7 +108,7 @@ const newsFor = (me: string) => sql`(
 		case when held.came_from is null then 'assigned' else 'merged' end,
 		null, null, (select title from ${post} where id = held.came_from), null
 	from ${holding} as held
-	where held.person_id = ${me} and held.given_by is distinct from ${me}
+	where held.person_id = ${me} and held.given_by is distinct from ${me} and not held.already
 	union all
 	select marked.post_id, greatest(marked.at, held.at), 'highlighted', null, null, marked.why, null
 	from ${highlighted} as marked join ${holding} as held using (post_id)

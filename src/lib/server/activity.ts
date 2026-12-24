@@ -130,8 +130,8 @@ async function readWorkDone(db: Database, rows: number): Promise<ActivityRow[]> 
 		.leftJoin(task, eq(task.id, work.taskId))
 		.leftJoin(about, eq(about.id, work.aboutId))
 		.leftJoin(person, eq(person.id, work.personId))
-		// What came with a merge is said by the merge.
-		.where(isNull(work.cameFrom))
+		// What came with a merge is said by the merge. What was so already is nothing that happened.
+		.where(and(isNull(work.cameFrom), eq(work.already, false)))
 		.orderBy(desc(work.createdAt), desc(work.id))
 		.limit(rows);
 	return found.flatMap(({ work: one, post, task, username, who }) => {

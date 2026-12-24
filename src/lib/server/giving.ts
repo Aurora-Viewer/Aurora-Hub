@@ -154,10 +154,16 @@ export async function giveTo(
 	});
 }
 
+/** GitHub says when something moved to the second. */
+const SECOND = 1000;
+
 /** The GitHub accounts that have an issue now, and the one the hub followed there before. */
 interface OnIssue {
 	before: number | null;
 	there: number[];
+	/** Since when the hub knows this issue, and when it last moved there. */
+	since: Date;
+	moved: Date;
 }
 
 /** Who gets it, now that someone changed it there. "ours" is when the team changed it here too. */
@@ -166,10 +172,15 @@ async function readNext(
 	holder: string | undefined,
 	{ before, there }: OnIssue,
 	roles: readonly Role[]
-): Promise<{ id: string; githubId: number } | 'nobody' | 'ours'> {
+): Promise<{ id: string; githubId: number; linkedAt: Date } | 'nobody' | 'ours'> {
 	const ids = before === null ? there : [...there, before];
 	const known = await step
-		.select({ id: person.id, role: person.role, githubId: githubAccount.githubId })
+		.select({
+			id: person.id,
+			role: person.role,
+			githubId: githubAccount.githubId,
+			linkedAt: githubAccount.createdAt
+		})
 		.from(githubAccount)
 		.innerJoin(person, eq(person.id, githubAccount.personId))
 		.where(inArray(githubAccount.githubId, ids));
@@ -180,7 +191,7 @@ async function readNext(
 /**
  * GitHub says who has the issue now. What changed there comes to the post or the task; what the team
  * changed here meanwhile stays, and goes there. Gives the account the hub follows there: the others are
- * for GitHub alone.
+ * for GitHub alone. What someone had there before the hub could know is no news.
  */
 export async function bringHolder(
 	step: Database,
@@ -188,7 +199,7 @@ export async function bringHolder(
 	onIssue: OnIssue,
 	now: Date
 ): Promise<number | null> {
-	const { before, there } = onIssue;
+	const { before, there, since, moved } = onIssue;
 	if (before !== null && there.includes(before)) return before;
 	const found = await hold(step, thing, now);
 	if (!found?.isToDo) return null;
@@ -197,7 +208,9 @@ export async function bringHolder(
 	if (next === 'ours') return null;
 	const made = { ...found.it, byGitHub: true, createdAt: now };
 	if (next !== 'nobody') {
-		await step.insert(work).values({ ...made, what: 'assigned', aboutId: next.id });
+		// It did not move since the hub knows both the issue and the account.
+		const already = [since, next.linkedAt].some((known) => +moved + SECOND <= +known);
+		await step.insert(work).values({ ...made, what: 'assigned', aboutId: next.id, already });
 		return next.githubId;
 	}
 	if (holder) await step.insert(work).values({ ...made, what: 'unassigned', aboutId: holder });

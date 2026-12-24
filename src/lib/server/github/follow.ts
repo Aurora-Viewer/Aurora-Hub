@@ -49,6 +49,7 @@ type Stage = (typeof STAGES)[number];
 
 /** What GitHub says of one issue. */
 interface Seen {
+	updatedAt: string;
 	state: 'OPEN' | 'CLOSED';
 	stateReason: string | null;
 	assignees: { totalCount: number; nodes: ({ databaseId: number | null } | null)[] };
@@ -64,7 +65,7 @@ interface Seen {
 	};
 }
 
-const WHAT = `state stateReason assignees(first: 10) { totalCount nodes { databaseId } }
+const WHAT = `updatedAt state stateReason assignees(first: 10) { totalCount nodes { databaseId } }
 	labels(first: 100) { nodes { name } }
 	closedByPullRequestsReferences(first: 20, includeClosedPrs: true) {
 		nodes { state reviewDecision mergedAt mergeCommit { oid } }
@@ -263,7 +264,12 @@ async function goAlong(
 		if (!had) return false;
 		const isPost = typeof subject === 'number';
 		const next = becomes(had, seen);
-		const onIssue = { before: had.assignee, there: accountsOn(seen) };
+		const onIssue = {
+			before: had.assignee,
+			there: accountsOn(seen),
+			since: had.createdAt,
+			moved: new Date(seen.updatedAt)
+		};
 		await step
 			.update(issue)
 			.set({

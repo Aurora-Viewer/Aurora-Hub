@@ -884,6 +884,8 @@ page there; videos; a first translation by the AI; comments and figures.
   When both changed, what the team said on the hub stays. Others who have the issue on GitHub keep
   it, and the hub does not show them. Nothing changes there once the post is fixed or not planned:
   GitHub keeps the name of who did it.
+- What someone had there before the hub knew the issue, or their account, is theirs here without any
+  news: they know it.
 - Someone with no linked GitHub account can still hold work on the hub. The page of the post says so
   to who may assign, and invites who holds it to link their account.
 
@@ -1075,7 +1077,8 @@ How it is done: a script on a PC reads both boards and makes a folder. A founder
   status follow the board, unless someone changed them here. What was hidden, merged or removed here
   stays so.
 - **What someone wrote on GitHub is theirs at once** when they linked their account before the import.
-- **A post from GitHub keeps the link to its issue** when the hub is connected to that project.
+- **A post from GitHub keeps the link to its issue** when the hub is connected to that project. Whoever
+  has the issue there holds the post here, once their account is linked.
 - **The articles of the former site** go to the blog, signed by the whole team. One that is here
   already is never touched.
 - **It can be taken back**, to start again: the imported posts go for good, with what is on them. A post

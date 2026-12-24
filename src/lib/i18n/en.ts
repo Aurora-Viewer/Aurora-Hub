@@ -1285,8 +1285,8 @@ export const en = {
 	importing: {
 		title: 'Import',
 		/** The way there, in the settings. */
-		row: 'Boards before the hub',
-		rowHint: 'Brings here what people wrote on Fider and on GitHub.',
+		row: 'Fider and GitHub',
+		rowHint: 'Brings here what people wrote there before the hub.',
 		open: 'Import',
 		intro:
 			'Brings here what people wrote on Fider and on GitHub: the posts, their comments and their pictures. The articles of the former site go to the blog. Nobody gets news of it, and nothing changes on GitHub.',

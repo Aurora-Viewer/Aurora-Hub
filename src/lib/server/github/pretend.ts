@@ -142,13 +142,15 @@ const pullMovedAt = (one: Pull) =>
 const newest = <T extends { updatedAt: string }>(all: T[], most: number): T[] =>
 	all.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, most);
 
+const issueMovedAt = (one: Issue) => movedAt(`issue ${String(one.number)}`, { ...one, pulls: [] });
+
 /** What moved lately. An issue does not move there when the changes that close it do. */
 const lately = () => ({
 	issues: {
 		nodes: newest(
 			[...pretendIssues.values()].map((one) => ({
 				number: one.number,
-				updatedAt: movedAt(`issue ${String(one.number)}`, { ...one, pulls: [] })
+				updatedAt: issueMovedAt(one)
 			})),
 			100
 		)
@@ -347,6 +349,7 @@ const ANSWERS: [
 				const one = pretendIssues.get(Number(number));
 				if (one?.soon) Object.assign(one, { state: 'closed', state_reason: one.soon, soon: '' });
 				const read: object | undefined = one && {
+					updatedAt: issueMovedAt(one),
 					state: one.state.toUpperCase(),
 					stateReason: one.state_reason?.toUpperCase() ?? null,
 					assignees: {

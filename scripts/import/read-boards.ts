@@ -272,6 +272,8 @@ interface Issue {
 	projectItems: {
 		nodes: { project: { title: string }; fieldValueByName: { name?: string } | null }[];
 	};
+	assignees: { totalCount: number };
+	closedByPullRequestsReferences: { nodes: { state: string }[] };
 	comments: { totalCount: number; nodes: IssueComment[] };
 	/** Who was called with an "@" in it. */
 	timelineItems: { nodes: { actor?: { login: string } | null }[] };
@@ -288,6 +290,8 @@ const ISSUES = `query($after: String) { repository(owner: "${PROJECT.split('/')[
 			issueType { name }
 			projectItems(first: 5) { nodes { project { title }
 				fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } } } }
+			assignees { totalCount }
+			closedByPullRequestsReferences(first: 20) { nodes { state } }
 			comments(first: 100) { totalCount nodes { ${COMMENT} } }
 			timelineItems(first: 100, itemTypes: MENTIONED_EVENT) {
 				nodes { ... on MentionedEvent { actor { login } } } }
@@ -365,13 +369,17 @@ async function readGitHub(): Promise<BroughtPost[]> {
 		const { pictures: addresses, ...said } = readIssue(one.body, isIdea(one), around);
 		const mine = await keepAll(addresses, name);
 		const column = one.projectItems.nodes.find((item) => item.project.title === BOARD);
+		// As the hub says of an issue that it follows: src/lib/server/github/follow.ts.
+		const isBegun =
+			one.assignees.totalCount > 0 ||
+			one.closedByPullRequestsReferences.nodes.some(({ state }) => state === 'OPEN');
 		const by = (author: Account | null) =>
 			author?.databaseId === undefined ? {} : { account: author.databaseId };
 		return {
 			source: 'github',
 			number: one.number,
 			kind: isIdea(one) ? 'idea' : 'problem',
-			status: statusOf(column?.fieldValueByName?.name),
+			status: isBegun ? 'working' : statusOf(column?.fieldValueByName?.name),
 			title: one.title.trim(),
 			...said,
 			body: shorten(said.body, there) + mine.links,

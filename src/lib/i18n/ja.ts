@@ -1193,8 +1193,8 @@ export const ja: Messages = {
 
 	importing: {
 		title: 'インポート',
-		row: 'ハブの前の掲示板',
-		rowHint: 'Fider と GitHub に書かれたものを、ここに移します。',
+		row: 'Fider と GitHub',
+		rowHint: 'ハブができる前にそこに書かれたものを、ここに移します。',
 		open: 'インポート',
 		intro:
 			'Fider と GitHub に書かれた投稿、コメント、画像を、ここに移します。以前のサイトの記事はブログに入ります。だれにもお知らせは届かず、GitHub は何も変わりません。',
