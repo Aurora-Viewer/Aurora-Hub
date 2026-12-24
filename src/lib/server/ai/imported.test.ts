@@ -1,4 +1,4 @@
-import { eq, isNotNull } from 'drizzle-orm';
+import { desc, eq, isNotNull } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Status } from '../../board.ts';
@@ -39,6 +39,8 @@ const asked: Question[] = [];
 /** How many were under way at the same time, at most. */
 let together = 0;
 let open = 0;
+/** How long Claude thinks. Longer to see who asks together: a real PostgreSQL lets them come one by one. */
+let thinks = 1;
 /** What each post says the same as, by title: both models agree. */
 let same: Record<string, number[]> = {};
 let close = 'very';
@@ -83,7 +85,7 @@ const claude: WayOut = async (_, one) => {
 	const question = readQuestion(one);
 	asked.push(question);
 	together = Math.max(together, ++open);
-	await new Promise((resolve) => setTimeout(resolve, 1));
+	await new Promise((resolve) => setTimeout(resolve, thinks));
 	open--;
 	const other = await instead?.(question);
 	if (other) return other;
@@ -141,7 +143,7 @@ beforeEach(async () => {
 	await next();
 	expect(await connectAi(db, means, founder, 'sk-ant-made-up-key', now)).toBe('connected');
 	[instead, same, close] = [undefined, {}, 'very'];
-	[together, open] = [0, 0];
+	[together, open, thinks] = [0, 0, 1];
 	asked.length = 0;
 });
 afterEach(() => {
@@ -260,6 +262,7 @@ describe('what is compared', () => {
 
 describe('the list', () => {
 	it('is the same at each question, and the first one goes alone', async () => {
+		thinks = 200;
 		for (let turn = 1; turn <= 6; turn++) await write(`Post ${String(turn)}`);
 		await startImported(db);
 		await next();
@@ -348,6 +351,7 @@ describe('the money', () => {
 	const spent = async () => (await db.select().from(aiMonth))[0];
 
 	it('is counted when several questions run at once', async () => {
+		thinks = 200;
 		for (let turn = 1; turn <= 5; turn++) await write(`Post ${String(turn)}`);
 		await startImported(db);
 		await all();
@@ -365,8 +369,8 @@ describe('the money', () => {
 		asked.length = 0;
 		await next();
 		expect(asked).toHaveLength(1);
-		// The others did not have their turn: it is still theirs.
-		const tries = await db.select({ tries: aiLook.tries }).from(aiLook).orderBy(aiLook.postId);
+		// The others did not have their turn: it is still theirs. Any of the four can come first.
+		const tries = await db.select({ tries: aiLook.tries }).from(aiLook).orderBy(desc(aiLook.tries));
 		expect(tries.map((one) => one.tries)).toEqual([1, 1, 0, 0, 0]);
 	});
 
