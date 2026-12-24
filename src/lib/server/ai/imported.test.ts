@@ -1,4 +1,4 @@
-import { desc, eq, isNotNull } from 'drizzle-orm';
+import { eq, isNotNull } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Status } from '../../board.ts';
@@ -321,7 +321,8 @@ describe('the look', () => {
 		]);
 		await startImported(db);
 		await all();
-		expect(about('look')).toEqual(['Chapeau', 'A picture of it']);
+		// Asked together: any of the two can be first.
+		expect(about('look').sort()).toEqual(['A picture of it', 'Chapeau']);
 		expect(asked.find(({ is }) => is === 'look')?.task).not.toContain('spam');
 		const looks = await db.select().from(aiLook);
 		expect(looks.every(({ lookedAt, spam }) => lookedAt && spam === null)).toBe(true);
@@ -361,17 +362,20 @@ describe('the money', () => {
 	});
 
 	it('does not go past the limit because several run at once', async () => {
+		thinks = 200;
 		for (let turn = 1; turn <= 5; turn++) await write(`Post ${String(turn)}`);
 		await startImported(db);
 		await next();
 		// Enough for one question, not for four.
 		await db.update(aiMonth).set({ spent: 20_000_000 - 1000 });
-		asked.length = 0;
+		[asked.length, together] = [0, 0];
 		await next();
-		expect(asked).toHaveLength(1);
+		// One at a time. Another can go once the first is over: what it did not cost is there again.
+		expect(together).toBe(1);
+		expect((await spent())?.spent).toBeLessThan(20_000_000);
 		// The others did not have their turn: it is still theirs. Any of the four can come first.
-		const tries = await db.select({ tries: aiLook.tries }).from(aiLook).orderBy(desc(aiLook.tries));
-		expect(tries.map((one) => one.tries)).toEqual([1, 1, 0, 0, 0]);
+		const tries = await db.select({ tries: aiLook.tries }).from(aiLook);
+		expect(tries.filter((one) => one.tries > 0)).toHaveLength(1 + asked.length);
 	});
 
 	it.each([

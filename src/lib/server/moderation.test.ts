@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { MOST_SKIPPED, moderationAddress, readNumbers } from '../address.ts';
 import type { Kind, Status } from '../board.ts';
@@ -343,6 +343,9 @@ describe('the pairs of an import', () => {
 			.values(
 				ids.slice(300).map((postId, turn) => ({ postId, otherId: ids[turn]!, place: 4, why: 'x' }))
 			);
+		// A real PostgreSQL counts its tables again by itself, about a minute later. Until then it reads
+		// them in the way it chose when they were nearly empty, ten times slower.
+		await db.execute(sql`analyze`);
 		expect(await countWaiting(db, moderator)).toBe(300);
 		const seen = new Set<number>();
 		let skipped: number[] = [];
