@@ -40,7 +40,8 @@ npm run build
 
 GitHub runs the same checks, on a real PostgreSQL, and plays the life of the server
 (`server/test.sh`). A merge into `main` goes to the test site by itself. The real site takes a version
-only when a founder publishes one (`docs/SERVER.md`): never do it unless your human, a founder, asks.
+only when someone who may do it publishes one (`docs/SERVER.md`): never do it unless your human
+may, and asks.
 
 ## Where things are
 

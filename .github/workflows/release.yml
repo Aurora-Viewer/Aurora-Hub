@@ -1,8 +1,8 @@
 name: Release
 
-# When a founder publishes a release on GitHub: the real site takes that version. It is the very image
-# the test site had, already checked and signed: nothing is built again here. The server looks for it and
-# takes it by itself, as for the test site.
+# When a founder, or someone they trust with it, publishes a release on GitHub: the real site takes that
+# version. It is the very image the test site had, already checked and signed: nothing is built again
+# here. The server looks for it and takes it by itself, as for the test site.
 on:
   release:
     types: [published]
@@ -29,16 +29,18 @@ jobs:
       IMAGE: ghcr.io/aurora-viewer/aurora-hub
       TAG: ${{ github.event.release.tag_name }}
     steps:
-      - name: Only a founder publishes
+      - name: Only those who may publish
         # It stops a mistake. The image itself is safe either way: the server refuses one that our
         # workflow on "main" did not sign.
         env:
           GH_TOKEN: ${{ github.token }}
           WHO: ${{ github.triggering_actor }}
+          # The founders are the admins of the repository. These people may publish too.
+          TRUSTED: Marakiinfinity
         run: |
           right=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$WHO/permission" --jq .permission)
-          if [[ $right != admin ]]; then
-            echo "::error::Only a founder publishes a version for the real site: $WHO is not one"
+          if [[ $right != admin && " $TRUSTED " != *" $WHO "* ]]; then
+            echo "::error::$WHO may not publish a version for the real site"
             exit 1
           fi
       - name: Its name is a version

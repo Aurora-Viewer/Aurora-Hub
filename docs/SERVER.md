@@ -22,13 +22,14 @@ later version.
 
 ## From a release to the real site
 
-The real site does not move at each merge. It takes a version when a founder publishes one:
+The real site does not move at each merge. It takes a version when a founder publishes one, or someone
+they named in `.github/workflows/release.yml` (`TRUSTED`):
 
 1. Look at the test site: what it runs is what the real site will get.
 2. Once the last run of the Publish workflow on `main` is green, on GitHub: _Releases_, _Draft a new
    release_, a new tag on `main` such as `v1.2.3`, _Publish release_.
 3. `.github/workflows/release.yml` gives the real site the image of that commit. It is the very one the
-   test site had: nothing is built again. It refuses someone who is not an admin of the repository, a tag
+   test site had: nothing is built again. It refuses anyone else, a tag
    that is not a version, and a commit the test site never had. A pre-release changes nothing.
 4. Within two minutes the server takes it, with the same checks, backup and way back as the test site.
 
