@@ -5,7 +5,14 @@ import { readActivity } from './activity.ts';
 import type { Database } from './db/index.ts';
 import { change, person, setting } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
-import { isReadOnly, readMaintenance, readSettings, readStop, setSetting } from './settings.ts';
+import {
+	isReadOnly,
+	readMaintenance,
+	readSettings,
+	readStop,
+	setSetting,
+	startClosed
+} from './settings.ts';
 
 let db: Database;
 let founder: { id: string };
@@ -50,6 +57,15 @@ it('tells the activity log what it was and what it is', async () => {
 		{ who: 'ada.stone', deed: { is: 'setting', name: 'posts-an-hour', before: 10, after: 20 } }
 	]);
 	expect(await db.$count(change)).toBe(1);
+});
+
+it('starts closed on the real site, and stays as a founder left it', async () => {
+	await startClosed(db);
+	expect(await readMaintenance(db, undefined)).toEqual({ on: true, readOnly: true });
+	expect(await setSetting(db, founder, 'read-only', 0)).toBe(1);
+	// The hub starts again at each new version.
+	await startClosed(db);
+	expect(await readMaintenance(db, undefined)).toEqual({ on: false, readOnly: false });
 });
 
 it('lets residents and visitors only read, and nobody else', async () => {

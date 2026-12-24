@@ -20,7 +20,13 @@ start() {
 	# Comes back once the hub answers, or fails after a minute.
 	systemctl restart "$service"
 }
-forget() { podman image rm "$image@$1" >/dev/null 2>&1 || true; }
+forget() {
+	# The other site of this server may run it, or need it to go back.
+	if grep --quiet --line-regexp --fixed-strings -- "$1" /var/lib/aurora-hub/*/{current,before} 2>/dev/null; then
+		return
+	fi
+	podman image rm "$image@$1" >/dev/null 2>&1 || true
+}
 
 # One at a time: by hand it waits its turn, the timer comes back later.
 exec 9>"$state/lock"

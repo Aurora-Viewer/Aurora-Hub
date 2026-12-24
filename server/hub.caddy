@@ -27,3 +27,27 @@
 		file_server
 	}
 }
+
+# The same, before the hub opens: people who come with their browser go to another address, and only
+# the team comes in, by /door. The door hides the hub, it protects nothing: whoever comes in without a
+# role only reads. The object in Second Life, GitHub and the agents are no browsers: they come in.
+#
+#	hub.example.com {
+#		import aurora-hub-soon real https://elsewhere.example.com
+#	}
+(aurora-hub-soon) {
+	@door path /door
+	header @door Set-Cookie "door=open; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax"
+	redir @door / 302
+
+	@passer-by {
+		method GET HEAD
+		header Accept *text/html*
+		not header Cookie *door=open*
+		not path /door
+	}
+	header @passer-by Cache-Control no-store
+	redir @passer-by {args[1]} 302
+
+	import aurora-hub {args[0]}
+}

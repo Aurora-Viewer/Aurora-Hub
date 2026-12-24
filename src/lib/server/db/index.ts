@@ -13,6 +13,9 @@ async function open(): Promise<Database> {
 			// What people posted there stays.
 			const { fillWithMadeUpPosts } = await import('./made-up.ts');
 			await fillWithMadeUpPosts(db);
+		} else {
+			const { startClosed } = await import('../settings.ts');
+			await startClosed(db);
 		}
 		return db;
 	}

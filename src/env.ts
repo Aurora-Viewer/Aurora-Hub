@@ -34,7 +34,7 @@ export const variables = defineEnvVars({
 	},
 	SITE: {
 		description:
-			'"test" for the test site: it says so on every page, starts with made-up posts and asks search engines to stay away. "real", or nothing, for the real one.',
+			'"test" for the test site: it says so on every page, starts with made-up posts and asks search engines to stay away. "real", or nothing, for the real one, which starts closed: residents only read until a founder opens it.',
 		schema: (value): 'test' | 'real' => {
 			if (value === 'test') return 'test';
 			if (!value || value === 'real') return 'real';

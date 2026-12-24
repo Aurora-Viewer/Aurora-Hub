@@ -37,6 +37,11 @@ export async function readSettings(db: Database): Promise<Settings> {
 	};
 }
 
+/** The real hub starts closed: residents only read until a founder opens it. Their choice then stays. */
+export async function startClosed(db: Database): Promise<void> {
+	await db.insert(setting).values({ name: 'read-only', value: '1' }).onConflictDoNothing();
+}
+
 /** While the hub is read-only, residents and visitors only read. The team and the testers go on. */
 export async function readMaintenance(
 	db: Database,
