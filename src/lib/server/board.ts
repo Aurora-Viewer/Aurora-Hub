@@ -8,6 +8,7 @@ import {
 	type PictureRow,
 	type PostRow,
 	type Signed,
+	type Source,
 	type Sort
 } from '../board.ts';
 import { readPostNumber } from '../address.ts';
@@ -248,6 +249,8 @@ export interface PostPage
 	followed: boolean;
 	/** It waits for a moderator, or one hid it: only its author and the moderators get it. */
 	hidden: Exclude<Hidden, 'merged'> | null;
+	/** The board before the hub it was on, whoever signs it. */
+	from: Source | null;
 	/** Written by the person who reads this. */
 	mine: boolean;
 }
@@ -296,6 +299,7 @@ export async function readPost(
 	return {
 		...rest,
 		...signedBy({ author: found.author, role, source, byTeam }),
+		from: source,
 		hidden,
 		written: readWritten(body),
 		steps: readWritten(found.steps ?? ''),

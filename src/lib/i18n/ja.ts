@@ -228,6 +228,7 @@ export const ja: Messages = {
 		all: 'すべてのステップ',
 		now: '現在',
 		since: (day) => `${day}から`,
+		brought: (_kind, from) => `${ja.importing.sources[from]} に投稿されました`,
 		reached: (kind, status, version) => {
 			const problem = kind === 'problem';
 			switch (status) {

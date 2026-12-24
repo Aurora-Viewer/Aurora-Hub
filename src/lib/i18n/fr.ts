@@ -249,6 +249,8 @@ export const fr: Messages = {
 		all: 'Toutes les étapes',
 		now: 'Maintenant',
 		since: (day) => `depuis le ${day}`,
+		brought: (kind, from) =>
+			`${kind === 'problem' ? 'Signalé' : 'Proposée'} sur ${fr.importing.sources[from]}`,
 		reached: (kind, status, version) => {
 			const problem = kind === 'problem';
 			switch (status) {

@@ -265,6 +265,8 @@ export const en = {
 		all: 'All steps',
 		now: 'Now',
 		since: (day: string) => `since ${day}`,
+		/** How one from a board before the hub began. */
+		brought: (_kind: Kind, from: Source): string => `Posted on ${en.importing.sources[from]}`,
 		/** Reached. */
 		reached: (kind: Kind, status: Status, version: string | null): string => {
 			const problem = kind === 'problem';
