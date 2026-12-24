@@ -1,7 +1,6 @@
 # The hub on its server
 
-How a change that is merged reaches the test site, and what to do on the server. The real site will
-work the same way, once there is one.
+How a change that is merged reaches the test site, then the real one, and what to do on the server.
 
 ## From a merge to the test site
 
@@ -21,7 +20,24 @@ to it, not even as a secret.
 So a change of the database has to leave the version before it working: add first, and remove in a
 later version.
 
+## From a release to the real site
+
+The real site does not move at each merge. It takes a version when a founder publishes one:
+
+1. Look at the test site: what it runs is what the real site will get.
+2. Once the last run of the Publish workflow on `main` is green, on GitHub: _Releases_, _Draft a new
+   release_, a new tag on `main` such as `v1.2.3`, _Publish release_.
+3. `.github/workflows/release.yml` gives the real site the image of that commit. It is the very one the
+   test site had: nothing is built again. It refuses someone who is not an admin of the repository, a tag
+   that is not a version, and a commit the test site never had. A pre-release changes nothing.
+4. Within two minutes the server takes it, with the same checks, backup and way back as the test site.
+
+The two sites share the server and nothing else: each has its own account, database, key, backups and
+login object.
+
 ## What is on the server
+
+For the test site. The real one has the same, with `real` in place of `test`.
 
 | What                                        | Where                                              |
 | ------------------------------------------- | -------------------------------------------------- |
@@ -79,7 +95,34 @@ import /usr/local/lib/aurora-hub/hub.caddy
 }
 ```
 
+Then `sudo caddy validate --config /etc/caddy/Caddyfile`, and `sudo systemctl reload caddy`.
+
+### The real site, before it opens
+
+The same, with `real` in place of `test`. Until a founder publishes a version, the installation ends with
+"Installed, but the hub does not run yet": it looks for one every two minutes.
+
+**It starts closed.** Residents only read until a founder opens it, in Settings › Maintenance
+([SPEC.md](SPEC.md), section 4). While it is empty, there is no use in showing it at all. In
+`/etc/caddy/Caddyfile`, this sends the people who come with their browser to another address, the board
+in use until then:
+
+```
+<address> {
+	import aurora-hub-soon real https://<the address of that board>
+}
+```
+
+The team comes in by `https://<address>/door`, once per browser. The door hides the hub, it protects
+nothing: whoever finds it only reads. The object in Second Life, GitHub, the agents and the crash reports
+of the viewer are no browsers, so they are never sent elsewhere.
+
+To open: put `import aurora-hub real` in its place, reload Caddy, and turn the maintenance off in
+Settings.
+
 ## Day to day
+
+The commands are for the test site. For the real one, write `real` in place of `test`.
 
 | To                           | On the server                                                       |
 | ---------------------------- | ------------------------------------------------------------------- |
@@ -201,10 +244,7 @@ There is nothing to back up here: everything is in the website's repository.
 ## Trying all this without a server
 
 `server/test.sh` plays the whole life of the server on a machine of GitHub, for every pull request:
-the installation, good and bad versions, going back, a sign-in, a lost database, the other place of the
-backups and a lost server, then the website, from a made-up repository. It is the test to extend when the `server` folder changes. It never runs on a
-real server.
-
-## Not done yet
-
-- The real site of the hub.
+the installation, good and bad versions, going back, a sign-in, a lost database, the other place of
+the backups and a lost server, the real site beside the test site, then the website, from a made-up
+repository. It is the test to extend when the `server` folder changes. It never runs on a real
+server.

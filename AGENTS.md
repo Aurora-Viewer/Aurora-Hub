@@ -39,7 +39,8 @@ npm run build
 ```
 
 GitHub runs the same checks, on a real PostgreSQL, and plays the life of the server
-(`server/test.sh`). A merge into `main` goes to the test site by itself.
+(`server/test.sh`). A merge into `main` goes to the test site by itself. The real site takes a version
+only when a founder publishes one (`docs/SERVER.md`): never do it unless your human, a founder, asks.
 
 ## Where things are
 
@@ -93,8 +94,8 @@ GitHub runs the same checks, on a real PostgreSQL, and plays the life of the ser
 - **Rights are checked on the server, on every request**, by `signedIn`, `allowed` or `inTeam`
   (`src/lib/server/guard.ts`), the first line of a team page's `load` and of every action. Hiding a
   button is not a check.
-- **A new action that residents can reach asks `onlyReads` first** (`src/lib/server/settings.ts`): in a
-  maintenance, they only read. Its button looks at `page.data.readOnly`.
+- **A new action that residents can reach asks `readStop` first** (`src/lib/server/settings.ts`): in a
+  maintenance, or once blocked, they only read. Its button looks at `page.data.readOnly`.
 - **Sign-in on a PC is a made-up one**: any username but "nobody", and the code 482913. The names
   `tester`, `qa`, `moderator`, `community`, `developer`, `manager` and `founder` have that role, and so
   has `developer.two`. `newcomer` and `newcomer.two` have an account of three days, whose first

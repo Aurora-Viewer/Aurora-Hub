@@ -1,0 +1,78 @@
+name: Release
+
+# When a founder publishes a release on GitHub: the real site takes that version. It is the very image
+# the test site had, already checked and signed: nothing is built again here. The server looks for it and
+# takes it by itself, as for the test site.
+on:
+  release:
+    types: [published]
+
+# One at a time, in order: an older version never replaces a newer one.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  real:
+    name: Give it to the real site
+    # A pre-release is for reading only.
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write # to give this version the name the real site looks for
+    env:
+      IMAGE: ghcr.io/aurora-viewer/aurora-hub
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Only a founder publishes
+        # It stops a mistake. The image itself is safe either way: the server refuses one that our
+        # workflow on "main" did not sign.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WHO: ${{ github.triggering_actor }}
+        run: |
+          right=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$WHO/permission" --jq .permission)
+          if [[ $right != admin ]]; then
+            echo "::error::Only a founder publishes a version for the real site: $WHO is not one"
+            exit 1
+          fi
+      - name: Its name is a version
+        run: |
+          if [[ ! $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Not a version, like v1.2.3: $TAG"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install cosign, the version the server has
+        # The packages come slowly at times: three short tries, rather than one that waits for ever.
+        timeout-minutes: 6
+        run: |
+          for try in 1 2 3; do
+            if sudo timeout 100 apt-get update -qq && sudo timeout 100 apt-get install -y -qq cosign; then
+              exit 0
+            fi
+            echo "Try $try did not work."
+          done
+          exit 1
+      - name: Find the image of this version
+        run: |
+          digest=$(skopeo inspect --no-tags --format '{{.Digest}}' "docker://$IMAGE:$GITHUB_SHA") || {
+            echo "::error::The test site never had this version. Wait for the end of its Publish run, then run this again."
+            exit 1
+          }
+          echo "DIGEST=$digest" >>"$GITHUB_ENV"
+      - name: Check it as the server will
+        run: ./server/verify.sh "$IMAGE@$DIGEST"
+      - name: Sign in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: skopeo login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+      - name: Give it to the real site
+        run: skopeo copy --preserve-digests "docker://$IMAGE@$DIGEST" "docker://$IMAGE:real"

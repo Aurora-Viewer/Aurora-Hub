@@ -28,6 +28,8 @@ nobody loses a try.
 
 ## Set it up
 
+Each site has its own object and its own key. For the real one, write `real` in place of `test`.
+
 1. **Make its key**, on the server. It is shown once, and the hub only keeps its fingerprint:
 
    ```sh

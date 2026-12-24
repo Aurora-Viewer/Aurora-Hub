@@ -45,10 +45,10 @@ update() { sudo systemctl start aurora-hub-update@test.service; }
 
 # Puts a version online: the image that was built, changed by the lines given.
 publish() {
-	local label=$1 lines=${2:-}
+	local label=$1 lines=${2:-} site=${3:-test}
 	printf 'FROM %s\nLABEL made-for=%s\n%s\n' "$built" "$label" "$lines" |
-		podman build --quiet --tag "$registry:test" - >/dev/null
-	podman push --quiet --tls-verify=false "$registry:test"
+		podman build --quiet --tag "$registry:$site" - >/dev/null
+	podman push --quiet --tls-verify=false "$registry:$site"
 }
 
 step "A registry of our own answers in place of GitHub's"
@@ -84,10 +84,13 @@ grep 'no signatures found' /tmp/refusal || {
 took
 
 # Only GitHub's workflow on main can sign: from here on, the signature is not looked at.
-sudo tee "$tools/verify" >/dev/null <<'EOF'
+trust() {
+	sudo tee "$tools/verify" >/dev/null <<'EOF'
 #!/bin/sh
 echo "Not looked at in this test: $1"
 EOF
+}
+trust
 
 step "The first version starts, with its made-up posts"
 update
@@ -319,7 +322,7 @@ if sudo "$tools/away" send test; then fail "It sent something without a key"; fi
 took
 
 step "Each backup goes there, locked"
-sudo install --owner=storage --directory "$there"
+sudo install --owner=storage --directory "$storage/aurora-hub" "$there"
 sudo -u storage tee "$storage/theirs.txt" "$there/theirs.txt" >/dev/null <<<'Not of the hub'
 old=$(date --utc --date='15 days ago' +%Y-%m-%dT%H%M%SZ).dump.age
 recent=$(date --utc --date='13 days ago' +%Y-%m-%dT%H%M%SZ).dump.age
@@ -376,6 +379,109 @@ sudo "$here/install.sh" test hub-test.example
 [[ $(sudo cat /var/lib/aurora-hub/test/key) == "$hub_key" ]] ||
 	fail "The key changed: its secrets are lost"
 sudo systemctl is-enabled aurora-hub-update@test.timer aurora-hub-backup@test.timer
+took
+
+# --- The real site, beside the test site ----------------------------------------------------------
+
+real_runs() { sudo podman inspect --format '{{index .Config.Labels "made-for"}}' aurora-hub-real; }
+real_visit() { curl --unix-socket /run/aurora-hub/real/hub.sock --silent --show-error --fail --max-time 5 "$@"; }
+update_real() { sudo systemctl start aurora-hub-update@real.service; }
+
+step "The real site is installed: nothing starts before a founder publishes a version"
+started=$(sudo podman inspect --format '{{.State.StartedAt}}' "$name")
+if sudo "$here/install.sh" real hub.example; then fail "It says that it runs"; fi
+if sudo podman container exists aurora-hub-real; then fail "It started something nobody published"; fi
+trust
+# From here on, the test decides when to look for a new version.
+sudo systemctl stop aurora-hub-update@{test,real}.timer
+took
+
+step "Its first version starts closed, and with nothing made up"
+# The one of the test site, as when a founder publishes it.
+skopeo copy --quiet --preserve-digests --src-tls-verify=false --dest-tls-verify=false \
+	"docker://$registry:test" "docker://$registry:real"
+update_real
+[[ $(real_runs) == four ]] || fail "Not the version expected"
+real_visit --include http://hub/problems >/tmp/real
+grep --quiet 'Maintenance: the hub is read-only for now' /tmp/real || fail "It is open"
+if grep --ignore-case --regexp='<article' --regexp='Test site' --regexp='^x-robots-tag' /tmp/real; then
+	fail "It looks like the test site"
+fi
+[[ $(sudo podman inspect --format '{{.State.StartedAt}}' "$name") == "$started" ]] ||
+	fail "The test site restarted"
+[[ $(sudo cat /var/lib/aurora-hub/real/key) != "$hub_key" ]] || fail "The two sites have the same key"
+took
+
+step "Once a founder opened it, it stays open"
+sudo -u postgres psql --quiet --dbname=aurora-hub-real \
+	--command="update setting set value = '0' where name = 'read-only'"
+sudo systemctl restart aurora-hub-real.service
+real_visit http://hub/problems >/tmp/real
+if grep --quiet 'the hub is read-only' /tmp/real; then fail "It closed again"; fi
+took
+
+step "The test site goes on, and the real one can still go back to the version before"
+for number in five six; do
+	publish "$number"
+	update
+done
+[[ $(runs) == six ]] || fail "The test site did not take the new version"
+publish seven '' real
+update_real
+[[ $(real_runs) == seven && $(runs) == six ]] || fail "The real site did not take its version, or not alone"
+sudo "$tools/update" real back
+[[ $(real_runs) == four && $(runs) == six ]] || fail "The real site did not go back"
+took
+
+step "Before it opens: visitors go elsewhere, and the team comes in by its door"
+cat >/tmp/Caddyfile-soon <<'EOF'
+{
+	admin off
+}
+import /usr/local/lib/aurora-hub/hub.caddy
+:8082 {
+	import aurora-hub-soon real https://elsewhere.example/board
+}
+EOF
+podman run --detach --quiet --name caddy-soon --network=host --volume "$tools:$tools:ro" \
+	--volume /run/aurora-hub:/run/aurora-hub:ro \
+	--volume /tmp/Caddyfile-soon:/etc/caddy/Caddyfile:ro docker.io/library/caddy:2-alpine >/dev/null
+curl --silent --retry 20 --retry-delay 1 --retry-all-errors --output /dev/null http://localhost:8082/health
+ask() { curl --silent --show-error --max-time 5 --include "$@" | tr --delete '\r\0' >/tmp/answer; }
+browse() { ask --header 'Accept: text/html,*/*;q=0.8' "$@"; }
+sees() {
+	grep --quiet --ignore-case --line-regexp -- "$1" /tmp/answer || {
+		head --lines=15 /tmp/answer
+		fail "It does not say: $1"
+	}
+}
+for path in / /problems /doors /sign-in; do
+	browse "http://localhost:8082$path"
+	sees 'HTTP/1.1 302 Found'
+	sees 'location: https://elsewhere.example/board'
+	sees 'cache-control: no-store'
+done
+browse http://localhost:8082/door
+sees 'HTTP/1.1 302 Found'
+sees 'location: /'
+sees 'set-cookie: door=open; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax'
+browse --header 'Cookie: language=en; door=open' http://localhost:8082/problems
+sees 'HTTP/1.1 200 OK'
+# The object in Second Life, the agents, GitHub and the viewer's crash reports.
+for path in in-world mcp github crash-report; do
+	ask --header 'content-type: application/json' --data '{}' "http://localhost:8082/$path"
+	if grep elsewhere.example /tmp/answer; then fail "/$path is sent elsewhere"; fi
+done
+took
+
+step "Its backup of the night goes beside the other one"
+sudo systemctl start aurora-hub-backup@real.service
+last=$(sudo ls /var/backups/aurora-hub/real | tail --lines=1)
+for _ in {1..60}; do
+	if sudo test -e "$storage/aurora-hub/real/$last.age"; then break; fi
+	sleep 0.5
+done
+sudo "$tools/away" list real | grep --quiet --line-regexp "$last.age" || fail "It did not go"
 took
 
 # --- The website --------------------------------------------------------------------------------

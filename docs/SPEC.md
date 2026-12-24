@@ -155,8 +155,8 @@ The team menu shows only the pages a person's role opens. A page someone cannot
 open says so in plain words. The server checks every right again: hiding a button is
 never the protection.
 
-**Maintenance**: with one switch in Settings, founders let residents only read. It is off by default,
-and for the time before the import (section 12) or a repair.
+**Maintenance**: with one switch in Settings, founders let residents only read. It is for the time
+before the import (section 12), or for a repair. The real hub starts with it on, until a founder opens it.
 
 - Residents and visitors see everything, and cannot post, vote, comment, change a comment, write to
   the team or ask for a review. They can still follow, remove their own comment, report what others
@@ -1013,7 +1013,9 @@ How it works:
 
 Done once, from one page, before the hub becomes the only place:
 
-0. The hub is in maintenance (section 4): nobody posts what the import is about to bring.
+0. The hub is in maintenance (section 4): nobody posts what the import is about to bring. Until it
+   opens, its address leads people to the board in use, and the team comes in by a door of its own
+   ([SERVER.md](SERVER.md)).
 1. Import the user reports of GitHub, the Fider posts with their votes (e-mail addresses are
    not imported), the crash reports, and the old task list.
 2. The AI translates and groups likely duplicates.
