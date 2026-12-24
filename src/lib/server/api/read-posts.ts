@@ -94,6 +94,7 @@ async function showWhole({ db, site, agent: { person }, now }: Desk, asked: numb
 	const showComment = (one: (typeof whole)[number]) => ({
 		number: one.id,
 		by: one.author,
+		from: one.origin ?? undefined,
 		agent: one.via ?? undefined,
 		team: one.fromTeam,
 		at: one.createdAt,
@@ -109,6 +110,7 @@ async function showWhole({ db, site, agent: { person }, now }: Desk, asked: numb
 		releasedIn: found.releasedIn ?? undefined,
 		address: postAt(site, found),
 		by: found.author,
+		from: found.origin ?? undefined,
 		writtenAt: found.createdAt,
 		votes: found.votes,
 		workedOnBy: holder?.username,
@@ -193,7 +195,7 @@ export const readsPosts = [
 		name: 'read_post',
 		title: 'Read a problem or an idea',
 		about:
-			'One problem or idea with all its text, what the team did with it, and its comments. For the team, also its labels, tasks, tests, crash groups and issue on GitHub. A number that was merged into another post gives that one.',
+			'One problem or idea with all its text, what the team did with it, and its comments. For the team, also its labels, tasks, tests, crash groups and issue on GitHub. A number that was merged into another post gives that one. What was written before the hub has nobody in "by": "from" says that it comes from the old boards, "fider" or "github", or that the "team" wrote it there. "votes" also counts those it had there.',
 		method: 'GET',
 		path: '/posts/{post}',
 		takes: {

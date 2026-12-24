@@ -7,14 +7,15 @@ import {
 	type Hidden,
 	type PictureRow,
 	type PostRow,
+	type Signed,
 	type Sort
 } from '../board.ts';
 import { readPostNumber } from '../address.ts';
-import { isTeam } from '../roles.ts';
 import { plainText, readWritten, type Block } from '../writing/written.ts';
 import type { Database } from './db/index.ts';
 import { comment, follow, person, picture, post, postStep, vote } from './db/schema.ts';
 import { readPictureRows } from './pictures.ts';
+import { signedBy } from './signed.ts';
 import { wordsOf } from './words.ts';
 
 export interface BoardPage {
@@ -96,6 +97,12 @@ async function countPosts(db: Database, where: SQL | undefined): Promise<number>
 	return row?.total ?? 0;
 }
 
+/** How many people want the post of the row: here, and on the board it came from. */
+export function votesOf(): SQL<number> {
+	const here = sql`select count(*) from ${vote} where ${eq(vote.postId, post.id)}`;
+	return sql<number>`(${post.oldVotes} + (${here}))`.mapWith(Number);
+}
+
 /** Did this person vote for the post of the row? A visitor did not. */
 function votedBy(viewer: string | undefined): SQL<boolean> {
 	if (!viewer) return sql<boolean>`false`;
@@ -130,20 +137,14 @@ export async function readRows(
 		rows: 100
 	}
 ): Promise<PostRow[]> {
-	const votes = db
-		.select({ postId: vote.postId, total: count().as('votes') })
-		.from(vote)
-		.groupBy(vote.postId)
-		.as('votes');
 	const comments = db
 		.select({ postId: comment.postId, total: count().as('comments') })
 		.from(comment)
 		.where(isSaid)
 		.groupBy(comment.postId)
 		.as('comments');
-	const voteTotal = sql<number>`coalesce(${votes.total}, 0)`.mapWith(Number);
 	const commentTotal = sql<number>`coalesce(${comments.total}, 0)`.mapWith(Number);
-	const mostVotes = [desc(voteTotal)];
+	const mostVotes = [desc(votesOf())];
 	const first = { popular: mostVotes, fixed: mostVotes, new: [], changed: [desc(changedAt())] }[
 		sort
 	];
@@ -160,14 +161,13 @@ export async function readRows(
 			status: post.status,
 			releasedIn: post.releasedIn,
 			whyNot: whyNot(),
-			votes: voteTotal,
+			votes: votesOf(),
 			voted: votedBy(viewer),
 			comments: commentTotal,
 			hidden: post.hidden,
 			changedAt: changedAt()
 		})
 		.from(post)
-		.leftJoin(votes, eq(votes.postId, post.id))
 		.leftJoin(comments, eq(comments.postId, post.id))
 		.where(where)
 		.orderBy(...numbered, ...first, desc(post.id))
@@ -230,7 +230,8 @@ export function isFollowed(me: string): SQL | undefined {
 	);
 }
 
-export interface PostPage extends Omit<PostRow, 'excerpt' | 'whyNot' | 'hidden' | 'changedAt'> {
+export interface PostPage
+	extends Omit<PostRow, 'excerpt' | 'whyNot' | 'hidden' | 'changedAt'>, Signed {
 	written: Block[];
 	/** How to see a problem too. */
 	steps: Block[];
@@ -239,9 +240,7 @@ export interface PostPage extends Omit<PostRow, 'excerpt' | 'whyNot' | 'hidden' 
 	/** Where a problem was seen: the version of Aurora, the system, the graphics card. */
 	viewer: string | null;
 	pictures: PictureRow[];
-	/** Their name in Second Life, or nothing once their account is deleted. */
-	author: string | null;
-	/** Its author is of the team. */
+	/** Its author is of the team, or the team wrote it on the board it came from. */
 	fromTeam: boolean;
 	createdAt: Date;
 	/** Its author changed it since. */
@@ -274,6 +273,9 @@ export async function readPost(
 			releasedIn: post.releasedIn,
 			author: person.username,
 			role: person.role,
+			source: post.source,
+			byTeam: post.byTeam,
+			votes: votesOf(),
 			createdAt: post.createdAt,
 			edited: sql<boolean>`${post.editedAt} is not null`,
 			hidden: post.hidden,
@@ -285,21 +287,19 @@ export async function readPost(
 		.leftJoin(person, eq(person.id, post.authorId))
 		.where(and(eq(post.id, id), eq(post.kind, kindOf(board))));
 	if (!found) return undefined;
-	const { hidden, body, role, ...rest } = found;
+	const { hidden, body, role, source, byTeam, ...rest } = found;
 	if (hidden === 'merged' || (hidden && !found.mine && !moderates)) return undefined;
-	const [votes, comments, pictures] = await Promise.all([
-		db.$count(vote, eq(vote.postId, id)),
+	const [comments, pictures] = await Promise.all([
 		db.$count(comment, and(eq(comment.postId, id), isSaid)),
 		readPictureRows(db, eq(picture.postId, id))
 	]);
 	return {
 		...rest,
-		fromTeam: isTeam(role ?? undefined),
+		...signedBy({ author: found.author, role, source, byTeam }),
 		hidden,
 		written: readWritten(body),
 		steps: readWritten(found.steps ?? ''),
 		why: readWritten(found.why ?? ''),
-		votes,
 		comments,
 		pictures
 	};
@@ -350,12 +350,13 @@ export async function setFollow(
 	return db.transaction(async (step) => {
 		if (!(await hasPost(step, board, id))) return false;
 		await step.delete(follow).where(and(eq(follow.postId, id), eq(follow.personId, personId)));
-		// What is kept is a choice: a post they wrote or voted for is followed without one.
+		// What is kept is a choice: a post they wrote or voted for is followed without one. Except for one
+		// from before the hub: the bell reads there since when they are told.
 		const [now] = await step
-			.select({ followed: followedBy(personId) })
+			.select({ followed: followedBy(personId), source: post.source })
 			.from(post)
 			.where(eq(post.id, id));
-		if (now?.followed !== wanted) {
+		if (now?.followed !== wanted || now.source) {
 			await step
 				.insert(follow)
 				.values({ postId: id, personId, wanted })

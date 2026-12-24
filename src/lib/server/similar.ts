@@ -1,9 +1,9 @@
 import { and, desc, eq, inArray, notInArray, sql, type SQL } from 'drizzle-orm';
 import type { Kind, PostRow, SimilarPost } from '../board.ts';
 import { plainText } from '../writing/written.ts';
-import { hasWord, isShown, readRows } from './board.ts';
+import { hasWord, isShown, readRows, votesOf } from './board.ts';
 import type { Database } from './db/index.ts';
-import { post, vote } from './db/schema.ts';
+import { post } from './db/schema.ts';
 import { MOST_WORDS, wordsOf } from './words.ts';
 
 // Finds the posts that say the same thing, by their words. Two people never write the same
@@ -138,7 +138,6 @@ export async function findClosest(
 		sql`, `
 	);
 	const titled = sql`word = any(${post.titleWords})`;
-	const votes = sql`(select count(*) from ${vote} where ${eq(vote.postId, post.id)})`;
 	const found = await db
 		.select({ id: post.id })
 		.from(post)
@@ -147,7 +146,7 @@ export async function findClosest(
 		.groupBy(post.id)
 		.orderBy(
 			desc(sql`sum(weight * case when ${titled} then 1 else ${IN_TEXT}::float8 end)`),
-			desc(votes),
+			desc(votesOf()),
 			desc(post.id)
 		)
 		.limit(MOST_SHOWN);

@@ -23,6 +23,7 @@
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { LONGEST_SENTENCES } from '#lib/progress.ts';
 	import { can } from '#lib/roles.ts';
+	import { whoPosted, whoSaid } from '#lib/signed.ts';
 	import type { ActionData, PageProps } from './$types';
 	import OneOfTwo from './OneOfTwo.svelte';
 
@@ -83,7 +84,10 @@
 	});
 	const said = $derived.by(() => {
 		if (undone) return t.undone;
-		if (decided) return t.did[decided.what](decided.post.title, decided.other?.title ?? '');
+		if (decided) {
+			const { what, post, other, hasAuthor } = decided;
+			return t.did[what](post.title, other?.title ?? '', hasAuthor);
+		}
 		return answered ? t.did[answered.what](answered.post.title) : '';
 	});
 	/** The button that makes an issue on GitHub asks first. */
@@ -235,16 +239,12 @@
 			</h2>
 			<MetaLine>
 				{#if comment}
-					<span>{comment.author ?? i18n.t.comments.deleted}</span>
+					<span>{whoSaid(i18n.t, comment)}</span>
 					<time datetime={comment.createdAt.toISOString()}>
 						{i18n.t.ago(comment.createdAt, data.now)}
 					</time>
 				{:else}
-					<span>
-						{post.author
-							? i18n.t.post.by[post.kind](post.author)
-							: i18n.t.post.byDeleted[post.kind]}
-					</span>
+					<span>{whoPosted(i18n.t, post)}</span>
 					<time datetime={post.createdAt.toISOString()}>
 						{i18n.t.ago(post.createdAt, data.now)}
 					</time>

@@ -27,7 +27,7 @@ import {
 } from '../moderation.ts';
 import { canUndo } from '../progress.ts';
 import type { ReportLine } from '../reports.ts';
-import { can, isTeam, type Holder } from '../roles.ts';
+import { can, type Holder } from '../roles.ts';
 import { isOnTheWayOf, isShown, readPost, readRows, type PostPage } from './board.ts';
 import { readOneComment, type OneComment } from './comments.ts';
 import type { Database } from './db/index.ts';
@@ -49,6 +49,7 @@ import {
 } from './reports.ts';
 import { readSettings } from './settings.ts';
 import type { Person } from './sign-in/sessions.ts';
+import { isFromTeam, signedBy } from './signed.ts';
 import { readLooksAdult, readNamed, readReady, readSpam, readUnexplained } from './to-decide.ts';
 
 // What moderators decide (docs/SPEC.md, section 7.1). Nothing is thrown away: a post that waits, was
@@ -341,9 +342,11 @@ async function readDecided(db: Database, id: number): Promise<Decided | undefine
 			what: sql<Decided['what']>`${decision.what}`,
 			post: { id: post.id, title: post.title },
 			other: { id: other.id, title: other.title },
+			hasAuthor: sql<boolean>`${post.authorId} is not null`,
 			commentId: decision.commentId,
 			username: person.username,
-			role: person.role
+			role: person.role,
+			byTeam: sql<boolean>`coalesce(${comment.byTeam}, ${post.byTeam})`
 		})
 		.from(decision)
 		.innerJoin(post, eq(post.id, decision.postId))
@@ -352,9 +355,10 @@ async function readDecided(db: Database, id: number): Promise<Decided | undefine
 		.leftJoin(person, eq(person.id, writerId))
 		.where(eq(decision.id, id));
 	if (!found) return undefined;
-	const { username, role, commentId, ...decided } = found;
+	const { username, role, byTeam, commentId, ...decided } = found;
 	const isHidden = ['hide', 'hide-comment', 'reject'].includes(decided.what);
-	const writer = isHidden && username && role && !isTeam(role) ? { username, commentId } : null;
+	const writer =
+		isHidden && username && !isFromTeam({ role, byTeam }) ? { username, commentId } : null;
 	return { ...decided, writer };
 }
 
@@ -601,6 +605,11 @@ export async function mergePosts(
 			on conflict do nothing`);
 
 		await step
+			.update(post)
+			.set({ oldVotes: sql`${post.oldVotes} + ${goes.oldVotes}` })
+			.where(eq(post.id, into));
+
+		await step
 			.update(comment)
 			.set({ postId: into, cameFrom: sql`coalesce(${comment.cameFrom}, ${id})` })
 			.where(eq(comment.postId, id));
@@ -615,6 +624,10 @@ export async function mergePosts(
 			.values({
 				postId: into,
 				authorId: goes.authorId,
+				// Signed like the post. The number it had there stays with the post.
+				source: goes.source,
+				byTeam: goes.byTeam,
+				sourceAccount: goes.sourceAccount,
 				// English, the language the residents share.
 				body: `**${asTyped(goes.title)}**\n\n${asComment(details, en.post)}`,
 				createdAt: goes.createdAt
@@ -658,8 +671,14 @@ async function unmerge(
 		.update(post)
 		.set({ hidden: null, mergedInto: null })
 		.where(eq(post.id, id))
-		.returning({ status: post.status });
-	if (back) await issueFollows(step, id, back.status, createdAt);
+		.returning({ status: post.status, oldVotes: post.oldVotes });
+	if (back) {
+		await issueFollows(step, id, back.status, createdAt);
+		await step
+			.update(post)
+			.set({ oldVotes: sql`${post.oldVotes} - ${back.oldVotes}` })
+			.where(eq(post.id, from));
+	}
 	await moveWorkBack(step, id, from);
 	// Someone who had also voted for another post merged there keeps a vote there, through that one.
 	const others = sql`(select id from ${post} where merged_into = ${from})`;
@@ -800,6 +819,9 @@ export async function readMerged(
 			kind: post.kind,
 			title: post.title,
 			author: person.username,
+			role: person.role,
+			source: post.source,
+			byTeam: post.byTeam,
 			createdAt: post.createdAt,
 			into: post.mergedInto,
 			decision
@@ -810,7 +832,11 @@ export async function readMerged(
 		.where(and(ne(post.id, id), eq(post.hidden, 'merged'), sql`${post.id} in ${family(id)}`))
 		.orderBy(desc(post.id));
 	return found.map(({ into, decision: made, ...one }) => ({
-		...one,
+		id: one.id,
+		kind: one.kind,
+		title: one.title,
+		createdAt: one.createdAt,
+		...signedBy(one),
 		// One that came with another goes back with it.
 		undo: made && into === id && who && mayUndo(made, { ...who, id: '' }, now) ? made.id : null
 	}));

@@ -912,12 +912,14 @@ export const en = {
 		did: {
 			publish: (title: string) => `“${title}” is published.`,
 			reject: (title: string) => `“${title}” is rejected. Nobody else will see it.`,
-			merge: (title: string, other: string) =>
-				`“${title}” is now part of “${other}”. Its author is told.`,
+			// What came from another board has no author to tell.
+			merge: (title: string, other: string, hasAuthor: boolean) =>
+				`“${title}” is now part of “${other}”.${hasAuthor ? ' Its author is told.' : ''}`,
 			separate: (title: string, other: string) =>
 				`“${title}” and “${other}” stay two posts. You won’t be asked again.`,
 			'not-yet': (title: string) => `“${title}” waits for more votes.`,
-			hide: (title: string) => `“${title}” is hidden. Its author still sees it.`,
+			hide: (title: string, _other: string, hasAuthor: boolean) =>
+				`“${title}” is hidden.${hasAuthor ? ' Its author still sees it.' : ''}`,
 			keep: (title: string) =>
 				`“${title}” stays. You’ll be asked again only if someone else reports it.`,
 			'keep-comment': (title: string) =>
@@ -1515,6 +1517,9 @@ export const en = {
 		leave: 'Leave this page? Your changes are not saved yet.'
 	},
 
+	/** Who signs what was written before the hub, on the boards it replaces. */
+	brought: { team: 'The team', fider: 'From Fider', github: 'From GitHub' },
+
 	comments: {
 		title: 'Comments',
 		none: 'No comments yet.',
@@ -1823,6 +1828,7 @@ export const en = {
 			hint: 'Follow your pull requests on the hub, and ask for a review. Only the team sees which account is yours.',
 			holds: 'The posts you work on are assigned to it too.',
 			reviews: 'Your reviews go there in your name.',
+			written: 'What you wrote there before the hub gets your name here.',
 			link: 'Link it',
 			unlink: 'Unlink',
 			linked: 'Your GitHub account is linked.',
@@ -2863,6 +2869,13 @@ export const en = {
 					seen: 'Everyone. A post that waits for a moderator, or what one hid: you and the moderators',
 					until:
 						'They stay when you delete your account, without your name. Those that were never public are erased. When you correct a text, the old one is erased at once. A comment you remove is erased after an hour'
+				},
+				before: {
+					what: 'What people wrote on Fider and GitHub before the hub: the texts, the pictures and the dates that were public there, the number each post and comment had, whether the team wrote it, and how many people voted, not who. For what was written on GitHub, also the number of the account that wrote it. Never the name nor the e-mail address of whoever wrote or voted',
+					why: 'So that nothing people reported or asked for there is lost, so that the old links still work, and so that you get back what you wrote on GitHub when you link your account',
+					seen: 'Everyone. The number of the account: nobody',
+					until:
+						'It stays. Once you link your GitHub account, what it wrote has your Second Life name, and the number of the account beside it is erased. To have a text of yours removed, use “Contact the team”, at the end of this page'
 				},
 				votes: {
 					what: 'Your votes, the posts you follow, the news you have read and when, your photo and your settings',

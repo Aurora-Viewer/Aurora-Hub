@@ -27,7 +27,9 @@
 		!answer && (github.came === 'taken' || github.came === 'failed') ? t[github.came] : undefined
 	);
 	const hint = $derived(
-		[t.hint, github.holds && t.holds, github.reviews && t.reviews].filter(Boolean).join(' ')
+		[t.hint, github.holds && t.holds, github.reviews && t.reviews, !github.login && t.written]
+			.filter(Boolean)
+			.join(' ')
 	);
 	/** The button that was pressed is gone. */
 	const back = () => document.getElementById('link-github')?.focus();
