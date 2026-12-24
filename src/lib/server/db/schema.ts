@@ -20,7 +20,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { CHANGES } from '../../activity.ts';
 import { BLOG_KINDS } from '../../blog.ts';
-import { HIDDEN, KINDS, STATUSES } from '../../board.ts';
+import { HIDDEN, KINDS, SOURCES, STATUSES } from '../../board.ts';
 import { EVENT_KINDS } from '../../calendar.ts';
 import { COUNTED, CRASH_DECISIONS, CRASH_KINDS } from '../../crashes.ts';
 import { LABEL_COLOURS } from '../../labels.ts';
@@ -357,6 +357,20 @@ export const change = pgTable(
 	]
 );
 
+/**
+ * What was written on a board before the hub, and came with the import (docs/SPEC.md, section 12). It
+ * has no author, and no name: only where it comes from.
+ */
+const broughtFrom = () => ({
+	source: text('source', { enum: SOURCES }),
+	/** Its number there: an old address finds it, and it never comes twice. */
+	sourceNumber: bigint('source_number', { mode: 'number' }),
+	/** Someone of the team wrote it there. */
+	byTeam: boolean('by_team').notNull().default(false),
+	/** The number of the GitHub account that wrote it there: who links it here gets it back. */
+	sourceAccount: bigint('source_account', { mode: 'number' })
+});
+
 export const post = pgTable(
 	'post',
 	{
@@ -384,9 +398,13 @@ export const post = pgTable(
 		}),
 		/** When its author last changed it: posting.ts. */
 		editedAt: timestamp('edited_at', { withTimezone: true }),
+		...broughtFrom(),
+		/** The votes it had there. Nobody knows any more whose they were: they are only counted. */
+		oldVotes: integer('old_votes').notNull().default(0),
 		createdAt
 	},
 	(table) => [
+		uniqueIndex('post_source_idx').on(table.source, table.sourceNumber),
 		index('post_kind_status_idx').on(table.kind, table.status),
 		index('post_hidden_idx')
 			.on(table.hidden, table.createdAt)
@@ -632,9 +650,11 @@ export const comment = pgTable(
 		createdAt,
 		editedAt: timestamp('edited_at', { withTimezone: true }),
 		// Its author can put it back for a while: src/lib/server/comments.ts. Then the row goes.
-		removedAt: timestamp('removed_at', { withTimezone: true })
+		removedAt: timestamp('removed_at', { withTimezone: true }),
+		...broughtFrom()
 	},
 	(table) => [
+		uniqueIndex('comment_source_idx').on(table.source, table.sourceNumber),
 		index('comment_post_idx').on(table.postId, table.createdAt),
 		index('comment_author_idx').on(table.authorId),
 		index('comment_answer_idx').on(table.answerTo)
@@ -737,6 +757,8 @@ export const aiLook = pgTable('ai_look', {
 	lookedAt: timestamp('looked_at', { withTimezone: true }),
 	/** It said which posts are the same: look_alike has them. */
 	comparedAt: timestamp('compared_at', { withTimezone: true }),
+	/** One from before the hub: the posts it was compared with, so that no pair is paid for twice. */
+	comparedWith: integer('compared_with').array(),
 	/** Why it may be spam. */
 	spam: text('spam'),
 	/** The post in English, when it is in another language. */
@@ -831,6 +853,8 @@ export const work = pgTable(
 		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
 		/** Its issue changed hands there. */
 		byGitHub: boolean('by_github').notNull().default(false),
+		/** It was theirs there before the hub could know: that is no news. */
+		already: boolean('already').notNull().default(false),
 		createdAt,
 		undoneAt: timestamp('undone_at', { withTimezone: true })
 	},

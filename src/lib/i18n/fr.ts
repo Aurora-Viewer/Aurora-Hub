@@ -873,12 +873,13 @@ export const fr: Messages = {
 		did: {
 			publish: (title) => `«\u00a0${title}\u00a0» est publié.`,
 			reject: (title) => `«\u00a0${title}\u00a0» est refusé. Personne d’autre ne le verra.`,
-			merge: (title, other) =>
-				`«\u00a0${title}\u00a0» fait maintenant partie de «\u00a0${other}\u00a0». Son auteur est prévenu.`,
+			merge: (title, other, hasAuthor) =>
+				`«\u00a0${title}\u00a0» fait maintenant partie de «\u00a0${other}\u00a0».${hasAuthor ? ' Son auteur est prévenu.' : ''}`,
 			separate: (title, other) =>
 				`«\u00a0${title}\u00a0» et «\u00a0${other}\u00a0» restent deux sujets. On ne vous le demandera plus.`,
 			'not-yet': (title) => `«\u00a0${title}\u00a0» attend plus de votes.`,
-			hide: (title) => `«\u00a0${title}\u00a0» est masqué. Son auteur le voit encore.`,
+			hide: (title, _other, hasAuthor) =>
+				`«\u00a0${title}\u00a0» est masqué.${hasAuthor ? ' Son auteur le voit encore.' : ''}`,
 			keep: (title) =>
 				`«\u00a0${title}\u00a0» reste. On ne vous le redemandera que si quelqu’un d’autre le signale.`,
 			'keep-comment': (title) =>
@@ -1120,6 +1121,35 @@ export const fr: Messages = {
 			ask: 'Déconnecter l’IA\u202f? Les sujets proches ne seront plus trouvés que par leurs mots.',
 			yes: 'Oui, déconnecter'
 		},
+		imported: {
+			title: 'Sujets d’avant le hub',
+			hint: 'L’IA compare chacun d’eux avec tous les autres sujets. Deux sujets qui disent la même chose vont dans la file de modération, où des personnes décident.',
+			left: (count) =>
+				count === 1
+					? 'Un sujet n’est pas encore comparé.'
+					: `${number.format(count)} ne sont pas encore comparés.`,
+			cost: (about, rest) =>
+				`Cela coûte ${about > 1 ? 'environ' : 'moins de'} ${dollars.format(about)}, et il reste ${dollars.format(rest)} ce mois-ci.`,
+			waits: 'Une fois la limite atteinte, la recherche attend le mois suivant.',
+			start: 'Chercher les doublons',
+			ask: (count, about) =>
+				`Comparer ${plural(count, 'sujet', 'sujets')} pour ${about > 1 ? 'environ' : 'moins de'} ${dollars.format(about)}\u202f?`,
+			yes: 'Oui, commencer',
+			started: 'C’est parti. Cela continue si vous quittez cette page.',
+			done: (done, all) =>
+				`${number.format(done)} sur ${number.format(all)} ${all > 1 ? 'comparés' : 'comparé'}`,
+			atLimit:
+				'En attente\u00a0: la limite du mois est atteinte. Cela reprend le mois prochain, ou dès que vous relevez la limite.',
+			silent: 'En attente, jusqu’à ce que l’IA réponde à nouveau.',
+			stop: 'Arrêter',
+			stopped: 'C’est arrêté. Ce qui est déjà comparé est gardé.',
+			over: 'Ils sont tous comparés.',
+			pairs: (count) =>
+				count === 0
+					? 'Aucun doublon trouvé.'
+					: `${plural(count, 'paire proposée', 'paires proposées')}.`,
+			see: 'Ouvrir la file'
+		},
 
 		object: {
 			title: 'Objet de connexion',
@@ -1208,6 +1238,112 @@ export const fr: Messages = {
 				stopped: (label) => `«\u00a0${label}\u00a0» attend pendant un gel`
 			}
 		}
+	},
+
+	importing: {
+		title: 'Import',
+		row: 'Fider et GitHub',
+		rowHint: 'Amène ici ce que les gens y ont écrit avant le hub.',
+		open: 'Importer',
+		intro:
+			'Amène ici ce que les gens ont écrit sur Fider et sur GitHub\u00a0: les sujets, leurs commentaires et leurs images. Les articles de l’ancien site vont dans le blog. Personne n’en reçoit de nouvelle, et rien ne change sur GitHub.',
+		hubOpen: 'Pas pendant que le hub est ouvert',
+		hubOpenText:
+			'Un import demande une maintenance, pour que personne n’écrive au milieu. Activez d’abord la lecture seule, puis revenez.',
+		toSwitch: 'Aller à l’interrupteur',
+		noScript: 'Cette page a besoin de JavaScript\u00a0: c’est votre navigateur qui lit le dossier.',
+
+		choose: 'Choisir le dossier',
+		chooseOther: 'Choisir un autre dossier',
+		chooseHint:
+			'Celui que le script a fait, avec posts.json dedans. Votre navigateur parle peut-être de l’envoyer\u00a0: rien ne part avant que vous appuyiez sur Importer.',
+		reading: 'Lecture du dossier…',
+		wrong: {
+			none: 'Il n’y a pas de posts.json dans ce dossier. Choisissez celui que le script a fait.',
+			unreadable:
+				'Impossible de lire posts.json. Refaites le dossier avec le script, puis choisissez-le.'
+		},
+		found: 'Dans ce dossier',
+		ideas: 'Idées',
+		problems: 'Problèmes',
+		comments: 'Commentaires',
+		articles: 'Articles pour le blog',
+		pictures: 'Images',
+		here: (count, all) =>
+			all
+				? 'Tous ces sujets sont déjà sur le hub. Seul ce qui a changé depuis va suivre.'
+				: `${plural(count, 'sujet est', 'sujets sont')} déjà sur le hub. Seul ce qui y a changé depuis va suivre.`,
+		noLink: (project) =>
+			`Le hub n’est pas connecté à ${project} sur GitHub\u00a0: les sujets qui en viennent arrivent sans le lien vers leur issue.`,
+		start: 'Importer',
+
+		doing: {
+			posts: (done, all) =>
+				`Import des sujets\u00a0: ${number.format(done)} sur ${number.format(all)}`,
+			pictures: (done, all) =>
+				`Import des images\u00a0: ${number.format(done)} sur ${number.format(all)}`
+		},
+		again: 'Le hub ne répond pas. Nouvel essai…',
+		stop: 'Arrêter',
+		stopping: 'Arrêt en cours…',
+		stopped: 'Arrêté. Ce qui est déjà arrivé est gardé.',
+		silent:
+			'Le hub ne répond plus. Ce qui est déjà arrivé est gardé\u00a0: continuez dans un moment.',
+		goOn: 'Continuer',
+		canLeave:
+			'Si vous fermez cette page, choisissez le même dossier plus tard\u00a0: l’import reprend où il en était.',
+		bar: 'Où en est l’import',
+
+		done: 'L’import est terminé.',
+		nothingNew: 'Tout ce qu’il y a dans ce dossier était déjà là.',
+		added: (count) => plural(count, 'sujet ajouté', 'sujets ajoutés'),
+		changed: (count) => plural(count, 'sujet mis à jour', 'sujets mis à jour'),
+		addedArticles: (count) => plural(count, 'article ajouté au blog', 'articles ajoutés au blog'),
+		toBlog: 'Voir le blog',
+		addedPictures: (count) => plural(count, 'image ajoutée', 'images ajoutées'),
+		failed: (count) => plural(count, 'chose ne peut pas venir', 'choses ne peuvent pas venir'),
+		sources: { fider: 'Fider', github: 'GitHub' },
+		article: (slug) => `L’article ${slug}`,
+		noName: 'Un sujet sans numéro',
+		pictureOf: (name) => `${name}, une image`,
+		why: {
+			unreadable: 'quelque chose n’y est pas comme il faut',
+			'no-reason': 'pas prévu, mais sans raison',
+			long: 'trop long',
+			date: 'sa date ne peut pas être juste',
+			pictures: 'trop d’images',
+			failed: 'le hub n’a pas pu le garder',
+			missing: 'son fichier n’est pas dans le dossier',
+			'no-picture': 'pas une image que le hub sait lire'
+		},
+
+		back: 'Recommencer',
+		backHint: 'Supprime les sujets importés, pour refaire l’import. Les articles du blog restent.',
+		noneLeft: 'Il ne reste rien d’importé à supprimer.',
+		stay: (count) =>
+			`${plural(count, 'sujet importé reste', 'sujets importés restent')}\u00a0: depuis, quelqu’un y a retrouvé ce qu’il avait écrit, ou y a voté, écrit, décidé ou travaillé ici.`,
+		remove: 'Supprimer ce qui a été importé',
+		ask: (count) =>
+			`Supprimer ${plural(count, 'sujet', 'sujets')}, avec tous les commentaires et toutes les images\u202f? C’est définitif. Rien ne change sur GitHub.`,
+		yes: 'Oui, supprimer',
+		cancel: 'Annuler',
+		removing: (done, all) => `Suppression\u00a0: ${number.format(done)} sur ${number.format(all)}`,
+		removed: (count) => `${plural(count, 'sujet supprimé', 'sujets supprimés')}.`,
+
+		log: {
+			brought: (added, changed) => {
+				if (added === 0)
+					return `A mis à jour ${plural(changed, 'sujet importé', 'sujets importés')}`;
+				const more = changed ? `, et en a mis ${number.format(changed)} à jour` : '';
+				return `A importé ${plural(added, 'sujet', 'sujets')}${more}`;
+			},
+			articles: (count) => `A importé ${plural(count, 'article', 'articles')} de l’ancien site`,
+			'taken-back': (count) => `A supprimé ${plural(count, 'sujet importé', 'sujets importés')}`
+		},
+
+		lost: (name) => `${name} n’est pas sur le hub.`,
+		lostText:
+			'Il n’est pas venu ici avec les autres, ou l’équipe l’a masqué. Essayez une recherche\u00a0: quelqu’un a peut-être écrit la même chose.'
 	},
 
 	posting: {
@@ -1362,6 +1498,8 @@ export const fr: Messages = {
 			'Vous êtes déconnecté. Reconnectez-vous dans un autre onglet, puis revenez ici pour enregistrer.',
 		leave: 'Quitter cette page\u202f? Vos modifications ne sont pas encore enregistrées.'
 	},
+
+	brought: { team: 'L’équipe', fider: 'Venu de Fider', github: 'Venu de GitHub' },
 
 	comments: {
 		title: 'Commentaires',
@@ -1653,6 +1791,8 @@ export const fr: Messages = {
 			hint: 'Suivez vos pull requests sur le hub, et demandez une relecture. Seule l’équipe voit quel compte est le vôtre.',
 			holds: 'Les sujets dont vous vous occupez lui sont assignés aussi.',
 			reviews: 'Vos relectures y partent sous votre nom.',
+			written:
+				'Ce que vous y avez écrit avant le hub portera ici votre nom. C’est public là-bas aussi\u00a0: on pourrait donc deviner votre compte.',
 			link: 'Lier',
 			unlink: 'Délier',
 			linked: 'Votre compte GitHub est lié.',
@@ -2661,6 +2801,13 @@ export const fr: Messages = {
 					seen: 'Tout le monde. Un sujet qui attend un modérateur, ou ce que l’un d’eux a masqué\u00a0: vous et les modérateurs',
 					until:
 						'Ils restent quand vous supprimez votre compte, sans votre nom. Ceux qui n’ont jamais été publics sont effacés. Quand vous corrigez un texte, l’ancien est effacé tout de suite. Un commentaire que vous retirez est effacé au bout d’une heure'
+				},
+				before: {
+					what: 'Ce qui a été écrit sur Fider et GitHub avant le hub\u00a0: les textes, les images et les dates qui y étaient publics, le numéro qu’y avait chaque sujet et chaque commentaire, si c’est l’équipe qui l’a écrit, et combien de personnes ont voté, pas qui. Pour ce qui a été écrit sur GitHub, aussi le numéro du compte qui l’a écrit. Jamais le nom ni l’adresse e-mail de ceux qui ont écrit ou voté',
+					why: 'Pour ne rien perdre de ce qui y a été signalé ou demandé, pour que les anciens liens marchent encore, et pour vous rendre ce que vous avez écrit sur GitHub quand vous reliez votre compte',
+					seen: 'Tout le monde. Le numéro du compte\u00a0: personne',
+					until:
+						'Cela reste. Dès que vous reliez votre compte GitHub, ce qu’il a écrit porte votre nom Second Life, et le numéro du compte est effacé à côté. Comme c’est public sur GitHub aussi, on pourrait alors deviner votre compte là-bas. Pour faire retirer un de vos textes, passez par «\u00a0Contacter l’équipe\u00a0», à la fin de cette page'
 				},
 				votes: {
 					what: 'Vos votes, les sujets que vous suivez, les nouvelles que vous avez lues et quand, votre photo et vos réglages',

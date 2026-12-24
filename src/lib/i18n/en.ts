@@ -1,9 +1,10 @@
 import type { BlogChange, LabelChange } from '../activity.ts';
 import type { BlogKind, BlogRefusal, BlogState } from '../blog.ts';
-import type { Kind, Status } from '../board.ts';
+import type { Kind, Source, Status } from '../board.ts';
 import type { EventKind, WrongField } from '../calendar.ts';
 import type { Common, Counted, CrashAsk, CrashKind } from '../crashes.ts';
 import type { Mark } from '../progress.ts';
+import type { NotBrought } from '../importing.ts';
 import type { Repeat, RhythmName, Unit } from '../repeat.ts';
 import type { Role, Switched } from '../roles.ts';
 import type { SettingName } from '../settings.ts';
@@ -911,12 +912,14 @@ export const en = {
 		did: {
 			publish: (title: string) => `“${title}” is published.`,
 			reject: (title: string) => `“${title}” is rejected. Nobody else will see it.`,
-			merge: (title: string, other: string) =>
-				`“${title}” is now part of “${other}”. Its author is told.`,
+			// What came from another board has no author to tell.
+			merge: (title: string, other: string, hasAuthor: boolean) =>
+				`“${title}” is now part of “${other}”.${hasAuthor ? ' Its author is told.' : ''}`,
 			separate: (title: string, other: string) =>
 				`“${title}” and “${other}” stay two posts. You won’t be asked again.`,
 			'not-yet': (title: string) => `“${title}” waits for more votes.`,
-			hide: (title: string) => `“${title}” is hidden. Its author still sees it.`,
+			hide: (title: string, _other: string, hasAuthor: boolean) =>
+				`“${title}” is hidden.${hasAuthor ? ' Its author still sees it.' : ''}`,
 			keep: (title: string) =>
 				`“${title}” stays. You’ll be asked again only if someone else reports it.`,
 			'keep-comment': (title: string) =>
@@ -1160,6 +1163,33 @@ export const en = {
 			ask: 'Disconnect the AI? Similar posts are then found by their words only.',
 			yes: 'Yes, disconnect'
 		},
+		/** The posts of an import, that the AI compares once. */
+		imported: {
+			title: 'Posts from before the hub',
+			hint: 'The AI compares each of them with all the other posts. Two that say the same thing go to the moderation queue, where people decide.',
+			left: (count: number) =>
+				count === 1 ? 'One is not compared yet.' : `${number.format(count)} are not compared yet.`,
+			/** In dollars: about what it costs, and what is left of the limit. */
+			cost: (about: number, rest: number) =>
+				`It costs ${about > 1 ? 'about' : 'less than'} ${dollars.format(about)}, and ${dollars.format(rest)} is left this month.`,
+			waits: 'At the limit, it waits, then goes on the next month.',
+			start: 'Look for duplicates',
+			ask: (count: number, about: number) =>
+				`Compare ${plural(count, 'post', 'posts')} for ${about > 1 ? 'about' : 'less than'} ${dollars.format(about)}?`,
+			yes: 'Yes, start',
+			started: 'It started. It goes on when you leave this page.',
+			done: (done: number, all: number) =>
+				`${number.format(done)} of ${number.format(all)} compared`,
+			atLimit:
+				'It waits: the limit of the month is reached. It goes on next month, or once you raise the limit.',
+			silent: 'It waits until the AI answers again.',
+			stop: 'Stop',
+			stopped: 'It stopped. What is compared already is kept.',
+			over: 'All of them are compared.',
+			pairs: (count: number) =>
+				count === 0 ? 'No duplicates found.' : `${plural(count, 'pair', 'pairs')} proposed.`,
+			see: 'Open the queue'
+		},
 
 		object: {
 			title: 'Login object',
@@ -1249,6 +1279,116 @@ export const en = {
 				stopped: (label) => `“${label}” waits during a bugfix freeze`
 			} satisfies Record<LabelChange, (label: string) => string>
 		}
+	},
+
+	/** What the boards before the hub had: src/routes/settings/import. */
+	importing: {
+		title: 'Import',
+		/** The way there, in the settings. */
+		row: 'Fider and GitHub',
+		rowHint: 'Brings here what people wrote there before the hub.',
+		open: 'Import',
+		intro:
+			'Brings here what people wrote on Fider and on GitHub: the posts, their comments and their pictures. The articles of the former site go to the blog. Nobody gets news of it, and nothing changes on GitHub.',
+		hubOpen: 'Not while the hub is open',
+		hubOpenText:
+			'An import needs a maintenance, so that nobody writes in the middle of it. Turn on the read-only mode first, then come back.',
+		toSwitch: 'Go to the switch',
+		noScript: 'This page needs JavaScript: it is your browser that reads the folder.',
+
+		choose: 'Choose the folder',
+		chooseOther: 'Choose another folder',
+		chooseHint:
+			'The one the script made, with posts.json in it. Your browser may speak of sending it: nothing leaves before you press Import.',
+		reading: 'Reading the folder…',
+		wrong: {
+			none: 'There is no posts.json in this folder. Choose the one the script made.',
+			unreadable: 'posts.json can’t be read. Make the folder again with the script, then choose it.'
+		},
+		found: 'In this folder',
+		ideas: 'Ideas',
+		problems: 'Problems',
+		comments: 'Comments',
+		articles: 'Articles for the blog',
+		pictures: 'Pictures',
+		here: (count: number, all: boolean) =>
+			all
+				? 'All these posts are on the hub already. Only what changed since will follow.'
+				: `${plural(count, 'post is', 'posts are')} on the hub already. Only what changed there since will follow.`,
+		noLink: (project: string) =>
+			`The hub isn’t connected to ${project} on GitHub: the posts from there come without the link to their issue.`,
+		start: 'Import',
+
+		doing: {
+			posts: (done: number, all: number) =>
+				`Importing the posts: ${number.format(done)} of ${number.format(all)}`,
+			pictures: (done: number, all: number) =>
+				`Importing the pictures: ${number.format(done)} of ${number.format(all)}`
+		},
+		again: 'The hub doesn’t answer. Trying again…',
+		stop: 'Stop',
+		stopping: 'Stopping…',
+		stopped: 'Stopped. What came so far is kept.',
+		silent: 'The hub doesn’t answer any more. What came so far is kept: go on in a moment.',
+		goOn: 'Go on',
+		canLeave: 'If you close this page, choose the same folder again later: it goes on from there.',
+		bar: 'How far the import is',
+
+		done: 'The import is done.',
+		nothingNew: 'Everything in this folder was here already.',
+		added: (count: number) => `${plural(count, 'post', 'posts')} added`,
+		changed: (count: number) => `${plural(count, 'post', 'posts')} brought up to date`,
+		addedArticles: (count: number) => `${plural(count, 'article', 'articles')} added to the blog`,
+		toBlog: 'See the blog',
+		addedPictures: (count: number) => `${plural(count, 'picture', 'pictures')} added`,
+		failed: (count: number) => `${plural(count, 'thing', 'things')} can’t come`,
+		sources: { fider: 'Fider', github: 'GitHub' } satisfies Record<Source, string>,
+		article: (slug: string) => `The article ${slug}`,
+		noName: 'One without a number',
+		/** One that did not come: "Fider #1229, a picture". */
+		pictureOf: (name: string) => `${name}, a picture`,
+		why: {
+			unreadable: 'something in it isn’t as it should be',
+			'no-reason': 'not planned, but no reason is given',
+			long: 'too long',
+			date: 'its date can’t be right',
+			pictures: 'too many pictures',
+			failed: 'the hub couldn’t keep it',
+			missing: 'its file isn’t in the folder',
+			'no-picture': 'not a picture the hub can read'
+		} satisfies Record<NotBrought | 'missing' | 'no-picture', string>,
+
+		back: 'Start again',
+		backHint: 'Removes the imported posts, to import them again. The articles of the blog stay.',
+		noneLeft: 'Nothing imported is left to remove.',
+		stay: (count: number) =>
+			`${plural(count, 'imported post stays', 'imported posts stay')}: someone got something they wrote back, or voted, wrote, decided or worked on ${count === 1 ? 'it' : 'them'} here since.`,
+		remove: 'Remove what was imported',
+		ask: (count: number) =>
+			`Remove ${plural(count, 'post', 'posts')}, with all the comments and pictures on ${count === 1 ? 'it' : 'them'}? This can’t be undone. Nothing changes on GitHub.`,
+		yes: 'Yes, remove them',
+		cancel: 'Cancel',
+		removing: (done: number, all: number) =>
+			`Removing: ${number.format(done)} of ${number.format(all)}`,
+		removed: (count: number) => `${plural(count, 'post', 'posts')} removed.`,
+
+		/** In the activity log. */
+		log: {
+			brought: (added: number, changed: number) => {
+				if (added === 0)
+					return `Brought ${plural(changed, 'imported post', 'imported posts')} up to date`;
+				const more = changed ? `, and brought ${number.format(changed)} up to date` : '';
+				return `Imported ${plural(added, 'post', 'posts')}${more}`;
+			},
+			articles: (count: number) =>
+				`Imported ${plural(count, 'article', 'articles')} of the former site`,
+			'taken-back': (count: number) => `Removed ${plural(count, 'imported post', 'imported posts')}`
+		},
+
+		/** An old address that leads nowhere. */
+		lost: (name: string) => `${name} isn’t on the hub.`,
+		lostText:
+			'It didn’t come here with the others, or the team hid it. Try a search: someone may have written the same thing.'
 	},
 
 	/** Report a problem or suggest an idea: src/routes/post. */
@@ -1403,6 +1543,9 @@ export const en = {
 		signedOut: 'You are signed out. Sign in again in another tab, then come back here and save.',
 		leave: 'Leave this page? Your changes are not saved yet.'
 	},
+
+	/** Who signs what was written before the hub, on the boards it replaces. */
+	brought: { team: 'The team', fider: 'From Fider', github: 'From GitHub' },
 
 	comments: {
 		title: 'Comments',
@@ -1712,6 +1855,8 @@ export const en = {
 			hint: 'Follow your pull requests on the hub, and ask for a review. Only the team sees which account is yours.',
 			holds: 'The posts you work on are assigned to it too.',
 			reviews: 'Your reviews go there in your name.',
+			written:
+				'What you wrote there before the hub gets your name here. It is public there too, so people could guess your account.',
 			link: 'Link it',
 			unlink: 'Unlink',
 			linked: 'Your GitHub account is linked.',
@@ -2752,6 +2897,13 @@ export const en = {
 					seen: 'Everyone. A post that waits for a moderator, or what one hid: you and the moderators',
 					until:
 						'They stay when you delete your account, without your name. Those that were never public are erased. When you correct a text, the old one is erased at once. A comment you remove is erased after an hour'
+				},
+				before: {
+					what: 'What people wrote on Fider and GitHub before the hub: the texts, the pictures and the dates that were public there, the number each post and comment had, whether the team wrote it, and how many people voted, not who. For what was written on GitHub, also the number of the account that wrote it. Never the name nor the e-mail address of whoever wrote or voted',
+					why: 'So that nothing people reported or asked for there is lost, so that the old links still work, and so that you get back what you wrote on GitHub when you link your account',
+					seen: 'Everyone. The number of the account: nobody',
+					until:
+						'It stays. Once you link your GitHub account, what it wrote has your Second Life name, and the number of the account beside it is erased. As it is public on GitHub too, people could then guess your account there. To have a text of yours removed, use “Contact the team”, at the end of this page'
 				},
 				votes: {
 					what: 'Your votes, the posts you follow, the news you have read and when, your photo and your settings',

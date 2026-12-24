@@ -26,9 +26,11 @@
 	const days = $derived(i18n.t.calendar.days);
 
 	// By the server's clock: that of a PC can be wrong.
-	let now = $derived(at);
+	// A value of its own: the bell gives the page its data again, and the clock would go back.
+	const made = $derived(at.getTime());
+	let now = $derived(new Date(made));
 	$effect(() => {
-		const ahead = at.getTime() - performance.now();
+		const ahead = made - performance.now();
 		const timer = setInterval(() => (now = new Date(ahead + performance.now())), 10_000);
 		return () => clearInterval(timer);
 	});

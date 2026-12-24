@@ -228,6 +228,7 @@ describe('an issue closed without being done', () => {
 
 	it('is not one that is closed as done', () => {
 		const seen = {
+			updatedAt: '2026-06-15T12:00:00Z',
 			assignees: { totalCount: 0, nodes: [] },
 			labels: { nodes: [] },
 			closedByPullRequestsReferences: { nodes: [] }

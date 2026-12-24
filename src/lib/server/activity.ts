@@ -1,6 +1,6 @@
-import { and, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { BLOG_CHANGES, LABEL_CHANGES, type ActivityRow, type Deed } from '../activity.ts';
+import { BLOG_CHANGES, IMPORTED, LABEL_CHANGES, type ActivityRow, type Deed } from '../activity.ts';
 import { ROLES, SWITCHES } from '../roles.ts';
 import { SETTING_NAMES } from '../settings.ts';
 import { readBlocksDone } from './blocks.ts';
@@ -52,13 +52,17 @@ const nameTask = ({
 	removed: removedAt !== null
 });
 
+/** Nobody did what came with the import: one line says it for all of it. */
+const isNotBrought = (by: typeof postStep.personId | typeof issue.personId, more?: SQL) =>
+	or(isNull(post.source), isNotNull(by), more);
+
 async function readStepsDone(db: Database, rows: number): Promise<ActivityRow[]> {
 	const found = await db
 		.select({ step: postStep, post: named, who: person.username })
 		.from(postStep)
 		.innerJoin(post, eq(post.id, postStep.postId))
 		.leftJoin(person, eq(person.id, postStep.personId))
-		.where(isNull(postStep.mark))
+		.where(and(isNull(postStep.mark), isNotBrought(postStep.personId, eq(postStep.byGitHub, true))))
 		.orderBy(desc(postStep.createdAt), desc(postStep.id))
 		.limit(rows);
 	return found.map(({ step: { id, status, releasedIn, byGitHub, via, createdAt }, post, who }) => ({
@@ -106,6 +110,7 @@ async function readIssues(db: Database, rows: number): Promise<ActivityRow[]> {
 		.leftJoin(task, eq(task.id, issue.taskId))
 		.leftJoin(epic, eq(epic.id, issue.epicId))
 		.leftJoin(person, eq(person.id, issue.personId))
+		.where(isNotBrought(issue.personId))
 		.orderBy(desc(issue.createdAt))
 		.limit(rows);
 	return found.flatMap(({ issue: one, post, task, epic, who }) => {
@@ -125,8 +130,8 @@ async function readWorkDone(db: Database, rows: number): Promise<ActivityRow[]> 
 		.leftJoin(task, eq(task.id, work.taskId))
 		.leftJoin(about, eq(about.id, work.aboutId))
 		.leftJoin(person, eq(person.id, work.personId))
-		// What came with a merge is said by the merge.
-		.where(isNull(work.cameFrom))
+		// What came with a merge is said by the merge. What was so already is nothing that happened.
+		.where(and(isNull(work.cameFrom), eq(work.already, false)))
 		.orderBy(desc(work.createdAt), desc(work.id))
 		.limit(rows);
 	return found.flatMap(({ work: one, post, task, username, who }) => {
@@ -316,6 +321,10 @@ function readChange(
 		const id = Number(before);
 		const deleted = !blog.includes(id);
 		return did && { is: 'blog', did, title: name ?? '', id, deleted, undone };
+	}
+	if (what === 'import') {
+		const did = known(IMPORTED, name);
+		return did && { is: 'import', did, count: Number(after), changed: Number(before) };
 	}
 	const setting = known(SETTING_NAMES, name);
 	return setting && { is: 'setting', name: setting, before: Number(before), after: Number(after) };

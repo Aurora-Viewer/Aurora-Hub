@@ -108,7 +108,7 @@ export async function nameNextCrash(
 		await db.update(crash).set({ tries: before }).where(eq(crash.id, id));
 		return false;
 	}
-	const named = heard === 'nothing' ? undefined : readCrashName(heard.answer);
+	const named = typeof heard === 'string' ? undefined : readCrashName(heard.answer);
 	if (named) {
 		await db
 			.update(crash)

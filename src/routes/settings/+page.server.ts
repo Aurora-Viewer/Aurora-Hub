@@ -7,6 +7,7 @@ import { database } from '#lib/server/db/index.ts';
 import { disconnect, readMeans, readState } from '#lib/server/github/connection.ts';
 import { wordOf } from '#lib/server/github/state.ts';
 import { connectAi, disconnectAi, readAiMeans, readAiState } from '#lib/server/ai/connection.ts';
+import { readImported, startImported, stopImported } from '#lib/server/ai/imported.ts';
 import { readFreeze, setFreeze } from '#lib/server/freeze.ts';
 import { readEveryWeek, setEveryWeek } from '#lib/server/freeze-week.ts';
 import { allowed } from '#lib/server/guard.ts';
@@ -34,13 +35,14 @@ export const load: PageServerLoad = async (event) => {
 	]);
 	const now = new Date();
 	const freeze = await readFreeze(db, now);
-	const [values, days, everyWeek, labels, github, ai] = await Promise.all([
+	const [values, days, everyWeek, labels, github, ai, imported] = await Promise.all([
 		readSettings(db),
 		readReleaseDays(db, freeze?.until, now),
 		readEveryWeek(db),
 		readLabels(db),
 		readState(db, means, wordOf(event)),
-		readAiState(db, aiMeans)
+		readAiState(db, aiMeans),
+		readImported(db)
 	]);
 	const came = GITHUB_CAME.find((one) => one === event.url.searchParams.get('github'));
 	return {
@@ -51,6 +53,7 @@ export const load: PageServerLoad = async (event) => {
 		github,
 		came,
 		ai,
+		imported,
 		// On a PC, any key opens the made-up AI.
 		aiKey: import.meta.env.DEV ? 'sk-ant-made-up-key' : '',
 		now
@@ -148,5 +151,20 @@ export const actions: Actions = {
 		if (typed(form, 'sure') !== 'yes') return say({ ask: 'ai' });
 		await disconnectAi(await database(), founder);
 		return say({ ai: 'disconnected' });
+	},
+
+	/** Asked once: it costs money. */
+	compare: async (event) => {
+		allowed(event, 'settings');
+		const form = await event.request.formData();
+		if (typed(form, 'sure') !== 'yes') return say({ ask: 'compare' });
+		await startImported(await database());
+		return say({ compare: 'started' });
+	},
+
+	stopComparing: async (event) => {
+		allowed(event, 'settings');
+		await stopImported(await database());
+		return say({ compare: 'stopped' });
 	}
 };

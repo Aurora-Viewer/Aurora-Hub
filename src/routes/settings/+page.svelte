@@ -4,6 +4,7 @@
 	import { tick } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
+	import { importAddress } from '#lib/address.ts';
 	import ChoiceMenu from '#lib/components/ChoiceMenu.svelte';
 	import Online from '#lib/components/Online.svelte';
 	import SettingRow from '#lib/components/SettingRow.svelte';
@@ -14,6 +15,7 @@
 	import AiSetting from './AiSetting.svelte';
 	import FreezeSetting from './FreezeSetting.svelte';
 	import GitHubSetting from './GitHubSetting.svelte';
+	import ImportedSetting from './ImportedSetting.svelte';
 
 	let { data, form }: PageProps = $props();
 	const i18n = getI18n();
@@ -27,6 +29,7 @@
 	const test = $derived(answer && 'test' in answer ? answer.test : undefined);
 	const asking = $derived(answer && 'ask' in answer ? answer.ask : undefined);
 	const ai = $derived(answer && 'ai' in answer ? answer.ai : undefined);
+	const compare = $derived(answer && 'compare' in answer ? answer.compare : undefined);
 	const came = $derived(answer ? ('github' in answer ? answer.github : undefined) : data.came);
 	let busy = $state(false);
 
@@ -45,6 +48,10 @@
 			} else if (submitter && 'freeze' in said) {
 				await tick();
 				document.getElementById('freeze')?.focus();
+			} else if (submitter && 'compare' in said) {
+				// What starts it and what stops it take turns.
+				await tick();
+				document.getElementById('compare')?.focus();
 			}
 		};
 
@@ -140,6 +147,11 @@
 			undone={!!freeze?.undone}
 			{send}
 		/>
+		<SettingRow id="import" title={i18n.t.importing.row} hint={i18n.t.importing.rowHint}>
+			{#snippet control()}
+				<a class="text-link" href={importAddress()}>{i18n.t.importing.open}</a>
+			{/snippet}
+		</SettingRow>
 	</section>
 
 	<section aria-labelledby="around-title">
@@ -187,7 +199,20 @@
 			{send}
 			oncancel={() => void keep('ask-disconnect-ai')}
 		/>
-		{#if data.ai.is === 'connected'}{@render value('ai-dollars')}{/if}
+		{#if data.ai.is === 'connected'}
+			{@render value('ai-dollars')}
+			{#if data.imported}
+				<ImportedSetting
+					looks={data.imported}
+					ai={data.ai}
+					most={data.values['ai-dollars']}
+					came={compare}
+					asking={asking === 'compare'}
+					{send}
+					oncancel={() => void keep('compare')}
+				/>
+			{/if}
+		{/if}
 		{#if data.backups}
 			{@const backups = data.backups}
 			<SettingRow id="backups" title={t.backups.title} hint={t.backups.hint}>

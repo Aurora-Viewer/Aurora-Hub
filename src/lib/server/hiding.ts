@@ -2,11 +2,11 @@ import { and, desc, eq, inArray, isNull, type SQL } from 'drizzle-orm';
 import { kindOf, type Board } from '../board.ts';
 import { mayHide } from '../moderation.ts';
 import { canUndo } from '../progress.ts';
-import { isTeam, type Role } from '../roles.ts';
 import { keepChange } from './activity.ts';
 import type { Database } from './db/index.ts';
 import { comment, decision, person, photo, post } from './db/schema.ts';
 import { answerReports } from './reports.ts';
+import { isFromTeam, type Written } from './signed.ts';
 import type { Person } from './sign-in/sessions.ts';
 
 // What a moderator takes away from everyone, and gives back (docs/SPEC.md, section 7.1). A post or a
@@ -18,8 +18,8 @@ type By = Pick<Person, 'id' | 'rights' | 'role'>;
 /** Done, not there any more, or not for this person to decide. */
 export type Outcome = 'done' | 'gone' | 'not-theirs';
 
-const isTheirs = (by: By, authorId: string | null, role: Role | null) =>
-	mayHide(by, { mine: authorId === by.id, fromTeam: isTeam(role ?? undefined) });
+const isTheirs = (by: By, one: Written & { authorId: string | null }) =>
+	mayHide(by, { mine: one.authorId === by.id, fromTeam: isFromTeam(one) });
 
 /** What says whether everyone sees a post, and whether everyone sees a comment. */
 export const aboutPost = inArray(decision.what, ['publish', 'reject', 'hide']);
@@ -78,14 +78,19 @@ export async function setPostHidden(
 ): Promise<Outcome> {
 	return db.transaction(async (step) => {
 		const [found] = await step
-			.select({ hidden: post.hidden, authorId: post.authorId, role: person.role })
+			.select({
+				hidden: post.hidden,
+				authorId: post.authorId,
+				role: person.role,
+				byTeam: post.byTeam
+			})
 			.from(post)
 			.leftJoin(person, eq(person.id, post.authorId))
 			.where(and(eq(post.id, id), eq(post.kind, kindOf(board))))
 			.for('update', { of: post });
 		// One that waits is for the queue, and a merged one is a part of another.
 		if (!found || found.hidden === 'held' || found.hidden === 'merged') return 'gone';
-		if (!isTheirs(by, found.authorId, found.role)) return 'not-theirs';
+		if (!isTheirs(by, found)) return 'not-theirs';
 		// Someone else was quicker.
 		if ((found.hidden !== null) === wanted) return 'done';
 		await step
@@ -112,14 +117,15 @@ export async function setCommentHidden(
 				hiddenAt: comment.hiddenAt,
 				question: comment.question,
 				authorId: comment.authorId,
-				role: person.role
+				role: person.role,
+				byTeam: comment.byTeam
 			})
 			.from(comment)
 			.leftJoin(person, eq(person.id, comment.authorId))
 			.where(and(eq(comment.id, id), eq(comment.postId, postId), isNull(comment.removedAt)))
 			.for('update', { of: comment });
 		if (!found) return 'gone';
-		if (found.question || !isTheirs(by, found.authorId, found.role)) return 'not-theirs';
+		if (found.question || !isTheirs(by, found)) return 'not-theirs';
 		if ((found.hiddenAt !== null) === wanted) return 'done';
 		await step
 			.update(comment)
@@ -174,17 +180,23 @@ export async function removePhoto(
 ): Promise<Outcome> {
 	return db.transaction(async (step) => {
 		const [found] = await step
-			.select({ id: person.id, role: person.role, photo: person.photoId })
+			.select({
+				authorId: person.id,
+				role: person.role,
+				byTeam: comment.byTeam,
+				photo: person.photoId
+			})
 			.from(comment)
 			.innerJoin(person, eq(person.id, comment.authorId))
 			.where(and(eq(comment.id, commentId), eq(comment.postId, postId)))
 			.for('update', { of: person });
 		if (!found) return 'gone';
-		if (!isTheirs(by, found.id, found.role)) return 'not-theirs';
+		if (!isTheirs(by, found)) return 'not-theirs';
 		// They sent another one meanwhile, and nobody looked at that one.
 		if (found.photo !== photoId) return 'done';
-		await step.delete(photo).where(eq(photo.personId, found.id));
-		const made = { what: 'photo', aboutId: found.id, before: 'yes', after: 'no' } as const;
+		const { authorId } = found;
+		await step.delete(photo).where(eq(photo.personId, authorId));
+		const made = { what: 'photo', aboutId: authorId, before: 'yes', after: 'no' } as const;
 		await keepChange(step, by, made, now);
 		return 'done';
 	});

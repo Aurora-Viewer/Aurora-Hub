@@ -27,7 +27,7 @@ import {
 } from '../moderation.ts';
 import { canUndo } from '../progress.ts';
 import type { ReportLine } from '../reports.ts';
-import { can, isTeam, type Holder } from '../roles.ts';
+import { can, type Holder } from '../roles.ts';
 import { isOnTheWayOf, isShown, readPost, readRows, type PostPage } from './board.ts';
 import { readOneComment, type OneComment } from './comments.ts';
 import type { Database } from './db/index.ts';
@@ -49,6 +49,7 @@ import {
 } from './reports.ts';
 import { readSettings } from './settings.ts';
 import type { Person } from './sign-in/sessions.ts';
+import { isFromTeam, signedBy } from './signed.ts';
 import { readLooksAdult, readNamed, readReady, readSpam, readUnexplained } from './to-decide.ts';
 
 // What moderators decide (docs/SPEC.md, section 7.1). Nothing is thrown away: a post that waits, was
@@ -103,7 +104,12 @@ export async function readHold(
 
 const other = alias(post, 'other');
 
-/** The pairs nobody looked at yet, both in the lists: all of them, or those of one post. */
+/** How much of the shorter title the other one says too: those pairs are quick to decide. */
+const sameTitle = sql`(
+	select count(*) from unnest(${post.titleWords}) as word where word = any(${other.titleWords})
+) / greatest(1.0, least(cardinality(${post.titleWords}), cardinality(${other.titleWords})))`;
+
+/** The pairs nobody looked at yet, both in the lists: all of them, or those of one post. The closest first. */
 function openPairs(db: Database, id?: number) {
 	const apart = and(
 		eq(decision.what, 'separate'),
@@ -120,7 +126,8 @@ function openPairs(db: Database, id?: number) {
 			otherId: lookAlike.otherId,
 			otherTitle: other.title,
 			shared: lookAlike.shared,
-			why: lookAlike.why
+			why: lookAlike.why,
+			imported: sql<boolean>`${post.source} is not null`
 		})
 		.from(lookAlike)
 		.innerJoin(post, and(eq(post.id, lookAlike.postId), isShown))
@@ -131,7 +138,7 @@ function openPairs(db: Database, id?: number) {
 				id === undefined ? undefined : or(eq(lookAlike.postId, id), eq(lookAlike.otherId, id))
 			)
 		)
-		.orderBy(asc(lookAlike.postId), asc(lookAlike.place));
+		.orderBy(desc(sameTitle), asc(lookAlike.place), asc(lookAlike.postId));
 }
 
 /** The posts that may say the same as this one, for who may merge them. */
@@ -160,7 +167,8 @@ interface Waiting {
 
 /**
  * Everything that waits for this person: first what everyone sees and someone reported, then the posts
- * nobody sees yet, the oldest first.
+ * nobody sees yet, the oldest first. The pairs of the import are many: they come after what is new, but
+ * before the question whether to do one of them.
  */
 async function readWaiting(db: Database, who: Moderator): Promise<Waiting[]> {
 	const [reported, held, pairs, spam, adult, unexplained, ready] = await Promise.all([
@@ -176,17 +184,19 @@ async function readWaiting(db: Database, who: Moderator): Promise<Waiting[]> {
 		can(who, 'approve-posts') ? readUnexplained(db) : [],
 		can(who, 'approve-posts') ? readReady(db) : []
 	]);
+	const doubles = pairs.map(({ id, title, otherId, shared, why, imported }) => {
+		return { id, title, is: 'double' as const, pair: { otherId, shared, why }, imported };
+	});
 	const all: Waiting[] = [
 		...reported.map(({ commentId, ...one }) => {
 			return { ...one, is: 'reported' as const, commentId: commentId ?? undefined };
 		}),
 		...held.map((one) => ({ ...one, is: 'new-account' as const })),
-		...pairs.map(({ id, title, otherId, shared, why }) => {
-			return { id, title, is: 'double' as const, pair: { otherId, shared, why } };
-		}),
+		...doubles.filter(({ imported }) => !imported),
 		...spam.map((one) => ({ ...one, is: 'spam' as const })),
 		...adult.map((one) => ({ ...one, is: 'adult' as const })),
 		...unexplained.map((one) => ({ ...one, is: 'closed' as const })),
+		...doubles.filter(({ imported }) => imported),
 		...ready.map((one) => ({ ...one, is: 'ready' as const }))
 	];
 	// One question at a time about a post, however many it raises.
@@ -341,9 +351,11 @@ async function readDecided(db: Database, id: number): Promise<Decided | undefine
 			what: sql<Decided['what']>`${decision.what}`,
 			post: { id: post.id, title: post.title },
 			other: { id: other.id, title: other.title },
+			hasAuthor: sql<boolean>`${post.authorId} is not null`,
 			commentId: decision.commentId,
 			username: person.username,
-			role: person.role
+			role: person.role,
+			byTeam: sql<boolean>`coalesce(${comment.byTeam}, ${post.byTeam})`
 		})
 		.from(decision)
 		.innerJoin(post, eq(post.id, decision.postId))
@@ -352,9 +364,10 @@ async function readDecided(db: Database, id: number): Promise<Decided | undefine
 		.leftJoin(person, eq(person.id, writerId))
 		.where(eq(decision.id, id));
 	if (!found) return undefined;
-	const { username, role, commentId, ...decided } = found;
+	const { username, role, byTeam, commentId, ...decided } = found;
 	const isHidden = ['hide', 'hide-comment', 'reject'].includes(decided.what);
-	const writer = isHidden && username && role && !isTeam(role) ? { username, commentId } : null;
+	const writer =
+		isHidden && username && !isFromTeam({ role, byTeam }) ? { username, commentId } : null;
 	return { ...decided, writer };
 }
 
@@ -601,6 +614,11 @@ export async function mergePosts(
 			on conflict do nothing`);
 
 		await step
+			.update(post)
+			.set({ oldVotes: sql`${post.oldVotes} + ${goes.oldVotes}` })
+			.where(eq(post.id, into));
+
+		await step
 			.update(comment)
 			.set({ postId: into, cameFrom: sql`coalesce(${comment.cameFrom}, ${id})` })
 			.where(eq(comment.postId, id));
@@ -615,6 +633,10 @@ export async function mergePosts(
 			.values({
 				postId: into,
 				authorId: goes.authorId,
+				// Signed like the post. The number it had there stays with the post.
+				source: goes.source,
+				byTeam: goes.byTeam,
+				sourceAccount: goes.sourceAccount,
 				// English, the language the residents share.
 				body: `**${asTyped(goes.title)}**\n\n${asComment(details, en.post)}`,
 				createdAt: goes.createdAt
@@ -658,8 +680,14 @@ async function unmerge(
 		.update(post)
 		.set({ hidden: null, mergedInto: null })
 		.where(eq(post.id, id))
-		.returning({ status: post.status });
-	if (back) await issueFollows(step, id, back.status, createdAt);
+		.returning({ status: post.status, oldVotes: post.oldVotes });
+	if (back) {
+		await issueFollows(step, id, back.status, createdAt);
+		await step
+			.update(post)
+			.set({ oldVotes: sql`${post.oldVotes} - ${back.oldVotes}` })
+			.where(eq(post.id, from));
+	}
 	await moveWorkBack(step, id, from);
 	// Someone who had also voted for another post merged there keeps a vote there, through that one.
 	const others = sql`(select id from ${post} where merged_into = ${from})`;
@@ -800,6 +828,9 @@ export async function readMerged(
 			kind: post.kind,
 			title: post.title,
 			author: person.username,
+			role: person.role,
+			source: post.source,
+			byTeam: post.byTeam,
 			createdAt: post.createdAt,
 			into: post.mergedInto,
 			decision
@@ -810,7 +841,11 @@ export async function readMerged(
 		.where(and(ne(post.id, id), eq(post.hidden, 'merged'), sql`${post.id} in ${family(id)}`))
 		.orderBy(desc(post.id));
 	return found.map(({ into, decision: made, ...one }) => ({
-		...one,
+		id: one.id,
+		kind: one.kind,
+		title: one.title,
+		createdAt: one.createdAt,
+		...signedBy(one),
 		// One that came with another goes back with it.
 		undo: made && into === id && who && mayUndo(made, { ...who, id: '' }, now) ? made.id : null
 	}));

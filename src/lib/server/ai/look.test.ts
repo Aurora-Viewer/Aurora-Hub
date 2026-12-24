@@ -220,6 +220,13 @@ describe('what is looked at', () => {
 		expect(await all()).toEqual([]);
 	});
 
+	it('is never one of the import, however new', async () => {
+		const id = await write({ title: 'From before' });
+		await db.update(post).set({ source: 'fider', sourceNumber: 12 }).where(eq(post.id, id));
+		await write({ title: 'From here' });
+		expect(await all()).toEqual(['From here']);
+	});
+
 	it('is nothing without the AI, nor over the limit of the month', async () => {
 		await write();
 		expect(await lookAtNext(db, undefined, now)).toBe(false);

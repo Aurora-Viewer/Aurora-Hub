@@ -30,6 +30,9 @@ export class AiRefused extends Error {
 	}
 }
 
+/** How many seconds Claude can ask to wait before the same question goes again. */
+const LONGEST_WAIT = 60;
+
 /** The package speaks as a browser does; the hub goes through the file that leads to that site. */
 const through =
 	(out: WayOut, patience: number): typeof fetch =>
@@ -44,6 +47,8 @@ const through =
 		});
 		const given = new Headers();
 		for (const [name, value] of Object.entries(headers)) given.set(name, String(value));
+		// Nothing of the hub waits that long: whoever asked comes back later.
+		if (Number(given.get('retry-after')) > LONGEST_WAIT) given.set('x-should-retry', 'false');
 		return new Response(text, { status, headers: given });
 	};
 
@@ -98,6 +103,32 @@ export interface Question {
 	longest?: number;
 	/** How long someone waits for it, in milliseconds. */
 	patience: number;
+	/** How many times it is asked again when Claude is busy, after as long as Claude says. */
+	again?: number;
+}
+
+const LONGEST = 4000;
+/** A small picture is 800 points wide or high at most. */
+const PICTURE = 900;
+
+/** About how many tokens a text is, rather too many than too few. A Japanese sign is one or more. */
+export function tokensOf(text: string): number {
+	const wide = text.match(/[^\p{Script=Latin}\p{Script=Common}]/gu)?.length ?? 0;
+	return Math.ceil((text.length - wide) / 3 + wide);
+}
+
+/** What a question may cost at most, in millionths of a dollar. */
+export function mostOf({
+	model = 'sonnet',
+	task,
+	known = '',
+	pictures = [],
+	asked,
+	longest = LONGEST
+}: Question): number {
+	const { price } = MODELS[model];
+	const read = [task, known, asked].reduce((sum, text) => sum + tokensOf(text), 0);
+	return (read + pictures.length * PICTURE) * price.cacheWrite + longest * price.output;
 }
 
 function readJson(text: string): unknown {
@@ -132,13 +163,15 @@ export async function askClaude(
 		asked,
 		fields,
 		effort = 'medium',
-		longest = 4000,
-		patience
+		longest = LONGEST,
+		patience,
+		again
 	}: Question
 ): Promise<{ answer: unknown; cost: number }> {
 	const { id, price } = MODELS[model];
 	try {
-		const { content, stop_reason, usage } = await open(out, key, patience).beta.messages.create({
+		const { messages } = open(out, key, patience, again).beta;
+		const { content, stop_reason, usage } = await messages.create({
 			model: id,
 			max_tokens: longest,
 			system: [

@@ -842,11 +842,13 @@ export const ja: Messages = {
 		did: {
 			publish: (title) => `「${title}」を公開しました。`,
 			reject: (title) => `「${title}」を却下しました。ほかの人には表示されません。`,
-			merge: (title, other) => `「${title}」を「${other}」に統合しました。投稿者に知らせます。`,
+			merge: (title, other, hasAuthor) =>
+				`「${title}」を「${other}」に統合しました。${hasAuthor ? '投稿者に知らせます。' : ''}`,
 			separate: (title, other) =>
 				`「${title}」と「${other}」は別々の投稿のままです。もう表示しません。`,
 			'not-yet': (title) => `「${title}」は、さらに票が集まるのを待ちます。`,
-			hide: (title) => `「${title}」を非表示にしました。投稿者には表示されます。`,
+			hide: (title, _other, hasAuthor) =>
+				`「${title}」を非表示にしました。${hasAuthor ? '投稿者には表示されます。' : ''}`,
 			keep: (title) => `「${title}」は残ります。ほかの人が報告したときだけ、もう一度表示します。`,
 			'keep-comment': (title) =>
 				`「${title}」へのコメントは残ります。ほかの人が報告したときだけ、もう一度表示します。`,
@@ -1086,6 +1088,28 @@ export const ja: Messages = {
 			ask: 'AI の接続を解除しますか？似た投稿は言葉だけで探すようになります。',
 			yes: 'はい、解除します'
 		},
+		imported: {
+			title: 'ハブができる前の投稿',
+			hint: 'AI が一つずつ、ほかのすべての投稿と比べます。同じ内容の二つはモデレーションの確認に入り、人が決めます。',
+			left: (count) => `まだ比べていない投稿：${number.format(count)} 件。`,
+			cost: (about, rest) =>
+				`費用は${about > 1 ? `約 ${dollars.format(about)}` : ` ${dollars.format(about)} 未満`}で、今月の残りは ${dollars.format(rest)} です。`,
+			waits: '上限に達すると止まり、翌月に続きます。',
+			start: '重複を探す',
+			ask: (count, about) =>
+				`${number.format(count)} 件の投稿を${about > 1 ? `約 ${dollars.format(about)} で` : ` ${dollars.format(about)} 未満で`}比べますか？`,
+			yes: 'はい、始めます',
+			started: '始めました。このページを離れても続きます。',
+			done: (done, all) => `${number.format(all)} 件中 ${number.format(done)} 件を比較済み`,
+			atLimit: '待機中：今月の上限に達しました。来月か、上限を上げるとすぐに続きます。',
+			silent: '待機中：AI が再び応答するまで待ちます。',
+			stop: '止める',
+			stopped: '止めました。比べ終わったものはそのまま残ります。',
+			over: 'すべて比べ終わりました。',
+			pairs: (count) =>
+				count === 0 ? '重複は見つかりませんでした。' : `${number.format(count)} 組を提案しました。`,
+			see: 'モデレーションを開く'
+		},
 
 		object: {
 			title: 'サインイン用オブジェクト',
@@ -1165,6 +1189,108 @@ export const ja: Messages = {
 				stopped: (label) => `バグ修正期間中は「${label}」を待たせる`
 			}
 		}
+	},
+
+	importing: {
+		title: 'インポート',
+		row: 'Fider と GitHub',
+		rowHint: 'ハブができる前にそこに書かれたものを、ここに移します。',
+		open: 'インポート',
+		intro:
+			'Fider と GitHub に書かれた投稿、コメント、画像を、ここに移します。以前のサイトの記事はブログに入ります。だれにもお知らせは届かず、GitHub は何も変わりません。',
+		hubOpen: 'ハブを公開している間はできません',
+		hubOpenText:
+			'途中でだれかが書き込まないように、インポートはメンテナンス中に行います。先に閲覧のみをオンにしてから、戻ってきてください。',
+		toSwitch: 'スイッチへ',
+		noScript: 'このページには JavaScript が必要です。フォルダーはブラウザーが読み取ります。',
+
+		choose: 'フォルダーを選ぶ',
+		chooseOther: '別のフォルダーを選ぶ',
+		chooseHint:
+			'スクリプトが作った、posts.json のあるフォルダーです。ブラウザーに「アップロード」と表示されても、「インポート」を押すまで何も送りません。',
+		reading: 'フォルダーを読み取り中…',
+		wrong: {
+			none: 'このフォルダーに posts.json がありません。スクリプトが作ったフォルダーを選んでください。',
+			unreadable:
+				'posts.json を読み取れません。スクリプトでフォルダーを作り直してから、選んでください。'
+		},
+		found: 'このフォルダーの中身',
+		ideas: 'アイデア',
+		problems: '不具合',
+		comments: 'コメント',
+		articles: 'ブログの記事',
+		pictures: '画像',
+		here: (count, all) =>
+			all
+				? 'すべての投稿がすでにハブにあります。その後に変わったところだけを反映します。'
+				: `${cases(count)}の投稿はすでにハブにあります。その後に変わったところだけを反映します。`,
+		noLink: (project) =>
+			`ハブは GitHub の ${project} に接続していません。GitHub からの投稿には、issue へのリンクが付きません。`,
+		start: 'インポート',
+
+		doing: {
+			posts: (done, all) => `投稿をインポート中：${number.format(done)} / ${number.format(all)}`,
+			pictures: (done, all) => `画像をインポート中：${number.format(done)} / ${number.format(all)}`
+		},
+		again: 'ハブが応答しません。もう一度試しています…',
+		stop: '止める',
+		stopping: '止めています…',
+		stopped: '止めました。ここまでの分は残っています。',
+		silent:
+			'ハブが応答しなくなりました。ここまでの分は残っています。少し待ってから続けてください。',
+		goOn: '続ける',
+		canLeave: 'このページを閉じても、後で同じフォルダーを選べば、続きから始まります。',
+		bar: 'インポートの進み具合',
+
+		done: 'インポートが終わりました。',
+		nothingNew: 'このフォルダーの中身は、すべてすでにありました。',
+		added: (count) => `${cases(count)}の投稿を追加`,
+		changed: (count) => `${cases(count)}の投稿を更新`,
+		addedArticles: (count) => `${cases(count)}の記事をブログに追加`,
+		toBlog: 'ブログを見る',
+		addedPictures: (count) => `${number.format(count)}枚の画像を追加`,
+		failed: (count) => `${cases(count)}は移せません`,
+		sources: { fider: 'Fider', github: 'GitHub' },
+		article: (slug) => `記事 ${slug}`,
+		noName: '番号のない投稿',
+		pictureOf: (name) => `${name} の画像`,
+		why: {
+			unreadable: '正しくないところがあります',
+			'no-reason': '「対応予定なし」の理由がありません',
+			long: '長すぎます',
+			date: '日付が正しくありません',
+			pictures: '画像が多すぎます',
+			failed: 'ハブが保存できませんでした',
+			missing: 'ファイルがフォルダーにありません',
+			'no-picture': 'ハブが読み取れる画像ではありません'
+		},
+
+		back: 'やり直す',
+		backHint:
+			'インポートした投稿を削除して、もう一度インポートできるようにします。ブログの記事は残ります。',
+		noneLeft: '削除できるインポート済みの投稿はありません。',
+		stay: (count) =>
+			`インポートした${cases(count)}の投稿は残ります。その後、ここでだれかが自分の書いたものを取り戻したか、投票、書き込み、判断、作業をしたためです。`,
+		remove: 'インポートしたものを削除',
+		ask: (count) =>
+			`${cases(count)}の投稿を、コメントと画像もすべて含めて削除しますか？元に戻せません。GitHub は何も変わりません。`,
+		yes: 'はい、削除します',
+		cancel: 'キャンセル',
+		removing: (done, all) => `削除中：${number.format(done)} / ${number.format(all)}`,
+		removed: (count) => `${cases(count)}の投稿を削除しました。`,
+
+		log: {
+			brought: (added, changed) => {
+				if (added === 0) return `インポートした${cases(changed)}の投稿を更新`;
+				return `${cases(added)}の投稿をインポート${changed ? `、${cases(changed)}を更新` : ''}`;
+			},
+			articles: (count) => `以前のサイトの${cases(count)}の記事をインポート`,
+			'taken-back': (count) => `インポートした${cases(count)}の投稿を削除`
+		},
+
+		lost: (name) => `${name} はハブにありません。`,
+		lostText:
+			'ほかの投稿と一緒に移されなかったか、チームが非表示にしました。検索してみてください。だれかが同じことを書いているかもしれません。'
 	},
 
 	posting: {
@@ -1316,6 +1442,8 @@ export const ja: Messages = {
 			'サインアウトしています。別のタブでもう一度サインインしてから、ここに戻って保存してください。',
 		leave: 'このページを離れますか？変更はまだ保存されていません。'
 	},
+
+	brought: { team: 'チーム', fider: 'Fider から', github: 'GitHub から' },
 
 	comments: {
 		title: 'コメント',
@@ -1603,6 +1731,8 @@ export const ja: Messages = {
 			hint: '自分のプルリクエストをハブで確認し、レビューを依頼できます。どのアカウントかは、チームだけが見られます。',
 			holds: '担当する投稿の Issue が、このアカウントにも割り当てられます。',
 			reviews: 'レビューはあなたの名前で投稿されます。',
+			written:
+				'ハブができる前に GitHub に書いたものにも、ここであなたの名前がつきます。GitHub でも公開されているため、アカウントを推測されることがあります。',
 			link: '連携する',
 			unlink: '連携を解除',
 			linked: 'GitHub アカウントを連携しました。',
@@ -2595,6 +2725,13 @@ export const ja: Messages = {
 					seen: 'だれでも。モデレーターの確認を待つ投稿や、モデレーターが非表示にしたもの：あなたとモデレーター',
 					until:
 						'アカウントを削除しても、名前なしで残ります。一度も公開されなかったものは消えます。文章を直すと、前の文章はすぐに消えます。自分で削除したコメントは、1 時間後に消えます'
+				},
+				before: {
+					what: 'ハブができる前に Fider と GitHub に書かれたもの：そこで公開されていた文章、画像、日付、投稿とコメントそれぞれの番号、チームが書いたかどうか、票の数（だれの票かはわかりません）。GitHub に書かれたものは、書いたアカウントの番号も。書いた人や投票した人の名前とメールアドレスは、保存しません',
+					why: 'そこで報告されたことや要望をなくさないため、以前のリンクが使えるようにするため、そして GitHub アカウントを連携したときに、あなたが書いたものをお返しするため',
+					seen: 'だれでも。アカウントの番号：だれも見ません',
+					until:
+						'残ります。GitHub アカウントを連携すると、そのアカウントが書いたものにあなたの Second Life の名前がつき、そばにあったアカウントの番号は消えます。GitHub でも公開されているため、GitHub のアカウントを推測されることがあります。自分の文章を削除してほしいときは、このページの最後の「チームへのお問い合わせ」からご連絡ください'
 				},
 				votes: {
 					what: '票、フォローしている投稿、読んだお知らせとその日時、写真、設定',

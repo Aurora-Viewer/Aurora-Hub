@@ -35,6 +35,16 @@ const KNOWS: Knows[] = [
 		}
 	},
 	{
+		when: /favourite landmarks/i,
+		post: /^Mini-map forgets/,
+		close: 'very',
+		why: {
+			English: 'Both want the mini-map to stay the way they set it.',
+			French: 'Les deux veulent que la mini-carte reste comme ils l’ont réglée.',
+			Japanese: 'どちらも、ミニマップを自分の設定のままにしたいという内容です。'
+		}
+	},
+	{
 		when: /concert|calme|静か/i,
 		post: /^A quiet mode/,
 		close: 'maybe',
@@ -93,17 +103,25 @@ function name({ kind, where }: Crash) {
 	};
 }
 
-/** "The posts of the site:", then one on each line. */
-const readPosts = (list = '') =>
+interface Listed {
+	id: number;
+	title: string;
+}
+
+/** Posts of the site, one on each line. The model that picks does not get what each one is. */
+const readPosts = (list = ''): Listed[] =>
 	list
 		.split('\n')
-		.slice(1)
-		.map((line) => JSON.parse(line) as [number, string, string]);
+		.filter((line) => line.startsWith('['))
+		.map((line) => {
+			const [id, ...more] = JSON.parse(line) as [number, ...string[]];
+			return { id, title: more.at(-2) ?? '' };
+		});
 
-/** Those of the posts that say the same. A post is never asked about itself. */
-function findSame(written: string, posts: [number, string, string][], language = 'English') {
+/** Those of the posts that say the same. */
+function findSame(written: string, posts: Listed[], language = 'English') {
 	return KNOWS.filter(({ when }) => when.test(written)).flatMap(({ post, close, why }) => {
-		const [id] = posts.find(([, , title]) => post.test(title)) ?? [];
+		const { id } = posts.find(({ title }) => post.test(title)) ?? {};
 		return id ? [{ post: id, why: why[language as keyof typeof why], close }] : [];
 	});
 }
@@ -143,8 +161,10 @@ export const pretendClaude: WayOut = (_, { path, headers = {}, body }) => {
 			if (crashed) return name(JSON.parse(crashed) as Crash);
 			if (seen) return look(JSON.parse(seen) as Look, pictures);
 			if (model.includes('haiku')) {
-				const posts = readPosts(system.at(-1)?.text);
-				return { posts: findSame(asked, posts).map(({ post }) => post) };
+				// A few more posts can come before the new one.
+				const at = asked.search(/^(?:The new post|One of them):$/m);
+				const posts = [system.at(-1)?.text, asked.slice(0, at)].flatMap(readPosts);
+				return { posts: findSame(asked.slice(at), posts).map(({ post }) => post) };
 			}
 			const [, list, written = '', language] =
 				/^(.*)\n\nThe new post:\n(.*)\n\nWrite each "why" in (\w+)\.$/s.exec(asked) ?? [];

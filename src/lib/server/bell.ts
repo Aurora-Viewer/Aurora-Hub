@@ -21,19 +21,23 @@ const MOST_NEWS = 200;
 
 /**
  * Everything someone is told, one line for each thing. They are told about a post from the day they
- * wrote it, voted for it or followed it, and never about what they did themselves.
+ * wrote it, voted for it or followed it, and never about what they did themselves. One that they wrote
+ * before the hub is theirs from the day they got it back: brought.ts put a vote and a star there then.
  */
 const newsFor = (me: string) => sql`(
-	with told as (
-		select post_id, min(since) as since from (
-			select id, created_at from ${post} where author_id = ${me}
+	with since as (
+		select post_id, min(at) as since from (
+			select id, created_at from ${post} where author_id = ${me} and source is null
 			union all
 			select post_id, created_at from ${vote} where person_id = ${me}
 			union all
-			select post_id, created_at from ${follow} where person_id = ${me} and wanted
-		) as reasons(post_id, since)
-		where post_id not in (select post_id from ${follow} where person_id = ${me} and not wanted)
+			select post_id, created_at from ${follow} where person_id = ${me}
+		) as reasons(post_id, at)
 		group by post_id
+	),
+	told as (
+		select post_id, since from since
+		where post_id not in (select post_id from ${follow} where person_id = ${me} and not wanted)
 	)
 	select step.post_id, step.created_at as at,
 		case when step.mark = 'beta' then 'beta'
@@ -42,6 +46,9 @@ const newsFor = (me: string) => sql`(
 	from ${postStep} as step join told using (post_id)
 	where step.created_at > told.since and step.person_id is distinct from ${me}
 		and step.mark is distinct from 'approved'
+		-- What came with the import was said before the hub.
+		and (step.person_id is not null or step.by_github
+			or step.post_id not in (select id from ${post} where source is not null))
 	union all
 	select asked.post_id, asked.created_at, 'question', null, null, null, null
 	from ${comment} as asked join told using (post_id)
@@ -77,6 +84,10 @@ const newsFor = (me: string) => sql`(
 	from ${decision} as made join ${post} as theirs on theirs.id = made.post_id
 	where made.what in ('publish', 'reject', 'hide') and made.undone_at is null
 		and theirs.author_id = ${me} and made.person_id is distinct from ${me}
+		and (
+			theirs.source is null
+			or made.created_at > (select since from since where post_id = theirs.id)
+		)
 		and not exists (
 			select 1 from ${decision} as later
 			where later.post_id = made.post_id and later.what in ('publish', 'reject', 'hide')
@@ -85,12 +96,9 @@ const newsFor = (me: string) => sql`(
 	union all
 	select made.other_id, made.created_at, 'merged', null, null, gone.title, null
 	from ${decision} as made join ${post} as gone on gone.id = made.post_id
+		join since on since.post_id = gone.id
 	where made.what = 'merge' and made.undone_at is null and made.person_id is distinct from ${me}
-		and (
-			gone.author_id = ${me}
-			or gone.id in (select post_id from ${vote} where person_id = ${me})
-			or gone.id in (select post_id from ${follow} where person_id = ${me} and wanted)
-		)
+		and made.created_at > since.since
 		and not exists (
 			select 1 from ${follow}
 			where person_id = ${me} and not wanted and post_id in (gone.id, made.other_id)
@@ -100,7 +108,7 @@ const newsFor = (me: string) => sql`(
 		case when held.came_from is null then 'assigned' else 'merged' end,
 		null, null, (select title from ${post} where id = held.came_from), null
 	from ${holding} as held
-	where held.person_id = ${me} and held.given_by is distinct from ${me}
+	where held.person_id = ${me} and held.given_by is distinct from ${me} and not held.already
 	union all
 	select marked.post_id, greatest(marked.at, held.at), 'highlighted', null, null, marked.why, null
 	from ${highlighted} as marked join ${holding} as held using (post_id)

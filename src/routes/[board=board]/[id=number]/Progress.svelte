@@ -105,7 +105,7 @@
 							{:else}
 								{step.status ? t.reached(post.kind, step.status, step.releasedIn) : step.text}
 							{/if}
-							{#if step.status === 'declined'}<span class="said">{step.text}</span>{/if}
+							{#if step.status && step.text}<span class="said">{step.text}</span>{/if}
 						</p>
 						{@render day(step.at)}
 					</li>

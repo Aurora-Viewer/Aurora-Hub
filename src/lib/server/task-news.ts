@@ -15,7 +15,8 @@ const MOST_NEWS = 200;
 const newsFor = (me: string) => sql`(
 	select held.task_id, held.at, 'assigned' as what, null::text as why, null::text as by
 	from ${holding} as held
-	where held.task_id is not null and held.person_id = ${me} and held.given_by is distinct from ${me}
+	where held.task_id is not null and held.person_id = ${me}
+		and held.given_by is distinct from ${me} and not held.already
 	union all
 	select marked.task_id, greatest(marked.at, held.at), 'highlighted', marked.why, null
 	from ${highlighted} as marked join ${holding} as held using (task_id)

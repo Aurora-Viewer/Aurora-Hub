@@ -33,9 +33,10 @@
 	const look = $derived(LOOKS[data.shows]);
 
 	// The page showed what GitHub said last. What it says now comes in its place.
+	const later = $derived(data.later);
 	$effect(() => {
 		let isHere = true;
-		void data.later?.then(() => (isHere ? refreshAll() : undefined));
+		void later?.then(() => (isHere ? refreshAll() : undefined));
 		return () => (isHere = false);
 	});
 </script>

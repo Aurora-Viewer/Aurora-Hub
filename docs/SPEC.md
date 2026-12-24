@@ -358,8 +358,12 @@ post, and it never answers a private request.
 - The posts found by their words show at once. The AI looks once the person stops typing, and adds
   what the words missed a few seconds later. Nobody waits for it: before a post goes, the hub gives
   it 12 seconds, then does without. It looks 30 times an hour at most for one person.
-- It gets the kind, the title and the text of the new post, and the titles and first words of the 500
-  newest posts that everyone sees. Never a name, a private request, or a post that waits or is hidden.
+- It gets the kind, the title and the text of the new post, and the titles and first words of about 850
+  posts that everyone sees: the 300 newest or so, the 500 that most residents want, and up to 50 that
+  share words with it. Never a name, a private request, or a post that waits or is hidden.
+- The first two kinds are the same words in the same order at each question, by their number: Claude
+  keeps them ready for five minutes, and reading them again costs ten times less. Those that share
+  words come after them.
 - Two models share that work, because the whole list is paid for at each question. A small one, twenty
   times cheaper, goes through it and picks 25 posts at most. The other one compares only those, with
   the ones that share words, and says why. When the small one gives no answer, the other one reads
@@ -383,11 +387,11 @@ within a minute or so, and once more when its author changes what it says. Nothi
 - It gets the kind, the title and the texts of the post, and the small version of its pictures. Never
   who wrote it, the Aurora version and the computer, the comments, or a picture that its author marked
   as adult.
-- It then asks which posts say the same: the same question as while someone writes, with the titles and
-  first words of the 500 newest posts. When the AI answered it then, the hub keeps that answer and
-  does not ask again.
+- It then asks which posts say the same: the same question as while someone writes, with the same
+  posts. When the AI answered it then, the hub keeps that answer and does not ask again.
 - Never a post that waits for a moderator or is hidden: it has its turn once it is published. Never
-  one of more than 7 days, so that connecting the AI does not pay for years of posts.
+  one of more than 7 days, so that connecting the AI does not pay for years of posts. Never one from
+  before the hub (below).
 - An answer that does not come, or that makes no sense, is asked again an hour later, then a day later,
   then no more. What it cost counts all the same. Without the AI, or past the most of the month, the
   posts wait for their turn.
@@ -397,6 +401,26 @@ within a minute or so, and once more when its author changes what it says. Nothi
   of the post and in the moderation queue, turns the title and the texts over in place, marked
   "Translated by AI". "Read the original" turns them back. Comments are not translated.
 
+**The posts from before the hub.** An import (section 12) brings many at once. The AI compares them
+only when a founder says so, in Settings, which says first how many are left, about how much it costs
+and how much is left of the month.
+
+- Each one that is open is compared with every other post that everyone sees, those that are done too:
+  an open idea can be done already. No pair is compared twice.
+- The small model gets the whole list, titles and first words, and picks six posts at most. Its
+  question is strict: only those that would settle the same thing, and most have none. The other
+  model compares only when something was picked, and only with those.
+- The list stays the same while it goes on, and four posts are asked about at a time, so that Claude
+  has it ready. One question holds 80,000 tokens of it at most: over 100,000, each costs five times
+  more. A longer list is cut in several questions.
+- The look is only for a post with a picture, which may be for adults, or whose words do not look
+  English. Never for spam: they were public for months.
+- It goes on after a restart of the hub, without asking again what was answered. At the most of the
+  month it waits, and goes on the next month or once the most is raised. A founder can stop it, and
+  start it again for those that are left or that were imported since.
+- What a question can cost is set aside before it is asked, so that four at a time do not go past the
+  most of the month together.
+
 ## 7. The team's pages
 
 ### 7.1 Moderation queue
@@ -404,7 +428,9 @@ within a minute or so, and once more when its author changes what it says. Nothi
 One post at a time: decide, and the next one comes. It holds what someone reported, held posts,
 possible duplicates (side by side), possible spam, pictures that may be for adults, posts closed on
 GitHub without a reason, and posts ready for development. They come in this order, the oldest first, and the
-most wanted first for those that are ready. A post raises one question at a time. "Skip" puts a post
+most wanted first for those that are ready. Two posts whose titles share the most words come before the
+other pairs, and the pairs that come from an import are asked about after what is new, before what is
+ready. A post raises one question at a time. "Skip" puts a post
 at the end of the line, for the person who skips only.
 
 - **Reported**: a post, or a comment alone, with what each person says is wrong with it (below) and
@@ -781,7 +807,7 @@ page there; videos; a first translation by the AI; comments and figures.
 
 - **Settings** (founders): maintenance (section 4), sections, triage and spam, the votes that make
   the queue ask, request topics, Second Life login object, GitHub, bugfix freeze, API limits, crash
-  reports, activity log.
+  reports, the import (section 12), activity log.
   Changes save at once and are logged. A setting is on the page only once what it changes exists.
 - Each value is chosen in a short list, never typed: nobody can break the hub with a wrong number.
   Undo puts the last one back.
@@ -847,12 +873,19 @@ page there; videos; a first translation by the AI; comments and figures.
   it act there: it gives that back at once, except for who answers pull requests (8.3). One account
   is for one person. It is for everyone signed in, once GitHub is connected. "Unlink" needs no
   question: it can be linked again.
+- **What someone wrote on GitHub before the hub** (section 12) is theirs once their account is linked:
+  posts and comments, those that were merged or hidden too. Their vote on each post takes the place
+  of one that came from there, unless they had voted here already. What happened before is no news for
+  them. Unlinking takes none of it away. As those texts are public on GitHub too, others could guess the
+  account from them: the profile says so before it is linked.
 - **The assignee** follows both ways, like the labels. Who holds the post or the task gets the issue,
   and who gets the issue on GitHub holds it here, when the hub knows their account and they do such
   work. The issue of an epic is for its owner.
   When both changed, what the team said on the hub stays. Others who have the issue on GitHub keep
   it, and the hub does not show them. Nothing changes there once the post is fixed or not planned:
   GitHub keeps the name of who did it.
+- What someone had there before the hub knew the issue, or their account, is theirs here without any
+  news: they know it.
 - Someone with no linked GitHub account can still hold work on the hub. The page of the post says so
   to who may assign, and invites who holds it to link their account.
 
@@ -1014,19 +1047,46 @@ How it works:
 
 ## 12. Import and switch-over
 
-Done once, from one page, before the hub becomes the only place:
+Done before the hub becomes the only place. It is in maintenance then (section 4), so nobody posts what
+the import is about to bring. Until it opens, its address leads people to the board in use, and the
+team comes in by a door of its own ([SERVER.md](SERVER.md)).
 
-0. The hub is in maintenance (section 4): nobody posts what the import is about to bring. Until it
-   opens, its address leads people to the board in use, and the team comes in by a door of its own
-   ([SERVER.md](SERVER.md)).
-1. Import the user reports of GitHub, the Fider posts with their votes (e-mail addresses are
-   not imported), the crash reports, and the old task list.
-2. The AI translates and groups likely duplicates.
-3. A person reviews the groups and merges. Each merge can be undone for 30 days.
-4. Switch over: old Fider links open the same post on the hub, and GitHub's "New issue" page
-   points to the hub.
+- **From Fider**: every post, done and declined ones too, so that the old links go on working.
+- **From GitHub**: the reports and the ideas that are open. Never the closed ones, the crash reports,
+  the epics nor the tasks.
+- **No names**, nor e-mail addresses. What the team wrote there is signed "The team", a comment by the mark of the team alone, and moderators
+  have no more say on it than on the rest of what the team writes. Everything else is signed "From
+  Fider" or "From GitHub". Whoever wrote on GitHub gets it back by linking their account (8.2).
+- **The votes** of Fider come as a number, without who voted. It counts with the votes given here
+  wherever votes are shown, sorted or compared. Only Privacy says that some are from before.
+- **Duplicates**: a founder has the AI look for them (section 6). They wait in the moderation queue
+  (7.1), for whoever may merge.
+- **At the opening**: old Fider links open the same post on the hub, and GitHub's "New issue" page
+  points to the hub. Nothing changes on GitHub or Fider before that.
+- **After the opening**: the crash reports, the epics, the tasks and the old task list.
 
-Nothing changes on GitHub or Fider before step 4.
+How it is done: a script on a PC reads both boards and makes a folder. A founder chooses it on
+`/settings/import`, and the browser sends it in small parts.
+
+- **Only a founder, only during the maintenance.** Nobody gets news of it, nothing is said in Second
+  Life, nothing is written on GitHub, and the AI does not look at these posts by itself. The activity
+  log has one line for each import.
+- **It can stop at any moment** and be started again: nothing comes twice. What cannot come is listed
+  at the end, by its board and number, and the rest is there.
+- **The folder can be made again later.** New comments come. The number of votes, the text and the
+  status follow the board, unless someone changed them here. What was hidden, merged or removed here
+  stays so.
+- **What someone wrote on GitHub is theirs at once** when they linked their account before the import.
+- **A post from GitHub keeps the link to its issue** when the hub is connected to that project. Whoever
+  has the issue there holds the post here, once their account is linked.
+- **The articles of the former site** go to the blog, signed by the whole team. One that is here
+  already is never touched.
+- **It can be taken back**, to start again: the imported posts go for good, with what is on them. A post
+  stays when someone did something on it here: a vote, a follow, a comment, a decision, a merge, an
+  issue. It also stays when someone got it back, or a comment on it: it is theirs now. The articles
+  stay too.
+- **Old addresses**: `/from/fider/1229` and `/from/github/7118` open the post here, or the one it was
+  merged into. The page says so when there is none, and a hidden post is not given away.
 
 ## 13. Security and privacy
 

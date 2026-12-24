@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, like } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saysEnough } from '../../ai.ts';
@@ -12,7 +12,7 @@ import { findSimilar } from '../similar.ts';
 import { SiteAway, type Asked, type WayOut } from '../way-out.ts';
 import { connectAi, disconnectAi, hasAi, readAiState, type AiMeans } from './connection.ts';
 import { pretendClaude } from './pretend.ts';
-import { addSame, findSame, forgetWritings, knownSame, type Writing } from './same.ts';
+import { addSame, askSame, findSame, forgetWritings, knownSame, type Writing } from './same.ts';
 
 let db: Database;
 let founder: { id: string; rights: ReturnType<typeof rightsOf> };
@@ -231,6 +231,43 @@ describe('the posts that are compared', () => {
 		pick('{"posts":[]}');
 		expect(await find(noisy({ title: 'Xylophone zeppelin quartz' }))).toEqual([]);
 		expect(asked).toHaveLength(1);
+	});
+
+	it('are the newest, those that most want, and those that share words with it', async () => {
+		pick('{"posts":[]}');
+		const many = Array.from({ length: 900 }, (_, turn) => ({
+			kind: 'idea' as const,
+			title: `Zebra ${String(turn)}`,
+			body: `Zebra ${String(turn)}, and more.`,
+			oldVotes: turn < 40 ? 900 - turn : 0,
+			titleWords: turn === 50 ? ['xylophon'] : []
+		}));
+		const added = await db.insert(post).values(many).returning({ id: post.id });
+		const own = added.at(-1)!.id;
+		try {
+			await find(noisy({ title: 'A xylophone' }));
+			await find(noisy());
+			const [first, second] = sent().filter(({ model }) => model.includes('haiku'));
+			const list: string[] = lines(first!.known);
+			const has = (turn: number) => list.includes(`[${String(added[turn]!.id)},`);
+			expect([0, 39, 899].map(has)).toEqual([true, true, true]);
+			expect(has(50)).toBe(false);
+			expect(first!.read).toContain('"Zebra 50"');
+			expect(list.length).toBeLessThan(850);
+			// Always the same words, and none twice.
+			expect(second!.known).toBe(first!.known);
+			expect(first!.known).toContain(`[${String(own)},"Zebra 899",", and more."]`);
+
+			// A post that is there already is not compared with itself.
+			asked.length = 0;
+			pick(JSON.stringify({ posts: [own, fans] }));
+			await askSame(db, means, { ...noisy(), id: own }, 1000);
+			const [again, compared] = sent();
+			expect(again!.known).toBe(first!.known);
+			expect(lines(compared!.read)).toEqual([`[${String(fans)},`]);
+		} finally {
+			await db.delete(post).where(like(post.title, 'Zebra %'));
+		}
 	});
 
 	it.each([

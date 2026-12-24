@@ -19,6 +19,7 @@
 	import WrittenText from '#lib/components/WrittenText.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { mayBlock, mayHide, mayReport, type Reader } from '#lib/moderation.ts';
+	import { whoSaid } from '#lib/signed.ts';
 	import { stay } from '#lib/stay.ts';
 	import type { ActionData } from './$types';
 	import { askAddress, bring, leave, readAsked } from './hiding.ts';
@@ -113,7 +114,8 @@
 	<div class="text">
 		<div class="head">
 			<p>
-				<strong>{comment.author ?? t.deleted}</strong>
+				<!-- The team signs with its mark alone. -->
+				{#if comment.origin !== 'team'}<strong>{whoSaid(i18n.t, comment)}</strong>{/if}
 				{#if asked}
 					<span class="chip asked">
 						<IconHelp size={16} aria-hidden="true" />{i18n.t.questions.title}

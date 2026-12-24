@@ -10,7 +10,7 @@ import { aiMonth, setting } from '../db/schema.ts';
 import { hubKey, keepSecret, readSecret } from '../sealed.ts';
 import { readSettings } from '../settings.ts';
 import { SiteAway, throughFiles, type WayOut } from '../way-out.ts';
-import { AiRefused, askClaude, HOST, tryKey, type Question } from './claude.ts';
+import { AiRefused, askClaude, HOST, mostOf, tryKey, type Question } from './claude.ts';
 
 // The key of the team's account at Anthropic, and what was spent with it. The hub never needs the AI:
 // when there is none, or when something is wrong, whoever asks gets nothing and goes on without.
@@ -52,6 +52,11 @@ export async function readAiMeans(): Promise<AiMeans | undefined> {
 let trouble: { is: 'key' | 'credit' | 'silent'; since: number } | undefined;
 
 const monthOf = (now: Date) => now.toISOString().slice(0, 7);
+
+// Several questions can be under way at once: what they may cost at most counts before each one goes, and
+// so does what the last ones cost. In millionths of a dollar.
+let underWay = 0;
+let paid = 0;
 
 /** What was spent this month, in dollars. */
 async function readSpent(db: Database, now: Date): Promise<number> {
@@ -132,27 +137,36 @@ export async function readAiState(
 	return { is: 'connected', end: typed.slice(-4), spent, ...(why && { trouble: why }) };
 }
 
-/** The key, when the hub may ask: not just after Claude refused, nor over the limit of the month. */
+/**
+ * The key, when the hub may ask: not just after Claude refused, nor over the limit of the month. What the
+ * question may cost is then set aside.
+ */
 async function readyKey(
 	db: Database,
 	means: AiMeans | undefined,
-	now: Date
+	now: Date,
+	most = 0
 ): Promise<string | undefined> {
 	const typed = means && (await readSecret(db, means.key, KEY));
 	const refused = trouble && trouble.is !== 'silent' ? trouble.since : -Infinity;
 	if (!typed || now.getTime() - refused < REST) return undefined;
+	const before = paid;
 	const [spent, settings] = await Promise.all([readSpent(db, now), readSettings(db)]);
-	return spent < settings['ai-dollars'] ? typed : undefined;
+	// The database may have answered before it heard of a question that has just ended.
+	const others = underWay + paid - before;
+	if (spent + others / MILLION >= settings['ai-dollars']) return undefined;
+	underWay += most;
+	return typed;
 }
 
 export const mayAsk = async (db: Database, means: AiMeans | undefined, now: Date) =>
 	(await readyKey(db, means, now)) !== undefined;
 
 /**
- * What comes back: "off" when the hub may not ask, and "nothing" when it asked and has no answer it can
- * read. Only that one may have cost something.
+ * What comes back: "off" when the hub may not ask, "silent" when it asked and nobody answered, and
+ * "nothing" when it has no answer it can read. Only that one cost something.
  */
-export type Heard = { answer: unknown } | 'nothing' | 'off';
+export type Heard = { answer: unknown } | 'nothing' | 'silent' | 'off';
 
 /** Asks the AI, and counts what it cost. */
 export async function askAi(
@@ -161,17 +175,21 @@ export async function askAi(
 	question: Question,
 	now = new Date()
 ): Promise<Heard> {
-	const typed = await readyKey(db, means, now);
+	const most = mostOf(question);
+	const typed = await readyKey(db, means, now, most);
 	if (!means || !typed) return 'off';
 	try {
 		const { answer, cost } = await askClaude(means.out, typed, question);
 		trouble = undefined;
 		await spend(db, cost, now);
+		paid += cost;
 		return answer === undefined ? 'nothing' : { answer };
 	} catch (reason) {
 		const is = reason instanceof AiRefused ? reason.why : 'silent';
 		if (trouble?.is !== is) console.error('AI:', reason instanceof Error ? reason.message : reason);
 		trouble = { is, since: now.getTime() };
-		return is === 'silent' ? 'nothing' : 'off';
+		return is === 'silent' ? 'silent' : 'off';
+	} finally {
+		underWay -= most;
 	}
 }

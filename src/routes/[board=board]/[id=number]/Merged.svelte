@@ -6,6 +6,7 @@
 	import MetaLine from '#lib/components/MetaLine.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { MergedPost } from '#lib/moderation.ts';
+	import { whoPosted } from '#lib/signed.ts';
 	import { stay } from '#lib/stay.ts';
 
 	// The posts that said the same and are part of this one now.
@@ -40,7 +41,7 @@
 				<div>
 					<p>{one.title}</p>
 					<MetaLine>
-						<span>{one.author ? t.by[one.kind](one.author) : t.byDeleted[one.kind]}</span>
+						<span>{whoPosted(i18n.t, one)}</span>
 						<time datetime={one.createdAt.toISOString()}>{i18n.t.ago(one.createdAt, now)}</time>
 					</MetaLine>
 				</div>

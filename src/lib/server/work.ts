@@ -21,7 +21,7 @@ import {
 	type WorkRow
 } from '../work.ts';
 import { keepChange } from './activity.ts';
-import { isShown } from './board.ts';
+import { isShown, votesOf } from './board.ts';
 import type { Database } from './db/index.ts';
 import {
 	change,
@@ -34,7 +34,6 @@ import {
 	setting,
 	task,
 	taskStep,
-	vote,
 	work
 } from './db/schema.ts';
 import { readChoices } from './members.ts';
@@ -88,13 +87,13 @@ const taskLasts = (ending: readonly Column[]) => sql`
 	)`;
 
 /**
- * Who holds what: post_id or task_id, person_id, given_by, came_from and at. A post that is fixed, or a
+ * Who holds what: post_id or task_id, person_id, given_by, came_from, already and at. A post that is fixed, or a
  * task that is done, is held by nobody meanwhile. Someone who leaves the team holds nothing any more, even if they come back later;
  * a role that was changed by mistake, and given back within the hour, takes nothing away.
  */
 export const holding = sql`(
 	select kept.post_id, kept.task_id, kept.about_id as person_id, kept.person_id as given_by,
-		kept.came_from, kept.created_at as at
+		kept.came_from, kept.already, kept.created_at as at
 	from ${newest(HOLDS)} as kept join ${person} as holder on holder.id = kept.about_id
 	where kept.what in ('assigned', 'taken') and holder.role in ${among(HOLDERS)}
 		and (${postLasts(['declined'])} or ${taskLasts(['cancelled'])})
@@ -294,7 +293,7 @@ async function readPostRows(db: Database, where: SQL | undefined): Promise<Place
 			asc(person.username),
 			// What was given first, then what the most people wait for.
 			sql`held.at`,
-			desc(db.$count(vote, eq(vote.postId, post.id))),
+			desc(votesOf()),
 			desc(post.id)
 		);
 	return found.map(({ holder, important, why, issue, since, ...row }) => ({

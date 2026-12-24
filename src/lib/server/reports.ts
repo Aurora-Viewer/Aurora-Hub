@@ -2,11 +2,11 @@ import { and, asc, eq, inArray, not, or, sql } from 'drizzle-orm';
 import type { Board } from '../board.ts';
 import { mayHide, mayReport } from '../moderation.ts';
 import type { Report, Reported, ReportLine } from '../reports.ts';
-import { isTeam } from '../roles.ts';
 import { inBoard, isSaid, isShown } from './board.ts';
 import type { Database } from './db/index.ts';
 import { comment, decision, person, post, report } from './db/schema.ts';
 import type { Person } from './sign-in/sessions.ts';
+import { isFromTeam } from './signed.ts';
 
 // What people tell the moderators about a post or a comment (docs/SPEC.md, section 7.1). Its author
 // never knows who it was. A decision answers all that was said until then, and Undo asks again.
@@ -32,7 +32,7 @@ const isAnswered = sql<boolean>`exists (
 async function readAuthor(db: Database, board: Board, { postId, commentId }: ReportedThing) {
 	const [found] = commentId
 		? await db
-				.select({ authorId: comment.authorId, role: person.role })
+				.select({ authorId: comment.authorId, role: person.role, byTeam: comment.byTeam })
 				.from(comment)
 				.innerJoin(post, eq(post.id, comment.postId))
 				.leftJoin(person, eq(person.id, comment.authorId))
@@ -40,7 +40,7 @@ async function readAuthor(db: Database, board: Board, { postId, commentId }: Rep
 					and(eq(comment.id, commentId), inBoard(board, postId), isSaid, not(comment.question))
 				)
 		: await db
-				.select({ authorId: post.authorId, role: person.role })
+				.select({ authorId: post.authorId, role: person.role, byTeam: post.byTeam })
 				.from(post)
 				.leftJoin(person, eq(person.id, post.authorId))
 				.where(inBoard(board, postId));
@@ -59,7 +59,7 @@ export async function addReport(
 	const found = await readAuthor(db, board, about);
 	if (!found) return 'gone';
 	const mine = found.authorId === by.id;
-	if (!mayReport(by, { mine, fromTeam: isTeam(found.role ?? undefined) })) return 'not-theirs';
+	if (!mayReport(by, { mine, fromTeam: isFromTeam(found) })) return 'not-theirs';
 	const { postId, commentId } = about;
 	await db
 		.insert(report)
@@ -82,13 +82,15 @@ export async function readWaitingReports(
 	const authorId = sql<string | null>`case
 		when ${report.commentId} is null then ${post.authorId} else ${comment.authorId}
 	end`;
+	const byTeam = sql<boolean>`coalesce(${comment.byTeam}, ${post.byTeam})`;
 	const found = await db
 		.select({
 			id: post.id,
 			title: post.title,
 			commentId: report.commentId,
 			authorId,
-			role: person.role
+			role: person.role,
+			byTeam
 		})
 		.from(report)
 		.leftJoin(comment, eq(comment.id, report.commentId))
@@ -97,9 +99,7 @@ export async function readWaitingReports(
 		.where(and(not(isAnswered), isShown, isSaid))
 		.orderBy(asc(report.createdAt), asc(report.id));
 	return found
-		.filter((one) =>
-			mayHide(who, { mine: one.authorId === who.id, fromTeam: isTeam(one.role ?? undefined) })
-		)
+		.filter((one) => mayHide(who, { mine: one.authorId === who.id, fromTeam: isFromTeam(one) }))
 		.map(({ id, title, commentId }) => ({ id, title, commentId }));
 }
 

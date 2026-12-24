@@ -8,6 +8,8 @@
 	interface Props {
 		question: string;
 		yes: string;
+		/** It takes nothing away: its button is not red. */
+		safe?: boolean;
 		action: string;
 		send: SubmitFunction;
 		/** The page without the question, for who has no JavaScript. */
@@ -19,7 +21,17 @@
 		/** Something else it can do, under its buttons. */
 		besides?: Snippet;
 	}
-	let { question, yes, action, send, cancel, oncancel, children, besides }: Props = $props();
+	let {
+		question,
+		yes,
+		safe = false,
+		action,
+		send,
+		cancel,
+		oncancel,
+		children,
+		besides
+	}: Props = $props();
 	const i18n = getI18n();
 
 	let whole = $state<HTMLElement>();
@@ -37,7 +49,7 @@
 	<p id="asking">{question}</p>
 	<form method="POST" {action} use:enhance={send}>
 		{@render children?.()}
-		<button class="button destroy">{yes}</button>
+		<button class="button" class:destroy={!safe}>{yes}</button>
 		<a
 			class="text-link"
 			href={cancel}

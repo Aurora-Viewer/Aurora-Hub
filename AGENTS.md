@@ -64,6 +64,8 @@ may, and asks.
 | `src/lib/activity.ts`         | What the activity log tells: a new team decision goes there                                    |
 | `src/lib/i18n`                | Every text, in English, French and Japanese                                                    |
 | `src/lib/board.ts`            | Kinds, statuses, and what the address of a list or a post means                                |
+| `src/lib/server/signed.ts`    | Who signs a post or a comment. `brought.ts` gives back what was written before the hub         |
+| `src/lib/server/import`       | What `/settings/import` brings from the boards before the hub. `src/lib/importing.ts`: checks  |
 | `src/lib/progress.ts`         | The steps of a post, and who may move it from one to another                                   |
 | `src/lib/labels.ts`           | The labels of the team's work, and the bugfix freeze                                           |
 | `src/lib/moderation.ts`       | What moderators decide, and for how long it can be undone                                      |
@@ -121,6 +123,9 @@ what_changes`, read the SQL it writes, and commit both. Never edit a change that
   pull request. npm refuses a version younger than 3 days: do not go around it.
 - **Tests**: a rule has a unit test, a step someone takes has a browser test. A bug gets the test
   that would have caught it.
+- **An `$effect` that reads `data`, or a prop made from it, runs again every ten seconds**: the bell
+  gives each page its data again, and a timer or a question in it starts over. Read a `$derived` of
+  the value it needs, as in `ImportedSetting.svelte`. `lookForNews` of `e2e/open.ts` tests it.
 
 ## Svelte
 

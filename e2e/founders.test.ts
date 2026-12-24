@@ -473,7 +473,9 @@ test('only founders open these pages', async ({ page }) => {
 		['/settings?/test', { any: '' }],
 		['/settings?/disconnect', { sure: 'yes' }],
 		['/settings?/connectAi', { key: 'sk-ant-made-up-key' }],
-		['/settings?/disconnectAi', { sure: 'yes' }]
+		['/settings?/disconnectAi', { sure: 'yes' }],
+		['/settings?/compare', { sure: 'yes' }],
+		['/settings?/stopComparing', { any: '' }]
 	] as const) {
 		const answer = await page.request.post(address, { form, headers: { origin } });
 		expect(answer.status(), address).toBe(403);

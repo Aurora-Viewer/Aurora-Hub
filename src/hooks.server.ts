@@ -1,7 +1,7 @@
 import { ORIGIN, SITE } from '$app/env/private';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { LOCALE_COOKIE, pickLocale } from '#lib/i18n/index.ts';
-import { startLooks } from '#lib/server/ai/look.ts';
+import { startLooks } from '#lib/server/ai/looks.ts';
 import { startChatNews } from '#lib/server/chat-news.ts';
 import { sessionCookie } from '#lib/server/cookies.ts';
 import { database } from '#lib/server/db/index.ts';
