@@ -189,6 +189,12 @@ export async function readLabelNames(db: Database, subject: Subject): Promise<st
 	return found.map(({ name }) => name);
 }
 
+/** Of the labels an issue has on GitHub, those that the hub has too, as its issue keeps them. */
+export function knownAmong(all: string[], onIssue: string[]): string[] {
+	const there = new Set(onIssue.map((name) => name.toLowerCase()));
+	return all.filter((name) => there.has(name)).sort();
+}
+
 /**
  * GitHub says which labels the issue has now. What someone changed there since the last look comes to
  * the hub; what the team changed here meanwhile stays, and goes there.
@@ -200,7 +206,8 @@ export async function bringLabels(
 	onIssue: string[]
 ): Promise<string[]> {
 	const known = await step.select({ id: label.id, name: label.name }).from(label);
-	const there = new Set(onIssue.map((name) => name.toLowerCase()));
+	const all = known.map(({ name }) => name);
+	const there = new Set(knownAmong(all, onIssue));
 	const was = new Set(before);
 	const has = new Set(await readLabelsOf(step, subject));
 	const changed = known.filter(
@@ -210,8 +217,5 @@ export async function bringLabels(
 		changed.filter(({ name }) => there.has(name) === isThere).map(({ id }) => id)
 	) as [number[], number[]];
 	await changeLabels(step, subject, { on, off });
-	return known
-		.map(({ name }) => name)
-		.filter((name) => there.has(name))
-		.sort();
+	return [...there];
 }

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Status } from '../../board.ts';
 import { rightsOf } from '../../roles.ts';
 import { readActivity } from '../activity.ts';
@@ -11,7 +11,7 @@ import { openForTests } from '../db/testing.ts';
 import { moveTo, readSteps, startWork } from '../steps.ts';
 import type { Asked } from '../way-out.ts';
 import { findPlace, keepApp, readConnection, type Means } from './connection.ts';
-import { followGitHub, stageOf } from './follow.ts';
+import { followGitHub, followWhatMoved, stageOf } from './follow.ts';
 import { tellGitHub } from './tell.ts';
 import { pretendGitHub, pretendIssues, pretendReleases } from './pretend.ts';
 
@@ -274,5 +274,142 @@ describe('GitHub', () => {
 					})
 				: undefined;
 		await expect(follow()).rejects.toThrow('rate limit');
+	});
+
+	it('says most of the time what the hub has already, and nothing is written', async () => {
+		const some = { labels: ['fix', 'needs-triage'], assignees: [{ id: 4, login: 'someone' }] };
+		Object.assign(await there(), some);
+		await follow();
+		const written = vi.spyOn(db, 'transaction');
+		await follow();
+		expect(written).not.toHaveBeenCalled();
+		(await there()).labels = ['needs-triage'];
+		await follow();
+		expect(written).toHaveBeenCalledOnce();
+		written.mockRestore();
+	});
+});
+
+// GitHub counts what it is asked: 50 issues are two points, and it gives 5,000 an hour.
+describe('a look at what moved', () => {
+	const quick = () => followWhatMoved(db, means);
+	const wait = (minutes: number) => vi.setSystemTime(Date.now() + minutes * 60_000);
+	const isLately = ({ body }: Asked) => !!body?.includes('closingIssuesReferences');
+	/** What GitHub was asked since the last time: how many questions, and which issues in detail. */
+	const cost = () => {
+		const bodies = asked.flatMap(({ path, body }) => (path === '/graphql' && body ? [body] : []));
+		asked.length = 0;
+		const issues = bodies.flatMap((body) => [...body.matchAll(/ issue\(number: (\d+)\)/g)]);
+		return { questions: bodies.length, issues: issues.map(([, number]) => Number(number)) };
+	};
+	/** So much else moves there that neither list has the issues of these tests. */
+	const elsewhere = (one: Asked) => {
+		const none = { issues: { nodes: [] }, pullRequests: { nodes: [] } };
+		const text = JSON.stringify({ data: { repository: none } });
+		return isLately(one) ? Promise.resolve({ status: 200, headers: {}, text }) : undefined;
+	};
+	const ideaWith = async (number: number) => {
+		pretendIssues.set(number, { ...pretendIssues.get(7)!, number });
+		const [made] = await db
+			.insert(post)
+			.values({ kind: 'idea', title: `Idea ${String(number)}`, body: 'x' })
+			.returning({ id: post.id });
+		await startWork(db, 'ideas', made!.id, founder, { project, number });
+		return made!.id;
+	};
+
+	beforeEach(() => vi.useFakeTimers({ now: Date.now(), toFake: ['Date'] }));
+	afterEach(() => vi.useRealTimers());
+
+	it('asks about nothing else, however many posts have an issue', async () => {
+		for (let number = 2001; number <= 2070; number += 1) await ideaWith(number);
+		await follow();
+		expect(cost()).toMatchObject({ questions: 2 });
+		// They came just now, and the hub never saw when they moved: it asks about them all.
+		await quick();
+		wait(5);
+		await quick();
+		cost();
+		wait(5);
+		await quick();
+		expect(cost()).toEqual({ questions: 1, issues: [] });
+		pretendIssues.get(2042)!.labels = ['fix'];
+		await quick();
+		expect(cost()).toEqual({ questions: 2, issues: [2042] });
+		await follow();
+		expect(cost().issues).toHaveLength(71);
+	});
+
+	it('sees an approval, which does not move the issue itself', async () => {
+		const one = await there();
+		one.pulls = [open()];
+		await quick();
+		wait(5);
+		await quick();
+		cost();
+		one.pulls = [open('APPROVED')];
+		await quick();
+		expect(cost()).toEqual({ questions: 2, issues: [one.number] });
+		expect(await says()).toEqual(['planned', 'working', 'approved']);
+	});
+
+	it('looks again at what moved just now: it can move twice in the same second', async () => {
+		const one = await there();
+		one.pulls = [open()];
+		await quick();
+		expect(await status()).toBe('working');
+		one.pulls = [open('APPROVED')];
+		await quick();
+		expect(await says()).toEqual(['planned', 'working', 'approved']);
+	});
+
+	it('looks at an issue that was just linked, or opened again by the hub', async () => {
+		instead = elsewhere;
+		await follow();
+		const linked = await ideaWith(2100);
+		pretendIssues.get(2100)!.pulls = [open()];
+		cost();
+		await quick();
+		expect(cost()).toEqual({ questions: 2, issues: [2100] });
+		const [step] = (await readSteps(db, linked)).slice(-1);
+		expect(step?.status).toBe('working');
+
+		await moveTo(db, 'ideas', id, founder, { from: 'planned', to: 'declined', why: 'No.' });
+		await tellGitHub(db, means);
+		await moveTo(db, 'ideas', id, founder, { from: 'declined', to: 'review' });
+		await startWork(db, 'ideas', id, founder, { project });
+		await tellGitHub(db, means);
+		cost();
+		await quick();
+		expect(cost().issues).toEqual([(await there()).number]);
+	});
+
+	it('is done again when GitHub did not answer', async () => {
+		await quick();
+		wait(5);
+		await quick();
+		(await there()).pulls = [open()];
+		wait(5);
+		for (const fails of [isLately, (one: Asked) => !isLately(one)]) {
+			instead = (one) =>
+				one.path === '/graphql' && fails(one)
+					? Promise.resolve({ status: 502, headers: {}, text: '' })
+					: undefined;
+			await expect(quick()).rejects.toThrow('502');
+			expect(await status()).toBe('planned');
+		}
+		instead = undefined;
+		await quick();
+		expect(await status()).toBe('working');
+	});
+
+	it('leaves what is in neither list to the look at everything', async () => {
+		await follow();
+		instead = elsewhere;
+		(await there()).pulls = [open()];
+		await quick();
+		expect(await status()).toBe('planned');
+		await follow();
+		expect(await status()).toBe('working');
 	});
 });

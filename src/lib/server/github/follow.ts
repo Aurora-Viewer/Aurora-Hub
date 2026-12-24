@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import {
 	and,
 	asc,
@@ -16,14 +17,24 @@ import type { Subject } from '../../github.ts';
 import { isOver, readVersion, type Mark } from '../../progress.ts';
 import { isTaskOver, type Column } from '../../tasks.ts';
 import type { Database } from '../db/index.ts';
-import { epic, issue, post, postStep, task, taskStep, type STAGES } from '../db/schema.ts';
+import {
+	epic,
+	githubAccount,
+	issue,
+	label,
+	post,
+	postStep,
+	task,
+	taskStep,
+	type STAGES
+} from '../db/schema.ts';
 import { bringHolder, bringOwner } from '../giving.ts';
-import { bringLabels } from '../labels.ts';
+import { bringLabels, knownAmong } from '../labels.ts';
 import { addStep } from '../steps.ts';
 import { addTaskStep } from '../task-steps.ts';
 import { readHolder } from '../work.ts';
 import { GitHubRefused } from './app.ts';
-import { askAbout, inParts, type There } from './ask.ts';
+import { askAbout, inParts, isSettled, type There } from './ask.ts';
 import { listened, readConnection, type Means } from './connection.ts';
 import { isIts, subjectOf, type Kept } from './issues.ts';
 import { followPulls } from './pulls.ts';
@@ -31,7 +42,8 @@ import { inTurn } from './tell.ts';
 
 // How the work goes on GitHub, brought back to the posts, the tasks and the epics (docs/SPEC.md, 5.5 and
 // 8.2). The hub asks how each issue is now, and moves what it is about only when that changed since it
-// last looked: what the team did by hand meanwhile stays.
+// last looked: what the team did by hand meanwhile stays. GitHub counts what it is asked, and calls all
+// day long: most looks are only at what moved.
 
 type Stage = (typeof STAGES)[number];
 
@@ -72,6 +84,40 @@ async function look(there: There, numbers: number[]): Promise<Map<number, Seen>>
 		}
 	}
 	return found;
+}
+
+interface Lately {
+	issues: { nodes: ({ number: number; updatedAt: string } | null)[] };
+	pullRequests: {
+		nodes: ({
+			updatedAt: string;
+			closingIssuesReferences: { nodes: ({ number: number } | null)[] };
+		} | null)[];
+	};
+}
+
+const NEWEST = 'orderBy: { field: UPDATED_AT, direction: DESC }';
+const LATELY = `issues(first: 100, ${NEWEST}) { nodes { number updatedAt } }
+	pullRequests(first: 50, ${NEWEST}) {
+		nodes { updatedAt closingIssuesReferences(first: 20) { nodes { number } } }
+	}`;
+
+/**
+ * The issues that moved lately, by number, and when. An issue does not move there when the change that
+ * closes it does, with an approval for example: here it does.
+ */
+async function lookLately(there: There): Promise<Map<number, string>> {
+	const { issues, pullRequests } = await askAbout<Lately>(there, LATELY);
+	const moved = new Map<number, string>();
+	const add = (one: { number: number } | null, at: string) => {
+		if (one && at > (moved.get(one.number) ?? '')) moved.set(one.number, at);
+	};
+	for (const one of issues.nodes) if (one) add(one, one.updatedAt);
+	for (const change of pullRequests.nodes) {
+		if (!change) continue;
+		for (const one of change.closingIssuesReferences.nodes) add(one, change.updatedAt);
+	}
+	return moved;
 }
 
 /** How far the work is. Being given a post starts it; a task starts when its holder says so. */
@@ -158,7 +204,52 @@ async function lockIt(step: Database, subject: Subject) {
 	return found && { owned: true as const };
 }
 
-/** Moves what an issue is about when the work moved. */
+/** What an issue becomes here, besides its labels and who has it. */
+function becomes(had: Kept, seen: Seen) {
+	const isPost = had.postId !== null;
+	const stage = stageOf(seen, isPost);
+	const by = isPost && stage === 'done' ? doneBy(seen) : undefined;
+	return {
+		stage,
+		open: seen.state === 'OPEN',
+		// Someone opened it again there.
+		undone: had.undone && seen.state !== 'OPEN',
+		unexplained: isPost && stage === 'dropped' && (had.unexplained || had.stage !== 'dropped'),
+		...(by?.commit !== (had.commit ?? undefined) && {
+			commit: by?.commit ?? null,
+			comparedAt: by ? new Date(by.at) : null
+		})
+	};
+}
+
+const labelsOn = ({ labels }: Seen) => labels.nodes.flatMap((one) => one?.name ?? []);
+const accountsOn = ({ assignees }: Seen) => assignees.nodes.flatMap((one) => one?.databaseId ?? []);
+
+/** What the hub knows of GitHub: its labels, and the accounts that are linked. */
+interface Known {
+	labels: string[];
+	accounts: Set<number>;
+}
+
+async function readKnown(db: Database): Promise<Known> {
+	const labels = await db.select({ name: label.name }).from(label);
+	const accounts = await db.select({ id: githubAccount.githubId }).from(githubAccount);
+	return {
+		labels: labels.map(({ name }) => name),
+		accounts: new Set(accounts.map(({ id }) => id))
+	};
+}
+
+/** GitHub says what the hub has already, as it does of most of them: nothing to lock nor to write. */
+function isAsItWas(had: Kept, seen: Seen, { labels, accounts }: Known): boolean {
+	const there = accountsOn(seen);
+	const isTheirs =
+		had.assignee === null ? !there.some((one) => accounts.has(one)) : there.includes(had.assignee);
+	const now = { ...had, ...becomes(had, seen), labels: knownAmong(labels, labelsOn(seen)) };
+	return isTheirs && isDeepStrictEqual(now, had);
+}
+
+/** Moves what an issue is about when the work moved. False when the hub has something to say first. */
 async function goAlong(
 	db: Database,
 	subject: Subject,
@@ -166,45 +257,33 @@ async function goAlong(
 	number: number,
 	seen: Seen,
 	now: Date
-): Promise<void> {
-	await db.transaction(async (step) => {
+): Promise<boolean> {
+	return db.transaction(async (step) => {
 		const had = await hold(step, subject, project, number);
-		if (!had) return;
+		if (!had) return false;
 		const isPost = typeof subject === 'number';
-		const stage = stageOf(seen, isPost);
-		const by = isPost && stage === 'done' ? doneBy(seen) : undefined;
-		const unexplained =
-			isPost && stage === 'dropped' && (had.unexplained || had.stage !== 'dropped');
-		const labels = seen.labels.nodes.flatMap((one) => one?.name ?? []);
-		const there = seen.assignees.nodes.flatMap((one) => one?.databaseId ?? []);
-		const onIssue = { before: had.assignee, there };
+		const next = becomes(had, seen);
+		const onIssue = { before: had.assignee, there: accountsOn(seen) };
 		await step
 			.update(issue)
 			.set({
-				stage,
-				labels: await bringLabels(step, subject, had.labels, labels),
+				...next,
+				labels: await bringLabels(step, subject, had.labels, labelsOn(seen)),
 				assignee:
 					isPost || 'task' in subject
 						? await bringHolder(step, subject, onIssue, now)
-						: await bringOwner(step, subject.epic, onIssue, now),
-				open: seen.state === 'OPEN',
-				// Someone opened it again there.
-				undone: had.undone && seen.state !== 'OPEN',
-				unexplained,
-				...(by?.commit !== (had.commit ?? undefined) && {
-					commit: by?.commit ?? null,
-					comparedAt: by ? new Date(by.at) : null
-				})
+						: await bringOwner(step, subject.epic, onIssue, now)
 			})
 			.where(eq(issue.id, had.id));
 
-		const moved = { before: had.stage ?? 'waiting', stage };
-		if (moved.before === stage) return;
+		const moved = { before: had.stage ?? 'waiting', stage: next.stage };
+		if (moved.before === moved.stage) return true;
 		// What becomes of an epic is for the team to say, whatever happens to its issue.
 		if (isPost && 'status' in had) await movePost(step, subject, had.status, moved, now);
 		else if (!isPost && 'task' in subject && 'column' in had) {
 			await moveTask(step, subject.task, had.column, moved, now);
 		}
+		return true;
 	});
 }
 
@@ -374,10 +453,19 @@ function isFollowed(db: Database, now: Date) {
 	);
 }
 
-/** Looks at every issue the team is not done with, and moves what they are about. Then at the pull requests. */
-export function followGitHub(
+/** When each issue had moved, the last time that the hub went along. Forgotten when the hub stops. */
+const wentAlong = new Map<number, string>();
+
+/** It moved since, or the hub never looked at it, as after the hub opened it again. */
+function isNew({ id, stage, number }: Kept, moved: Map<number, string>): boolean {
+	const at = number === null ? undefined : moved.get(number);
+	return stage === null || (at !== undefined && at > (wentAlong.get(id) ?? ''));
+}
+
+function follow(
 	db: Database,
 	means: Means | undefined,
+	whole: boolean,
 	now = () => new Date()
 ): Promise<void> {
 	return inTurn(async () => {
@@ -401,15 +489,38 @@ export function followGitHub(
 			)
 			.orderBy(desc(issue.createdAt));
 		if (followed.length > 0) {
-			const numbers = followed.flatMap(({ one }) => one.number ?? []);
+			const asked = now();
+			const moved = whole ? undefined : await listened(lookLately(there));
+			const some = followed.filter(({ one }) => !moved || isNew(one, moved));
+			const numbers = some.flatMap(({ one }) => one.number ?? []);
 			const seen = await listened(look(there, numbers));
-			for (const { one } of followed) {
+			const known = await readKnown(db);
+			for (const { one } of some) {
 				const { number } = one;
 				const is = number !== null && seen.get(number);
-				if (is) await goAlong(db, subjectOf(one), project, number, is, now());
+				if (!is) continue;
+				const went =
+					isAsItWas(one, is, known) ||
+					(await goAlong(db, subjectOf(one), project, number, is, now()));
+				const at = moved?.get(number);
+				if (went && at && isSettled(at, asked)) wentAlong.set(one.id, at);
 			}
 			await listened(lookAtReleases(db, there, now()));
 		}
-		await listened(followPulls(db, there, now()));
+		await listened(followPulls(db, there, now(), whole));
 	});
 }
+
+/** Looks at every issue the team is not done with, and moves what they are about. Then at the pull requests. */
+export const followGitHub = (
+	db: Database,
+	means: Means | undefined,
+	now?: () => Date
+): Promise<void> => follow(db, means, true, now);
+
+/** The same, only for what moved lately. What this misses waits for the look at everything. */
+export const followWhatMoved = (
+	db: Database,
+	means: Means | undefined,
+	now?: () => Date
+): Promise<void> => follow(db, means, false, now);
