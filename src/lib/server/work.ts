@@ -21,7 +21,7 @@ import {
 	type WorkRow
 } from '../work.ts';
 import { keepChange } from './activity.ts';
-import { isShown } from './board.ts';
+import { isShown, votesOf } from './board.ts';
 import type { Database } from './db/index.ts';
 import {
 	change,
@@ -34,7 +34,6 @@ import {
 	setting,
 	task,
 	taskStep,
-	vote,
 	work
 } from './db/schema.ts';
 import { readChoices } from './members.ts';
@@ -294,7 +293,7 @@ async function readPostRows(db: Database, where: SQL | undefined): Promise<Place
 			asc(person.username),
 			// What was given first, then what the most people wait for.
 			sql`held.at`,
-			desc(db.$count(vote, eq(vote.postId, post.id))),
+			desc(votesOf()),
 			desc(post.id)
 		);
 	return found.map(({ holder, important, why, issue, since, ...row }) => ({

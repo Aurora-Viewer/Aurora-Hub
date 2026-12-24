@@ -1,5 +1,5 @@
-import { and, eq, inArray, isNull } from 'drizzle-orm';
-import type { Kind, Status } from '../../board.ts';
+import { and, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
+import type { Kind, Source, Status } from '../../board.ts';
 import { rightsOf, type Role } from '../../roles.ts';
 import { mergePosts } from '../moderation.ts';
 import { addPost } from '../posting.ts';
@@ -33,7 +33,7 @@ import {
  * Change it with what is below, and in made-up-tasks.ts, made-up-tests.ts, made-up-crashes.ts and
  * made-up-blog.ts: a PC and the test site then get the new posts for the old ones.
  */
-const EDITION = '11';
+const EDITION = '12';
 
 interface MadeUpPost {
 	kind: Kind;
@@ -55,6 +55,8 @@ interface MadeUpPost {
 	held?: boolean;
 	/** The team highlighted it, and why. */
 	matters?: string;
+	/** It was on that board before the hub, and had so many of its votes there. */
+	from?: { board: Source; votes: number };
 }
 
 // The oldest first: the last one gets the highest number.
@@ -75,7 +77,8 @@ const POSTS: MadeUpPost[] = [
 		votes: 26,
 		comments: 7,
 		status: 'declined',
-		whyNot: 'Second Life never tells a viewer who opened a profile, so no viewer can show it.'
+		whyNot: 'Second Life never tells a viewer who opened a profile, so no viewer can show it.',
+		from: { board: 'fider', votes: 26 }
 	},
 	{
 		kind: 'idea',
@@ -197,7 +200,8 @@ const POSTS: MadeUpPost[] = [
 		body: 'Let me pin a few landmarks so they show on the mini-map, like friends do.',
 		votes: 133,
 		comments: 18,
-		status: 'review'
+		status: 'review',
+		from: { board: 'fider', votes: 118 }
 	},
 	{
 		kind: 'problem',
@@ -286,7 +290,8 @@ const POSTS: MadeUpPost[] = [
 		body: 'When I come back to a place I like, start with the view I had there.',
 		votes: 19,
 		comments: 3,
-		status: 'new'
+		status: 'new',
+		from: { board: 'github', votes: 5 }
 	},
 	{
 		kind: 'problem',
@@ -564,7 +569,9 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 			.onConflictDoUpdate({ target: setting.name, set: { value: EDITION, updatedAt: new Date() } });
 		// What a person posted on the test site stays.
 		const them = step.select({ id: person.id }).from(person).where(nobody);
-		await step.delete(post).where(inArray(post.authorId, them));
+		// Those from before the hub have no author. One that really came with the import has its number.
+		const brought = and(isNotNull(post.source), isNull(post.sourceNumber));
+		await step.delete(post).where(or(inArray(post.authorId, them), brought));
 		await step.delete(feedPost).where(inArray(feedPost.authorId, them));
 		await step.delete(feedComment).where(inArray(feedComment.authorId, them));
 		await step.delete(task).where(inArray(task.authorId, them));
@@ -600,20 +607,23 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 					...wordsToKeep(made.title, made.body),
 					status: made.status,
 					releasedIn: made.releasedIn,
-					authorId: authors[index % authors.length]?.id,
+					authorId: made.from ? null : authors[index % authors.length]?.id,
+					source: made.from?.board,
+					oldVotes: made.from?.votes,
 					createdAt: new Date(postedAt(index))
 				}))
 			)
 			.returning({ id: post.id });
 
 		await step.insert(vote).values(
-			posts.flatMap(({ id: postId }, index) =>
+			posts.flatMap(({ id: postId }, index) => {
+				const { votes = 0, from } = POSTS[index] ?? {};
 				// Not always the same people, so that the numbers do not hide a mistake.
-				Array.from({ length: POSTS[index]?.votes ?? 0 }, (_, turn) => ({
+				return Array.from({ length: votes - (from?.votes ?? 0) }, (_, turn) => ({
 					postId,
 					personId: voters[(turn + index * 7) % voters.length]?.id ?? ''
-				}))
-			)
+				}));
+			})
 		);
 		await step.insert(postStep).values(
 			posts.flatMap(({ id: postId }, index) => {
@@ -658,16 +668,21 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 		);
 		await step.insert(comment).values(
 			posts.flatMap(({ id: postId }, index) => {
-				const { question, comments = 0 } = POSTS[index] ?? {};
+				const { question, comments = 0, from } = POSTS[index] ?? {};
 				// The question and its answers count too.
 				const total = comments - (question ? question.answers.length + 1 : 0);
 				const { said, team: answer } = COMMENTS[POSTS[index]?.kind ?? 'problem'];
 				const between = (now - postedAt(index)) / (total + 1);
 				return Array.from({ length: total }, (_, turn) => {
 					const fromTeam = total > 8 && turn === total - 3;
+					// The last two were written here.
+					const source = turn < total - 2 ? from?.board : undefined;
+					const author = fromTeam ? team : people[(turn * 5 + index) % people.length];
 					return {
 						postId,
-						authorId: fromTeam ? team?.id : people[(turn * 5 + index) % people.length]?.id,
+						authorId: source ? null : author?.id,
+						source,
+						byTeam: source && fromTeam,
 						body: fromTeam ? answer : (said[(turn + index) % said.length] ?? ''),
 						createdAt: new Date(postedAt(index) + (turn + 1) * between)
 					};

@@ -844,6 +844,10 @@ page there; videos; a first translation by the AI; comments and figures.
   it act there: it gives that back at once, except for who answers pull requests (8.3). One account
   is for one person. It is for everyone signed in, once GitHub is connected. "Unlink" needs no
   question: it can be linked again.
+- **What someone wrote on GitHub before the hub** (section 12) is theirs once their account is linked:
+  posts and comments, those that were merged or hidden too. Their vote on each post takes the place
+  of one that came from there, unless they had voted here already. What happened before is no news for
+  them. Unlinking takes none of it away.
 - **The assignee** follows both ways, like the labels. Who holds the post or the task gets the issue,
   and who gets the issue on GitHub holds it here, when the hub knows their account and they do such
   work. The issue of an epic is for its owner.
@@ -1011,19 +1015,22 @@ How it works:
 
 ## 12. Import and switch-over
 
-Done once, from one page, before the hub becomes the only place:
+Done before the hub becomes the only place. It is in maintenance then (section 4), so nobody posts what
+the import is about to bring. Until it opens, its address leads people to the board in use, and the
+team comes in by a door of its own ([SERVER.md](SERVER.md)).
 
-0. The hub is in maintenance (section 4): nobody posts what the import is about to bring. Until it
-   opens, its address leads people to the board in use, and the team comes in by a door of its own
-   ([SERVER.md](SERVER.md)).
-1. Import the user reports of GitHub, the Fider posts with their votes (e-mail addresses are
-   not imported), the crash reports, and the old task list.
-2. The AI translates and groups likely duplicates.
-3. A person reviews the groups and merges. Each merge can be undone for 30 days.
-4. Switch over: old Fider links open the same post on the hub, and GitHub's "New issue" page
-   points to the hub.
-
-Nothing changes on GitHub or Fider before step 4.
+- **From Fider**: every post, done and declined ones too, so that the old links go on working.
+- **From GitHub**: the reports and the ideas that are open. Never the closed ones, the crash reports,
+  the epics nor the tasks.
+- **No names**, nor e-mail addresses. What the team wrote there is signed "The team", and moderators
+  have no more say on it than on the rest of what the team writes. Everything else is signed "From
+  Fider" or "From GitHub". Whoever wrote on GitHub gets it back by linking their account (8.2).
+- **The votes** of Fider come as a number, without who voted. It counts with the votes given here
+  wherever votes are shown, sorted or compared. Only Privacy says that some are from before.
+- **Duplicates** wait in the moderation queue (7.1), for whoever may merge.
+- **At the opening**: old Fider links open the same post on the hub, and GitHub's "New issue" page
+  points to the hub. Nothing changes on GitHub or Fider before that.
+- **After the opening**: the crash reports, the epics, the tasks and the old task list.
 
 ## 13. Security and privacy
 

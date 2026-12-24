@@ -355,12 +355,14 @@ export async function collectData(db: Database, me: string, site: string) {
 		knownBrowsers: browsers,
 		agents,
 		posts: posts.map(
-			({ id, kind, title, body, steps, viewer, why, status, hidden, createdAt, editedAt }) => ({
+			({ id, kind, title, body, steps, viewer, why, status, hidden, source, ...post }) => ({
 				kind,
 				title,
 				address: address(id, kind),
-				writtenOn: createdAt,
-				changedOn: editedAt,
+				writtenOn: post.createdAt,
+				// They wrote it there before the hub, and got it back.
+				cameFrom: source,
+				changedOn: post.editedAt,
 				status: hidden ?? status,
 				body,
 				steps,
@@ -369,11 +371,12 @@ export async function collectData(db: Database, me: string, site: string) {
 				pictures: files(ofPosts.filter((one) => one.postId === id))
 			})
 		),
-		comments: comments.map(({ about, comment: { id, body, createdAt, editedAt, hiddenAt } }) => ({
+		comments: comments.map(({ about, comment: { id, body, source, ...said } }) => ({
 			on: named(about),
-			writtenOn: createdAt,
-			changedOn: editedAt,
-			hiddenByTheTeamOn: hiddenAt,
+			writtenOn: said.createdAt,
+			cameFrom: source,
+			changedOn: said.editedAt,
+			hiddenByTheTeamOn: said.hiddenAt,
 			body,
 			pictures: files(ofComments.filter((one) => one.commentId === id))
 		})),

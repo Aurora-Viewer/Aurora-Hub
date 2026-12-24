@@ -186,6 +186,29 @@ describe('what everyone reads', () => {
 		expect(more.tasks).toMatchObject([{ number: job, holder: 'developer.one' }]);
 	});
 
+	it('says where a post from before the hub came from, and counts the votes it had there', async () => {
+		const [made] = await db
+			.insert(post)
+			.values({ kind: 'idea', title: 'Kites', body: 'x', source: 'fider', oldVotes: 7 })
+			.returning({ id: post.id });
+		const from = { postId: made!.id, source: 'fider' as const };
+		await db.insert(comment).values([
+			{ ...from, body: 'Me too' },
+			{ ...from, body: 'We like it', byTeam: true }
+		]);
+		expect(await ask('resident', 'read_post', { post: made!.id })).toMatchObject({
+			by: null,
+			from: 'fider',
+			votes: 7,
+			comments: [
+				{ by: null, from: 'fider', team: false },
+				{ by: null, from: 'team', team: true }
+			]
+		});
+		const all = await ask('resident', 'search_posts', { text: 'kites' });
+		expect(all.posts).toMatchObject([{ votes: 7 }]);
+	});
+
 	it('is a task, without who has it or what the team says', async () => {
 		const found = await ask('resident', 'read_task', { task: job });
 		expect(found).toMatchObject({ title: 'Repair the lanterns', text: 'Look at the **shader**.' });

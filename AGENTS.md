@@ -64,6 +64,7 @@ may, and asks.
 | `src/lib/activity.ts`         | What the activity log tells: a new team decision goes there                                    |
 | `src/lib/i18n`                | Every text, in English, French and Japanese                                                    |
 | `src/lib/board.ts`            | Kinds, statuses, and what the address of a list or a post means                                |
+| `src/lib/server/signed.ts`    | Who signs a post or a comment. `brought.ts` gives back what was written before the hub         |
 | `src/lib/progress.ts`         | The steps of a post, and who may move it from one to another                                   |
 | `src/lib/labels.ts`           | The labels of the team's work, and the bugfix freeze                                           |
 | `src/lib/moderation.ts`       | What moderators decide, and for how long it can be undone                                      |

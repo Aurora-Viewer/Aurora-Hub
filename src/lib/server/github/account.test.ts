@@ -103,6 +103,36 @@ describe('linking an account', () => {
 		expect(JSON.stringify(await db.select().from(githubAccount))).not.toContain('made-up-');
 	});
 
+	it('gives back what that account wrote before the hub, and unlinking takes nothing away', async () => {
+		await link(people.nova, 'nova.doors');
+		const sourceAccount = numberOf('nova-doors');
+		const write = async (title: string) => {
+			const made = { kind: 'idea' as const, title, body: 'x', source: 'github' as const };
+			const [one] = await db
+				.insert(post)
+				.values({ ...made, sourceAccount, oldVotes: 3 })
+				.returning({ id: post.id });
+			return one!.id;
+		};
+		const authorOf = async (one: number) =>
+			(await db.select({ by: post.authorId }).from(post).where(eq(post.id, one)))[0]?.by;
+		// The import came after the link: the same account linked again is enough.
+		const first = await write('Kites');
+		await link(people.nova, 'nova.doors');
+		expect(await authorOf(first)).toBe(people.nova.id);
+
+		await forgetAccount(db, people.nova.id);
+		expect(await authorOf(first)).toBe(people.nova.id);
+		const second = await write('Boats');
+		expect(await link(people.iris, 'iris.codes')).toBe('linked');
+		expect(await authorOf(second)).toBeNull();
+		await link(people.iris, 'nova.doors');
+		expect([await authorOf(first), await authorOf(second)]).toEqual([
+			people.nova.id,
+			people.iris.id
+		]);
+	});
+
 	it('gives back what GitHub let it do even when the rest fails', async () => {
 		const out: Means['out'] = (host, one) =>
 			one.path === '/user' ? Promise.reject(new Error('away')) : means.out(host, one);

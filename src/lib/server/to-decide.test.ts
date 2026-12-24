@@ -139,6 +139,39 @@ describe('a post that many residents want', () => {
 		expect(await db.$count(decision)).toBe(1);
 	});
 
+	it('counts the votes it had on the board it came from, which “Not yet” answers too', async () => {
+		await db.update(post).set({ oldVotes: 4 }).where(eq(post.id, id));
+		expect(await asks()).toBeUndefined();
+		await votes(0, 1);
+		expect(await asks()).toEqual({ id, is: 'ready', count: 1 });
+		const more = await idea('Lanterns');
+		await votes(0, 6, more);
+		expect(await asks()).toEqual({ id: more, is: 'ready', count: 2 });
+		await db.update(post).set({ oldVotes: 9 }).where(eq(post.id, id));
+		expect(await asks()).toEqual({ id, is: 'ready', count: 2 });
+		await db.delete(post).where(eq(post.id, more));
+
+		await putOff(db, founder, id);
+		expect(await asks()).toBeUndefined();
+		const later = new Date(Date.now() + 1000);
+		await votes(1, 5, id, later);
+		expect(await asks()).toBeUndefined();
+		// Those of a post that joins it since are new for it, as long as it is there.
+		const joins = await idea('Zebra crossings');
+		await db.update(post).set({ oldVotes: 1 }).where(eq(post.id, joins));
+		const merged = await mergePosts(db, founder, joins, id, later);
+		expect(await asks()).toEqual({ id, is: 'ready', count: 1 });
+		await undoDecision(db, founder, merged!.id, later);
+		expect(await asks()).toBeUndefined();
+	});
+
+	it('says on GitHub how many want it, with those from before', async () => {
+		await db.update(post).set({ oldVotes: 40 }).where(eq(post.id, id));
+		await votes(0, 2);
+		await start();
+		expect((await there()).body).toContain('42 people want this');
+	});
+
 	it('is not asked about without GitHub', async () => {
 		await votes(0, 6);
 		await disconnect(db, founder);

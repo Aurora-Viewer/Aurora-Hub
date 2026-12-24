@@ -19,7 +19,6 @@ import {
 	type CommentRow,
 	type PostComments
 } from '../board.ts';
-import { isTeam } from '../roles.ts';
 import { readWritten } from '../writing/written.ts';
 import { hasPost, isSaid } from './board.ts';
 import type { Database } from './db/index.ts';
@@ -33,6 +32,7 @@ import {
 	type SentPictures
 } from './pictures.ts';
 import { readMyReports } from './reports.ts';
+import { signedBy } from './signed.ts';
 
 /** How long its author can put a removed comment back. Then it is erased. */
 export const REMOVED_LASTS = 60 * 60 * 1000;
@@ -93,6 +93,8 @@ export async function readComments(
 				author: person.username,
 				photo: person.photoId,
 				role: person.role,
+				source: comment.source,
+				byTeam: comment.byTeam,
 				body: comment.body,
 				question: comment.question,
 				answerTo: comment.answerTo,
@@ -135,10 +137,9 @@ export async function readComments(
 	]);
 	const row = (one: (typeof found)[number]): CommentRow => ({
 		id: one.id,
-		author: one.author,
+		...signedBy(one),
 		via: one.via,
 		photo: one.photo,
-		fromTeam: isTeam(one.role ?? undefined),
 		written: one.removedAt ? [] : readWritten(one.body),
 		typed: viewer !== undefined && one.authorId === viewer && !one.removedAt ? one.body : '',
 		pictures: one.removedAt ? [] : pictures.filter((each) => each.commentId === one.id),
@@ -167,7 +168,7 @@ export async function readComments(
 /** One comment alone, for the moderators. */
 export type OneComment = Pick<
 	CommentRow,
-	'id' | 'author' | 'fromTeam' | 'written' | 'pictures' | 'createdAt'
+	'id' | 'author' | 'origin' | 'fromTeam' | 'written' | 'pictures' | 'createdAt'
 >;
 
 export async function readOneComment(db: Database, id: number): Promise<OneComment | undefined> {
@@ -176,6 +177,8 @@ export async function readOneComment(db: Database, id: number): Promise<OneComme
 			.select({
 				author: person.username,
 				role: person.role,
+				source: comment.source,
+				byTeam: comment.byTeam,
 				body: comment.body,
 				createdAt: comment.createdAt
 			})
@@ -185,9 +188,8 @@ export async function readOneComment(db: Database, id: number): Promise<OneComme
 		readPictureRows(db, eq(picture.commentId, id))
 	]);
 	if (!found) return undefined;
-	const { role, body, ...rest } = found;
-	const fromTeam = isTeam(role ?? undefined);
-	return { id, ...rest, fromTeam, written: readWritten(body), pictures };
+	const { body, createdAt } = found;
+	return { id, ...signedBy(found), createdAt, written: readWritten(body), pictures };
 }
 
 /** The questions of the team on a post, and the one that waits for an answer: the newest only. */

@@ -15,6 +15,7 @@
 	import { isOver } from '#lib/progress.ts';
 	import { readHere } from '#lib/read-here.svelte.ts';
 	import { isTeam } from '#lib/roles.ts';
+	import { whoPosted } from '#lib/signed.ts';
 	import type { PageProps } from './$types';
 	import Comments from './Comments.svelte';
 	import Merged from './Merged.svelte';
@@ -71,7 +72,7 @@
 			<div class="about">
 				<div class="line">
 					<MetaLine>
-						<span>{post.author ? t.by[post.kind](post.author) : t.byDeleted[post.kind]}</span>
+						<span>{whoPosted(i18n.t, post)}</span>
 						<time datetime={post.createdAt.toISOString()}>
 							{i18n.t.ago(post.createdAt, data.now)}
 						</time>

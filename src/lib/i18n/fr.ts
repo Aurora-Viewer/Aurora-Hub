@@ -873,12 +873,13 @@ export const fr: Messages = {
 		did: {
 			publish: (title) => `«\u00a0${title}\u00a0» est publié.`,
 			reject: (title) => `«\u00a0${title}\u00a0» est refusé. Personne d’autre ne le verra.`,
-			merge: (title, other) =>
-				`«\u00a0${title}\u00a0» fait maintenant partie de «\u00a0${other}\u00a0». Son auteur est prévenu.`,
+			merge: (title, other, hasAuthor) =>
+				`«\u00a0${title}\u00a0» fait maintenant partie de «\u00a0${other}\u00a0».${hasAuthor ? ' Son auteur est prévenu.' : ''}`,
 			separate: (title, other) =>
 				`«\u00a0${title}\u00a0» et «\u00a0${other}\u00a0» restent deux sujets. On ne vous le demandera plus.`,
 			'not-yet': (title) => `«\u00a0${title}\u00a0» attend plus de votes.`,
-			hide: (title) => `«\u00a0${title}\u00a0» est masqué. Son auteur le voit encore.`,
+			hide: (title, _other, hasAuthor) =>
+				`«\u00a0${title}\u00a0» est masqué.${hasAuthor ? ' Son auteur le voit encore.' : ''}`,
 			keep: (title) =>
 				`«\u00a0${title}\u00a0» reste. On ne vous le redemandera que si quelqu’un d’autre le signale.`,
 			'keep-comment': (title) =>
@@ -1363,6 +1364,8 @@ export const fr: Messages = {
 		leave: 'Quitter cette page\u202f? Vos modifications ne sont pas encore enregistrées.'
 	},
 
+	brought: { team: 'L’équipe', fider: 'Venu de Fider', github: 'Venu de GitHub' },
+
 	comments: {
 		title: 'Commentaires',
 		none: 'Pas encore de commentaire.',
@@ -1653,6 +1656,7 @@ export const fr: Messages = {
 			hint: 'Suivez vos pull requests sur le hub, et demandez une relecture. Seule l’équipe voit quel compte est le vôtre.',
 			holds: 'Les sujets dont vous vous occupez lui sont assignés aussi.',
 			reviews: 'Vos relectures y partent sous votre nom.',
+			written: 'Ce que vous y avez écrit avant le hub porte ici votre nom.',
 			link: 'Lier',
 			unlink: 'Délier',
 			linked: 'Votre compte GitHub est lié.',
@@ -2661,6 +2665,13 @@ export const fr: Messages = {
 					seen: 'Tout le monde. Un sujet qui attend un modérateur, ou ce que l’un d’eux a masqué\u00a0: vous et les modérateurs',
 					until:
 						'Ils restent quand vous supprimez votre compte, sans votre nom. Ceux qui n’ont jamais été publics sont effacés. Quand vous corrigez un texte, l’ancien est effacé tout de suite. Un commentaire que vous retirez est effacé au bout d’une heure'
+				},
+				before: {
+					what: 'Ce qui a été écrit sur Fider et GitHub avant le hub\u00a0: les textes, les images et les dates qui y étaient publics, le numéro qu’y avait chaque sujet et chaque commentaire, si c’est l’équipe qui l’a écrit, et combien de personnes ont voté, pas qui. Pour ce qui a été écrit sur GitHub, aussi le numéro du compte qui l’a écrit. Jamais le nom ni l’adresse e-mail de ceux qui ont écrit ou voté',
+					why: 'Pour ne rien perdre de ce qui y a été signalé ou demandé, pour que les anciens liens marchent encore, et pour vous rendre ce que vous avez écrit sur GitHub quand vous reliez votre compte',
+					seen: 'Tout le monde. Le numéro du compte\u00a0: personne',
+					until:
+						'Cela reste. Dès que vous reliez votre compte GitHub, ce qu’il a écrit porte votre nom Second Life, et le numéro du compte est effacé à côté. Pour faire retirer un de vos textes, passez par «\u00a0Contacter l’équipe\u00a0», à la fin de cette page'
 				},
 				votes: {
 					what: 'Vos votes, les sujets que vous suivez, les nouvelles que vous avez lues et quand, votre photo et vos réglages',
