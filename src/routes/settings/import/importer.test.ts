@@ -206,6 +206,23 @@ describe('the import', () => {
 		expect(to('/picture')).toHaveLength(2);
 	});
 
+	it('starts again from the first post, once what came was removed', async () => {
+		const pictures = ['a.webp', 'b.webp'];
+		const importer = await choose(folder([aPost({ pictures }), 'odd'], { pictures }));
+		instead = (_, turn) => {
+			if (turn === 2) importer.stop();
+			return undefined;
+		};
+		await importer.go();
+		expect(importer).toMatchObject({ is: 'stopped', added: 1, addedPictures: 1 });
+		there.clear();
+		importer.restart();
+		expect(importer).toMatchObject({ is: 'ready', part: 0, added: 0, addedPictures: 0 });
+		expect(importer.failed).toEqual([{ why: 'unreadable' }]);
+		await importer.go();
+		expect(importer).toMatchObject({ is: 'done', added: 1, addedPictures: 2 });
+	});
+
 	it('stops when the hub opens, or when one is signed out', async () => {
 		for (const status of [409, 403, 401]) {
 			instead = () => new Response('', { status });

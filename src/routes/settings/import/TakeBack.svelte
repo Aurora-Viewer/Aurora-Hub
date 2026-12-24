@@ -15,8 +15,9 @@
 		/** How many would go, and how many stay whatever happens. */
 		brought: Omit<TakenBack, 'gone'>;
 		busy: boolean;
+		onremoved: () => void;
 	}
-	let { address, brought, busy = $bindable() }: Props = $props();
+	let { address, brought, busy = $bindable(), onremoved }: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.importing);
 
@@ -61,6 +62,7 @@
 			if (sent.answer.gone === 0) break;
 		}
 		await refreshAll();
+		onremoved();
 		ended = left === 0 ? 'done' : 'failed';
 		busy = false;
 		await tick();
@@ -71,7 +73,11 @@
 <svelte:window onkeydown={cancelOnEscape} />
 
 <section bind:this={whole} tabindex="-1" aria-labelledby="take-back-title">
-	<SettingRow id="take-back" title={t.back} hint={t.backHint(brought.left)}>
+	<SettingRow
+		id="take-back"
+		title={t.back}
+		hint={brought.left > 0 || busy ? t.backHint : t.noneLeft}
+	>
 		{#snippet control()}
 			{#if !asking && !busy && brought.left > 0}
 				<button id="take-back" type="button" class="text-link" onclick={() => void ask(true)}>

@@ -297,8 +297,7 @@ export async function eraseComments(
 	now: Date
 ): Promise<void> {
 	await db.delete(comment).where(and(which, isNull(comment.sourceNumber)));
-	const kept = and(which, or(ne(comment.body, ''), isNotNull(comment.authorId)));
-	const ids = db.select({ id: comment.id }).from(comment).where(kept);
+	const ids = db.select({ id: comment.id }).from(comment).where(which);
 	await db.delete(picture).where(inArray(picture.commentId, ids));
 	await db
 		.update(comment)
@@ -312,7 +311,7 @@ export async function eraseComments(
 			helpedAt: null,
 			removedAt: sql`coalesce(${comment.removedAt}, ${now.toISOString()})`
 		})
-		.where(kept);
+		.where(and(which, or(ne(comment.body, ''), isNotNull(comment.authorId))));
 }
 
 /** Someone changes their own comments only, whatever the page asks. */

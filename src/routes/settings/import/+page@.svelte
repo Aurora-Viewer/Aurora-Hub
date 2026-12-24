@@ -54,8 +54,14 @@
 	]);
 
 	let removing = $state(false);
+	let removed = $state(false);
 	let field = $state<HTMLInputElement>();
 	let step = $state<HTMLElement>();
+
+	function onremoved() {
+		removed = true;
+		importer.restart();
+	}
 
 	/** The button that was pressed is gone: the next one is in here. */
 	async function look() {
@@ -73,6 +79,7 @@
 	}
 
 	async function go() {
+		removed = false;
 		const over = importer.go();
 		await look();
 		await over;
@@ -199,8 +206,14 @@
 			</section>
 			{#if importer.failed.length > 0 && !working}<FailedList failed={importer.failed} />{/if}
 		{/if}
-		{#if removing || (!working && data.brought.left + data.brought.stay > 0)}
-			<TakeBack address={sendAddresses.posts} brought={data.brought} bind:busy={removing} />
+		<!-- Once all of it is gone, it still says so. -->
+		{#if removing || removed || (!working && data.brought.left + data.brought.stay > 0)}
+			<TakeBack
+				address={sendAddresses.posts}
+				brought={data.brought}
+				bind:busy={removing}
+				{onremoved}
+			/>
 		{/if}
 	{/if}
 </div>
@@ -212,6 +225,7 @@
 
 	.intro {
 		max-width: 720px;
+		margin-top: 8px;
 		color: var(--text-2);
 	}
 

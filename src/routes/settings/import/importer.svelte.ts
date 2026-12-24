@@ -97,8 +97,14 @@ export class Importer {
 			this.is = 'waiting';
 			return;
 		}
-		const { posts, articles, refused } = folder;
 		this.folder = folder;
+		this.restart();
+	}
+
+	/** The same folder, from its first post: what it had brought is not on the hub any more. */
+	restart(): void {
+		if (!this.folder) return;
+		const { posts, articles, refused } = this.folder;
 		this.#parts = cutInParts(posts);
 		this.#articles = [...articles];
 		this.#waiting = [];

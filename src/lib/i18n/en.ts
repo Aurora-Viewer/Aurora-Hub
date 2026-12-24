@@ -1332,8 +1332,8 @@ export const en = {
 		} satisfies Record<NotBrought | 'missing' | 'no-picture', string>,
 
 		back: 'Start again',
-		backHint: (count: number) =>
-			`Removes the ${plural(count, 'imported post', 'imported posts')}, to import them again. The articles of the blog stay.`,
+		backHint: 'Removes the imported posts, to import them again. The articles of the blog stay.',
+		noneLeft: 'Nothing imported is left to remove.',
 		stay: (count: number) =>
 			`${plural(count, 'imported post stays', 'imported posts stay')}: someone got something they wrote back, or voted, wrote, decided or worked on ${count === 1 ? 'it' : 'them'} here since.`,
 		remove: 'Remove what was imported',

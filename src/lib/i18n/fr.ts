@@ -1289,8 +1289,8 @@ export const fr: Messages = {
 		},
 
 		back: 'Recommencer',
-		backHint: (count) =>
-			`Supprime ${count < 2 ? 'le sujet importé' : `les ${number.format(count)} sujets importés`}, pour refaire l’import. Les articles du blog restent.`,
+		backHint: 'Supprime les sujets importés, pour refaire l’import. Les articles du blog restent.',
+		noneLeft: 'Il ne reste rien d’importé à supprimer.',
 		stay: (count) =>
 			`${plural(count, 'sujet importé reste', 'sujets importés restent')}\u00a0: depuis, quelqu’un y a retrouvé ce qu’il avait écrit, ou y a voté, écrit, décidé ou travaillé ici.`,
 		remove: 'Supprimer ce qui a été importé',

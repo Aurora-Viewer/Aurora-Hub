@@ -781,7 +781,7 @@ page there; videos; a first translation by the AI; comments and figures.
 
 - **Settings** (founders): maintenance (section 4), sections, triage and spam, the votes that make
   the queue ask, request topics, Second Life login object, GitHub, bugfix freeze, API limits, crash
-  reports, activity log.
+  reports, the import (section 12), activity log.
   Changes save at once and are logged. A setting is on the page only once what it changes exists.
 - Each value is chosen in a short list, never typed: nobody can break the hub with a wrong number.
   Undo puts the last one back.
@@ -1031,6 +1031,28 @@ team comes in by a door of its own ([SERVER.md](SERVER.md)).
 - **At the opening**: old Fider links open the same post on the hub, and GitHub's "New issue" page
   points to the hub. Nothing changes on GitHub or Fider before that.
 - **After the opening**: the crash reports, the epics, the tasks and the old task list.
+
+How it is done: a script on a PC reads both boards and makes a folder. A founder chooses it on
+`/settings/import`, and the browser sends it in small parts.
+
+- **Only a founder, only during the maintenance.** Nobody gets news of it, nothing is said in Second
+  Life, nothing is written on GitHub, and the AI does not look at these posts by itself. The activity
+  log has one line for each import.
+- **It can stop at any moment** and be started again: nothing comes twice. What cannot come is listed
+  at the end, by its board and number, and the rest is there.
+- **The folder can be made again later.** New comments come. The number of votes, the text and the
+  status follow the board, unless someone changed them here. What was hidden, merged or removed here
+  stays so.
+- **What someone wrote on GitHub is theirs at once** when they linked their account before the import.
+- **A post from GitHub keeps the link to its issue** when the hub is connected to that project.
+- **The articles of the former site** go to the blog, signed by the whole team. One that is here
+  already is never touched.
+- **It can be taken back**, to start again: the imported posts go for good, with what is on them. A post
+  stays when someone did something on it here: a vote, a follow, a comment, a decision, a merge, an
+  issue. It also stays when someone got it back, or a comment on it: it is theirs now. The articles
+  stay too.
+- **Old addresses**: `/from/fider/1229` and `/from/github/7118` open the post here, or the one it was
+  merged into. The page says so when there is none, and a hidden post is not given away.
 
 ## 13. Security and privacy
 
