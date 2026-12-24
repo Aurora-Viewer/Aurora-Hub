@@ -1,7 +1,7 @@
 import type { Database } from '../db/index.ts';
 import { SiteAway } from '../way-out.ts';
 import { findPlace, listened, readConnection, readMeans, type Means } from './connection.ts';
-import { followGitHub } from './follow.ts';
+import { followGitHub, followWhatMoved } from './follow.ts';
 import { tellGitHub } from './tell.ts';
 import { dropPasses } from './pass.ts';
 
@@ -26,15 +26,15 @@ async function look(db: Database, means: Means | undefined): Promise<void> {
 
 // "npm run dev" loads this module again after each change to it.
 const kept = globalThis as typeof globalThis & {
-	auroraHubGitHub?: { hurry: (soon: boolean) => void };
+	auroraHubGitHub?: { hurry: (soon: boolean, all: boolean) => void };
 };
 
 /**
  * Something moved on GitHub: the hub looks in a moment. Or within the minute, for what moves all day
- * long.
+ * long. "all" is for what changes how the hub reads issues that did not move there.
  */
-export function hurry(soon = true): void {
-	kept.auroraHubGitHub?.hurry(soon);
+export function hurry(soon = true, all = false): void {
+	kept.auroraHubGitHub?.hurry(soon, all);
 }
 
 /** Tells GitHub what waits, and looks at the project every ten minutes, until the hub stops. */
@@ -67,9 +67,11 @@ export function startGitHub(db: Database): void {
 			await tellGitHub(db, means, whole);
 			if (follow) {
 				lookedAt = Date.now();
-				await followGitHub(db, means);
+				await (whole ? followGitHub : followWhatMoved)(db, means);
 			}
 		} catch (reason) {
+			// What moved is still to look at.
+			called ||= follow;
 			// Settings says that GitHub does not answer.
 			if (!stopped && !(reason instanceof SiteAway)) console.error('GitHub:', reason);
 		}
@@ -77,8 +79,9 @@ export function startGitHub(db: Database): void {
 		next(hurried ? soon() : EVERY);
 	};
 	kept.auroraHubGitHub = {
-		hurry: (isSoon) => {
+		hurry: (isSoon, all) => {
 			called = true;
+			if (all) wholeAt = -Infinity;
 			if (!isSoon || hurried) return;
 			hurried = true;
 			if (!running) next(soon());

@@ -29,6 +29,15 @@ export async function askAbout<T extends object>(
 	return data.repository;
 }
 
+const MINUTE = 60 * 1000;
+
+/**
+ * Whether what GitHub said of something is worth remembering. It says when it moved to the second, by
+ * its own clock: what moved just now can move again, and look as if it had not.
+ */
+export const isSettled = (movedAt: string, now: Date): boolean =>
+	now.getTime() - Date.parse(movedAt) > MINUTE;
+
 /** Some of a list, a few at a time. */
 export function* inParts<T>(all: T[], atOnce: number): Generator<T[]> {
 	for (let from = 0; from < all.length; from += atOnce) yield all.slice(from, from + atOnce);

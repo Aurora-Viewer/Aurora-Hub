@@ -827,6 +827,9 @@ page there; videos; a first translation by the AI; comments and figures.
 - The hub keeps the app's key locked, with a key that is on the server and never in the database.
 - What a webhook says is never taken as it is: the hub asks GitHub how things are now. A call that
   comes late or twice then changes nothing. Several calls in a row make one question.
+- GitHub limits how much it is asked. After a call, the hub looks only at what moved: one question tells
+  which issues did, themselves or by a pull request that closes them, and it asks in detail about those
+  alone. The check every 10 minutes looks at everything.
 - Security advisories and private reports never go through the hub.
 - When GitHub does not answer, the hub keeps working and says how old the status is.
 

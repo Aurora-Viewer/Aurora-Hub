@@ -8,6 +8,7 @@ import { listened, readConnection, readMeans } from '#lib/server/github/connecti
 import { LINKS_FROM, linkingOf } from '#lib/server/github/state.ts';
 import { hurry } from '#lib/server/github/watch.ts';
 import { signedIn } from '#lib/server/guard.ts';
+import { canHold } from '#lib/work.ts';
 import type { RequestHandler } from './$types';
 
 // GitHub sends them back here with a word that says which account is theirs.
@@ -34,7 +35,7 @@ export const GET: RequestHandler = async (event) => {
 			console.error('Linking a GitHub account:', problem);
 		}
 	}
-	// Their pull requests are there when they look.
-	if (came === 'linked') hurry();
+	// Their pull requests are there when they look, and what GitHub says they work on.
+	if (came === 'linked') hurry(true, canHold(person.role));
 	redirect(303, back(came));
 };

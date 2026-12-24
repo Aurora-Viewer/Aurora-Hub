@@ -14,7 +14,7 @@ import {
 	type Connection,
 	type Means
 } from './github/connection.ts';
-import { followGitHub } from './github/follow.ts';
+import { followGitHub, followWhatMoved } from './github/follow.ts';
 import { dropPasses, hasPass, unlinkAccount } from './github/pass.ts';
 import {
 	pretendAccounts,
@@ -173,6 +173,42 @@ describe('pull requests on the hub', () => {
 		expect(await db.$count(pull)).toBe(1);
 		await follow(later(31 * 24 * 60));
 		expect(await db.$count(pull)).toBe(0);
+	});
+
+	it('are asked about again only when something is new', async () => {
+		const by = numberOf('nova');
+		const all = Array.from({ length: 30 }, () => pretendPull(by));
+		const [one, other] = all as [(typeof all)[number], (typeof all)[number]];
+		let minutes = 0;
+		/** Those asked about in detail, at a look some minutes later. */
+		const quick = async () => {
+			asked = [];
+			minutes += 5;
+			await followWhatMoved(db, means, () => later(minutes));
+			const bodies = asked.map(({ body }) => body ?? '').join();
+			return [...bodies.matchAll(/ pullRequest\(number: (\d+)\)/g)].map(([, of]) => Number(of));
+		};
+		expect(await quick()).toHaveLength(30);
+		expect(await quick()).toEqual([]);
+		// The list of the open ones, and nothing else.
+		expect(asked.filter(({ path }) => path === '/graphql')).toHaveLength(1);
+
+		// GitHub does not say that they moved.
+		one.checks = [{ __typename: 'CheckRun', conclusion: null, isRequired: true }];
+		one.queued = true;
+		other.mergeable = 'CONFLICTING';
+		expect(await quick()).toEqual([one.number, other.number]);
+		one.queued = false;
+		expect(await quick()).toEqual([one.number]);
+		expect(await quick()).toEqual([one.number]);
+		one.checks = [{ __typename: 'CheckRun', conclusion: 'SUCCESS', isRequired: true }];
+		expect(await quick()).toEqual([one.number]);
+		expect(await step(one.number)).toBe('ready');
+		expect(await quick()).toEqual([]);
+
+		Object.assign(one, { state: 'MERGED', endedAt: new Date().toISOString() });
+		expect(await quick()).toEqual([one.number]);
+		expect(await step(one.number)).toBe('merged');
 	});
 
 	it('are for the founders when they touch some files', async () => {

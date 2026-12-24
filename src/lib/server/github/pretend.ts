@@ -124,6 +124,48 @@ pretendPull(7, {
 	body: '## How to test\nNot applicable.\n'
 });
 
+/** When each thing moved, as GitHub says it: to the second. Anyone here changes them as they like. */
+const moves = new Map<string, { as: string; at: string }>();
+function movedAt(name: string, one: object): string {
+	const as = JSON.stringify(one);
+	const had = moves.get(name);
+	if (had?.as === as) return had.at;
+	const at = new Date().toISOString().replace(/\.\d+/, '');
+	moves.set(name, { as, at });
+	return at;
+}
+
+/** A pull request does not move there when its checks end, nor when another one brings a conflict. */
+const pullMovedAt = (one: Pull) =>
+	movedAt(`pull request ${String(one.number)}`, { ...one, checks: [], mergeable: '', queued: '' });
+
+const newest = <T extends { updatedAt: string }>(all: T[], most: number): T[] =>
+	all.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, most);
+
+/** What moved lately. An issue does not move there when the changes that close it do. */
+const lately = () => ({
+	issues: {
+		nodes: newest(
+			[...pretendIssues.values()].map((one) => ({
+				number: one.number,
+				updatedAt: movedAt(`issue ${String(one.number)}`, { ...one, pulls: [] })
+			})),
+			100
+		)
+	},
+	pullRequests: {
+		nodes: newest(
+			[...pretendIssues.values()].flatMap(({ number, pulls = [] }) =>
+				pulls.map((one, index) => ({
+					updatedAt: movedAt(`change ${String(index)} of ${String(number)}`, one),
+					closingIssuesReferences: { nodes: [{ number }] }
+				}))
+			),
+			50
+		)
+	}
+});
+
 const authorOf = (id: number) => ({ login: pretendAccounts.get(id) ?? 'someone', databaseId: id });
 
 /** What GitHub tells of one. */
@@ -291,7 +333,13 @@ const ANSWERS: [
 				pullRequests: {
 					nodes: [...pretendPulls.values()]
 						.filter(({ state }) => state === 'OPEN')
-						.map(({ number, by }) => ({ number, author: authorOf(by) })),
+						.map((one) => ({
+							number: one.number,
+							updatedAt: pullMovedAt(one),
+							isInMergeQueue: one.queued,
+							mergeable: one.mergeable,
+							author: authorOf(one.by)
+						})),
 					pageInfo: { hasNextPage: false, endCursor: null }
 				}
 			};
@@ -320,7 +368,11 @@ const ANSWERS: [
 					return [name, isThere ? { oid: 'owners', text: OWNERS } : null] as const;
 				})
 			];
-			const repository = { ...Object.fromEntries([...found, ...others]), ...list };
+			const repository = {
+				...Object.fromEntries([...found, ...others]),
+				...list,
+				...(query.includes('closingIssuesReferences') && lately())
+			};
 			return answer(200, { data: { repository } });
 		}
 	],
