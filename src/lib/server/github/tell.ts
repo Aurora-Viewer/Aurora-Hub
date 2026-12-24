@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from 'dri
 import { COLUMNS, isTaskOver } from '../../tasks.ts';
 import { HOLDERS, TO_DO } from '../../work.ts';
 import { readTranslated } from '../ai/english.ts';
+import { votesOf } from '../board.ts';
 import type { Database } from '../db/index.ts';
 import {
 	epic,
@@ -16,8 +17,7 @@ import {
 	postLabel,
 	postStep,
 	task,
-	taskLabel,
-	vote
+	taskLabel
 } from '../db/schema.ts';
 import { readLabelNames } from '../labels.ts';
 import { asTyped } from '../posting.ts';
@@ -48,17 +48,17 @@ async function readPost(db: Database, id: number): Promise<ToTell | undefined> {
 			body: post.body,
 			steps: post.steps,
 			viewer: post.viewer,
-			why: post.why
+			why: post.why,
+			votes: votesOf()
 		})
 		.from(post)
 		.where(eq(post.id, id));
 	if (!found) return undefined;
-	const [votes, pictures, translated] = await Promise.all([
-		db.$count(vote, eq(vote.postId, id)),
+	const [pictures, translated] = await Promise.all([
 		db.$count(picture, eq(picture.postId, id)),
 		readTranslated(db, [id])
 	]);
-	return { of: 'post', ...found, votes, pictures, english: translated.get(id) };
+	return { of: 'post', ...found, pictures, english: translated.get(id) };
 }
 
 async function readTask(db: Database, id: number, project: string): Promise<ToTell | undefined> {

@@ -1,4 +1,4 @@
-import type { Kind } from './board.ts';
+import type { Kind, Signed } from './board.ts';
 import { can, leads, type Holder, type Role } from './roles.ts';
 
 // What moderators decide (docs/SPEC.md, section 7.1), shared by the pages and the server.
@@ -75,6 +75,8 @@ export interface Decided {
 	post: { id: number; title: string };
 	/** The post it was merged into, or kept apart from. */
 	other: { id: number; title: string } | null;
+	/** What came from the boards before the hub has nobody to tell, nor does a deleted account. */
+	hasAuthor: boolean;
 	/** Who wrote what was hidden or refused, when they can be blocked for it. */
 	writer: { username: string; commentId: number | null } | null;
 }
@@ -88,11 +90,10 @@ export interface Answered {
 }
 
 /** A post that was merged into another one. */
-export interface MergedPost {
+export interface MergedPost extends Signed {
 	id: number;
 	kind: Kind;
 	title: string;
-	author: string | null;
 	createdAt: Date;
 	/** The merge, for whoever may still undo it. */
 	undo: number | null;

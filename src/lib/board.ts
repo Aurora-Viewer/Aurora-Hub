@@ -36,6 +36,14 @@ export type Source = (typeof SOURCES)[number];
 /** Who signs what came with the import: the board it was on, or the team. */
 export type Origin = Source | 'team';
 
+/** Whose words a post or a comment is. */
+export interface Signed {
+	/** Their name in Second Life. */
+	author: string | null;
+	/** Who signs without one. Nobody does once an account is deleted. */
+	origin: Origin | null;
+}
+
 export const SORTS = ['popular', 'new', 'fixed'] as const;
 export type Sort = (typeof SORTS)[number];
 
@@ -83,10 +91,8 @@ export const PICTURE_SIZES = ['large', 'small', 'blurred'] as const;
 export type PictureSize = (typeof PICTURE_SIZES)[number];
 
 /** One comment, as its reader sees it. */
-export interface CommentRow {
+export interface CommentRow extends Signed {
 	id: number;
-	/** Their name in Second Life, or nothing once their account is deleted. */
-	author: string | null;
 	/** Their agent wrote it: the name of its token. */
 	via: string | null;
 	/** Their photo: /photos/[id]. */

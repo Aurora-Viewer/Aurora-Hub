@@ -22,6 +22,7 @@ import type { Database } from './db/index.ts';
 import { block, comment, person, post } from './db/schema.ts';
 import type { Person } from './sign-in/sessions.ts';
 import { fingerprint } from './sign-in/secret.ts';
+import { isFromTeam } from './signed.ts';
 
 // Someone who only reads for a while (docs/SPEC.md, section 7.1). They stay signed in: they read why on
 // top of every page, and can write to the team about it. Deleting the account does not end it.
@@ -64,17 +65,17 @@ async function readWriter(db: Database, by: By, wrote: Wrote) {
 	const [found] =
 		'comment' in wrote
 			? await db
-					.select(writer)
+					.select({ ...writer, byTeam: comment.byTeam })
 					.from(comment)
 					.innerJoin(post, eq(post.id, comment.postId))
 					.innerJoin(person, eq(person.id, comment.authorId))
 					.where(eq(comment.id, wrote.comment))
 			: await db
-					.select(writer)
+					.select({ ...writer, byTeam: post.byTeam })
 					.from(post)
 					.innerJoin(person, eq(person.id, post.authorId))
 					.where(eq(post.id, wrote.post));
-	const about = found && { mine: found.id === by.id, fromTeam: isTeam(found.role) };
+	const about = found && { mine: found.id === by.id, fromTeam: isFromTeam(found) };
 	return about && mayBlock(by, about) ? found : undefined;
 }
 

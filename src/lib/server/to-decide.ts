@@ -1,11 +1,11 @@
 import {
 	and,
 	asc,
-	count,
 	desc,
 	eq,
 	exists,
 	gt,
+	gte,
 	inArray,
 	isNotNull,
 	isNull,
@@ -14,14 +14,14 @@ import {
 	sql
 } from 'drizzle-orm';
 import { mayHide } from '../moderation.ts';
-import { isTeam } from '../roles.ts';
-import { isSaid, isShown } from './board.ts';
+import { isSaid, isShown, votesOf } from './board.ts';
 import type { Database } from './db/index.ts';
 import { aiLook, comment, decision, issue, person, picture, post, vote } from './db/schema.ts';
 import { readPlace } from './github/connection.ts';
 import { isOrWillBeOpen } from './github/issues.ts';
 import { readSettings } from './settings.ts';
 import type { Person } from './sign-in/sessions.ts';
+import { isFromTeam } from './signed.ts';
 
 // What the moderation queue asks about posts (docs/SPEC.md, sections 5.6, 5.7 and 6): what the AI saw,
 // then what whoever decides about posts has to say.
@@ -60,7 +60,8 @@ export async function readSpam(
 			title: post.title,
 			why: sql<string>`${aiLook.spam}`,
 			authorId: post.authorId,
-			role: person.role
+			role: person.role,
+			byTeam: post.byTeam
 		})
 		.from(aiLook)
 		.innerJoin(post, eq(post.id, aiLook.postId))
@@ -74,9 +75,7 @@ export async function readSpam(
 		)
 		.orderBy(asc(post.id));
 	return found
-		.filter(({ authorId, role }) =>
-			mayHide(who, { mine: authorId === who.id, fromTeam: isTeam(role ?? undefined) })
-		)
+		.filter((one) => mayHide(who, { mine: one.authorId === who.id, fromTeam: isFromTeam(one) }))
 		.map(({ id, title, why }) => ({ id, title, why }));
 }
 
@@ -121,7 +120,8 @@ export function readUnexplained(db: Database): Promise<ToDecide[]> {
 
 /**
  * As many residents want it as the founders ask for, and nobody said yes or no yet. The one with the
- * most votes comes first. After "Not yet", it takes as many votes again.
+ * most votes comes first. After "Not yet", it takes as many votes again: those it had on the board it
+ * came from are not new, but those of a post that was merged into it since are.
  */
 export async function readReady(db: Database): Promise<ToDecide[]> {
 	if (!(await readPlace(db))) return [];
@@ -135,10 +135,22 @@ export async function readReady(db: Database): Promise<ToDecide[]> {
 		.where(and(eq(decision.what, 'not-yet'), isNull(decision.undoneAt)))
 		.groupBy(decision.postId)
 		.as('put_off');
+	const came = and(eq(vote.postId, post.id), gt(vote.createdAt, putOff.at));
+	const joined = and(
+		eq(decision.what, 'merge'),
+		eq(decision.otherId, post.id),
+		isNull(decision.undoneAt),
+		gt(decision.createdAt, putOff.at)
+	);
+	const votes = sql`case when ${isNull(putOff.at)} then ${votesOf()} else (
+		(select count(*) from ${vote} where ${came})
+		+ (select coalesce(sum(gone.old_votes), 0)
+			from ${decision} join ${post} as gone on gone.id = ${decision.postId}
+			where ${joined})
+	) end`;
 	return db
 		.select({ id: post.id, title: post.title })
 		.from(post)
-		.innerJoin(vote, eq(vote.postId, post.id))
 		.leftJoin(putOff, eq(putOff.postId, post.id))
 		.leftJoin(issue, eq(issue.postId, post.id))
 		.where(
@@ -146,10 +158,8 @@ export async function readReady(db: Database): Promise<ToDecide[]> {
 				isShown,
 				inArray(post.status, ['new', 'review']),
 				not(sql`coalesce(${isOrWillBeOpen}, false)`),
-				gt(vote.createdAt, sql`coalesce(${putOff.at}, '-infinity')`)
+				gte(votes, enough)
 			)
 		)
-		.groupBy(post.id)
-		.having(sql`count(*) >= ${enough}`)
-		.orderBy(desc(count()), asc(post.id));
+		.orderBy(desc(votes), asc(post.id));
 }

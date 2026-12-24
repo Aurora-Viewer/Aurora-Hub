@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { and, eq, ne } from 'drizzle-orm';
 import type { LinkingCame } from '../../github.ts';
+import { giveBackWritten } from '../brought.ts';
 import type { Database } from '../db/index.ts';
 import { githubAccount, issue } from '../db/schema.ts';
 import { HourlyLimit } from '../limit.ts';
@@ -153,11 +154,12 @@ function keepAccount(
 		// The same one again keeps what the hub knows of its pull requests.
 		if (had?.id === id) {
 			await step.update(githubAccount).set({ login, keys }).where(eq(githubAccount.personId, me));
-			return 'linked';
+		} else {
+			await forgetAccount(step, me);
+			const made = { personId: me, githubId: id, login, keys, createdAt: now };
+			await step.insert(githubAccount).values({ ...made, readAt: now });
 		}
-		await forgetAccount(step, me);
-		const made = { personId: me, githubId: id, login, keys, createdAt: now };
-		await step.insert(githubAccount).values({ ...made, readAt: now });
+		await giveBackWritten(step, me, id, now);
 		return 'linked';
 	});
 }
