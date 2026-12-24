@@ -123,6 +123,9 @@ what_changes`, read the SQL it writes, and commit both. Never edit a change that
   pull request. npm refuses a version younger than 3 days: do not go around it.
 - **Tests**: a rule has a unit test, a step someone takes has a browser test. A bug gets the test
   that would have caught it.
+- **An `$effect` that reads `data`, or a prop made from it, runs again every ten seconds**: the bell
+  gives each page its data again, and a timer or a question in it starts over. Read a `$derived` of
+  the value it needs, as in `ImportedSetting.svelte`. `lookForNews` of `e2e/open.ts` tests it.
 
 ## Svelte
 
