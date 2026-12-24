@@ -308,6 +308,20 @@ export function settingsAddress(page: 'general' | 'activity', rows = 0): Resolve
 	);
 }
 
+/** Where a founder brings what the boards before the hub had. */
+export const importAddress = (): ResolvedPathname => resolve('/settings/import');
+
+/** Where its page sends the posts, an article, and a picture with where it goes. */
+export const sendAddresses = {
+	posts: resolve('/settings/import/posts'),
+	article: resolve('/settings/import/article'),
+	picture: (at: Record<string, string>) =>
+		resolve(`/settings/import/picture?${String(new URLSearchParams(at))}`)
+};
+
+/** The switch of the maintenance. */
+export const maintenanceAddress = (): ResolvedPathname => resolve('/settings#read-only-title');
+
 /** The settings, once back from GitHub, and how it went. */
 export const backFromGitHub = (came: GitHubCame): ResolvedPathname =>
 	resolve(`/settings?github=${came}#github-title`);

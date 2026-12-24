@@ -4,6 +4,7 @@
 	import { tick } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
+	import { importAddress } from '#lib/address.ts';
 	import ChoiceMenu from '#lib/components/ChoiceMenu.svelte';
 	import Online from '#lib/components/Online.svelte';
 	import SettingRow from '#lib/components/SettingRow.svelte';
@@ -146,6 +147,11 @@
 			undone={!!freeze?.undone}
 			{send}
 		/>
+		<SettingRow id="import" title={i18n.t.importing.row} hint={i18n.t.importing.rowHint}>
+			{#snippet control()}
+				<a class="text-link" href={importAddress()}>{i18n.t.importing.open}</a>
+			{/snippet}
+		</SettingRow>
 	</section>
 
 	<section aria-labelledby="around-title">

@@ -107,6 +107,8 @@
 				return work.log.taking(deed.on);
 			case 'blog':
 				return i18n.t.blog.log[deed.did];
+			case 'import':
+				return i18n.t.importing.log[deed.did](deed.count, deed.changed);
 			case 'crash': {
 				const { log } = i18n.t.crashes;
 				if (deed.what === 'linked') return log.linked(deed.problem);

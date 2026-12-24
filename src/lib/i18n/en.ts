@@ -1,9 +1,10 @@
 import type { BlogChange, LabelChange } from '../activity.ts';
 import type { BlogKind, BlogRefusal, BlogState } from '../blog.ts';
-import type { Kind, Status } from '../board.ts';
+import type { Kind, Source, Status } from '../board.ts';
 import type { EventKind, WrongField } from '../calendar.ts';
 import type { Common, Counted, CrashAsk, CrashKind } from '../crashes.ts';
 import type { Mark } from '../progress.ts';
+import type { NotBrought } from '../importing.ts';
 import type { Repeat, RhythmName, Unit } from '../repeat.ts';
 import type { Role, Switched } from '../roles.ts';
 import type { SettingName } from '../settings.ts';
@@ -1278,6 +1279,116 @@ export const en = {
 				stopped: (label) => `“${label}” waits during a bugfix freeze`
 			} satisfies Record<LabelChange, (label: string) => string>
 		}
+	},
+
+	/** What the boards before the hub had: src/routes/settings/import. */
+	importing: {
+		title: 'Import',
+		/** The way there, in the settings. */
+		row: 'Boards before the hub',
+		rowHint: 'Brings here what people wrote on Fider and on GitHub.',
+		open: 'Import',
+		intro:
+			'Brings here what people wrote on Fider and on GitHub: the posts, their comments and their pictures. The articles of the former site go to the blog. Nobody gets news of it, and nothing changes on GitHub.',
+		hubOpen: 'Not while the hub is open',
+		hubOpenText:
+			'An import needs a maintenance, so that nobody writes in the middle of it. Turn on the read-only mode first, then come back.',
+		toSwitch: 'Go to the switch',
+		noScript: 'This page needs JavaScript: it is your browser that reads the folder.',
+
+		choose: 'Choose the folder',
+		chooseOther: 'Choose another folder',
+		chooseHint:
+			'The one the script made, with posts.json in it. Your browser may speak of sending it: nothing leaves before you press Import.',
+		reading: 'Reading the folder…',
+		wrong: {
+			none: 'There is no posts.json in this folder. Choose the one the script made.',
+			unreadable: 'posts.json can’t be read. Make the folder again with the script, then choose it.'
+		},
+		found: 'In this folder',
+		ideas: 'Ideas',
+		problems: 'Problems',
+		comments: 'Comments',
+		articles: 'Articles for the blog',
+		pictures: 'Pictures',
+		here: (count: number, all: boolean) =>
+			all
+				? 'All these posts are on the hub already. Only what changed since will follow.'
+				: `${plural(count, 'post is', 'posts are')} on the hub already. Only what changed there since will follow.`,
+		noLink: (project: string) =>
+			`The hub isn’t connected to ${project} on GitHub: the posts from there come without the link to their issue.`,
+		start: 'Import',
+
+		doing: {
+			posts: (done: number, all: number) =>
+				`Importing the posts: ${number.format(done)} of ${number.format(all)}`,
+			pictures: (done: number, all: number) =>
+				`Importing the pictures: ${number.format(done)} of ${number.format(all)}`
+		},
+		again: 'The hub doesn’t answer. Trying again…',
+		stop: 'Stop',
+		stopping: 'Stopping…',
+		stopped: 'Stopped. What came so far is kept.',
+		silent: 'The hub doesn’t answer any more. What came so far is kept: go on in a moment.',
+		goOn: 'Go on',
+		canLeave: 'If you close this page, choose the same folder again later: it goes on from there.',
+		bar: 'How far the import is',
+
+		done: 'The import is done.',
+		nothingNew: 'Everything in this folder was here already.',
+		added: (count: number) => `${plural(count, 'post', 'posts')} added`,
+		changed: (count: number) => `${plural(count, 'post', 'posts')} brought up to date`,
+		addedArticles: (count: number) => `${plural(count, 'article', 'articles')} added to the blog`,
+		toBlog: 'See the blog',
+		addedPictures: (count: number) => `${plural(count, 'picture', 'pictures')} added`,
+		failed: (count: number) => `${plural(count, 'thing', 'things')} can’t come`,
+		sources: { fider: 'Fider', github: 'GitHub' } satisfies Record<Source, string>,
+		article: (slug: string) => `The article ${slug}`,
+		noName: 'One without a number',
+		/** One that did not come: "Fider #1229, a picture". */
+		pictureOf: (name: string) => `${name}, a picture`,
+		why: {
+			unreadable: 'something in it isn’t as it should be',
+			'no-reason': 'not planned, but no reason is given',
+			long: 'too long',
+			date: 'its date can’t be right',
+			pictures: 'too many pictures',
+			failed: 'the hub couldn’t keep it',
+			missing: 'its file isn’t in the folder',
+			'no-picture': 'not a picture the hub can read'
+		} satisfies Record<NotBrought | 'missing' | 'no-picture', string>,
+
+		back: 'Start again',
+		backHint: 'Removes the imported posts, to import them again. The articles of the blog stay.',
+		noneLeft: 'Nothing imported is left to remove.',
+		stay: (count: number) =>
+			`${plural(count, 'imported post stays', 'imported posts stay')}: someone got something they wrote back, or voted, wrote, decided or worked on ${count === 1 ? 'it' : 'them'} here since.`,
+		remove: 'Remove what was imported',
+		ask: (count: number) =>
+			`Remove ${plural(count, 'post', 'posts')}, with all the comments and pictures on ${count === 1 ? 'it' : 'them'}? This can’t be undone. Nothing changes on GitHub.`,
+		yes: 'Yes, remove them',
+		cancel: 'Cancel',
+		removing: (done: number, all: number) =>
+			`Removing: ${number.format(done)} of ${number.format(all)}`,
+		removed: (count: number) => `${plural(count, 'post', 'posts')} removed.`,
+
+		/** In the activity log. */
+		log: {
+			brought: (added: number, changed: number) => {
+				if (added === 0)
+					return `Brought ${plural(changed, 'imported post', 'imported posts')} up to date`;
+				const more = changed ? `, and brought ${number.format(changed)} up to date` : '';
+				return `Imported ${plural(added, 'post', 'posts')}${more}`;
+			},
+			articles: (count: number) =>
+				`Imported ${plural(count, 'article', 'articles')} of the former site`,
+			'taken-back': (count: number) => `Removed ${plural(count, 'imported post', 'imported posts')}`
+		},
+
+		/** An old address that leads nowhere. */
+		lost: (name: string) => `${name} isn’t on the hub.`,
+		lostText:
+			'It didn’t come here with the others, or the team hid it. Try a search: someone may have written the same thing.'
 	},
 
 	/** Report a problem or suggest an idea: src/routes/post. */

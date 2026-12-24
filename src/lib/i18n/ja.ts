@@ -1191,6 +1191,108 @@ export const ja: Messages = {
 		}
 	},
 
+	importing: {
+		title: 'インポート',
+		row: 'ハブの前の掲示板',
+		rowHint: 'Fider と GitHub に書かれたものを、ここに移します。',
+		open: 'インポート',
+		intro:
+			'Fider と GitHub に書かれた投稿、コメント、画像を、ここに移します。以前のサイトの記事はブログに入ります。だれにもお知らせは届かず、GitHub は何も変わりません。',
+		hubOpen: 'ハブを公開している間はできません',
+		hubOpenText:
+			'途中でだれかが書き込まないように、インポートはメンテナンス中に行います。先に閲覧のみをオンにしてから、戻ってきてください。',
+		toSwitch: 'スイッチへ',
+		noScript: 'このページには JavaScript が必要です。フォルダーはブラウザーが読み取ります。',
+
+		choose: 'フォルダーを選ぶ',
+		chooseOther: '別のフォルダーを選ぶ',
+		chooseHint:
+			'スクリプトが作った、posts.json のあるフォルダーです。ブラウザーに「アップロード」と表示されても、「インポート」を押すまで何も送りません。',
+		reading: 'フォルダーを読み取り中…',
+		wrong: {
+			none: 'このフォルダーに posts.json がありません。スクリプトが作ったフォルダーを選んでください。',
+			unreadable:
+				'posts.json を読み取れません。スクリプトでフォルダーを作り直してから、選んでください。'
+		},
+		found: 'このフォルダーの中身',
+		ideas: 'アイデア',
+		problems: '不具合',
+		comments: 'コメント',
+		articles: 'ブログの記事',
+		pictures: '画像',
+		here: (count, all) =>
+			all
+				? 'すべての投稿がすでにハブにあります。その後に変わったところだけを反映します。'
+				: `${cases(count)}の投稿はすでにハブにあります。その後に変わったところだけを反映します。`,
+		noLink: (project) =>
+			`ハブは GitHub の ${project} に接続していません。GitHub からの投稿には、issue へのリンクが付きません。`,
+		start: 'インポート',
+
+		doing: {
+			posts: (done, all) => `投稿をインポート中：${number.format(done)} / ${number.format(all)}`,
+			pictures: (done, all) => `画像をインポート中：${number.format(done)} / ${number.format(all)}`
+		},
+		again: 'ハブが応答しません。もう一度試しています…',
+		stop: '止める',
+		stopping: '止めています…',
+		stopped: '止めました。ここまでの分は残っています。',
+		silent:
+			'ハブが応答しなくなりました。ここまでの分は残っています。少し待ってから続けてください。',
+		goOn: '続ける',
+		canLeave: 'このページを閉じても、後で同じフォルダーを選べば、続きから始まります。',
+		bar: 'インポートの進み具合',
+
+		done: 'インポートが終わりました。',
+		nothingNew: 'このフォルダーの中身は、すべてすでにありました。',
+		added: (count) => `${cases(count)}の投稿を追加`,
+		changed: (count) => `${cases(count)}の投稿を更新`,
+		addedArticles: (count) => `${cases(count)}の記事をブログに追加`,
+		toBlog: 'ブログを見る',
+		addedPictures: (count) => `${number.format(count)}枚の画像を追加`,
+		failed: (count) => `${cases(count)}は移せません`,
+		sources: { fider: 'Fider', github: 'GitHub' },
+		article: (slug) => `記事 ${slug}`,
+		noName: '番号のない投稿',
+		pictureOf: (name) => `${name} の画像`,
+		why: {
+			unreadable: '正しくないところがあります',
+			'no-reason': '「対応予定なし」の理由がありません',
+			long: '長すぎます',
+			date: '日付が正しくありません',
+			pictures: '画像が多すぎます',
+			failed: 'ハブが保存できませんでした',
+			missing: 'ファイルがフォルダーにありません',
+			'no-picture': 'ハブが読み取れる画像ではありません'
+		},
+
+		back: 'やり直す',
+		backHint:
+			'インポートした投稿を削除して、もう一度インポートできるようにします。ブログの記事は残ります。',
+		noneLeft: '削除できるインポート済みの投稿はありません。',
+		stay: (count) =>
+			`インポートした${cases(count)}の投稿は残ります。その後、ここでだれかが自分の書いたものを取り戻したか、投票、書き込み、判断、作業をしたためです。`,
+		remove: 'インポートしたものを削除',
+		ask: (count) =>
+			`${cases(count)}の投稿を、コメントと画像もすべて含めて削除しますか？元に戻せません。GitHub は何も変わりません。`,
+		yes: 'はい、削除します',
+		cancel: 'キャンセル',
+		removing: (done, all) => `削除中：${number.format(done)} / ${number.format(all)}`,
+		removed: (count) => `${cases(count)}の投稿を削除しました。`,
+
+		log: {
+			brought: (added, changed) => {
+				if (added === 0) return `インポートした${cases(changed)}の投稿を更新`;
+				return `${cases(added)}の投稿をインポート${changed ? `、${cases(changed)}を更新` : ''}`;
+			},
+			articles: (count) => `以前のサイトの${cases(count)}の記事をインポート`,
+			'taken-back': (count) => `インポートした${cases(count)}の投稿を削除`
+		},
+
+		lost: (name) => `${name} はハブにありません。`,
+		lostText:
+			'ほかの投稿と一緒に移されなかったか、チームが非表示にしました。検索してみてください。だれかが同じことを書いているかもしれません。'
+	},
+
 	posting: {
 		step: (step) => `ステップ ${String(step)} / 2`,
 		kind: '何を投稿しますか？',

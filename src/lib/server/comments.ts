@@ -10,6 +10,7 @@ import {
 	ne,
 	notInArray,
 	or,
+	sql,
 	type SQL
 } from 'drizzle-orm';
 import {
@@ -283,7 +284,34 @@ export async function setHelped(
 
 /** Nobody sees them any more, not even their author. */
 export async function eraseRemovedComments(db: Database, now: Date): Promise<void> {
-	await db.delete(comment).where(lte(comment.removedAt, new Date(now.getTime() - REMOVED_LASTS)));
+	await eraseComments(db, lte(comment.removedAt, new Date(now.getTime() - REMOVED_LASTS)), now);
+}
+
+/**
+ * Erases some comments. One that came with the import leaves an empty row with its number there:
+ * without it, the next import would bring the comment back.
+ */
+export async function eraseComments(
+	db: Database,
+	which: SQL | undefined,
+	now: Date
+): Promise<void> {
+	await db.delete(comment).where(and(which, isNull(comment.sourceNumber)));
+	const ids = db.select({ id: comment.id }).from(comment).where(which);
+	await db.delete(picture).where(inArray(picture.commentId, ids));
+	await db
+		.update(comment)
+		.set({
+			body: '',
+			authorId: null,
+			sourceAccount: null,
+			via: null,
+			answerTo: null,
+			hiddenAt: null,
+			helpedAt: null,
+			removedAt: sql`coalesce(${comment.removedAt}, ${now.toISOString()})`
+		})
+		.where(and(which, or(ne(comment.body, ''), isNotNull(comment.authorId))));
 }
 
 /** Someone changes their own comments only, whatever the page asks. */
