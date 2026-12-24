@@ -92,7 +92,8 @@ export function readLook(answer: unknown, from: Texts, pictures: number): Look |
 
 /**
  * The oldest post whose turn it is. One that waited for a moderator has its turn once it is published,
- * one that its author changed has it again, and one that is hidden has none.
+ * one that its author changed has it again, and one that is hidden has none. Those of the import have
+ * none by themselves: they are many, and each look costs something.
  */
 async function readNext(db: Database, now: Date) {
 	const ago = (time: number) => new Date(now.getTime() - time);
@@ -125,7 +126,15 @@ async function readNext(db: Database, now: Date) {
 		})
 		.from(post)
 		.leftJoin(aiLook, eq(aiLook.postId, post.id))
-		.where(and(isShown, isNew, or(isNull(aiLook.lookedAt), isNull(aiLook.comparedAt)), mayTry))
+		.where(
+			and(
+				isShown,
+				isNull(post.source),
+				isNew,
+				or(isNull(aiLook.lookedAt), isNull(aiLook.comparedAt)),
+				mayTry
+			)
+		)
 		.orderBy(asc(post.id))
 		.limit(1);
 	return found;

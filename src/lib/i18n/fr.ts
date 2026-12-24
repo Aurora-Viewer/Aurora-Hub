@@ -1210,6 +1210,112 @@ export const fr: Messages = {
 		}
 	},
 
+	importing: {
+		title: 'Import',
+		row: 'Les tableaux d’avant le hub',
+		rowHint: 'Amène ici ce que les gens ont écrit sur Fider et sur GitHub.',
+		open: 'Importer',
+		intro:
+			'Amène ici ce que les gens ont écrit sur Fider et sur GitHub\u00a0: les sujets, leurs commentaires et leurs images. Les articles de l’ancien site vont dans le blog. Personne n’en reçoit de nouvelle, et rien ne change sur GitHub.',
+		hubOpen: 'Pas pendant que le hub est ouvert',
+		hubOpenText:
+			'Un import demande une maintenance, pour que personne n’écrive au milieu. Activez d’abord la lecture seule, puis revenez.',
+		toSwitch: 'Aller à l’interrupteur',
+		noScript: 'Cette page a besoin de JavaScript\u00a0: c’est votre navigateur qui lit le dossier.',
+
+		choose: 'Choisir le dossier',
+		chooseOther: 'Choisir un autre dossier',
+		chooseHint:
+			'Celui que le script a fait, avec posts.json dedans. Votre navigateur parle peut-être de l’envoyer\u00a0: rien ne part avant que vous appuyiez sur Importer.',
+		reading: 'Lecture du dossier…',
+		wrong: {
+			none: 'Il n’y a pas de posts.json dans ce dossier. Choisissez celui que le script a fait.',
+			unreadable:
+				'Impossible de lire posts.json. Refaites le dossier avec le script, puis choisissez-le.'
+		},
+		found: 'Dans ce dossier',
+		ideas: 'Idées',
+		problems: 'Problèmes',
+		comments: 'Commentaires',
+		articles: 'Articles pour le blog',
+		pictures: 'Images',
+		here: (count, all) =>
+			all
+				? 'Tous ces sujets sont déjà sur le hub. Seul ce qui a changé depuis va suivre.'
+				: `${plural(count, 'sujet est', 'sujets sont')} déjà sur le hub. Seul ce qui y a changé depuis va suivre.`,
+		noLink: (project) =>
+			`Le hub n’est pas connecté à ${project} sur GitHub\u00a0: les sujets qui en viennent arrivent sans le lien vers leur issue.`,
+		start: 'Importer',
+
+		doing: {
+			posts: (done, all) =>
+				`Import des sujets\u00a0: ${number.format(done)} sur ${number.format(all)}`,
+			pictures: (done, all) =>
+				`Import des images\u00a0: ${number.format(done)} sur ${number.format(all)}`
+		},
+		again: 'Le hub ne répond pas. Nouvel essai…',
+		stop: 'Arrêter',
+		stopping: 'Arrêt en cours…',
+		stopped: 'Arrêté. Ce qui est déjà arrivé est gardé.',
+		silent:
+			'Le hub ne répond plus. Ce qui est déjà arrivé est gardé\u00a0: continuez dans un moment.',
+		goOn: 'Continuer',
+		canLeave:
+			'Si vous fermez cette page, choisissez le même dossier plus tard\u00a0: l’import reprend où il en était.',
+		bar: 'Où en est l’import',
+
+		done: 'L’import est terminé.',
+		nothingNew: 'Tout ce qu’il y a dans ce dossier était déjà là.',
+		added: (count) => plural(count, 'sujet ajouté', 'sujets ajoutés'),
+		changed: (count) => plural(count, 'sujet mis à jour', 'sujets mis à jour'),
+		addedArticles: (count) => plural(count, 'article ajouté au blog', 'articles ajoutés au blog'),
+		toBlog: 'Voir le blog',
+		addedPictures: (count) => plural(count, 'image ajoutée', 'images ajoutées'),
+		failed: (count) => plural(count, 'chose ne peut pas venir', 'choses ne peuvent pas venir'),
+		sources: { fider: 'Fider', github: 'GitHub' },
+		article: (slug) => `L’article ${slug}`,
+		noName: 'Un sujet sans numéro',
+		pictureOf: (name) => `${name}, une image`,
+		why: {
+			unreadable: 'quelque chose n’y est pas comme il faut',
+			'no-reason': 'pas prévu, mais sans raison',
+			long: 'trop long',
+			date: 'sa date ne peut pas être juste',
+			pictures: 'trop d’images',
+			failed: 'le hub n’a pas pu le garder',
+			missing: 'son fichier n’est pas dans le dossier',
+			'no-picture': 'pas une image que le hub sait lire'
+		},
+
+		back: 'Recommencer',
+		backHint: (count) =>
+			`Supprime ${count < 2 ? 'le sujet importé' : `les ${number.format(count)} sujets importés`}, pour refaire l’import. Les articles du blog restent.`,
+		stay: (count) =>
+			`${plural(count, 'sujet importé reste', 'sujets importés restent')}\u00a0: depuis, quelqu’un y a voté, écrit, décidé ou travaillé ici.`,
+		remove: 'Supprimer ce qui a été importé',
+		ask: (count) =>
+			`Supprimer ${plural(count, 'sujet', 'sujets')}, avec tous les commentaires et toutes les images\u202f? C’est définitif. Rien ne change sur GitHub.`,
+		yes: 'Oui, supprimer',
+		cancel: 'Annuler',
+		removing: (done, all) => `Suppression\u00a0: ${number.format(done)} sur ${number.format(all)}`,
+		removed: (count) => `${plural(count, 'sujet supprimé', 'sujets supprimés')}.`,
+
+		log: {
+			brought: (added, changed) => {
+				if (added === 0)
+					return `A mis à jour ${plural(changed, 'sujet importé', 'sujets importés')}`;
+				const more = changed ? `, et en a mis ${number.format(changed)} à jour` : '';
+				return `A importé ${plural(added, 'sujet', 'sujets')}${more}`;
+			},
+			articles: (count) => `A importé ${plural(count, 'article', 'articles')} de l’ancien site`,
+			'taken-back': (count) => `A supprimé ${plural(count, 'sujet importé', 'sujets importés')}`
+		},
+
+		lost: (name) => `${name} n’est pas sur le hub.`,
+		lostText:
+			'Il n’est pas venu ici avec les autres, ou l’équipe l’a masqué. Essayez une recherche\u00a0: quelqu’un a peut-être écrit la même chose.'
+	},
+
 	posting: {
 		step: (step) => `Étape ${String(step)} sur 2`,
 		kind: 'De quoi s’agit-il\u202f?',

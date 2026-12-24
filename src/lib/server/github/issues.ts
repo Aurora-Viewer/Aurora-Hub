@@ -62,17 +62,20 @@ export interface Given {
 	anyway?: boolean;
 }
 
-/** Gives a post, a task or an epic its issue. False when it already has one that is open. */
+/**
+ * Gives a post, a task or an epic its issue. False when it already has one that is open. Nobody gave it
+ * one that came with the import.
+ */
 export async function giveIssue(
 	step: Database,
 	subject: Subject,
-	by: Doer,
+	by: Doer | undefined,
 	{ project, number, anyway }: Given,
 	now: Date
 ): Promise<boolean> {
 	const [had] = await step.select().from(issue).where(isIts(subject));
 	if (had && had.project === project && willBeOpen(had)) return false;
-	const who = { personId: by.id, via: by.via ?? null, createdAt: now };
+	const who = { personId: by?.id ?? null, via: by?.via ?? null, createdAt: now };
 	if (had?.project === project && !number) {
 		// The one it had before is opened again.
 		const again = { wanted: 'open', refused: false, undone: false } as const;

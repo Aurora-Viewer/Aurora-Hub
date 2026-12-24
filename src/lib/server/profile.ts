@@ -16,6 +16,7 @@ import { collectBlocks, forgetBlocks } from './blocks.ts';
 import { isFollowed, isShown, readRows } from './board.ts';
 import { collectBlog, forgetInBlog } from './blog/posts.ts';
 import { collectEvents } from './calendar.ts';
+import { eraseComments } from './comments.ts';
 import type { Database } from './db/index.ts';
 import {
 	calendarEvent,
@@ -142,11 +143,11 @@ export async function deleteAccount(db: Database, me: string, now = new Date()):
 			.where(
 				and(isTheirs(me), inArray(post.hidden, ['held', 'rejected']), notInArray(post.id, hidLater))
 			);
-		await step
-			.delete(comment)
-			.where(
-				and(eq(comment.authorId, me), or(isNotNull(comment.removedAt), isNotNull(comment.hiddenAt)))
-			);
+		await eraseComments(
+			step,
+			and(eq(comment.authorId, me), or(isNotNull(comment.removedAt), isNotNull(comment.hiddenAt))),
+			now
+		);
 		await forgetInFeed(step, me);
 		await forgetBlocks(step, me, now);
 		await forgetInBlog(step, me);

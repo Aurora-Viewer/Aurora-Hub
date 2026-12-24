@@ -42,6 +42,9 @@ const newsFor = (me: string) => sql`(
 	from ${postStep} as step join told using (post_id)
 	where step.created_at > told.since and step.person_id is distinct from ${me}
 		and step.mark is distinct from 'approved'
+		-- What came with the import was said before the hub.
+		and (step.person_id is not null or step.by_github
+			or step.post_id not in (select id from ${post} where source is not null))
 	union all
 	select asked.post_id, asked.created_at, 'question', null, null, null, null
 	from ${comment} as asked join told using (post_id)

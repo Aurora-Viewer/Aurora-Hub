@@ -22,7 +22,8 @@ export const CHANGES = [
 	'label',
 	'feed',
 	'release',
-	'blog'
+	'blog',
+	'import'
 ] as const;
 
 /** A label of the team is new, is gone, or can start during a bugfix freeze or no more. */
@@ -38,6 +39,10 @@ export const BLOG_CHANGES = [
 	'deleted'
 ] as const;
 export type BlogChange = (typeof BLOG_CHANGES)[number];
+
+/** What an import did: posts came, articles came, or the posts were removed again. */
+export const IMPORTED = ['brought', 'articles', 'taken-back'] as const;
+export type Imported = (typeof IMPORTED)[number];
 
 interface PostNamed {
 	id: number;
@@ -101,6 +106,8 @@ export type Deed =
 	| { is: 'blog'; did: BlogChange; title: string; id: number; deleted: boolean; undone: boolean }
 	/** In the calendar. New without a before, gone without an after. */
 	| { is: 'release'; before: Date | null; after: Date | null; many: boolean }
+	/** How many came or were removed, and how many were brought up to date. */
+	| { is: 'import'; did: Imported; count: number; changed: number }
 	/** Who works on something, and whose work it was about. */
 	| ({ is: Work; username: string | null; undone: boolean } & WorkNamed)
 	| { is: 'task-made' | 'task-removed'; task: TaskNamed }
