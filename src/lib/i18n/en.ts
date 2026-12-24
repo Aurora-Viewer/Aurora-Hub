@@ -1335,7 +1335,7 @@ export const en = {
 		backHint: (count: number) =>
 			`Removes the ${plural(count, 'imported post', 'imported posts')}, to import them again. The articles of the blog stay.`,
 		stay: (count: number) =>
-			`${plural(count, 'imported post stays', 'imported posts stay')}: someone voted, wrote, decided or worked on ${count === 1 ? 'it' : 'them'} here since.`,
+			`${plural(count, 'imported post stays', 'imported posts stay')}: someone got something they wrote back, or voted, wrote, decided or worked on ${count === 1 ? 'it' : 'them'} here since.`,
 		remove: 'Remove what was imported',
 		ask: (count: number) =>
 			`Remove ${plural(count, 'post', 'posts')}, with all the comments and pictures on ${count === 1 ? 'it' : 'them'}? This can’t be undone. Nothing changes on GitHub.`,

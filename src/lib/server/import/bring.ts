@@ -2,8 +2,9 @@ import { and, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import type { BroughtComment, BroughtPost } from '../../import.ts';
 import { readBroughtPost, type Arrived, type Lacking } from '../../importing.ts';
 import { isOnTheWayOf } from '../board.ts';
+import { giveBackWritten } from '../brought.ts';
 import type { Database } from '../db/index.ts';
-import { comment, issue, picture, post, postStep } from '../db/schema.ts';
+import { comment, githubAccount, issue, picture, post, postStep } from '../db/schema.ts';
 import { readPlace } from '../github/connection.ts';
 import { giveIssue, isIts, whoHas } from '../github/issues.ts';
 import { everything } from '../posting.ts';
@@ -27,6 +28,7 @@ export async function bringPosts(
 	return whileClosed(db, async (step) => {
 		const connected = (await readPlace(step))?.project === project;
 		const arrived: Arrived[] = [];
+		const accounts = new Set<number>();
 		for (const given of posts) {
 			const read = readBroughtPost(given, now);
 			if ('refused' in read) {
@@ -43,11 +45,24 @@ export async function bringPosts(
 					return { is: 'refused', why: 'failed' };
 				})
 			);
+			for (const { account } of [read.read, ...read.read.comments]) {
+				if (account) accounts.add(account);
+			}
 		}
+		await giveBackToLinked(step, [...accounts], now);
 		const count = (is: Arrived['is']) => arrived.filter((one) => one.is === is).length;
 		await keepCount(step, by, 'brought', { count: count('new'), changed: count('changed') }, now);
 		return arrived;
 	});
+}
+
+/** Those who linked their GitHub account before it came get it back at once: they never link it again. */
+async function giveBackToLinked(step: Database, accounts: number[], now: Date): Promise<void> {
+	const linked = await step
+		.select({ who: githubAccount.personId, account: githubAccount.githubId })
+		.from(githubAccount)
+		.where(inArray(githubAccount.githubId, accounts));
+	for (const { who, account } of linked) await giveBackWritten(step, who, account, now);
 }
 
 async function bringPost(

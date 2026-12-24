@@ -296,25 +296,23 @@ export async function eraseComments(
 	which: SQL | undefined,
 	now: Date
 ): Promise<void> {
-	await db.transaction(async (step) => {
-		await step.delete(comment).where(and(which, isNull(comment.sourceNumber)));
-		const emptied = await step
-			.update(comment)
-			.set({
-				body: '',
-				authorId: null,
-				sourceAccount: null,
-				via: null,
-				answerTo: null,
-				hiddenAt: null,
-				helpedAt: null,
-				removedAt: sql`coalesce(${comment.removedAt}, ${now.toISOString()})`
-			})
-			.where(and(which, or(ne(comment.body, ''), isNotNull(comment.authorId))))
-			.returning({ id: comment.id });
-		const ids = emptied.map(({ id }) => id);
-		if (ids.length > 0) await step.delete(picture).where(inArray(picture.commentId, ids));
-	});
+	await db.delete(comment).where(and(which, isNull(comment.sourceNumber)));
+	const kept = and(which, or(ne(comment.body, ''), isNotNull(comment.authorId)));
+	const ids = db.select({ id: comment.id }).from(comment).where(kept);
+	await db.delete(picture).where(inArray(picture.commentId, ids));
+	await db
+		.update(comment)
+		.set({
+			body: '',
+			authorId: null,
+			sourceAccount: null,
+			via: null,
+			answerTo: null,
+			hiddenAt: null,
+			helpedAt: null,
+			removedAt: sql`coalesce(${comment.removedAt}, ${now.toISOString()})`
+		})
+		.where(kept);
 }
 
 /** Someone changes their own comments only, whatever the page asks. */

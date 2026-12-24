@@ -7,14 +7,25 @@ import type { Arrived } from '../../importing.ts';
 import { readActivity } from '../activity.ts';
 import { readBell } from '../bell.ts';
 import { readBoard, setVote } from '../board.ts';
+import { giveBackWritten } from '../brought.ts';
 import { eraseRemovedComments, REMOVED_LASTS } from '../comments.ts';
 import type { Database } from '../db/index.ts';
-import { comment, epic, epicItem, follow, issue, post, postStep, vote } from '../db/schema.ts';
+import {
+	comment,
+	epic,
+	epicItem,
+	follow,
+	githubAccount,
+	issue,
+	post,
+	postStep,
+	vote
+} from '../db/schema.ts';
 import { openForTests } from '../db/testing.ts';
 import { findPlace, keepApp, readConnection, type Means } from '../github/connection.ts';
 import { pretendGitHub } from '../github/pretend.ts';
 import { setPostHidden } from '../hiding.ts';
-import { mergePosts } from '../moderation.ts';
+import { mergePosts, undoDecision } from '../moderation.ts';
 import { deleteAccount } from '../profile.ts';
 import { moveTo } from '../steps.ts';
 import { bringPosts } from './bring.ts';
@@ -105,7 +116,7 @@ describe('a post that is new here', () => {
 		// So that someone who writes the same thing is shown this one.
 		expect(await find(one)).toMatchObject({
 			titleWords: ['quokka', 'roof'],
-			bodyWords: ['eat', 'thatch']
+			bodyWords: ['eats', 'thatch']
 		});
 	});
 
@@ -243,12 +254,38 @@ describe('a post that is already here', () => {
 		const one = aPost({ votes: 4 });
 		await bringOne(one);
 		const { id } = await find(one);
-		// What giving it back does: their vote is one of the hub now.
-		await db.update(post).set({ authorId: resident.id, oldVotes: 3 }).where(eq(post.id, id));
+		await db.update(post).set({ sourceAccount: 4242 }).where(eq(post.id, id));
+		await db.transaction((step) => giveBackWritten(step, resident.id, 4242, NOW));
+		expect(await votesOf(one)).toBe(3);
 		expect(await bringOne(one)).toEqual({ is: 'same', lacks: [] });
 		await bringOne({ ...one, votes: 6 });
 		expect(await votesOf(one)).toBe(5);
 	});
+});
+
+it('goes back to its author at once, when they linked their GitHub account before', async () => {
+	const [linked, other] = [await newPerson(db), 515_151];
+	const account = 414_141;
+	await db
+		.insert(githubAccount)
+		.values({ personId: linked.id, githubId: account, login: 'made-up' });
+	const [theirs, mine] = [aComment({ account }), aComment({ account: other })];
+	const one = aPost({ account, votes: 4 });
+	const talked = aPost({ account: other, comments: [theirs, mine] });
+	await bring([one, talked]);
+	expect(await find(one)).toMatchObject({ authorId: linked.id, sourceAccount: null, oldVotes: 3 });
+	const { id, authorId } = await find(talked);
+	expect(authorId).toBeNull();
+	expect(await commentsOn(id)).toMatchObject([
+		{ authorId: linked.id, sourceAccount: null },
+		{ authorId: null, sourceAccount: other }
+	]);
+	// The same part again, then a comment they wrote there meanwhile.
+	expect((await bring([one, talked])).map(({ is }) => is)).toEqual(['same', 'same']);
+	const next = aComment({ account });
+	await bringOne({ ...talked, comments: [theirs, mine, next] });
+	expect((await commentsOn(id))[2]).toMatchObject({ authorId: linked.id });
+	expect(await readBell(db, linked.id)).toEqual([]);
 });
 
 describe('its status', () => {
@@ -303,10 +340,9 @@ describe('what the team did with it here stays', () => {
 		await bring([goes, stays, last]);
 		const [from, into, end] = [await find(goes), await find(stays), await find(last)];
 		await mergePosts(db, founder, from.id, into.id, NOW);
-		await mergePosts(db, founder, into.id, end.id, NOW);
+		const done = await mergePosts(db, founder, into.id, end.id, NOW);
 		// Each one has the votes of those that were merged into it.
-		await db.update(post).set({ oldVotes: 14 }).where(eq(post.id, into.id));
-		await db.update(post).set({ oldVotes: 15 }).where(eq(post.id, end.id));
+		expect([await votesOf(goes), await votesOf(stays), await votesOf(last)]).toEqual([4, 14, 15]);
 
 		const fresh = aComment({ body: 'Said there meanwhile.' });
 		const next = { ...goes, votes: 6, title: 'Not any more', comments: [fresh] };
@@ -321,6 +357,9 @@ describe('what the team did with it here stays', () => {
 		// The one in the middle follows with its own votes only.
 		await bringOne({ ...stays, votes: 11 });
 		expect([await votesOf(goes), await votesOf(stays), await votesOf(last)]).toEqual([6, 17, 18]);
+		await undoDecision(db, founder, done!.id, NOW);
+		expect([await votesOf(goes), await votesOf(stays), await votesOf(last)]).toEqual([6, 17, 1]);
+		expect(await commentsOn(end.id)).toEqual([]);
 	});
 });
 

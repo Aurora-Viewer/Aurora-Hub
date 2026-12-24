@@ -1292,7 +1292,7 @@ export const fr: Messages = {
 		backHint: (count) =>
 			`Supprime ${count < 2 ? 'le sujet importé' : `les ${number.format(count)} sujets importés`}, pour refaire l’import. Les articles du blog restent.`,
 		stay: (count) =>
-			`${plural(count, 'sujet importé reste', 'sujets importés restent')}\u00a0: depuis, quelqu’un y a voté, écrit, décidé ou travaillé ici.`,
+			`${plural(count, 'sujet importé reste', 'sujets importés restent')}\u00a0: depuis, quelqu’un y a retrouvé ce qu’il avait écrit, ou y a voté, écrit, décidé ou travaillé ici.`,
 		remove: 'Supprimer ce qui a été importé',
 		ask: (count) =>
 			`Supprimer ${plural(count, 'sujet', 'sujets')}, avec tous les commentaires et toutes les images\u202f? C’est définitif. Rien ne change sur GitHub.`,

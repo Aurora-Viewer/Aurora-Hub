@@ -62,6 +62,8 @@ function isTouched(db: Database): SQL | undefined {
 				or(
 					// Written here, by someone or by a merge.
 					isNull(comment.sourceNumber),
+					// Its author got it back.
+					isNotNull(comment.authorId),
 					isNotNull(comment.editedAt),
 					isNotNull(comment.removedAt),
 					has(report, eq(report.commentId, comment.id))
