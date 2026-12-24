@@ -1,5 +1,5 @@
 import { fail, type RequestEvent } from '@sveltejs/kit';
-import { readNumbers } from '#lib/address.ts';
+import { MOST_SKIPPED, readNumbers } from '#lib/address.ts';
 import { BELL } from '#lib/bell.ts';
 import { boardOf } from '#lib/board.ts';
 import { typed } from '#lib/form.ts';
@@ -37,8 +37,9 @@ export const load: PageServerLoad = async (event) => {
 	const person = allowed(event, 'moderation');
 	const db = await database();
 	const now = new Date();
-	const read = (name: string) => readNumbers(event.url.searchParams.get(name) ?? '');
-	const skipped = read('skipped');
+	const read = (name: string, most?: number) =>
+		readNumbers(event.url.searchParams.get(name) ?? '', most);
+	const skipped = read('skipped', MOST_SKIPPED);
 	// Two posts someone wants to compare come before what waits.
 	const [one, other] = can(person, 'merge-duplicates') ? read('pair') : [];
 	const [pair, queue, blocked] = await Promise.all([

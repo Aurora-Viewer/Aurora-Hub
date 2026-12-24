@@ -104,7 +104,12 @@ export async function readHold(
 
 const other = alias(post, 'other');
 
-/** The pairs nobody looked at yet, both in the lists: all of them, or those of one post. */
+/** How much of the shorter title the other one says too: those pairs are quick to decide. */
+const sameTitle = sql`(
+	select count(*) from unnest(${post.titleWords}) as word where word = any(${other.titleWords})
+) / greatest(1.0, least(cardinality(${post.titleWords}), cardinality(${other.titleWords})))`;
+
+/** The pairs nobody looked at yet, both in the lists: all of them, or those of one post. The closest first. */
 function openPairs(db: Database, id?: number) {
 	const apart = and(
 		eq(decision.what, 'separate'),
@@ -121,7 +126,8 @@ function openPairs(db: Database, id?: number) {
 			otherId: lookAlike.otherId,
 			otherTitle: other.title,
 			shared: lookAlike.shared,
-			why: lookAlike.why
+			why: lookAlike.why,
+			imported: sql<boolean>`${post.source} is not null`
 		})
 		.from(lookAlike)
 		.innerJoin(post, and(eq(post.id, lookAlike.postId), isShown))
@@ -132,7 +138,7 @@ function openPairs(db: Database, id?: number) {
 				id === undefined ? undefined : or(eq(lookAlike.postId, id), eq(lookAlike.otherId, id))
 			)
 		)
-		.orderBy(asc(lookAlike.postId), asc(lookAlike.place));
+		.orderBy(desc(sameTitle), asc(lookAlike.place), asc(lookAlike.postId));
 }
 
 /** The posts that may say the same as this one, for who may merge them. */
@@ -161,7 +167,8 @@ interface Waiting {
 
 /**
  * Everything that waits for this person: first what everyone sees and someone reported, then the posts
- * nobody sees yet, the oldest first.
+ * nobody sees yet, the oldest first. The pairs of the import are many: they come after what is new, but
+ * before the question whether to do one of them.
  */
 async function readWaiting(db: Database, who: Moderator): Promise<Waiting[]> {
 	const [reported, held, pairs, spam, adult, unexplained, ready] = await Promise.all([
@@ -177,17 +184,19 @@ async function readWaiting(db: Database, who: Moderator): Promise<Waiting[]> {
 		can(who, 'approve-posts') ? readUnexplained(db) : [],
 		can(who, 'approve-posts') ? readReady(db) : []
 	]);
+	const doubles = pairs.map(({ id, title, otherId, shared, why, imported }) => {
+		return { id, title, is: 'double' as const, pair: { otherId, shared, why }, imported };
+	});
 	const all: Waiting[] = [
 		...reported.map(({ commentId, ...one }) => {
 			return { ...one, is: 'reported' as const, commentId: commentId ?? undefined };
 		}),
 		...held.map((one) => ({ ...one, is: 'new-account' as const })),
-		...pairs.map(({ id, title, otherId, shared, why }) => {
-			return { id, title, is: 'double' as const, pair: { otherId, shared, why } };
-		}),
+		...doubles.filter(({ imported }) => !imported),
 		...spam.map((one) => ({ ...one, is: 'spam' as const })),
 		...adult.map((one) => ({ ...one, is: 'adult' as const })),
 		...unexplained.map((one) => ({ ...one, is: 'closed' as const })),
+		...doubles.filter(({ imported }) => imported),
 		...ready.map((one) => ({ ...one, is: 'ready' as const }))
 	];
 	// One question at a time about a post, however many it raises.

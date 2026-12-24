@@ -142,6 +142,9 @@ export function readPostNumber(text: string): number | undefined {
 	return Number(alone ?? inAddress) || undefined;
 }
 
+/** With fewer, the first ones would come back before the end of a long queue. */
+export const MOST_SKIPPED = 300;
+
 /**
  * The moderation queue. Those that were skipped come last; two posts can be put side by side, whether
  * they wait or not. Those in another language can be read in English.
@@ -158,7 +161,7 @@ export function moderationAddress({
 	const params = new URLSearchParams();
 	if (pair.length > 0) params.set('pair', pair.join('.'));
 	if (english.length > 0) params.set('english', english.join('.'));
-	if (skipped.length > 0) params.set('skipped', skipped.slice(-MOST_NOT).join('.'));
+	if (skipped.length > 0) params.set('skipped', skipped.slice(-MOST_SKIPPED).join('.'));
 	const text = params.toString();
 	return resolve(text ? `/moderation?${text}` : '/moderation');
 }
@@ -325,9 +328,9 @@ export function readTitle(text: string | null): string {
 }
 
 /** The numbers of some posts, as an address or a form has them: 12.40.7 */
-export function readNumbers(text: string): number[] {
+export function readNumbers(text: string, most = MOST_NOT): number[] {
 	const numbers = text.split('.').filter((one) => /^[1-9][0-9]{0,8}$/.test(one));
-	return [...new Set(numbers.map(Number))].slice(-MOST_NOT);
+	return [...new Set(numbers.map(Number))].slice(-most);
 }
 
 function writePosting({ kind, title, step, not, test }: Partial<Posting>): string {

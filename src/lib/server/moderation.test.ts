@@ -1,5 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { MOST_SKIPPED, moderationAddress, readNumbers } from '../address.ts';
 import type { Kind, Status } from '../board.ts';
 import { UNMERGE_LASTS, type Reader } from '../moderation.ts';
 import { UNDO_LASTS } from '../progress.ts';
@@ -10,7 +11,7 @@ import { readBell } from './bell.ts';
 import { readBoard, readPost, setFollow, setVote } from './board.ts';
 import { addComment, readComments } from './comments.ts';
 import type { Database } from './db/index.ts';
-import { comment, follow, lookAlike, person, post, setting, vote } from './db/schema.ts';
+import { aiLook, comment, follow, lookAlike, person, post, setting, vote } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
 import {
 	countWaiting,
@@ -272,6 +273,86 @@ describe('the queue', () => {
 		expect(await at()).toMatchObject({ count: 1, id, is: 'new-account' });
 		await decideHeld(db, moderator, id, 'publish', now);
 		expect(await at()).toMatchObject({ count: 1, id, is: 'double' });
+	});
+});
+
+describe('the pairs of an import', () => {
+	const at = async (skipped: number[] = []) => {
+		const { count, now: here, next } = await readQueue(db, moderator, skipped, now);
+		return { count, id: here?.id, is: here?.item.is, next };
+	};
+	/** One from before the hub, whose text shares nothing with another. */
+	const bring = async (title: string) => {
+		const id = await write({ title });
+		await db.update(post).set({ source: 'fider' }).where(eq(post.id, id));
+		return id;
+	};
+	const pair = (postId: number, otherId: number, place = 4) =>
+		db.insert(lookAlike).values({ postId, otherId, place, why: 'Both want it.' });
+
+	it('come after what is new, those with the same title first', async () => {
+		const [dark, night, boats, ships] = [
+			await bring('Dark theme'),
+			await bring('Night colours'),
+			await bring('Boats sink'),
+			await bring('Boats sink slowly')
+		];
+		await pair(night, dark);
+		await pair(ships, boats);
+		await db.delete(lookAlike).where(eq(lookAlike.place, 0));
+		const spam = await write({ title: 'Cheap hats' });
+		await db.insert(aiLook).values({ postId: spam, spam: 'It sells hats.' });
+		expect(await at()).toMatchObject({ count: 3, id: spam, is: 'spam' });
+		expect(await at([spam])).toMatchObject({ id: ships, is: 'double', next: 'Night colours' });
+	});
+
+	it('leave with a post that is merged, and come back with it', async () => {
+		const [one, ...others] = [
+			await bring('Anvil'),
+			await bring('Bison'),
+			await bring('Cedar'),
+			await bring('Dune')
+		];
+		for (const id of others) await pair(id, one);
+		await pair(others[1], others[0]);
+		expect(await countWaiting(db, moderator)).toBe(3);
+
+		const done = await mergePosts(db, moderator, one, others[0], now);
+		// "Cedar" and "Bison" are left: nothing is asked about a post that is gone.
+		expect(await at()).toEqual({ count: 1, id: others[1], is: 'double', next: undefined });
+		expect(await readDoubles(db, others[2])).toEqual([]);
+		await undoDecision(db, moderator, done?.id ?? 0, now);
+		expect(await countWaiting(db, moderator)).toBe(3);
+	});
+
+	it('can be hundreds: each one shows once before the first comes back', async () => {
+		const added = await db
+			.insert(post)
+			.values(
+				Array.from({ length: 600 }, (_, turn) => ({
+					kind: 'idea' as const,
+					title: `Wish ${String(turn)}`,
+					body: 'x',
+					source: 'fider' as const
+				}))
+			)
+			.returning({ id: post.id });
+		const ids = added.map(({ id }) => id);
+		await db
+			.insert(lookAlike)
+			.values(
+				ids.slice(300).map((postId, turn) => ({ postId, otherId: ids[turn]!, place: 4, why: 'x' }))
+			);
+		expect(await countWaiting(db, moderator)).toBe(300);
+		const seen = new Set<number>();
+		let skipped: number[] = [];
+		for (let turn = 0; turn < 40; turn++) {
+			const { id = 0 } = await at(skipped);
+			seen.add(id);
+			const address = new URL(moderationAddress({ skipped: [...skipped, id] }), 'https://x');
+			skipped = readNumbers(address.searchParams.get('skipped') ?? '', MOST_SKIPPED);
+		}
+		expect(seen.size).toBe(40);
 	});
 });
 
