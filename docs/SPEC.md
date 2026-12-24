@@ -847,7 +847,8 @@ page there; videos; a first translation by the AI; comments and figures.
 - **What someone wrote on GitHub before the hub** (section 12) is theirs once their account is linked:
   posts and comments, those that were merged or hidden too. Their vote on each post takes the place
   of one that came from there, unless they had voted here already. What happened before is no news for
-  them. Unlinking takes none of it away.
+  them. Unlinking takes none of it away. As those texts are public on GitHub too, others could guess the
+  account from them: the profile says so before it is linked.
 - **The assignee** follows both ways, like the labels. Who holds the post or the task gets the issue,
   and who gets the issue on GitHub holds it here, when the hub knows their account and they do such
   work. The issue of an epic is for its owner.
@@ -1022,7 +1023,7 @@ team comes in by a door of its own ([SERVER.md](SERVER.md)).
 - **From Fider**: every post, done and declined ones too, so that the old links go on working.
 - **From GitHub**: the reports and the ideas that are open. Never the closed ones, the crash reports,
   the epics nor the tasks.
-- **No names**, nor e-mail addresses. What the team wrote there is signed "The team", and moderators
+- **No names**, nor e-mail addresses. What the team wrote there is signed "The team", a comment by the mark of the team alone, and moderators
   have no more say on it than on the rest of what the team writes. Everything else is signed "From
   Fider" or "From GitHub". Whoever wrote on GitHub gets it back by linking their account (8.2).
 - **The votes** of Fider come as a number, without who voted. It counts with the votes given here

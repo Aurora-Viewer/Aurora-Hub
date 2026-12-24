@@ -1717,7 +1717,8 @@ export const en = {
 			hint: 'Follow your pull requests on the hub, and ask for a review. Only the team sees which account is yours.',
 			holds: 'The posts you work on are assigned to it too.',
 			reviews: 'Your reviews go there in your name.',
-			written: 'What you wrote there before the hub gets your name here.',
+			written:
+				'What you wrote there before the hub gets your name here. It is public there too, so people could guess your account.',
 			link: 'Link it',
 			unlink: 'Unlink',
 			linked: 'Your GitHub account is linked.',
@@ -2764,7 +2765,7 @@ export const en = {
 					why: 'So that nothing people reported or asked for there is lost, so that the old links still work, and so that you get back what you wrote on GitHub when you link your account',
 					seen: 'Everyone. The number of the account: nobody',
 					until:
-						'It stays. Once you link your GitHub account, what it wrote has your Second Life name, and the number of the account beside it is erased. To have a text of yours removed, use “Contact the team”, at the end of this page'
+						'It stays. Once you link your GitHub account, what it wrote has your Second Life name, and the number of the account beside it is erased. As it is public on GitHub too, people could then guess your account there. To have a text of yours removed, use “Contact the team”, at the end of this page'
 				},
 				votes: {
 					what: 'Your votes, the posts you follow, the news you have read and when, your photo and your settings',

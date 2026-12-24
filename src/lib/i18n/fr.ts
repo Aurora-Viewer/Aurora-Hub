@@ -1656,7 +1656,8 @@ export const fr: Messages = {
 			hint: 'Suivez vos pull requests sur le hub, et demandez une relecture. Seule l’équipe voit quel compte est le vôtre.',
 			holds: 'Les sujets dont vous vous occupez lui sont assignés aussi.',
 			reviews: 'Vos relectures y partent sous votre nom.',
-			written: 'Ce que vous y avez écrit avant le hub porte ici votre nom.',
+			written:
+				'Ce que vous y avez écrit avant le hub portera ici votre nom. C’est public là-bas aussi\u00a0: on pourrait donc deviner votre compte.',
 			link: 'Lier',
 			unlink: 'Délier',
 			linked: 'Votre compte GitHub est lié.',
@@ -2671,7 +2672,7 @@ export const fr: Messages = {
 					why: 'Pour ne rien perdre de ce qui y a été signalé ou demandé, pour que les anciens liens marchent encore, et pour vous rendre ce que vous avez écrit sur GitHub quand vous reliez votre compte',
 					seen: 'Tout le monde. Le numéro du compte\u00a0: personne',
 					until:
-						'Cela reste. Dès que vous reliez votre compte GitHub, ce qu’il a écrit porte votre nom Second Life, et le numéro du compte est effacé à côté. Pour faire retirer un de vos textes, passez par «\u00a0Contacter l’équipe\u00a0», à la fin de cette page'
+						'Cela reste. Dès que vous reliez votre compte GitHub, ce qu’il a écrit porte votre nom Second Life, et le numéro du compte est effacé à côté. Comme c’est public sur GitHub aussi, on pourrait alors deviner votre compte là-bas. Pour faire retirer un de vos textes, passez par «\u00a0Contacter l’équipe\u00a0», à la fin de cette page'
 				},
 				votes: {
 					what: 'Vos votes, les sujets que vous suivez, les nouvelles que vous avez lues et quand, votre photo et vos réglages',

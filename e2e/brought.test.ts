@@ -29,8 +29,8 @@ test('a post from before the hub says where it came from, with the votes it had'
 	await expect(signed(page, 'From Fider')).toHaveCount(8);
 	await expect(page.getByRole('article')).not.toContainText(/deleted account/i);
 	const team = comments(page).filter({ hasText: 'We like it.' });
-	await expect(team).toContainText('The team');
 	await expect(team).toContainText('Aurora team');
+	await expect(team).not.toContainText('The team');
 	await isReadable(page, 'a post from Fider');
 
 	await openIdea(page, 'Remember the camera angle of each place', 19);

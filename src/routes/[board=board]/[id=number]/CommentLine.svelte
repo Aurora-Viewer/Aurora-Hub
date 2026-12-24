@@ -114,7 +114,8 @@
 	<div class="text">
 		<div class="head">
 			<p>
-				<strong>{whoSaid(i18n.t, comment)}</strong>
+				<!-- The team signs with its mark alone. -->
+				{#if comment.origin !== 'team'}<strong>{whoSaid(i18n.t, comment)}</strong>{/if}
 				{#if asked}
 					<span class="chip asked">
 						<IconHelp size={16} aria-hidden="true" />{i18n.t.questions.title}
