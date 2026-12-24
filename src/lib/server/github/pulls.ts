@@ -2,11 +2,12 @@ import { and, eq, lt } from 'drizzle-orm';
 import type { Checks } from '../../pulls.ts';
 import type { Database } from '../db/index.ts';
 import { githubAccount, pull, reviewRequest } from '../db/schema.ts';
-import { askAbout, inParts, type There } from './ask.ts';
+import { askAbout, inParts, isSettled, type There } from './ask.ts';
 import { isOwned, readOwners, type Rule } from './owners.ts';
 
 // The pull requests of those who linked their account (docs/SPEC.md, 8.3), as they are on GitHub now.
-// The hub reads the list of the open ones, and then only those of the people it knows.
+// The hub reads the list of the open ones, and then only those of the people it knows, when something
+// is new about them.
 
 const DAY = 24 * 60 * 60 * 1000;
 /** One that is over stays in their list this long. */
@@ -23,29 +24,41 @@ interface Someone {
 	databaseId?: number | null;
 }
 
+/** One of the open ones, as the list says it. */
+interface Open {
+	number: number;
+	author: Someone;
+	updatedAt: string;
+	isInMergeQueue: boolean;
+	mergeable: Seen['mergeable'];
+}
+
 interface Listed {
 	pullRequests: {
-		nodes: ({ number: number; author: Someone | null } | null)[];
+		nodes: ((Omit<Open, 'author'> & { author: Someone | null }) | null)[];
 		pageInfo: { hasNextPage: boolean; endCursor: string | null };
 	};
 }
 
 /** The open pull requests, and who wrote each one. */
-async function listOpen(there: There): Promise<{ number: number; author: Someone }[]> {
-	const open: { number: number; author: Someone }[] = [];
+async function listOpen(there: There): Promise<Open[]> {
+	const open: Open[] = [];
 	let after: string | null = null;
 	do {
 		const { pullRequests }: Listed = await askAbout<Listed>(
 			there,
 			`pullRequests(states: OPEN, first: ${String(LISTED)}, after: $after) {
-				nodes { number author { login ... on User { databaseId } } }
+				nodes {
+					number updatedAt isInMergeQueue mergeable
+					author { login ... on User { databaseId } }
+				}
 				pageInfo { hasNextPage endCursor }
 			}`,
 			{ after },
 			', $after: String'
 		);
 		for (const one of pullRequests.nodes) {
-			if (one?.author) open.push({ number: one.number, author: one.author });
+			if (one?.author) open.push({ ...one, author: one.author });
 		}
 		after = pullRequests.pageInfo.hasNextPage ? pullRequests.pageInfo.endCursor : null;
 	} while (after);
@@ -270,8 +283,29 @@ async function keep(
 	});
 }
 
-/** Looks at the pull requests of everyone who linked their account. */
-export async function followPulls(db: Database, there: There, now: Date): Promise<void> {
+/** When each one had moved, the last time that the hub asked about it. Forgotten when the hub stops. */
+const askedAbout = new Map<number, string>();
+
+/**
+ * The hub knows how it is. GitHub does not say that it moved when its checks end, when it goes in the
+ * merge queue, nor when another one brings a conflict.
+ */
+const isKnown = (one: Open, had: typeof pull.$inferSelect | undefined): boolean =>
+	had?.checks === 'passed' &&
+	had.queued === one.isInMergeQueue &&
+	(one.mergeable === 'UNKNOWN' || had.conflict === (one.mergeable === 'CONFLICTING')) &&
+	askedAbout.get(one.number) === one.updatedAt;
+
+/**
+ * Looks at the pull requests of everyone who linked their account: all of them, or only those that have
+ * something new.
+ */
+export async function followPulls(
+	db: Database,
+	there: There,
+	now: Date,
+	whole: boolean
+): Promise<void> {
 	const { project } = there.place;
 	const people = await db
 		.select({
@@ -295,17 +329,24 @@ export async function followPulls(db: Database, there: There, now: Date): Promis
 			.set({ login: author.login })
 			.where(eq(githubAccount.personId, one.id));
 	}
-	// Those that were open the last time, and are over now.
 	const before = await db
-		.select({ number: pull.number })
+		.select()
 		.from(pull)
 		.where(and(eq(pull.project, project), eq(pull.state, 'open')));
-	const numbers = new Set([...theirs, ...before].map(({ number }) => number));
-	if (numbers.size > 0) {
+	const had = new Map(before.map((one) => [one.number, one]));
+	const listed = new Map(theirs.map((one) => [one.number, one]));
+	const news = theirs.filter((one) => whole || !isKnown(one, had.get(one.number)));
+	// Those that were open the last time, and are over now.
+	const over = before.filter(({ number }) => !listed.has(number));
+	const numbers = [...news, ...over].map(({ number }) => number);
+	if (numbers.length > 0) {
 		const owners = await askOwners(there);
-		for (const seen of await look(there, [...numbers])) {
+		for (const seen of await look(there, numbers)) {
 			const one = who(seen.author);
-			if (one) await keep(db, there, one.id, seen, owners);
+			if (!one) continue;
+			await keep(db, there, one.id, seen, owners);
+			const at = listed.get(seen.number)?.updatedAt;
+			if (at && isSettled(at, now)) askedAbout.set(seen.number, at);
 		}
 	}
 	// What the hub just heard can be an old story.
