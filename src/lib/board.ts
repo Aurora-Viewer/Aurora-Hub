@@ -29,6 +29,13 @@ export type Status = (typeof STATUSES)[number];
 export const HIDDEN = ['held', 'rejected', 'merged'] as const;
 export type Hidden = (typeof HIDDEN)[number];
 
+/** The boards before the hub. What was written there came with the import, without a name. */
+export const SOURCES = ['fider', 'github'] as const;
+export type Source = (typeof SOURCES)[number];
+
+/** Who signs what came with the import: the board it was on, or the team. */
+export type Origin = Source | 'team';
+
 export const SORTS = ['popular', 'new', 'fixed'] as const;
 export type Sort = (typeof SORTS)[number];
 
