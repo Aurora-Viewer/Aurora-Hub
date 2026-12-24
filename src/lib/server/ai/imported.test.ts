@@ -321,7 +321,8 @@ describe('the look', () => {
 		]);
 		await startImported(db);
 		await all();
-		expect(about('look')).toEqual(['Chapeau', 'A picture of it']);
+		// Asked together: any of the two can be first.
+		expect(about('look').sort()).toEqual(['A picture of it', 'Chapeau']);
 		expect(asked.find(({ is }) => is === 'look')?.task).not.toContain('spam');
 		const looks = await db.select().from(aiLook);
 		expect(looks.every(({ lookedAt, spam }) => lookedAt && spam === null)).toBe(true);
