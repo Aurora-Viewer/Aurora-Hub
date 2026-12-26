@@ -17,6 +17,11 @@ export interface ReportedThing {
 	commentId?: number | undefined;
 }
 
+/** What a moderator answers about, and which text of it they saw. */
+export interface SeenThing extends ReportedThing {
+	version?: string | undefined;
+}
+
 type Reader = Pick<Person, 'id' | 'rights' | 'role'>;
 
 const isAbout = ({ postId, commentId }: ReportedThing) =>
@@ -47,7 +52,10 @@ async function readAuthor(db: Database, board: Board, { postId, commentId }: Rep
 	return found;
 }
 
-/** Tells the moderators. Once for each person: what they said first stays. */
+/**
+ * Tells the moderators. Once for each person: what they said first stays, unless the text changed since
+ * a moderator answered it.
+ */
 export async function addReport(
 	db: Database,
 	by: Reader,
@@ -70,7 +78,11 @@ export async function addReport(
 			words,
 			createdAt: now
 		})
-		.onConflictDoNothing();
+		.onConflictDoUpdate({
+			target: [commentId ? report.commentId : report.postId, report.personId],
+			set: { fault, words: words ?? null, createdAt: now, decisionId: null, outdated: false },
+			setWhere: and(report.outdated, isAnswered)
+		});
 	return 'done';
 }
 
@@ -131,7 +143,7 @@ export async function readMyReports(
 	const found = await db
 		.select({ commentId: report.commentId, answered: isAnswered })
 		.from(report)
-		.where(and(eq(report.personId, me), here));
+		.where(and(eq(report.personId, me), here, not(and(report.outdated, isAnswered) ?? isAnswered)));
 	return new Map(found.map((one) => [one.commentId ?? 'post', one.answered ? 'kept' : 'waits']));
 }
 
@@ -143,8 +155,16 @@ export async function answerReports(
 ): Promise<void> {
 	await step
 		.update(report)
-		.set({ decisionId })
+		.set({ decisionId, outdated: false })
 		.where(and(isAbout(about), not(isAnswered)));
+}
+
+/** Its text changed: what a moderator said of it was about the one of before. Nobody is asked again. */
+export async function outdateReports(step: Database, about: ReportedThing): Promise<void> {
+	await step
+		.update(report)
+		.set({ outdated: true })
+		.where(and(isAbout(about), isAnswered));
 }
 
 /** The text of a merged post is a comment of the other one: what was said about it goes along. */

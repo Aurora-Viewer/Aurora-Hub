@@ -104,7 +104,10 @@ async function aboutReport(event: RequestEvent, answer: typeof hideReported) {
 	const person = allowed(event, 'moderation');
 	const { form, id: postId } = await readForm(event);
 	const commentId = readNumbers(typed(form, 'comment'))[0];
-	return said(await answer(await database(), person, { postId, commentId }));
+	// Always there: an answer about a text that changed since is refused.
+	const version = typed(form, 'version');
+	const done = await answer(await database(), person, { postId, commentId, version });
+	return done === 'edited' ? fail(409, { why: done }) : said(done);
 }
 
 async function aboutPicture(event: RequestEvent, what: 'adult' | 'not-adult') {

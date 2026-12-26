@@ -1545,6 +1545,7 @@ export const ja: Messages = {
 		},
 		on: (title) => `「${title}」へのコメント`,
 		by: (count) => `${String(count)} 人が問題を指摘しています`,
+		mark: { one: '18+ に設定する', several: '18+ に設定する' },
 		hint: '報告されたことは、書いた人には知らされません。'
 	},
 

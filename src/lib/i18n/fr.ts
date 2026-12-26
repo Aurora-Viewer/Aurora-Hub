@@ -1605,6 +1605,7 @@ export const fr: Messages = {
 			count === 1
 				? 'Quelqu’un dit que ça ne va pas'
 				: `${number.format(count)} personnes disent que ça ne va pas`,
+		mark: { one: 'Marquer cette image 18+', several: 'Marquer ces images 18+' },
 		hint: 'La personne qui l’a écrit ne sait jamais que quelqu’un vous a prévenu.'
 	},
 

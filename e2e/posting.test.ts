@@ -263,6 +263,53 @@ test('someone corrects what they posted, until the team starts on it', async ({
 	await manager.context().close();
 });
 
+test('what is typed in a correction survives a reload, and nothing changed says nothing', async ({
+	page
+}) => {
+	const title = isPhone(page) ? 'Walruses knit thick socks' : 'Zeppelins taste of cinnamon';
+	await signIn(page, nameFor(page, 'reloader'));
+	await open(page, `/post?title=${encodeURIComponent(title)}&step=2`);
+	await write(whatHappened(page), 'At noon.');
+	await post(page).click();
+	await expect(page.getByText('Thank you! It’s posted.')).toBeVisible();
+	const address = page.url();
+	const save = page.getByRole('button', { name: 'Save' });
+	const saved = page.getByText('Your changes are saved.');
+
+	await open(page, `${address}/edit`);
+	await ready(whatHappened(page));
+	await save.click();
+	await expect(page).toHaveURL(address);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+	await expect(saved).toHaveCount(0);
+
+	await open(page, `${address}/edit`);
+	await page.getByRole('textbox', { name: 'Title' }).fill(`${title} again`);
+	await write(whatHappened(page), 'At **midnight**.');
+	page.once('dialog', (dialog) => void dialog.accept());
+	await page.reload();
+	await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(`${title} again`);
+	await expect(whatHappened(page)).toHaveText('At midnight.');
+	await save.click();
+	await expect(page).toHaveURL(address);
+	await expect(saved).toBeVisible();
+	await expect(page.getByRole('main')).toContainText('At midnight.');
+
+	// Back does not bring the typed text over the one that is saved.
+	await open(page, `${address}/edit`);
+	await write(whatHappened(page), 'At one.');
+	await save.click();
+	await expect(saved).toBeVisible();
+	await page.goBack();
+	await expect(whatHappened(page)).toHaveText('At one.');
+	await save.click();
+	await expect(page).toHaveURL(address);
+	await expect(saved).toHaveCount(0);
+	// The draft of a new post is another one.
+	await open(page, '/post?step=2&title=Something+else');
+	await expect(whatHappened(page)).toHaveText('');
+});
+
 test('leaving with something written asks first', async ({ page }) => {
 	await signIn(page, nameFor(page, 'leaver'));
 	await open(page, '/post?title=Left+halfway&step=2');

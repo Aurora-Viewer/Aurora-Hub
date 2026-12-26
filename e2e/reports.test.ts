@@ -115,6 +115,60 @@ test('a resident reports a post and a comment, and a moderator decides', async (
 	);
 });
 
+test('what was reported can be reported again once its author changed it', async ({
+	page,
+	browser
+}) => {
+	test.slow();
+	const title = isPhone(page) ? 'Badgers paint tall fences' : 'Violets whistle in traffic';
+	await signIn(page, nameFor(page, 'rewriter'));
+	const address = await postIt(page, title);
+	const change = async (text: string) => {
+		await open(page, `${address}/edit`);
+		await write(page.getByRole('textbox', { name: 'What happened?' }), text);
+		await button(page, 'Save').click();
+		await expect(page).toHaveURL(address);
+	};
+	const reader = await another(browser, page, 'rereader');
+	const report = async (why: string) => {
+		await open(reader, address);
+		await link(reader, 'Report this post to the moderators').click();
+		await main(reader).getByText(why).click();
+		await button(reader, 'Send').click();
+		await expect(main(reader)).toContainText('One of them will look at it.');
+	};
+	await report('Advertising or spam');
+
+	const moderator = await another(browser, page, 'moderator.again');
+	const said = main(moderator).getByRole('status');
+	await open(moderator, '/moderation');
+	await bring(moderator, title);
+	const card = main(moderator).locator('section');
+	await expect(card.getByText('edited', { exact: true })).toHaveCount(0);
+
+	// It changes while the moderator reads it: they see the new text before they answer.
+	await change('It happens on Sundays.');
+	await button(moderator, 'It’s fine').click();
+	await expect(main(moderator).getByRole('alert')).toContainText('This changed in the meantime');
+	await bring(moderator, title);
+	await expect(card).toContainText('It happens on Sundays.');
+	await expect(card.getByText('edited', { exact: true })).toBeVisible();
+	await isReadable(moderator, 'a reported post that was edited');
+	await button(moderator, 'It’s fine').click();
+	await expect(said).toContainText(`“${title}” stays.`);
+	await open(reader, address);
+	await expect(main(reader)).toContainText('They have looked at it.');
+
+	await change('You are all fools.');
+	await report('Insulting or hurtful');
+	await open(moderator, '/moderation');
+	await bring(moderator, title);
+	await expect(card).toContainText('Insulting or hurtful');
+	await expect(card).not.toContainText('Advertising or spam');
+	await button(moderator, 'Hide this post').click();
+	await expect(said).toContainText(title);
+});
+
 test('reporting works without JavaScript', async ({ page, browser }) => {
 	const title = isPhone(page) ? 'Gloves learn the piano' : 'Fences dream of the sea';
 	await signIn(page, nameFor(page, 'plainshouter'));
