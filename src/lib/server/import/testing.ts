@@ -7,7 +7,8 @@ import { person, setting } from '../db/schema.ts';
 // What the tests of the import share: made-up posts of the boards before the hub, and a hub that is
 // open or in maintenance.
 
-export const NOW = new Date('2026-12-24T12:00:00Z');
+/** Noon tomorrow, UTC: always after what the tests write at the real time. */
+export const NOW = new Date(new Date().setUTCHours(36, 0, 0, 0));
 export const later = (more: number) => new Date(NOW.getTime() + more);
 export const PROJECT = 'Aurora-Viewer/Made-Up';
 
