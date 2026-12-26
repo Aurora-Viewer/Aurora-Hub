@@ -1658,6 +1658,8 @@ export const en = {
 			count === 1
 				? 'Someone says that it isn’t right'
 				: `${number.format(count)} people say that it isn’t right`,
+		/** For all its pictures at once. */
+		mark: { one: 'Mark it 18+', several: 'Mark it 18+' },
 		hint: 'Whoever wrote it never knows that someone told you.'
 	},
 

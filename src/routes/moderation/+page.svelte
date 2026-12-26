@@ -333,7 +333,12 @@
 					<div class="buttons">
 						{@render button('hideReported', i18n.t.hiding[comment ? 'comment' : 'post'], '')}
 						{#if pictures.some((picture) => !picture.adult)}
-							{@render button('markReported', i18n.t.looks.mark, 'quiet')}
+							{@const { mark } = i18n.t.reporting}
+							{@render button(
+								'markReported',
+								pictures.length === 1 ? mark.one : mark.several,
+								'quiet'
+							)}
 						{/if}
 						{@render button('keep', i18n.t.looks.fine, 'quiet')}
 					</div>
