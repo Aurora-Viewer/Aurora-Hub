@@ -45,11 +45,13 @@ import {
 	moveReportsBack,
 	readReports,
 	readWaitingReports,
-	type ReportedThing
+	type ReportedThing,
+	type SeenThing
 } from './reports.ts';
 import { readSettings } from './settings.ts';
 import type { Person } from './sign-in/sessions.ts';
 import { isFromTeam, signedBy } from './signed.ts';
+import { versionOf } from './tasks.ts';
 import { readLooksAdult, readNamed, readReady, readSpam, readUnexplained } from './to-decide.ts';
 
 // What moderators decide (docs/SPEC.md, section 7.1). Nothing is thrown away: a post that waits, was
@@ -231,6 +233,8 @@ export type Item =
 			post: PostPage;
 			comment: OneComment | undefined;
 			reports: ReportLine[];
+			/** Which text it is: an answer is about this one only. */
+			version: string | undefined;
 	  }
 	| { is: 'new-account'; post: PostPage; days: number | null }
 	| { is: 'double'; pair: Pair }
@@ -281,6 +285,9 @@ async function readItem(
 		const found = await readPair(db, id, pair.otherId, by.id, pair);
 		return found && { is: 'double', pair: found };
 	}
+	// Before the text: when it changes in between, the answer is refused rather than given to a text
+	// nobody saw.
+	const version = is === 'reported' ? await readVersion(db, { postId: id, commentId }) : undefined;
 	const [found] = await db
 		.select({ kind: post.kind, born: person.born })
 		.from(post)
@@ -293,7 +300,7 @@ async function readItem(
 			readReports(db, { postId: id, commentId }),
 			commentId ? readOneComment(db, commentId) : undefined
 		]);
-		return { is, post: read, comment, reports };
+		return { is, post: read, comment, reports, version };
 	}
 	if (is === 'closed') return { is, post: read, issue: await readIssue(db, id, by, now) };
 	if (is === 'ready') {
@@ -471,37 +478,67 @@ async function readHiding(
 	return made && readDecided(db, made.id);
 }
 
-/** The same as for spam: someone else may have answered meanwhile. */
-const asksReport = async (db: Database, by: Moderator, { postId, commentId }: ReportedThing) =>
-	(await readWaitingReports(db, by)).some(
+/** Which text of it is there now. Held until the end of the change, for an answer. */
+async function readVersion(
+	db: Database,
+	{ postId, commentId }: ReportedThing,
+	hold = false
+): Promise<string | undefined> {
+	const read = commentId
+		? db.select({ editedAt: comment.editedAt }).from(comment).where(eq(comment.id, commentId))
+		: db.select({ editedAt: post.editedAt }).from(post).where(eq(post.id, postId));
+	const [found] = await (hold ? read.for('update') : read);
+	return found && versionOf(found);
+}
+
+/**
+ * The same as for spam: someone else may have answered meanwhile. Its author may have changed it too, and
+ * then the moderator did not see what it says.
+ */
+async function asksReport(
+	step: Database,
+	by: Moderator,
+	about: SeenThing
+): Promise<boolean | 'edited'> {
+	const { postId, commentId, version } = about;
+	const latest = await readVersion(step, about, true);
+	const waits = (await readWaitingReports(step, by)).some(
 		(one) => one.id === postId && one.commentId === (commentId ?? null)
 	);
+	return waits && version !== undefined && version !== latest ? 'edited' : waits;
+}
 
 /** "Hide this post", or "Hide this comment", of what someone reported: the same as from its page. */
 export async function hideReported(
 	db: Database,
 	by: Moderator,
-	about: ReportedThing,
+	about: SeenThing,
 	now = new Date()
-): Promise<Decided | undefined> {
+): Promise<Decided | 'edited' | undefined> {
 	const { postId, commentId } = about;
-	const found = (await asksReport(db, by, about)) && (await readNamed(db, postId));
-	if (!found) return undefined;
-	const done = commentId
-		? await setCommentHidden(db, by, postId, commentId, true, now)
-		: await setPostHidden(db, by, boardOf(found.kind), postId, true, now);
-	return done === 'done' ? readHiding(db, by, about) : undefined;
+	return db.transaction(async (step) => {
+		const asks = await asksReport(step, by, about);
+		if (asks !== true) return asks || undefined;
+		const found = await readNamed(step, postId);
+		if (!found) return undefined;
+		const done = commentId
+			? await setCommentHidden(step, by, postId, commentId, true, now)
+			: await setPostHidden(step, by, boardOf(found.kind), postId, true, now);
+		return done === 'done' ? readHiding(step, by, about) : undefined;
+	});
 }
 
 /** "It's fine", of what someone reported. It is asked about again when someone else reports it. */
 export async function keepReported(
 	db: Database,
 	by: Moderator,
-	{ postId, commentId }: ReportedThing,
+	about: SeenThing,
 	now = new Date()
-): Promise<Decided | undefined> {
+): Promise<Decided | 'edited' | undefined> {
 	return db.transaction(async (step) => {
-		if (!(await asksReport(step, by, { postId, commentId }))) return undefined;
+		const asks = await asksReport(step, by, about);
+		if (asks !== true) return asks || undefined;
+		const { postId, commentId } = about;
 		const what = commentId ? ('keep-comment' as const) : ('keep' as const);
 		const made = await decide(step, { postId, commentId, what, personId: by.id, createdAt: now });
 		if (made) await answerReports(step, { postId, commentId }, made.id);
@@ -513,11 +550,12 @@ export async function keepReported(
 export async function markReported(
 	db: Database,
 	by: Moderator,
-	about: ReportedThing,
+	about: SeenThing,
 	now = new Date()
-): Promise<Decided | undefined> {
+): Promise<Decided | 'edited' | undefined> {
 	return db.transaction(async (step) => {
-		if (!(await asksReport(step, by, about))) return undefined;
+		const asks = await asksReport(step, by, about);
+		if (asks !== true) return asks || undefined;
 		const { postId, commentId } = about;
 		const its = commentId ? eq(picture.commentId, commentId) : eq(picture.postId, postId);
 		const marked = await step

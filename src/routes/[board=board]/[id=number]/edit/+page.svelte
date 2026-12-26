@@ -3,7 +3,7 @@
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
 	import IconLoader from '@tabler/icons-svelte/icons/loader-2';
 	import { enhance } from '$app/forms';
-	import { beforeNavigate, goto } from '$app/navigation';
+	import { beforeNavigate, goto, snapshot } from '$app/navigation';
 	import { postAddress } from '#lib/address.ts';
 	import { LONGEST_TITLE, MOST_PICTURES } from '#lib/board.ts';
 	import PostFields from '#lib/components/PostFields.svelte';
@@ -37,7 +37,7 @@
 	let answer = $state<Refused | 'failed' | 'signed-out'>();
 	let sending = $state(false);
 	let sent = false;
-	let fields: Pick<WritingBox, 'focus'>;
+	let fields: Pick<WritingBox, 'focus' | 'open'>;
 	let whole: HTMLFormElement;
 
 	const refused = $derived(typeof answer === 'string' ? undefined : (answer ?? form ?? undefined));
@@ -61,6 +61,29 @@
 	function putRight() {
 		if (!sending) answer = undefined;
 	}
+
+	// What was typed comes back after a reload, without the pictures. Each visit of this page has its own,
+	// apart from the one of a new post. Once the post says something else, it is about the text of before.
+	interface Kept {
+		from: PostDraft & { title: string };
+		title: string;
+		draft: PostDraft;
+	}
+	snapshot<Kept>({
+		id: 'correction',
+		capture: () => ({ from: start, title, draft: $state.snapshot(draft) }),
+		restore: (kept) => {
+			const same = (Object.keys(start) as (keyof typeof start)[]).every(
+				(one) => kept.from[one] === start[one]
+			);
+			if (!same) return;
+			title = kept.title;
+			draft = { ...kept.draft, pictures: start.pictures };
+			if (kept.draft.body === start.body) return;
+			written = true;
+			fields.open(kept.draft.body);
+		}
+	});
 
 	beforeNavigate(({ cancel, type }) => {
 		if (sent || !changed) return;
@@ -91,7 +114,8 @@
 			} else if (result.type === 'redirect') {
 				sent = true;
 				// The mouse passed over "Cancel": the page of the post is there already, as it was before.
-				const fresh = { refreshAll: true, state: { done: 'corrected' as const } };
+				const state = changed ? { done: 'corrected' as const } : {};
+				const fresh = { refreshAll: true, state };
 				// eslint-disable-next-line svelte/no-navigation-without-resolve -- the server gave it whole
 				await goto(result.location, fresh);
 			} else if (result.type === 'failure') {

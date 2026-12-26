@@ -1,10 +1,11 @@
 import { eq } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { Decided } from '../moderation.ts';
 import type { Fault } from '../reports.ts';
 import { rightsOf, type Role } from '../roles.ts';
 import { readActivity } from './activity.ts';
 import { readPost } from './board.ts';
-import { addComment, readComments, removeComment } from './comments.ts';
+import { addComment, editComment, readComments, removeComment } from './comments.ts';
 import type { Database } from './db/index.ts';
 import { comment, person, picture, post, report } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
@@ -17,7 +18,7 @@ import {
 	readQueue,
 	undoDecision
 } from './moderation.ts';
-import { addPost } from './posting.ts';
+import { addPost, correctPost } from './posting.ts';
 import { collectData, deleteAccount } from './profile.ts';
 import { addReport, readMyReports, type ReportedThing } from './reports.ts';
 
@@ -85,6 +86,8 @@ beforeEach(async () => {
 
 const tell = (by: Someone, about: ReportedThing, fault: Fault = 'rude', at = now, words?: string) =>
 	addReport(db, by, 'problems', about, { fault, words }, at);
+/** The decision to undo. */
+const idOf = (made: Decided | 'edited' | undefined) => (made === 'edited' ? 0 : (made?.id ?? 0));
 /** What the queue asks this person first, and how much waits. */
 async function asks(who = moderator) {
 	const { now: one, count } = await readQueue(db, who);
@@ -182,7 +185,7 @@ describe('the answer', () => {
 		expect(made).toMatchObject({ what: 'hide', post: { id } });
 		expect((await readPost(db, 'problems', id, reader.id, false))?.hidden).not.toBeNull();
 		expect(await asks()).toEqual(nothing);
-		await undoDecision(db, moderator, made?.id ?? 0, later(1000));
+		await undoDecision(db, moderator, idOf(made), later(1000));
 		expect((await readPost(db, 'problems', id, reader.id, false))?.hidden).toBeNull();
 		expect(await asks()).toMatchObject({ id, faults: ['rude'] });
 		expect(await mine()).toEqual({ post: 'waits' });
@@ -196,9 +199,9 @@ describe('the answer', () => {
 		expect(made).toMatchObject({ what: 'hide-comment', post: { id } });
 		const read = async () => (await readComments(db, id, 10, reader.id, false)).rows;
 		expect(await read()).toEqual([]);
-		expect(await undoDecision(db, moderator, made?.id ?? 0, later(1000))).toBeDefined();
+		expect(await undoDecision(db, moderator, idOf(made), later(1000))).toBeDefined();
 		expect(await read()).toMatchObject([{ id: said, reported: 'waits' }]);
-		expect(await undoDecision(db, moderator, made?.id ?? 0, later(1000))).toBeUndefined();
+		expect(await undoDecision(db, moderator, idOf(made), later(1000))).toBeUndefined();
 		expect(await asks()).toMatchObject({ comment: said });
 	});
 
@@ -210,7 +213,7 @@ describe('the answer', () => {
 		const another = await newPerson('moderator');
 		await setCommentHidden(db, another, id, said, false, later(1));
 		await setCommentHidden(db, another, id, said, true, later(2));
-		expect(await undoDecision(db, moderator, made?.id ?? 0, later(1000))).toBeUndefined();
+		expect(await undoDecision(db, moderator, idOf(made), later(1000))).toBeUndefined();
 		expect((await readComments(db, id, 10, reader.id, false)).rows).toEqual([]);
 	});
 
@@ -235,7 +238,7 @@ describe('the answer', () => {
 		expect(made).toMatchObject({ what: 'adult', post: { id: shown } });
 		expect(await adults()).toBe(3);
 		expect(await asks()).toEqual(nothing);
-		await undoDecision(db, moderator, made?.id ?? 0, later(1000));
+		await undoDecision(db, moderator, idOf(made), later(1000));
 		expect(await adults()).toBe(1);
 		expect(await asks()).toMatchObject({ id: shown, faults: ['adult'] });
 	});
@@ -257,6 +260,113 @@ describe('the answer', () => {
 	});
 });
 
+describe('when the text changes', () => {
+	const change = (body: string, at: Date, viewer = '') =>
+		correctPost(
+			db,
+			'problems',
+			id,
+			author.id,
+			{ title: 'Slow doors', body, steps: '', viewer, why: '' },
+			{ kept: [], added: [] },
+			at
+		);
+
+	it('lets the same person report a post again, and only then asks again', async () => {
+		await tell(reader, { postId: id }, 'spam', now, 'Buy doors');
+		await keepReported(db, moderator, { postId: id }, later(1));
+		await change('Fools!', later(2));
+		expect(await asks()).toEqual(nothing);
+		expect(await mine()).toEqual({});
+		await tell(reader, { postId: id }, 'rude', later(3));
+		expect(await asks()).toMatchObject({ count: 1, id, faults: ['rude'] });
+		expect(await mine()).toEqual({ post: 'waits' });
+		expect((await collectData(db, reader.id, 'https://hub.example'))?.reports).toMatchObject([
+			{ fault: 'rude', words: null }
+		]);
+		// The new text is answered like the first one.
+		await keepReported(db, moderator, { postId: id }, later(4));
+		expect(await mine()).toEqual({ post: 'kept' });
+		await tell(reader, { postId: id }, 'spam', later(5));
+		expect(await asks()).toEqual(nothing);
+	});
+
+	it('lets the same person report a comment again', async () => {
+		const said = await answer(author, id);
+		const about = { postId: id, commentId: said };
+		await tell(reader, about);
+		await keepReported(db, moderator, about, later(1));
+		await editComment(db, id, said, author.id, 'Nonsense!', undefined, later(2));
+		expect(await mine(reader, [said])).toEqual({ [said]: 'kept' });
+		await editComment(db, id, said, author.id, 'Fools!', undefined, later(3));
+		expect(await mine(reader, [said])).toEqual({});
+		expect(await asks()).toEqual(nothing);
+		await tell(reader, about, 'rude', later(4));
+		expect(await asks()).toMatchObject({ comment: said, faults: ['rude'] });
+	});
+
+	it('keeps a report that waits, and what they said first', async () => {
+		await tell(reader, { postId: id }, 'spam');
+		await change('Cleaner.', later(1));
+		await tell(reader, { postId: id }, 'rude', later(2));
+		expect(await asks()).toMatchObject({ faults: ['spam'] });
+		expect(await mine()).toEqual({ post: 'waits' });
+	});
+
+	it('is not when only the version of the viewer does', async () => {
+		await tell(reader, { postId: id });
+		await keepReported(db, moderator, { postId: id }, later(1));
+		await change('x', later(2), 'Aurora Viewer 0.9.16');
+		expect(await mine()).toEqual({ post: 'kept' });
+	});
+
+	it('leaves Undo as it is: the first report waits again, until it is answered', async () => {
+		await tell(reader, { postId: id }, 'spam');
+		const made = await keepReported(db, moderator, { postId: id }, later(1));
+		await change('Other words.', later(2));
+		await undoDecision(db, moderator, idOf(made), later(3));
+		expect(await asks()).toMatchObject({ id, faults: ['spam'] });
+		expect(await mine()).toEqual({ post: 'waits' });
+		await keepReported(db, moderator, { postId: id }, later(4));
+		expect(await mine()).toEqual({ post: 'kept' });
+	});
+
+	it('refuses an answer about the text of before', async () => {
+		const said = await answer(author, id, 'Nonsense!', [drawn]);
+		const about = { postId: id, commentId: said };
+		const shows = async () => {
+			const item = (await readQueue(db, moderator)).now?.item;
+			return item?.is === 'reported' ? item : undefined;
+		};
+		await tell(reader, { postId: id });
+		const post = await shows();
+		expect(post).toMatchObject({ post: { edited: false } });
+		await change('Fools!', later(1));
+		for (const decide of [keepReported, hideReported, markReported]) {
+			const seen = { postId: id, version: post?.version };
+			expect(await decide(db, moderator, seen, later(2))).toBe('edited');
+		}
+		expect(await asks()).toMatchObject({ id, faults: ['rude'] });
+		expect(await shows()).toMatchObject({ post: { edited: true } });
+		const latest = { postId: id, version: (await shows())?.version };
+		expect(await keepReported(db, moderator, latest, later(3))).toMatchObject({ what: 'keep' });
+
+		await tell(reader, about);
+		const comment = await shows();
+		expect(comment).toMatchObject({ comment: { id: said, edited: false } });
+		await editComment(db, id, said, author.id, 'Fools!', undefined, later(4));
+		for (const decide of [keepReported, hideReported, markReported]) {
+			const seen = { ...about, version: comment?.version };
+			expect(await decide(db, moderator, seen, later(5))).toBe('edited');
+		}
+		expect(await shows()).toMatchObject({ comment: { edited: true } });
+		const now = { ...about, version: (await shows())?.version };
+		expect(await hideReported(db, moderator, now, later(6))).toMatchObject({
+			what: 'hide-comment'
+		});
+	});
+});
+
 describe('a report', () => {
 	it('goes along when the post becomes a part of another, and comes back', async () => {
 		const stays = await write(author, 'Doors are slow');
@@ -267,7 +377,7 @@ describe('a report', () => {
 			.from(comment)
 			.where(eq(comment.postId, stays));
 		expect(await asks()).toMatchObject({ id: stays, comment: text?.id });
-		await undoDecision(db, moderator, made?.id ?? 0, later(1000));
+		await undoDecision(db, moderator, idOf(made), later(1000));
 		expect(await asks()).toMatchObject({ id, comment: undefined, faults: ['rude'] });
 	});
 

@@ -25,6 +25,7 @@ import {
 	type ReadyPicture,
 	type SentPictures
 } from './pictures.ts';
+import { outdateReports } from './reports.ts';
 import { findSimilar } from './similar.ts';
 import { wordsToKeep } from './words.ts';
 
@@ -173,6 +174,7 @@ export async function correctPost(
 			.set({ ...said, viewer: viewer || null, ...wordsToKeep(title, text), editedAt: now })
 			.where(eq(post.id, id));
 		if (!drawn && !saysElse) return true;
+		await outdateReports(step, { postId: id });
 		// What the AI said of it, and the ones that looked the same, were about the text of before. The AI
 		// looks again: ai/look.ts.
 		await step.delete(aiLook).where(eq(aiLook.postId, id));

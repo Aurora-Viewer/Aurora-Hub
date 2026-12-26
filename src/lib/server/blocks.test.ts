@@ -186,7 +186,8 @@ describe('who can be blocked', () => {
 			const about = { postId: post, commentId };
 			const { who } = await newPerson();
 			await addReport(db, who, 'problems', about, { fault: 'rude', words: undefined }, now);
-			return hideReported(db, moderator.who, about, now);
+			const made = await hideReported(db, moderator.who, about, now);
+			return made === 'edited' ? undefined : made;
 		};
 		const id = await answer(reader, post);
 		expect((await hide(id))?.writer).toEqual({

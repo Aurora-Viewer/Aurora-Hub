@@ -815,6 +815,8 @@ export const report = pgTable(
 		words: text('words'),
 		/** What answered it. Once that is undone, it waits again. */
 		decisionId: integer('decision_id').references(() => decision.id, { onDelete: 'set null' }),
+		/** The text changed since that answer: the same person can report it again. */
+		outdated: boolean('outdated').notNull().default(false),
 		createdAt
 	},
 	(table) => [

@@ -1,0 +1,1 @@
+ALTER TABLE "report" ADD COLUMN "outdated" boolean DEFAULT false NOT NULL;

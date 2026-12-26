@@ -214,7 +214,8 @@ Two steps:
   then sees "edited" beside its date; the text of before is not kept. Once the team started on it, it
   does not change any more, since the work follows what it says: a comment says what is right. The AI
   looks at it again (section 6), and what a moderator said of the text of before does not count any
-  more. Ten changes an hour at most for one person. Nobody else changes a post, not even the team.
+  more: whoever reported it can do it again (7.1). What is typed there survives a reload, without the
+  pictures. Ten changes an hour at most for one person. Nobody else changes a post, not even the team.
 - **First posts wait.** When the Second Life account is less than 7 days old and has no payment
   info on file, a post waits in the moderation queue until one of that person's posts is
   published. Three wait at most. The person knows it before posting, sees their own post, and
@@ -436,7 +437,9 @@ at the end of the line, for the person who skips only.
 - **Reported**: a post, or a comment alone, with what each person says is wrong with it (below) and
   their names. "Hide this post" or "Hide this comment", the same as from its page; "Mark it 18+", for
   all its pictures at once; or "It's fine". Only who may hide it is asked. The answer counts for
-  everyone, until someone else reports it; hiding it from its page is an answer too.
+  everyone, until someone else reports it, or the same person once its text changed; hiding it from its
+  page is an answer too. A text that changed says "edited", and an answer about the one of before is
+  refused: the moderator reads the new one first.
 - **A held post**: "Publish" or "Reject". A rejected post stays visible to its author and the
   moderators, nobody else.
 - **A possible duplicate** is a post that someone published although the hub found one "Very
@@ -492,6 +495,9 @@ What is already published is hidden from the page of the post, by who has this r
   its place: a moderator will look at it, then they have looked at it. It never says what they
   thought of it. A problem is "reported by" its author: the pages never say that of a report.
 - One report for each person and each thing: what they said first stays. It goes with their account.
+- Once a moderator answered, and the text or the pictures of the post or the comment changed since, the
+  flag is there again for them too. What they say then takes the place of what they said before. The
+  change alone asks the moderators nothing: most are only a word put right.
 - What was said about a post goes along when it is merged into another, with its text.
 - It works during a maintenance too (section 4).
 

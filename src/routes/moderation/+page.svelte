@@ -80,6 +80,7 @@
 		if (!why || noReason) return undefined;
 		if (why === 'failed') return i18n.t.teamHalf.failed;
 		if (why === 'frozen') return i18n.t.freeze.stopped(data.freeze?.labels ?? []);
+		if (why === 'edited') return i18n.t.blocks.wrong.late;
 		return why === 'late' ? i18n.t.teamHalf.late : t.changed;
 	});
 	const said = $derived.by(() => {
@@ -243,11 +244,13 @@
 					<time datetime={comment.createdAt.toISOString()}>
 						{i18n.t.ago(comment.createdAt, data.now)}
 					</time>
+					{#if comment.edited}<span>{i18n.t.comments.edited}</span>{/if}
 				{:else}
 					<span>{whoPosted(i18n.t, post)}</span>
 					<time datetime={post.createdAt.toISOString()}>
 						{i18n.t.ago(post.createdAt, data.now)}
 					</time>
+					{#if post.edited}<span>{i18n.t.comments.edited}</span>{/if}
 					{#if one.is !== 'new-account'}
 						<span>{i18n.t.post.vote[post.kind](post.votes)}</span>
 						<span>{i18n.t.post.comments(post.comments)}</span>
@@ -309,6 +312,7 @@
 				{#if one.is === 'reported'}
 					{@const { pictures } = comment ?? post}
 					{#if comment}<input type="hidden" name="comment" value={comment.id} />{/if}
+					<input type="hidden" name="version" value={one.version} />
 					<p class="label">
 						<IconFlag size={20} aria-hidden="true" />{i18n.t.reporting.by(one.reports.length)}
 					</p>

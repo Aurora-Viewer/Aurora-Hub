@@ -32,7 +32,7 @@ import {
 	type ReadyPicture,
 	type SentPictures
 } from './pictures.ts';
-import { readMyReports } from './reports.ts';
+import { outdateReports, readMyReports } from './reports.ts';
 import { signedBy } from './signed.ts';
 
 /** How long its author can put a removed comment back. Then it is erased. */
@@ -169,7 +169,7 @@ export async function readComments(
 /** One comment alone, for the moderators. */
 export type OneComment = Pick<
 	CommentRow,
-	'id' | 'author' | 'origin' | 'fromTeam' | 'written' | 'pictures' | 'createdAt'
+	'id' | 'author' | 'origin' | 'fromTeam' | 'written' | 'pictures' | 'createdAt' | 'edited'
 >;
 
 export async function readOneComment(db: Database, id: number): Promise<OneComment | undefined> {
@@ -181,7 +181,8 @@ export async function readOneComment(db: Database, id: number): Promise<OneComme
 				source: comment.source,
 				byTeam: comment.byTeam,
 				body: comment.body,
-				createdAt: comment.createdAt
+				createdAt: comment.createdAt,
+				editedAt: comment.editedAt
 			})
 			.from(comment)
 			.leftJoin(person, eq(person.id, comment.authorId))
@@ -189,8 +190,9 @@ export async function readOneComment(db: Database, id: number): Promise<OneComme
 		readPictureRows(db, eq(picture.commentId, id))
 	]);
 	if (!found) return undefined;
-	const { body, createdAt } = found;
-	return { id, ...signedBy(found), createdAt, written: readWritten(body), pictures };
+	const { body, createdAt, editedAt } = found;
+	const edited = editedAt !== null;
+	return { id, ...signedBy(found), createdAt, edited, written: readWritten(body), pictures };
 }
 
 /** The questions of the team on a post, and the one that waits for an answer: the newest only. */
@@ -331,11 +333,17 @@ export async function editComment(
 ): Promise<boolean> {
 	const mine = and(own(postId, id, authorId), isNull(comment.removedAt));
 	return db.transaction(async (step) => {
-		const [found] = await step.select({ body: comment.body }).from(comment).where(mine);
+		// A moderator may be answering about it at this very moment: moderation.ts takes the same lock.
+		const [found] = await step
+			.select({ body: comment.body })
+			.from(comment)
+			.where(mine)
+			.for('update');
 		if (!found) return false;
 		const changed = pictures ? await changePictures(step, { commentId: id }, pictures) : false;
 		if (changed || found.body !== body) {
 			await step.update(comment).set({ body, editedAt: now }).where(mine);
+			await outdateReports(step, { postId, commentId: id });
 		}
 		return true;
 	});
