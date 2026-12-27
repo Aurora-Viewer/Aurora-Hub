@@ -109,14 +109,12 @@ export async function another(
 export async function bring(page: Page, title: string) {
 	const main = page.getByRole('main');
 	const mine = main.locator('section').getByRole('link', { name: title, exact: true });
-	const skip = main.getByRole('link', { name: 'Skip', exact: true });
-	// The queue may still be on its way, and the address be the one of the page before.
-	await expect(mine.or(skip).first()).toBeVisible();
+	// The queue may still be on its way: the address of the page before would say nothing of a "Skip".
+	await expect(page).toHaveURL(/\/moderation(\?|$)/);
 	for (let turn = 0; turn < 40 && !(await mine.isVisible()); turn += 1) {
-		// This link is another one with each post.
-		const before = (await skip.getAttribute('href')) ?? '';
-		await skip.click();
-		await expect(skip).not.toHaveAttribute('href', before);
+		const before = page.url();
+		await main.getByRole('link', { name: 'Skip', exact: true }).click();
+		await expect(page).not.toHaveURL(before);
 	}
 	await expect(mine).toBeVisible();
 }
