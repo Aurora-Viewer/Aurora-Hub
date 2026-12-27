@@ -19,6 +19,8 @@ export async function fillWithMadeUpEvents(db: Database, now = new Date()): Prom
 		const from = plusDays(today, least);
 		return plusDays(from, (weekday - weekdayOf(from) + 7) % 7);
 	};
+	// Never before the event of tomorrow: the tests expect that one in the header.
+	const meets = plusDays(today, 3);
 	await db.insert(calendarEvent).values([
 		{
 			...usual,
@@ -32,10 +34,10 @@ export async function fillWithMadeUpEvents(db: Database, now = new Date()): Prom
 			...usual,
 			kind: 'meeting',
 			text: 'What everyone does this week, and what is in the way.',
-			day: plusDays(next(1, 0), -28),
+			day: plusDays(meets, -28),
 			time: '18:00',
 			minutes: 60,
-			repeat: { ...weekly, every: 1, weekdays: [1] }
+			repeat: { ...weekly, every: 1, weekdays: [weekdayOf(meets)] }
 		},
 		{
 			...usual,
