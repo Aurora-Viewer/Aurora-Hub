@@ -269,7 +269,7 @@
 <style>
 	article {
 		display: grid;
-		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		border-radius: var(--radius-card);
 		background: var(--surface);
 		scroll-margin-top: 16px;
@@ -430,14 +430,9 @@
 
 	ol {
 		width: 100%;
-		display: flex;
-		flex-direction: column;
-		gap: 20px;
-	}
-
-	li {
-		display: flex;
-		gap: 12px;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
 	}
 
 	.foot {

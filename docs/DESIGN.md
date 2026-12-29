@@ -117,14 +117,19 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 - **Question from the team**: a card on top of the comments, on `violet-faint` with a `violet-line`
   border while it waits, a violet chip, the question in larger letters, its answers under it, then one
   button, "Answer". Once answered, it is one folded line on `surface`.
-- **Comment**: never small. A 48 px photo, or the first letter of the name, violet for one's own, and
-  a `surface` box as wide as the text of the post: the name, the "Aurora team" chip, the age, then the
-  text at 18/28. What the team wrote is on a violet background. On a phone, the box alone: a photo is
-  there, 28 px, before the name, and the letter is left out. Pencil and trash on one's own only,
-  always there. The comment is changed in its place. A moderator has a crossed-out eye there on those
-  of others, and whoever else is signed in a flag: with a mouse, they come when it is over the
-  comment; its question opens under the text. A hidden comment is one folded line, with Undo beside
-  it, or under it when there is no room.
+- **What someone said** (`Bubble`): one look everywhere, never small: a comment, a message of a private
+  request, a comment on a task or on the wall of the team, an answer to a test. A 48 px photo, or the
+  first letter of the name, violet for one's own, and a box: the name, its chips, the age, then the
+  text at 18/28, 17/26 on a phone. The box is `surface` on the page and `surface-2` on a card. Under
+  600 px of room, on a phone or in a column, the box is alone: a photo is there, 28 px, before the
+  name, and the letter is left out. 16 px between two of them, no line. One that is removed or hidden
+  is one line in a box of its own (`FoldedBubble`).
+- **Comment**: as wide as the text of the post. What the team wrote has the "Aurora team" chip and is
+  on a violet background, here and in a private request: elsewhere, everyone is the team or a tester,
+  and nothing says so. Pencil and trash on one's own only, always there. The comment is changed in its
+  place. A moderator has a crossed-out eye there on those of others, and whoever else is signed in a
+  flag: with a mouse, they come when it is over the comment; its question opens under the text. A
+  hidden comment is one folded line, with Undo beside it, or under it when there is no room.
 - **The box that writes a comment**: the text first, the tools and the button on one line under it, or
   on two when it is narrow.
 - **Reporting**: "What is wrong with it?" and the reasons as buttons that wrap, the chosen one with a
@@ -133,8 +138,7 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 - **Private requests**: a list as wide as the page; once one is open, the list stays beside it, 340 px
   wide, and the open one is a `surface` card. Under 1000 px they take turns, with a link back. A row
   is the subject, one meta line that starts with the state, and the start of the last message.
-  Messages look like comments. The waiting ones are `amber`, the answered ones `success`, the closed
-  ones `text-3`.
+  The waiting ones are `amber`, the answered ones `success`, the closed ones `text-3`.
 - **Inbox**: the same, and the card is a decision card: whose it is, the topic and "Close it" are on
   the right. The box has two uses, "Reply" and "Internal note". A note has an amber frame, a lock and
   its name, in the box as in the conversation: nobody can take one for the other.
@@ -158,8 +162,8 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 - **Blocked people**: the question in one card on top, only when one comes from something hidden: why and
   for how long as buttons that wrap (`ChoiceChips`, the same as in a report). Under it, one line each:
   the reason in bold and the words, then the facts, and "Unblock" on the right, under them on a phone.
-- **Team feed**: one card per post, the post on the left three fifths and its comments on the right,
-  behind a `divider` line; under it on a phone. The box on top is one line that looks like a field
+- **Team feed**: one card per post, the post on the left half and its comments on the right one, behind
+  a `divider` line; under it on a phone. The box on top is one line that looks like a field
   and opens where it is. "Pinned" is a `violet-text` fact of the meta line. What one can do with a
   post or a comment is icons at the end of its first line, never a menu. Up to three names beside
   "Like", then "4 people", which opens the names.
@@ -187,7 +191,7 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 - **A test**: a decision card. The steps are on the left, each with its number and "Expect:" under
   it. On the right, the build and the day, then the three answers, full width, one under the other.
   The text and "Send my answer" come under them once one is chosen. Who answered what is under the
-  card, on the page background.
+  card, on the page background, as wide as the steps, with the answer after the name.
 - **A new test**: one card. The steps on the left, the build and what it is for under them, who tries
   it and by when on the right. What fills it in from a pull request is one line above the card.
 - **Epics**: rows, with who answers for it and a thin bar with "4 of 9 done". The page of an epic is

@@ -4,8 +4,8 @@
 	import IconEdit from '@tabler/icons-svelte/icons/pencil';
 	import { page } from '$app/state';
 	import { editTestAddress, testsAddress } from '#lib/address.ts';
+	import Bubble from '#lib/components/Bubble.svelte';
 	import MetaLine from '#lib/components/MetaLine.svelte';
-	import Photo from '#lib/components/Photo.svelte';
 	import Pictures from '#lib/components/Pictures.svelte';
 	import VerdictLabel from '#lib/components/VerdictLabel.svelte';
 	import WrittenText from '#lib/components/WrittenText.svelte';
@@ -109,19 +109,19 @@
 		<ol>
 			{#each test.answers as answer (answer.id)}
 				<li>
-					<Photo username={answer.by} photo={answer.photo} mine={answer.mine} />
-					<div class="answer">
-						<p class="by">
-							<strong>{named(answer.by)}</strong>
-							<VerdictLabel verdict={answer.verdict} />
-							<span class="when">
-								<time datetime={answer.at.toISOString()}>{i18n.t.ago(answer.at, data.now)}</time>
-								{#if answer.earlier}· {t.earlier}{/if}
-							</span>
-						</p>
+					<Bubble
+						username={answer.by}
+						photo={answer.photo}
+						mine={answer.mine}
+						name={named(answer.by)}
+						at={answer.at}
+						now={data.now}
+						facts={[answer.earlier && t.earlier]}
+					>
+						{#snippet chips()}<VerdictLabel verdict={answer.verdict} />{/snippet}
 						{#if answer.written.length > 0}<WrittenText text={answer.written} />{/if}
 						<Pictures pictures={answer.pictures} small />
-					</div>
+					</Bubble>
 				</li>
 			{/each}
 		</ol>
@@ -250,51 +250,15 @@
 
 	/* As wide as the steps it is about. */
 	.under {
-		max-width: 1120px;
 		margin-top: 48px;
-		padding-inline: 32px;
+		padding-inline: 32px 392px;
 	}
 
 	.under ol {
-		margin-top: 4px;
-	}
-
-	.under li {
-		display: flex;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 16px;
-		padding-block: 20px;
-	}
-
-	.under li + li {
-		border-top: 1px solid var(--divider);
-	}
-
-	.answer {
-		flex: 1;
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-	}
-
-	.by {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 4px 12px;
-		font-size: 15px;
-		line-height: 22px;
-	}
-
-	.by strong {
-		min-width: 0;
-		font-weight: 600;
-		overflow-wrap: anywhere;
-	}
-
-	.when {
-		color: var(--text-3);
-		font-size: 14px;
+		margin-top: 16px;
 	}
 
 	.none {
@@ -306,6 +270,10 @@
 		.card {
 			grid-template-columns: minmax(0, 1fr);
 			gap: 28px;
+		}
+
+		.under {
+			padding-right: 32px;
 		}
 	}
 

@@ -71,6 +71,24 @@ export async function isReadable(page: Page, address: string) {
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
 	);
 	expect(wider, `${address} scrolls sideways`).toBe(0);
+	// Words in a column of a letter or two pass all of that, and nobody can read them.
+	const crushed = await page.evaluate(() => {
+		/** Only a screen reader says it. */
+		const isCutOut = (one: Element | null): boolean =>
+			!!one && (getComputedStyle(one).clipPath !== 'none' || isCutOut(one.parentElement));
+		const found: string[] = [];
+		const range = document.createRange();
+		const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+		while (texts.nextNode()) {
+			const words = texts.currentNode.textContent?.trim() ?? '';
+			if (words.length < 12) continue;
+			range.selectNodeContents(texts.currentNode);
+			const { width, height } = range.getBoundingClientRect();
+			if (height > width * 3 && !isCutOut(texts.currentNode.parentElement)) found.push(words);
+		}
+		return found;
+	});
+	expect(crushed, `${address} has words in a column too narrow for them`).toEqual([]);
 }
 
 /**
