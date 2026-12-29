@@ -52,7 +52,17 @@ export async function holdBack(page: Page) {
 export async function isReadable(page: Page, address: string) {
 	// What is still fading in has not its colours yet, and news can come at any time.
 	await page.emulateMedia({ reducedMotion: 'reduce' });
+	// A bar that stays at the bottom of a phone hides a line of the page, and its colour would be taken
+	// for what that line is on. It goes to its own place, at the end, while everything is looked at.
+	const bars = await page.evaluateHandle(() =>
+		[...document.querySelectorAll<HTMLElement>('main *')].filter((one) => {
+			const { position, bottom } = getComputedStyle(one);
+			return position === 'sticky' && bottom !== 'auto';
+		})
+	);
+	await bars.evaluate((all) => all.forEach((bar) => (bar.style.position = 'static')));
 	const { violations } = await new AxeBuilder({ page }).analyze();
+	await bars.evaluate((all) => all.forEach((bar) => (bar.style.position = '')));
 	expect(
 		violations.map(({ id, nodes }) => [id, nodes[0]?.html]),
 		address
