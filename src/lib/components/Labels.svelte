@@ -3,6 +3,7 @@
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
+	import IconOpen from '@tabler/icons-svelte/icons/chevron-down';
 	import IconEdit from '@tabler/icons-svelte/icons/pencil';
 	import IconRemove from '@tabler/icons-svelte/icons/x';
 	import { getI18n } from '#lib/i18n/context.ts';
@@ -22,13 +23,16 @@
 		mayChoose?: boolean;
 		/** Changes the list, where the page can. */
 		mayEdit?: boolean;
+		/** One fact among others (.fact in app.css): the whole line opens it. */
+		fact?: boolean;
 	}
 	let {
 		labels,
 		who,
 		freeze,
 		mayChoose = can(who, 'change-posts'),
-		mayEdit = can(who, 'labels-and-epics')
+		mayEdit = can(who, 'labels-and-epics'),
+		fact = false
 	}: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.labels);
@@ -80,8 +84,8 @@
 </script>
 
 {#if its.length > 0 || mayChoose}
-	<section bind:this={whole} aria-labelledby="labels-title">
-		<div class="line">
+	<section bind:this={whole} class:among={fact} aria-labelledby="labels-title">
+		<div class={fact && !open ? 'fact' : 'line'}>
 			<h3 id="labels-title">{open === 'list' ? t.edit : t.title}</h3>
 			{#if !open}
 				{#if its.length > 0}<LabelList labels={its} name={t.title} />
@@ -94,7 +98,8 @@
 						title={t.change}
 						onclick={() => void show('choose', '[aria-pressed]')}
 					>
-						<IconEdit size={18} aria-hidden="true" />
+						{#if fact}<IconOpen size={20} aria-hidden="true" />
+						{:else}<IconEdit size={18} aria-hidden="true" />{/if}
 					</button>
 				{/if}
 			{/if}
@@ -210,6 +215,33 @@
 	section {
 		padding-top: 12px;
 		border-top: 1px solid var(--divider);
+	}
+
+	.among {
+		padding-top: 0;
+		border-top: 0;
+	}
+
+	.fact h3 {
+		color: inherit;
+		font-weight: 400;
+	}
+
+	/* Its button is as large as the line. */
+	.fact .change {
+		width: 20px;
+		height: 22px;
+		color: var(--text-3);
+	}
+
+	.fact .change:hover {
+		background: transparent;
+	}
+
+	.fact .change::after {
+		content: '';
+		position: absolute;
+		inset: 0;
 	}
 
 	.line {

@@ -1,5 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
-import { another, bring, isPhone, isReadable, nameFor, open, signIn, write } from './open.ts';
+import {
+	another,
+	bring,
+	isPhone,
+	isReadable,
+	more,
+	nameFor,
+	open,
+	signIn,
+	team,
+	write
+} from './open.ts';
 
 // First posts that wait, and posts merged into one. Each screen has its own posts: the two run at
 // the same time on one hub, with one queue.
@@ -106,17 +117,16 @@ test('two posts become one, and two again', async ({ page, browser }) => {
 	const writer = await another(browser, page, 'writer');
 	const old = await postIt(writer, goes);
 
-	await page.goto(old, { waitUntil: 'networkidle' });
-	const team = page.getByRole('region', { name: 'For the team' });
-	await team.getByRole('button', { name: 'Merge with another post' }).click();
-	const which = team.getByRole('textbox', { name: 'Which post says the same?' });
+	await open(page, old);
+	await more(page, 'Merge with another post');
+	const which = team(page).getByRole('textbox', { name: 'Which post says the same?' });
 	await which.fill('999999');
-	await team.getByRole('button', { name: 'Compare them' }).click();
-	await expect(team.getByRole('alert')).toHaveText(
+	await team(page).getByRole('button', { name: 'Compare them' }).click();
+	await expect(team(page).getByRole('alert')).toHaveText(
 		'Write the number or the address of another post.'
 	);
 	await which.fill(kept);
-	await team.getByRole('button', { name: 'Compare them' }).click();
+	await team(page).getByRole('button', { name: 'Compare them' }).click();
 
 	await expect(page).toHaveURL(/\/moderation\?pair=/);
 	await page.waitForLoadState('networkidle');
@@ -163,7 +173,7 @@ test('look-alikes can stay two posts, even without JavaScript', async ({ page, b
 	await expect(warned(page)).toHaveCount(0);
 	const community = await another(browser, page, 'community.twins');
 	await open(community, two);
-	await expect(community.getByRole('region', { name: 'For the team' })).toBeVisible();
+	await expect(team(community)).toBeVisible();
 	await expect(warned(community)).toHaveCount(0);
 	const looks = await another(browser, page, 'moderator.twins');
 	for (const [address, twin] of [
@@ -171,8 +181,7 @@ test('look-alikes can stay two posts, even without JavaScript', async ({ page, b
 		[two, title]
 	] as const) {
 		await open(looks, address);
-		const team = looks.getByRole('region', { name: 'For the team' });
-		await expect(team).toContainText(`Possible duplicate ${twin} Compare with #`);
+		await expect(team(looks)).toContainText(`Possible duplicate ${twin} Compare with #`);
 	}
 	await isReadable(looks, 'a post that has a twin');
 	await warned(looks).click();
@@ -208,6 +217,6 @@ test('each role finds its own part of the queue', async ({ page, browser }) => {
 	expect((await community.goto('/moderation?pair=1.4'))?.status()).toBe(200);
 	await expect(community.getByRole('button', { name: /^Merge into/ })).toHaveCount(0);
 	await open(community, '/problems/14');
-	await expect(community.getByRole('region', { name: 'For the team' })).toBeVisible();
-	await expect(community.getByRole('button', { name: 'Merge with another post' })).toHaveCount(0);
+	await expect(team(community)).toBeVisible();
+	await expect(team(community)).not.toContainText('Merge with another post');
 });

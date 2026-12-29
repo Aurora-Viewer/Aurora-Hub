@@ -166,6 +166,7 @@ export const fr: Messages = {
 			problem: (count) => `Moi aussi, ${plural(count, 'résident', 'résidents')}`,
 			idea: (count) => `Je le veux, ${plural(count, 'résident', 'résidents')}`
 		},
+		voteWord: { problem: 'Moi aussi', idea: 'Je le veux' },
 		voteToSignIn: {
 			problem: (count) =>
 				`Se connecter pour dire Moi aussi, ${plural(count, 'résident', 'résidents')}`,
@@ -191,10 +192,6 @@ export const fr: Messages = {
 		stillVote: {
 			problem: '«\u00a0Moi aussi\u00a0» compte toujours\u00a0: l’équipe peut changer d’avis.',
 			idea: '«\u00a0Je le veux\u00a0» compte toujours\u00a0: l’équipe peut changer d’avis.'
-		},
-		signInToVote: {
-			problem: 'Se connecter pour dire «\u00a0Moi aussi\u00a0»',
-			idea: 'Se connecter pour dire «\u00a0Je le veux\u00a0»'
 		},
 		follow: 'Suivre',
 		following: 'Suivi',
@@ -246,11 +243,8 @@ export const fr: Messages = {
 			if (status === 'fixed') return kind === 'problem' ? 'Corrigé' : 'Prête';
 			return status === 'released' ? 'Dans une mise à jour' : fr.status(kind, status, null);
 		},
-		all: 'Toutes les étapes',
-		now: 'Maintenant',
+		earlier: 'Nouvelles précédentes',
 		since: (day) => `depuis le ${day}`,
-		brought: (kind, from) =>
-			`${kind === 'problem' ? 'Signalé' : 'Proposée'} sur ${fr.importing.sources[from]}`,
 		reached: (kind, status, version) => {
 			const problem = kind === 'problem';
 			switch (status) {
@@ -270,21 +264,6 @@ export const fr: Messages = {
 					return version ? `Disponible dans Aurora ${version}` : 'Disponible dans Aurora';
 				case 'declined':
 					return problem ? 'Pas prévu' : 'Pas prévue';
-			}
-		},
-		ahead: (kind, status) => {
-			const problem = kind === 'problem';
-			switch (status) {
-				case 'review':
-					return 'L’équipe regarde';
-				case 'planned':
-					return problem ? 'L’équipe décide de le corriger' : 'L’équipe dit oui à l’idée';
-				case 'working':
-					return problem ? 'Une correction se prépare' : 'L’équipe la crée';
-				case 'fixed':
-					return problem ? 'C’est corrigé' : 'C’est prêt';
-				default:
-					return 'Ça arrive avec une mise à jour d’Aurora';
 			}
 		},
 		marks: (kind, mark) =>
@@ -332,6 +311,9 @@ export const fr: Messages = {
 			linkYours: 'Liez votre compte GitHub pour qu’elle soit à votre nom là-bas'
 		},
 		compareWith: (id) => `Comparer avec #${String(id)}`,
+		status: 'Statut',
+		holder: 'Confié à',
+		more: 'Autres actions',
 		change: 'Changer le statut',
 		send: 'Enregistrer',
 		cancel: 'Annuler',
@@ -353,6 +335,7 @@ export const fr: Messages = {
 			'Le sujet revient à «\u00a0On regarde\u00a0», et ceux qui le suivent sont prévenus.',
 		update: {
 			open: 'Donner des nouvelles',
+			short: 'Nouvelles',
 			label: 'Vos nouvelles, pour tout le monde',
 			hint: 'Une ou deux phrases simples. Ceux qui suivent ce sujet sont prévenus.',
 			example: {
@@ -363,6 +346,7 @@ export const fr: Messages = {
 		},
 		question: {
 			open: 'Poser une question',
+			short: 'Question',
 			label: {
 				problem: 'Question à tous ceux qui ont ce problème',
 				idea: 'Question à tous ceux qui veulent ça'
@@ -1516,10 +1500,6 @@ export const fr: Messages = {
 				'Ça vous arrive aussi\u202f? Dites ce qui change chez vous\u00a0: l’ordinateur, le lieu, le moment.',
 			idea: 'Comment l’utiliseriez-vous\u202f? Un petit exemple aide l’équipe.'
 		},
-		example: {
-			problem: 'ex. Pareil sous Linux, avec un dossier de 2\u202f000 objets.',
-			idea: 'ex. Je m’en servirais avant chaque événement.'
-		},
 		send: 'Commenter',
 		sending: 'Envoi…',
 		posted: 'Merci\u202f! Votre commentaire est publié.',
@@ -1542,10 +1522,6 @@ export const fr: Messages = {
 
 	questions: {
 		title: 'Question de l’équipe',
-		hint: {
-			problem: 'Vous avez ce problème\u202f? Votre réponse aide l’équipe à trouver la cause.',
-			idea: 'Vous voulez ça\u202f? Votre réponse aide l’équipe à bien le faire.'
-		},
 		answer: 'Répondre',
 		signIn: 'Se connecter pour répondre',
 		label: 'Votre réponse à l’équipe',
@@ -2538,7 +2514,6 @@ export const fr: Messages = {
 		},
 		gone: 'Ce crash n’est plus là.',
 		late: 'Il est trop tard pour revenir en arrière, ou quelqu’un l’a changé depuis.',
-		onProblem: (reports) => plural(reports, 'rapport de crash', 'rapports de crash'),
 		log: {
 			named: (title) => `A nommé un crash «\u00a0${title}\u00a0»`,
 			linked: (problem) =>

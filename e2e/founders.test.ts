@@ -10,6 +10,7 @@ import {
 	open,
 	picture,
 	signIn,
+	team,
 	write
 } from './open.ts';
 
@@ -198,39 +199,39 @@ test('a founder connects the hub to GitHub, and disconnects it', async ({ page, 
 	// What the team says yes to has its issue there.
 	await open(page, '/problems?q=parcel');
 	await main(page).getByRole('link', { name: 'Media stream keeps playing' }).first().click();
-	const team = page.getByRole('region', { name: 'For the team' });
+	const half = team(page);
 	const here = page.locator('[aria-current="step"]');
-	await team.getByRole('button', { name: 'Start fixing' }).click();
-	const create = team.getByRole('button', { name: 'Create issue' });
+	await half.getByRole('button', { name: 'Start fixing' }).click();
+	const create = half.getByRole('button', { name: 'Create issue' });
 	await expect(create).toBeFocused();
-	await expect(team).toContainText('Create the GitHub issue now?');
+	await expect(half).toContainText('Create the GitHub issue now?');
 	await create.click();
-	await expect(team.getByRole('status')).toHaveText(
+	await expect(half.getByRole('status')).toHaveText(
 		'The team will do it, and the issue is on GitHub.'
 	);
 	await expect(here).toContainText('Planned');
-	const issue = team.getByRole('link', { name: 'GitHub #' });
+	const issue = half.getByRole('link', { name: /^#\d+$/ });
 	await expect(issue).toHaveAttribute('href', /Aurora-Viewer\/Made-Up\/issues\/\d+$/);
 	await isReadable(page, 'a post with its issue');
-	await team.getByRole('button', { name: 'Undo' }).click();
+	await half.getByRole('button', { name: 'Undo' }).click();
 	await expect(here).not.toContainText('Planned');
-	await expect(team).toContainText('closed');
+	await expect(half).toContainText('closed');
 
 	// Or it is there already.
-	await team.getByRole('button', { name: 'Start fixing' }).click();
-	await team.getByRole('button', { name: 'It’s already on GitHub' }).click();
-	const which = team.getByRole('textbox', { name: 'Which issue on GitHub?' });
+	await half.getByRole('button', { name: 'Start fixing' }).click();
+	await half.getByRole('button', { name: 'It’s already on GitHub' }).click();
+	const which = half.getByRole('textbox', { name: 'Which issue on GitHub?' });
 	await which.fill('8');
-	await team.getByRole('button', { name: 'Link it' }).click();
-	await expect(team.getByRole('alert')).toHaveText(
+	await half.getByRole('button', { name: 'Link it' }).click();
+	await expect(half.getByRole('alert')).toHaveText(
 		'Write the number or the address of an open issue.'
 	);
 	await which.fill('https://github.com/Aurora-Viewer/Made-Up/issues/7');
-	await team.getByRole('button', { name: 'Link it' }).click();
-	await expect(issue).toHaveText('GitHub #7');
-	await team.getByRole('button', { name: 'Unlink from GitHub' }).click();
+	await half.getByRole('button', { name: 'Link it' }).click();
+	await expect(issue).toHaveText('#7');
+	await half.getByRole('button', { name: 'Unlink from GitHub' }).click();
 	await expect(issue).toHaveCount(0);
-	await team.getByRole('button', { name: 'Undo' }).click();
+	await half.getByRole('button', { name: 'Undo' }).click();
 	await expect(here).not.toContainText('Planned');
 
 	// Many residents want it: the queue asks, and makes the issue too.
@@ -270,16 +271,16 @@ test('a founder connects the hub to GitHub, and disconnects it', async ({ page, 
 	const dropped = 'Water looks pixelated far away';
 	await open(page, '/problems?q=pixelated');
 	await main(page).getByRole('link', { name: dropped }).first().click();
-	await team.getByRole('button', { name: 'Start fixing' }).click();
-	await team.getByRole('button', { name: 'It’s already on GitHub' }).click();
+	await half.getByRole('button', { name: 'Start fixing' }).click();
+	await half.getByRole('button', { name: 'It’s already on GitHub' }).click();
 	await which.fill('9');
-	await team.getByRole('button', { name: 'Link it' }).click();
-	await expect(issue).toHaveText('GitHub #9');
+	await half.getByRole('button', { name: 'Link it' }).click();
+	await expect(issue).toHaveText('#9');
 	await callFromGitHub(page);
 	const reason = main(page).getByRole('textbox', { name: 'Why not? Everyone reads this.' });
 	await expect(async () => {
 		await page.reload();
-		await expect(team).toContainText('closed', { timeout: 500 });
+		await expect(half).toContainText('closed', { timeout: 500 });
 	}).toPass();
 	await open(page, '/moderation');
 	await bring(page, dropped);
@@ -308,8 +309,8 @@ test('a founder connects the hub to GitHub, and disconnects it', async ({ page, 
 	await expect(main(page)).toContainText('Disconnected GitHub: Aurora-Viewer/Made-Up');
 	await open(page, '/problems?q=parcel');
 	await main(page).getByRole('link', { name: 'Media stream keeps playing' }).first().click();
-	await expect(team).toBeVisible();
-	await expect(team.getByRole('button', { name: 'Start fixing' })).toHaveCount(0);
+	await expect(half).toBeVisible();
+	await expect(half.getByRole('button', { name: 'Start fixing' })).toHaveCount(0);
 });
 
 /** Posts an idea, with a picture or without. Gives its address. */

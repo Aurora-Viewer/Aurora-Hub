@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { another, isPhone, isReadable, nameFor, open, signIn, write } from './open.ts';
+import { another, isPhone, isReadable, nameFor, open, signIn, team, write } from './open.ts';
 
 // The tasks of the team and their epics. Each test writes its own, and finds them by their words.
 
@@ -158,8 +158,7 @@ test('everything about a task is changed on its page', async ({ page, browser })
 	await main(page).getByRole('button', { name: 'Link it' }).click();
 	await expect(main(page).getByRole('link', { name: about })).toBeVisible();
 	await open(page, there);
-	const team = main(page).getByRole('region', { name: 'For the team' });
-	await team.getByRole('link', { name: better }).click();
+	await team(page).getByRole('link', { name: better }).click();
 	await expect(page).toHaveURL(address);
 
 	await write(main(page).getByRole('textbox', { name: 'Add a comment' }), 'It holds.');

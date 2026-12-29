@@ -13,14 +13,16 @@
 		label: string;
 		action: string;
 		send: SubmitFunction;
+		plain?: boolean;
 	}
-	let { about, holder = '', workers, label, action, send }: Props = $props();
+	let { about, holder = '', workers, label, action, send, plain = false }: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.work);
 	const field = $derived(fieldOf(about));
 
 	const choices = $derived([
-		{ value: '', label: holder ? t.nobody : t.assign },
+		// Beside the name of the fact, the menu says who, not what to do.
+		{ value: '', label: holder || plain ? t.nobody : t.assign },
 		...workers.map(({ id, username, holds, me }) => {
 			const name = me ? `${username} (${i18n.t.members.you})` : username;
 			// How much the others hold helps to choose. The one who has it is only named.
@@ -38,6 +40,7 @@
 	save={i18n.t.members.save}
 	{action}
 	{send}
+	{plain}
 >
 	<input type="hidden" name={field.name} value={field.id} />
 	<input type="hidden" name="from" value={holder} />

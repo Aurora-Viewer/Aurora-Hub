@@ -11,8 +11,9 @@
 		epics: EpicName[];
 		labelledby: string;
 		send: SubmitFunction;
+		plain?: boolean;
 	}
-	let { epic, epics, labelledby, send }: Props = $props();
+	let { epic, epics, labelledby, send, plain = false }: Props = $props();
 	const i18n = getI18n();
 	const value = $derived(epic ? String(epic.id) : '');
 	const choices = $derived([
@@ -33,6 +34,7 @@
 	save={i18n.t.tasks.save}
 	action="?/epic"
 	{send}
+	{plain}
 >
 	<input type="hidden" name="from" {value} />
 </ChoiceMenu>

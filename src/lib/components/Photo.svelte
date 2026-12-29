@@ -9,15 +9,24 @@
 		/** The one they sent. Without it, the first letter of their name. */
 		photo: string | null;
 		mine?: boolean;
+		/** Beside a comment. */
+		medium?: boolean;
 		/** At the top of their profile. */
 		large?: boolean;
 		/** On a card of the board. */
 		small?: boolean;
 	}
-	let { username, photo, mine = false, large = false, small = false }: Props = $props();
+	let {
+		username,
+		photo,
+		mine = false,
+		medium = false,
+		large = false,
+		small = false
+	}: Props = $props();
 </script>
 
-<span class:mine class:large class:small aria-hidden="true">
+<span class:mine class:medium class:large class:small aria-hidden="true">
 	{#if photo}
 		<img src={resolve('/photos/[id=uuid]', { id: photo })} alt="" />
 	{:else if username}
@@ -45,6 +54,12 @@
 	.mine {
 		background: var(--primary);
 		color: var(--on-primary);
+	}
+
+	.medium {
+		width: 48px;
+		height: 48px;
+		font-size: 18px;
 	}
 
 	.large {

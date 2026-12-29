@@ -143,10 +143,10 @@ test('a developer decides about a crash, and it comes back by itself', async ({
 	// The team finds it on the page of the problem. Nobody else does.
 	await open(page, about ?? '');
 	const lead = main(page).locator(`a[href*="/crashes?group=${id}#"]`);
-	await expect(lead).toContainText('1 crash report');
+	await expect(lead).toContainText('1 report');
 	await isReadable(page, 'a problem with crashes');
 	await open(other, about ?? '');
-	await expect(main(other)).not.toContainText('crash report');
+	await expect(main(other).locator('a[href*="/crashes"]')).toHaveCount(0);
 	expect(await (await other.request.get(`${about ?? ''}/__data.json`)).text()).not.toContain(title);
 	await lead.click();
 	await expect(mine).toContainText(title);

@@ -63,6 +63,7 @@
 					<CommentLine
 						{post}
 						comment={answer}
+						answer
 						judge={isTeam(who?.role)}
 						{who}
 						{now}
@@ -75,8 +76,9 @@
 {/snippet}
 
 {#if waiting}
-	<div class="waiting" id="question-{question.id}">
+	<div class="card waiting" id="question-{question.id}">
 		{@render asked()}
+		{@render given()}
 		{#if answering}
 			<CommentBox
 				id="answer"
@@ -93,7 +95,6 @@
 				}}
 			/>
 		{:else if !page.data.readOnly}
-			{#if !answered}<p class="hint">{t.hint[post.kind]}</p>{/if}
 			{#if who}
 				<button bind:this={button} class="button quiet" onclick={() => (answering = true)}>
 					<IconComment size={20} aria-hidden="true" />{t.answer}
@@ -109,55 +110,59 @@
 				<p class="answered"><IconCheck size={20} aria-hidden="true" />{t.answered}</p>
 			{/if}
 		</div>
-		{@render given()}
 	</div>
 {:else if helped}
-	<details>
+	<details class="card">
 		<summary>
 			<IconHelp size={20} aria-hidden="true" />
 			<span><strong>{t.title}</strong> · {t.answeredBy(helped.author)}</span>
 			<IconChevron size={20} aria-hidden="true" />
 		</summary>
-		{@render asked()}
-		{@render given()}
+		<div class="inside">
+			{@render asked()}
+			{@render given()}
+		</div>
 	</details>
 {:else}
-	{@render asked()}
-	{@render given()}
+	<div class="card">
+		{@render asked()}
+		{@render given()}
+	</div>
 {/if}
 
 <style>
-	.waiting {
+	.card {
 		width: 100%;
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 12px;
-		padding: 4px 24px 20px;
+		padding: 24px 28px 28px;
 		border-radius: var(--radius-card);
 		background: var(--surface);
 	}
 
-	.waiting > :global(.whole:first-child) {
-		padding-bottom: 0;
+	div.card,
+	.inside {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 24px;
 	}
 
-	/* Under the words of the question, not under the photo. */
-	.waiting > .hint,
-	.waiting > .button,
-	.waiting > [role='status'] {
-		margin-left: 56px;
+	.card > :global(*),
+	.inside > :global(*) {
+		max-width: 100%;
 	}
 
-	.hint {
-		color: var(--text-2);
-		font-size: 15px;
-		line-height: 22px;
+	.waiting {
+		border: 1px solid var(--violet-line);
+		background: var(--violet-faint);
 	}
 
 	.button {
 		min-height: 48px;
 		font-size: 16px;
+	}
+
+	[role='status']:empty {
+		display: none;
 	}
 
 	.answered {
@@ -175,21 +180,27 @@
 
 	ol {
 		width: 100%;
-		padding-left: 56px;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 20px;
 	}
 
-	li + li {
-		border-top: 1px solid var(--divider);
+	details.card {
+		padding-block: 8px;
+	}
+
+	.inside {
+		padding-block: 16px 20px;
 	}
 
 	summary {
 		display: flex;
 		align-items: center;
 		gap: 10px;
-		min-height: 60px;
+		min-height: 48px;
 		color: var(--text-2);
-		font-size: 15px;
-		line-height: 22px;
+		font-size: 16px;
+		line-height: 24px;
 		list-style: none;
 		cursor: pointer;
 	}
@@ -220,18 +231,12 @@
 	}
 
 	@media (max-width: 700px) {
-		.waiting {
-			padding: 0 16px 16px;
+		.card {
+			padding: 18px 18px 20px;
 		}
 
-		.waiting > .hint,
-		.waiting > .button,
-		.waiting > [role='status'] {
-			margin-left: 0;
-		}
-
-		ol {
-			padding-left: 16px;
+		details.card {
+			padding-block: 6px;
 		}
 	}
 </style>

@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { bring, connectGitHub, isReadable, open, signIn } from '../open.ts';
+import { bring, connectGitHub, isReadable, open, signIn, team } from '../open.ts';
 
 // The bugfix freeze is for the whole hub: it stops what the other tests start.
 
@@ -7,7 +7,6 @@ test.describe.configure({ mode: 'serial' });
 
 const main = (page: Page) => page.getByRole('main');
 const strip = (page: Page) => page.getByRole('complementary', { name: 'Bugfix freeze' });
-const team = (page: Page) => page.getByRole('region', { name: 'For the team' });
 const labels = (page: Page) => page.getByRole('region', { name: 'Labels' });
 const press = (page: Page, name: string) =>
 	team(page).getByRole('button', { name, exact: true }).click();

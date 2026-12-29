@@ -1,10 +1,9 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { another, connectGitHub, isReadable, open, signIn } from '../open.ts';
+import { another, connectGitHub, isReadable, open, signIn, team } from '../open.ts';
 
 // Linking a GitHub account. There is one connection to GitHub for the whole hub.
 
 const main = (page: Page) => page.getByRole('main');
-const team = (page: Page) => page.getByRole('region', { name: 'For the team' });
 const row = (page: Page) => main(page).getByRole('region', { name: 'GitHub' });
 
 async function visit(browser: Browser, name: string) {
@@ -35,7 +34,7 @@ test('someone links their GitHub account, and their issues get their name', asyn
 	await main(founder).getByRole('link', { name: 'Avatar stays seated' }).first().click();
 	await team(founder).getByRole('button', { name: 'Start fixing' }).click();
 	await team(founder).getByRole('button', { name: 'Create issue' }).click();
-	await expect(team(founder).getByRole('link', { name: 'GitHub #' })).toBeVisible();
+	await expect(team(founder).getByRole('link', { name: /^#\d+$/ })).toBeVisible();
 	const post = new URL(founder.url()).pathname;
 	const who = team(founder).getByRole('combobox', { name: 'Who works on it' });
 	const choice = who.locator('option').filter({ hasText: 'developer.linking' });

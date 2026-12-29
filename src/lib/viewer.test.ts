@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readViewer } from './viewer.ts';
+import { readViewer, shortViewer } from './viewer.ts';
 
 const COPIED = `Aurora Viewer 0.9.16
 Release notes: https://example.com/v0.9.16
@@ -42,5 +42,18 @@ describe('the version of Aurora someone gives', () => {
 
 	it('is never long', () => {
 		expect(readViewer('x'.repeat(5000)).length).toBe(300);
+	});
+});
+
+describe('the version under the title', () => {
+	it('is short when they gave nothing else', () => {
+		for (const typed of ['0.9.15', ' v0.9.15', 'Aurora 0.9.15', 'aurora viewer 0.9.15'])
+			expect(shortViewer(typed), typed).toBe('Aurora 0.9.15');
+		expect(shortViewer('0.9.16-beta.20261225.2')).toBe('Aurora 0.9.16-beta.20261225.2');
+	});
+
+	it('is nothing when they gave more, or nothing', () => {
+		for (const typed of [null, '', '16', 'the last one', '0.9.16 · Windows 11 · Some CPU'])
+			expect(shortViewer(typed), String(typed)).toBeUndefined();
 	});
 });

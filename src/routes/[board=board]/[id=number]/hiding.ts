@@ -27,9 +27,21 @@ export function askAddress(post: PostId, asked?: Asked): ResolvedPathname {
 export const bring = (post: PostId): Promise<void> =>
 	goto(askAddress(post), { replace: true, reset: false, refreshAll: true });
 
+/** To what is in a closed menu, or in a folded part: to what opens it. */
+export function reach(what: HTMLElement | null | undefined): boolean {
+	const places = [
+		what,
+		what?.closest('details')?.querySelector('summary'),
+		what?.closest('section')?.querySelector<HTMLElement>('h2 button')
+	];
+	const seen = places.find((place) => place?.checkVisibility());
+	seen?.focus();
+	return seen !== undefined;
+}
+
 export async function focusOn(id: string): Promise<void> {
 	await tick();
-	document.getElementById(id)?.focus();
+	reach(document.getElementById(id));
 }
 
 /** "Cancel". The link that asked for it, "hide-…" or "report-…", is back. */
