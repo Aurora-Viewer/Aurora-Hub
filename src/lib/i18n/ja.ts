@@ -2995,7 +2995,7 @@ export const ja: Messages = {
 		around: {
 			by: '投稿者：',
 			team: 'Aurora チーム',
-			free: 'シェア自由：Aurora Viewer のクレジットを表記すれば、この文章と画像を商用目的も含めてコピー・改変できます（CC BY 4.0）。',
+			free: 'シェア自由：Aurora Viewer のクレジットを表記すれば、この文章と画像を商用目的も含めてコピー・改変できます（CC BY 4.0）。Aurora Viewer の名称とロゴは対象に含まれません。Second Life の住人が制作したものの権利は、それぞれの制作者にあります。',
 			blog: 'ブログ',
 			news: 'ニュース'
 		},

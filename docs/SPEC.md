@@ -762,7 +762,8 @@ assigning, labels and highlight; merging groups.
 - **Publish**: a cover, a summary per language, the kind, up to five tags, the author, "Free to share"
   (CC BY 4.0, on at first for the news), and the address. Then now, which asks once, or a day and an
   hour, in Paris. The author is someone who may write the blog, or the Aurora team. A preview, in the
-  page, shows each language.
+  page, shows each language. Under a post that is free to share, a line says so, and what is not part of
+  it: the name and the logo of Aurora Viewer, and what Second Life residents made.
 - **The address** is made from the day and the title (`2027-01-08-aurora-0-9-16`), or typed. It follows
   them until the post is on the site, then never changes, even when the post is taken off and put back.
   Two posts never have the same.

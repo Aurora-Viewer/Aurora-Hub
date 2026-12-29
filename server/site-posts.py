@@ -51,19 +51,22 @@ WORDS = {
     "en": {
         "blog": "Blog", "news": "News", "by": "By ", "team": "The Aurora team",
         "free": "Free to share: you may copy and adapt this text and its pictures, even commercially, "
-                "as long as you credit Aurora Viewer (<>).",
+                "as long as you credit Aurora Viewer (<>). The Aurora Viewer name and logo are not part of "
+                "it, and what Second Life residents made stays theirs.",
         "read": "Read in English",
     },
     "fr": {
         "blog": "Blog", "news": "Actualité", "by": "Par ", "team": "L’équipe Aurora",
         "free": "Libre de partage\u00a0: vous pouvez reprendre et adapter ce texte et ses images, même à "
-                "des fins commerciales, en citant Aurora Viewer (<>).",
+                "des fins commerciales, en citant Aurora Viewer (<>). Le nom et le logo d’Aurora Viewer n’en "
+                "font pas partie, et ce que les résidents de Second Life ont créé reste à eux.",
         "read": "Lire en français",
     },
     "ja": {
         "blog": "ブログ", "news": "ニュース", "by": "投稿者：", "team": "Aurora チーム",
         "free": "シェア自由：Aurora Viewer のクレジットを表記すれば、この文章と画像を商用目的も含めて"
-                "コピー・改変できます（<>）。",
+                "コピー・改変できます（<>）。Aurora Viewer の名称とロゴは対象に含まれません。Second Life の住人が"
+                "制作したものの権利は、それぞれの制作者にあります。",
         "read": "日本語で読む",
     },
 }
