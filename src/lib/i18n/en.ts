@@ -3185,7 +3185,7 @@ export const en = {
 		around: {
 			by: 'By ',
 			team: 'The Aurora team',
-			free: 'Free to share: you may copy and adapt this text and its pictures, even commercially, as long as you credit Aurora Viewer (CC BY 4.0).',
+			free: 'Free to share: you may copy and adapt this text and its pictures, even commercially, as long as you credit Aurora Viewer (CC BY 4.0). The Aurora Viewer name and logo are not part of it, and what Second Life residents made stays theirs.',
 			blog: 'Blog',
 			news: 'News'
 		},

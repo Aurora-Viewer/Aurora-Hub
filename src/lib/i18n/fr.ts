@@ -3079,7 +3079,7 @@ export const fr: Messages = {
 		around: {
 			by: 'Par ',
 			team: 'L’équipe Aurora',
-			free: 'Libre de partage\u00a0: vous pouvez reprendre et adapter ce texte et ses images, même à des fins commerciales, en citant Aurora Viewer (CC BY 4.0).',
+			free: 'Libre de partage\u00a0: vous pouvez reprendre et adapter ce texte et ses images, même à des fins commerciales, en citant Aurora Viewer (CC BY 4.0). Le nom et le logo d’Aurora Viewer n’en font pas partie, et ce que les résidents de Second Life ont créé reste à eux.',
 			blog: 'Blog',
 			news: 'Actualité'
 		},
