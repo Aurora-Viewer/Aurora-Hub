@@ -152,10 +152,8 @@ export const ja: Messages = {
 		},
 		voteWord: { problem: '私も', idea: 'これがほしい' },
 		voteToSignIn: {
-			problem: (count) =>
-				`${number.format(count)} 人が「私も」と言っています。サインインして伝える`,
-			idea: (count) =>
-				`${number.format(count)} 人が「これがほしい」と言っています。サインインして伝える`
+			problem: (count) => `サインインして伝える。私も：${number.format(count)} 人`,
+			idea: (count) => `サインインして伝える。これがほしい：${number.format(count)} 人`
 		},
 		by: {
 			problem: (name) => `報告者：${name}`,
