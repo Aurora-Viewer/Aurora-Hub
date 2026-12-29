@@ -106,8 +106,7 @@ test('a photo takes the place of the letter, and can be taken back', async ({ pa
 	const words = `Says ${nameFor(page, 'poser')}`;
 	await write(page.locator('#comment'), words);
 	await page.getByRole('button', { name: 'Comment', exact: true }).click();
-	const mine = page.getByRole('listitem').filter({ hasText: words });
-	await isDrawn(mine.locator('img').filter({ visible: true }));
+	await isDrawn(page.getByRole('listitem').filter({ hasText: words }).locator('img'));
 
 	await settings(page);
 	await main(page).getByRole('button', { name: 'Remove' }).click();

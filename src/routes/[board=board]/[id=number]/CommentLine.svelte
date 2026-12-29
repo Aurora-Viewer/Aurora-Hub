@@ -129,17 +129,13 @@
 
 {#snippet line()}
 	{#if !asked}
-		<div class="face">
+		<div class="face" class:sent={comment.photo}>
 			<Photo username={comment.author} photo={comment.photo} mine={comment.mine} medium={!answer} />
 		</div>
 	{/if}
 	<div class="text">
 		<div class="head">
 			<p>
-				{#if comment.photo && !asked && !answer}
-					<!-- On a phone, where there is no room beside the box. -->
-					<span class="tiny"><Photo username={comment.author} photo={comment.photo} small /></span>
-				{/if}
 				{#if asked}
 					<span class="chip question">
 						<IconHelp size={16} aria-hidden="true" />{i18n.t.questions.title}
@@ -349,10 +345,6 @@
 		margin-top: 0;
 	}
 
-	.tiny {
-		display: none;
-	}
-
 	/* Its words start where those of the comment do. */
 	.text .text-link,
 	.folded .text-link {
@@ -535,14 +527,31 @@
 		line-height: 22px;
 	}
 
-	/* The whole width is for the words. A photo goes with the name; a letter says nothing more. */
+	/* The whole width is for the words. A photo goes in the box, before the name; a letter says nothing
+	   more than the name. */
 	@media (max-width: 700px) {
-		.whole:not(.answer) > .face {
+		.whole {
+			position: relative;
+		}
+
+		.whole:not(.answer) > .face:not(.sent) {
 			display: none;
 		}
 
-		.whole:not(.folded) .tiny {
-			display: block;
+		.whole:not(.answer) > .sent {
+			position: absolute;
+			top: 11px;
+			left: 18px;
+			margin: 0;
+		}
+
+		.whole:not(.answer) > .sent > :global(span) {
+			width: 28px;
+			height: 28px;
+		}
+
+		.whole:not(.answer) > .sent + .text .head {
+			padding-left: 40px;
 		}
 
 		.text {
