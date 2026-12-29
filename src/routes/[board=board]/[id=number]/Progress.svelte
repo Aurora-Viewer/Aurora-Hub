@@ -110,7 +110,7 @@
 		</p>
 	{/if}
 	{#if post.status === 'released'}
-		<a class="text-link" href="https://aurora-viewer.org/download/">{t.howToUpdate}</a>
+		<a class="text-link" href="https://auroraviewer.com/download/">{t.howToUpdate}</a>
 	{/if}
 	{#if earlier.length > 0}
 		<details>
