@@ -186,24 +186,36 @@ above gives them the role; founders choose the others on the site.
 
 ## The website
 
-The same server can show the website of Aurora Viewer, its blog and the blog's editor. They are the
-files of the public repository
-[Aurora-Viewer-Website](https://github.com/Aurora-Viewer/Aurora-Viewer-Website), shown as they are:
-nothing of them is ever run on the server, and nothing needs a password.
+The same server can show the website of Aurora Viewer. Its pages are the files of the public repository
+[Aurora-Viewer-Website](https://github.com/Aurora-Viewer/Aurora-Viewer-Website), shown as they are, and
+the posts of its blog are those of the hub ([SPEC.md](SPEC.md), section 7.9). Nothing of either is ever
+run on the server, and nothing needs a password.
 
-1. Every two minutes, the server asks GitHub for the last commit of its `main`. When it changed, it
-   fetches those files into a new folder.
+1. Every two minutes, the server asks the hub for its published posts, then GitHub for the last commit
+   of the website's `main`. When that one changed, it fetches those files into a new folder.
 2. It refuses a version that does not look like the site: no home page or no news page, a page cut in
    the middle, no styles, something else than plain files (a link could lead out of the folder), or
    more than 200 MB.
-3. It moves one link, `current`, to the new folder. There is no instant without a site. If anything
-   goes wrong before that, the site online has not moved.
+3. It writes a page for each post, in a copy of that folder: `server/site-posts.py` fills the page the
+   website has for them, `news/.post.html`. The pictures are copied too, so the site needs the hub for
+   nothing once it is online.
+4. It moves one link, `current`, to that copy. There is no instant without a site. If anything goes
+   wrong before that, the site online has not moved.
+
+**A post never leaves the site by accident.** When the hub is away, answers something else, or says that
+it has no post at all, the site keeps those it has. A post that is taken off leaves the site, as long as
+there is another one. To let the last one go too: `sudo rm -r /var/lib/aurora-site/posts`, and it is
+gone two minutes later.
+
+**A post is only text and pictures.** Whatever the hub says, no script, frame, style or picture from
+elsewhere gets into a page: people download the viewer from this site.
 
 | What                                  | Where                                                       |
 | ------------------------------------- | ----------------------------------------------------------- |
 | The programs                          | `/usr/local/lib/aurora-site`                                |
 | Looking for a new version             | `aurora-site-update.timer`, every two minutes               |
 | The last five versions, and `current` | `/var/lib/aurora-site`                                      |
+| The posts, and their pictures         | `/var/lib/aurora-site/posts`                                |
 | The account that fetches them         | `aurora-site`, which cannot sign in and writes nowhere else |
 
 To install it, or to install it again when the `server` folder changes:
@@ -211,6 +223,8 @@ To install it, or to install it again when the `server` folder changes:
 ```sh
 sudo ~/aurora-hub/server/install-site.sh
 ```
+
+It takes the posts of the real hub. The address of another one can follow, to try something.
 
 Then, the first time, in `/etc/caddy/Caddyfile`, in place of what was there for these addresses:
 
@@ -240,7 +254,7 @@ And, each time, `sudo caddy validate --config /etc/caddy/Caddyfile`, then
 After `back`, or when a version was refused, the server waits for the next change of the website. To
 take the same version after all: `sudo rm /var/lib/aurora-site/refused`.
 
-There is nothing to back up here: everything is in the website's repository.
+There is nothing to back up here: everything is in the website's repository, and in the hub.
 
 ## Trying all this without a server
 

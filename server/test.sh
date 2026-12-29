@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Plays the life of the server, on a machine of GitHub that disappears afterwards: the
 # installation, updates that work and updates that do not, a backup, a restore; then the website
-# beside the hub. The checks of a pull request run it. Never run it on a real server.
+# beside the hub, and the posts it takes there. The checks of a pull request run it. Never run it on
+# a real server.
 #   ./server/test.sh <the image that was just built>
 set -euo pipefail
 
@@ -508,6 +509,12 @@ says() {
 	}
 }
 home() { says / "<h1>$1</h1>"; }
+# What the made-up hub of the website says, and one post of it: its address, its day, its text.
+hub_says() { printf '{"version":%s,"posts":[%s]}\n' "${2:-1}" "$1" >/srv/hub-of-the-test/blog/posts.json; }
+post() {
+	printf '{"slug":"%s","kind":"blog","date":"%sT23:30:00.000Z","author":"tilda.reed","byTeam":false,' "$1" "$2"
+	printf '"tags":[],"freeToShare":false,"cover":null,"languages":{"en":{"title":"%s","summary":"","html":"%s"}}}' "$1" "$3"
+}
 
 step "The website: a made-up repository answers in place of GitHub's"
 sudo install --directory --owner="$(id --user)" "$website"
@@ -529,7 +536,10 @@ took
 
 step "Its installation leaves the hub alone"
 started=$(sudo podman inspect --format '{{.State.StartedAt}}' "$name")
-sudo "$here/install-site.sh"
+sudo install --directory --owner="$(id --user)" /srv/hub-of-the-test{,/blog,/pictures}
+hub_says ''
+python3 -m http.server 8083 --bind 127.0.0.1 --directory /srv/hub-of-the-test >/dev/null 2>&1 &
+sudo "$here/install-site.sh" http://127.0.0.1:8083
 [[ $(sudo podman inspect --format '{{.State.StartedAt}}' "$name") == "$started" ]] || fail "The hub restarted"
 systemctl is-enabled aurora-site-update.timer
 # From here on, the test decides when to look for a new version.
@@ -664,16 +674,100 @@ versions=(/var/lib/aurora-site/versions/*)
 ((${#versions[@]} == 5)) || fail "Not the last five versions: ${versions[*]}"
 took
 
-step "GitHub does not answer: the site is still there"
+step "The posts of the hub: none before the site has a page for them"
+picture=11111111-1111-4111-8111-111111111111
+mkdir "/srv/hub-of-the-test/pictures/$picture"
+printf 'RIFF\x04\x00\x00\x00WEBP' | tee "/srv/hub-of-the-test/pictures/$picture"/{large,small} >/dev/null
+seen="<figure><img src=\\\"http://127.0.0.1:8083/pictures/$picture/large\\\" alt=\\\"\\\" width=\\\"9\\\" height=\\\"9\\\"></figure>"
+rain=$(post rain 2027-01-08 "<p>It rains.</p><script>no()</script>$seen")
+hub_says "$rain"
+update_site
+home seven
+says /news/rain/ '^HTTP/1.1 404'
+cat >"$website/news/.post.html" <<'EOF_POST'
+<!doctype html><meta name="generator" content="Aurora Viewer blog"><title>{{title}}</title>
+{{#articles}}
+<h1>{{title}}</h1><p>{{by}}, {{day_words}}</p>{{{html}}}
+{{/articles}}
+</html>
+EOF_POST
+echo '[{"url":"/news/old/","date":"2026-12-10","title":"Old"}]' >"$website/news/posts.json"
+change "a page for the posts"
+update_site
+says /news/rain/ '<h1>rain</h1><p>By tilda.reed, January 9, 2027</p><p>It rains.</p><figure>'
+if look /news/rain/ | grep '<script'; then fail "A script came with the post"; fi
+says "/news/media/$picture-large.webp" '^HTTP/1.1 200'
+says /news/posts.json '"/news/rain/"'
+says /news/posts.json '"/news/old/"'
+says /news/.post.html '^HTTP/1.1 404'
+home seven
+took
+
+step "Nothing new on either side: nothing moves"
+version=$(readlink "$online")
+update_site
+[[ $(readlink "$online") == "$version" ]] || fail "The site changed"
+took
+
+step "GitHub does not answer: the site is still there, and a new post comes all the same"
 sudo mv "$website" "$website.away"
+hub_says "$rain,$(post snow 2027-01-09 '<p>It snows.</p>')"
 if update_site; then fail "It says that all went well"; fi
 home seven
+says /news/rain/ '<p>It rains.</p>'
+says /news/snow/ '<p>It snows.</p>'
 sudo mv "$website.away" "$website"
+took
+
+step "The hub is away, empty or strange: the posts stay, and the site goes on"
+number=0
+for strange in 'mv blog away' 'hub_says ""' 'hub_says "" 2' 'echo "<html>" >blog/posts.json'; do
+	(cd /srv/hub-of-the-test && eval "$strange")
+	number=$((number + 1))
+	page "strange $number" >"$website/index.html"
+	change "strange $number"
+	update_site
+	home "strange $number"
+	says /news/rain/ '<p>It rains.</p>'
+	says /news/snow/ '<p>It snows.</p>'
+	[[ ! -e /srv/hub-of-the-test/away ]] || mv /srv/hub-of-the-test/{away,blog}
+done
+took
+
+step "A post that is taken off leaves the site"
+hub_says "$rain"
+update_site
+says /news/rain/ '<p>It rains.</p>'
+says /news/snow/ '^HTTP/1.1 404'
+if look /news/posts.json | grep '/news/snow/'; then fail "The list still has it"; fi
+took
+
+step "A page the posts do not fit in is refused, and going back keeps the posts"
+sed --in-place 's/{{by}}/{{nobody}}/' "$website/news/.post.html"
+page misfit >"$website/index.html"
+change "a page with a wrong place"
+if update_site; then fail "It was accepted"; fi
+home "strange 4"
+says /news/rain/ '<p>It rains.</p>'
+sed --in-place 's/{{nobody}}/{{by}}/' "$website/news/.post.html"
+page seven >"$website/index.html"
+change "a good page again"
+update_site
+home seven
+sudo /usr/local/lib/aurora-site/update back
+home "strange 4"
+says /news/rain/ '<p>It rains.</p>'
+page seven >"$website/index.html"
+site commit --quiet --allow-empty --message "seven again"
+update_site
+home seven
+shown=(/var/lib/aurora-site/shown/*)
+((${#shown[@]} == 2)) || fail "More than the site and the one before: ${shown[*]}"
 took
 
 step "Installing the site again keeps it"
 version=$(readlink "$online")
-sudo "$here/install-site.sh"
+sudo "$here/install-site.sh" http://127.0.0.1:8083
 [[ $(readlink "$online") == "$version" ]] || fail "The site changed"
 systemctl is-active aurora-site-update.timer
 answers

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Prepares an Ubuntu 26.04 server to show the website. It does not touch the hub, which can be there
-# or not. It can run again at any time: it puts these files in place, and keeps the site online.
-#   sudo ./server/install-site.sh
+# Prepares an Ubuntu 26.04 server to show the website, with the posts of the hub. It does not touch the
+# hub, which can be there or not. It can run again at any time: it puts these files in place, and keeps
+# the site online.
+#   sudo ./server/install-site.sh [the address of the hub, when it is not the real one]
 set -euo pipefail
 
 if ((EUID != 0)); then
@@ -9,17 +10,21 @@ if ((EUID != 0)); then
 	exit 1
 fi
 
+hub=${1:-https://hub.auroraviewer.com}
 from=$(dirname -- "$(readlink --canonicalize -- "$0")")
 state=/var/lib/aurora-site
 
 echo "Programs…"
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1
 apt-get update -qq
-apt-get install -y -qq git >/dev/null
+apt-get install -y -qq git python3 tzdata >/dev/null
 
 echo "Files…"
 install --directory /usr/local/lib/aurora-site
 install --mode=755 "$from/update-site.sh" /usr/local/lib/aurora-site/update
+install --mode=755 "$from/site-posts.py" /usr/local/lib/aurora-site/posts
+echo "$hub" >/usr/local/lib/aurora-site/hub
+chmod 644 /usr/local/lib/aurora-site/hub
 install --mode=644 "$from/site.caddy" "$from/not-found.html" /usr/local/lib/aurora-site/
 install --mode=644 "$from"/units/aurora-site-update.* /etc/systemd/system/
 

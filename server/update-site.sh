@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Takes the website from the "main" of its repository when it changed, and puts it online in one
-# instant. These are files to show: nothing of them is ever run here. If anything goes wrong, the
-# site online stays as it is. A timer starts it every two minutes, under an account that can write
-# nowhere else.
+# Takes the website from the "main" of its repository, and the posts of its blog from the hub, when
+# they changed, and puts them online in one instant. These are files to show: nothing of them is ever
+# run here. If anything goes wrong, the site online stays as it is. A timer starts it every two
+# minutes, under an account that can write nowhere else.
 #   sudo systemctl start aurora-site-update
 # With "back", it goes back to the version before by hand, and waits for the next change:
 #   sudo /usr/local/lib/aurora-site/update back
@@ -26,18 +26,43 @@ cd -- "$state"
 
 # The commits not to take: those that were refused, and those a person left with "back".
 unwanted() { grep --quiet --no-messages --line-regexp --fixed-strings -- "$1" refused; }
-# A link renamed over the one before: at no instant is there no site.
+# A few letters that change with the posts, or with the program that writes their pages.
+posts_now() {
+	local sum
+	sum=$(cat -- posts/posts.json "$tools/posts" 2>/dev/null | sha256sum || true)
+	echo "${sum:0:12}"
+}
+# Puts a version online with the posts of the hub in it. The version itself stays as it came: what is
+# shown is a copy that takes no room, its files being the same ones on the disk. Then a link is renamed
+# over the one before: at no instant is there no site.
 show() {
-	ln --symbolic --force --no-dereference -- "versions/$1" next
-	mv --no-target-directory -- next current
+	local version=$1 shown old
+	shown=$version+$(posts_now)
+	[[ $shown != "$online" ]] || return 0
+	rm --recursive --force -- making "shown/$shown" || return
+	mkdir --parents shown || return
+	cp --recursive --link -- "versions/$version" making || return
+	"$tools/posts" write posts making || return
+	mv -- making "shown/$shown" || return
+	# On the disk for good before it is shown: a power cut must not leave empty pages.
+	sync --file-system "shown/$shown" || return
+	ln --symbolic --force --no-dereference -- "shown/$shown" next || return
+	mv --no-target-directory -- next current || return
+	# The one before stays, for the visitor who is reading it.
+	for old in shown/*; do
+		[[ $old == "shown/$shown" || $old == "shown/$online" ]] || rm --recursive --force -- "$old"
+	done
+	online=$shown
 }
 
 # One at a time: by hand it waits its turn, the timer comes back later.
 exec 9>lock
 if [[ ${1:-} == back ]]; then flock 9; else flock --nonblock 9 || exit 0; fi
 
-# A version is a folder named after its time and its commit. The names sort from old to new.
-current=$(basename -- "$(readlink --canonicalize-existing current)")
+# A version is a folder named after its time and its commit. The names sort from old to new. What is
+# online has the name of its version, then a "+" and its posts.
+online=$(basename -- "$(readlink --canonicalize-existing current)")
+current=${online%%+*}
 
 if [[ ${1:-} == back ]]; then
 	before=
@@ -50,11 +75,16 @@ if [[ ${1:-} == back ]]; then
 		exit 1
 	fi
 	echo "${current##*-}" >>refused
-	show "$before"
+	show "$before" || exit 1
 	rm --recursive --force -- "versions/$current"
 	echo "Back to the version $before. The next change of the site will be taken as usual."
 	exit 0
 fi
+
+# The posts first: they come even when GitHub does not answer. Whatever goes wrong with them, the site
+# keeps those it has, and what follows is done all the same.
+timeout 2m "$tools/posts" take posts "$(<"$tools/hub")" || echo "The posts of the hub stay as they are."
+if [[ -n $current ]] && ! show "$current"; then echo "The posts of the hub could not be shown."; fi
 
 # Nobody is there to answer if GitHub asks for a name.
 export GIT_TERMINAL_PROMPT=0
@@ -111,9 +141,13 @@ done
 
 version=$(date --utc +%Y-%m-%dT%H%M%S.%3N)-$wanted
 mv -- work/files "versions/$version"
-# On the disk for good before it is shown: a power cut must not leave empty pages.
-sync --file-system "versions/$version"
-show "$version"
+show "$version" || {
+	problem=$?
+	rm --recursive --force -- "versions/$version"
+	# 4: the page the site has for them, news/.post.html, asks for something they do not have.
+	((problem != 4)) || refuse "the posts of the hub do not fit in it"
+	exit 1
+}
 rm --force failed refused
 echo "The site now shows the new version."
 
