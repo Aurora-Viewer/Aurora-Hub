@@ -769,7 +769,14 @@ assigning, labels and highlight; merging groups.
 - A published post changes on the site as one writes, and the page says so. Taken off the site, it is a
   draft again. A scheduled one can be cancelled. Only a draft is deleted, with Undo for an hour.
 
-**What the website reads**, without an account: `GET /blog/posts.json`, for a minute in a cache. A
+**On the website**, a post has a page at `/news/<its address>/`, two to three minutes after it was
+published or changed: the website's server asks for the posts every two minutes, and keeps them when the
+hub is away ([SERVER.md](SERVER.md), "The website"). English and French share the page; Japanese has its
+own, `ja/`, and a link leads from one to the other. The news page shows the blog as cards, and puts the
+posts of the kind `news` by date in "The latest from Aurora", among the news of the viewer's login
+screen. Nothing written here reaches that screen.
+
+**What it reads**, without an account: `GET /blog/posts.json`, for a minute in a cache. A
 scheduled post is in it by itself once its time has come. `version` changes only when what is there
 means something else.
 
@@ -789,8 +796,8 @@ means something else.
 - The pictures of a post are open to everyone as long as it is on the site: the cover, and those of its
   texts. A browser keeps one for five minutes at most.
 
-Later: the website reads it; the posts that are on the website today come in; a link from a post to its
-page there; videos; a first translation by the AI; comments and figures.
+Later: the posts that are on the website today come in; a link from a post to its page there; videos; a
+first translation by the AI; comments and figures.
 
 ### 7.10 Team feed
 
