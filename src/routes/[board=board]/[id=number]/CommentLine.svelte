@@ -136,6 +136,10 @@
 	<div class="text">
 		<div class="head">
 			<p>
+				{#if comment.photo && !asked && !answer}
+					<!-- On a phone, where there is no room beside the box. -->
+					<span class="tiny"><Photo username={comment.author} photo={comment.photo} small /></span>
+				{/if}
 				{#if asked}
 					<span class="chip question">
 						<IconHelp size={16} aria-hidden="true" />{i18n.t.questions.title}
@@ -345,6 +349,10 @@
 		margin-top: 0;
 	}
 
+	.tiny {
+		display: none;
+	}
+
 	/* Its words start where those of the comment do. */
 	.text .text-link,
 	.folded .text-link {
@@ -527,10 +535,14 @@
 		line-height: 22px;
 	}
 
-	/* The whole width is for the words. */
+	/* The whole width is for the words. A photo goes with the name; a letter says nothing more. */
 	@media (max-width: 700px) {
 		.whole:not(.answer) > .face {
 			display: none;
+		}
+
+		.whole:not(.folded) .tiny {
+			display: block;
 		}
 
 		.text {

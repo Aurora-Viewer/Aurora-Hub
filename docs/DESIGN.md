@@ -117,13 +117,14 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 - **Question from the team**: a card on top of the comments, on `violet-faint` with a `violet-line`
   border while it waits, a violet chip, the question in larger letters, its answers under it, then one
   button, "Answer". Once answered, it is one folded line on `surface`.
-- **Comment**: never small. A 48 px photo, or the first letter of the name, violet for one's own, and a
-  `surface` box as wide as the text of the post: the name, the "Aurora team" chip, the age, then the
-  text at 18/28. What the team wrote is on a violet background. On a phone, the box alone, without the
-  photo. Pencil and trash on one's own only, always there. The comment is changed in its place. A
-  moderator has a crossed-out eye there on those of others, and whoever else is signed in a flag: with
-  a mouse, they come when it is over the comment; its question opens under the text. A hidden comment
-  is one folded line, with Undo beside it, or under it when there is no room.
+- **Comment**: never small. A 48 px photo, or the first letter of the name, violet for one's own, and
+  a `surface` box as wide as the text of the post: the name, the "Aurora team" chip, the age, then the
+  text at 18/28. What the team wrote is on a violet background. On a phone, the box alone: a photo is
+  there, 28 px, before the name, and the letter is left out. Pencil and trash on one's own only,
+  always there. The comment is changed in its place. A moderator has a crossed-out eye there on those
+  of others, and whoever else is signed in a flag: with a mouse, they come when it is over the
+  comment; its question opens under the text. A hidden comment is one folded line, with Undo beside
+  it, or under it when there is no room.
 - **The box that writes a comment**: the text first, the tools and the button on one line under it, or
   on two when it is narrow.
 - **Reporting**: "What is wrong with it?" and the reasons as buttons that wrap, the chosen one with a
