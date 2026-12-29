@@ -144,11 +144,10 @@
 	}
 
 	ol {
-		margin-block: 8px 12px;
-	}
-
-	li + li {
-		border-top: 1px solid var(--divider);
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+		margin-block: 16px 20px;
 	}
 
 	.done {

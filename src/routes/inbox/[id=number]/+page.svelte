@@ -71,7 +71,7 @@
 			<h2 id="subject">{request.subject}</h2>
 			<ol>
 				{#each request.messages as message (message.id)}
-					<li class:note={message.note}><MessageLine {message} now={data.now} /></li>
+					<li><MessageLine {message} now={data.now} /></li>
 				{/each}
 			</ol>
 			{#if request.closed}
@@ -198,17 +198,10 @@
 	}
 
 	ol {
-		margin-top: 8px;
-	}
-
-	li + li {
-		border-top: 1px solid var(--divider);
-	}
-
-	/* A note has a border of its own. */
-	li.note,
-	li.note + li {
-		border-top-color: transparent;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+		margin-block: 16px 20px;
 	}
 
 	.decision {

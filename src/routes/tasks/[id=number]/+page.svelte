@@ -128,7 +128,7 @@
 	<section aria-labelledby="said-title">
 		<h2 id="said-title">{t.said}</h2>
 		{#if task.said.length > 0}
-			<ol>
+			<ol class="said">
 				{#each task.said as comment (comment.id)}
 					<li><TaskComment {comment} now={data.now} /></li>
 				{/each}
@@ -266,8 +266,11 @@
 		margin-top: 4px;
 	}
 
-	li + li {
-		border-top: 1px solid var(--divider);
+	.under > section > .said {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+		margin-top: 16px;
 	}
 
 	.write {
@@ -281,7 +284,6 @@
 
 	.history li {
 		padding-block: 10px;
-		border: 0;
 		color: var(--text-2);
 		font-size: 15px;
 		line-height: 22px;

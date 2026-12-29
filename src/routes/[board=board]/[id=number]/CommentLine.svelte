@@ -5,17 +5,16 @@
 	import IconChevron from '@tabler/icons-svelte/icons/chevron-down';
 	import IconHide from '@tabler/icons-svelte/icons/eye-off';
 	import IconFlag from '@tabler/icons-svelte/icons/flag';
-	import IconHelp from '@tabler/icons-svelte/icons/help-circle';
 	import IconPencil from '@tabler/icons-svelte/icons/pencil';
 	import IconThumb from '@tabler/icons-svelte/icons/thumb-up';
 	import IconTrash from '@tabler/icons-svelte/icons/trash';
-	import logo from '#lib/assets/aurora-logo.svg';
 	import { blocksAddress } from '#lib/address.ts';
 	import type { Answer, CommentRow, Kind } from '#lib/board.ts';
 	import Asking from '#lib/components/Asking.svelte';
+	import Bubble from '#lib/components/Bubble.svelte';
 	import CommentBox from '#lib/components/CommentBox.svelte';
+	import FoldedBubble from '#lib/components/FoldedBubble.svelte';
 	import Pictures from '#lib/components/Pictures.svelte';
-	import Photo from '#lib/components/Photo.svelte';
 	import WrittenText from '#lib/components/WrittenText.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { mayBlock, mayHide, mayReport, type Reader } from '#lib/moderation.ts';
@@ -80,6 +79,14 @@
 		!asked && !comment.hidden && !comment.reported && !page.data.blocked && mayReport(who, comment)
 	);
 	const reporting = $derived(mayReportIt && readAsked('report') === comment.id);
+	/** It stays there, on one line that opens. */
+	const folded = $derived(!!comment.hidden && !comment.mine);
+	/** What the icons at the end of its first line do. */
+	const may = $derived.by(() => {
+		if (comment.mine) return editing ? undefined : 'change';
+		if (mayHideIt && !comment.hidden && !hiding) return 'hide';
+		return mayReportIt && !reporting ? 'report' : undefined;
+	});
 	/** The question of who hides it can also remove the photo. Then it is still there. */
 	const hide: SubmitFunction = (input) =>
 		input.action.search === '?/removePhoto'
@@ -93,116 +100,53 @@
 				)(input);
 </script>
 
-<div
-	bind:this={whole}
-	class="whole"
-	class:folded={comment.removed || (comment.hidden && !comment.mine)}
-	class:asked
-	class:answer
-	class:by-team={comment.fromTeam}
->
+<div bind:this={whole} class="whole">
 	{#if comment.removed}
-		<p id="removed-{comment.id}" class="removed">{t.removed}</p>
-		<form method="POST" action="?/undo" use:enhance={then('.edit')}>
-			<input type="hidden" name="id" value={comment.id} />
-			<button class="text-link undo" aria-describedby="removed-{comment.id}">{t.undo}</button>
-		</form>
-	{:else if comment.hidden && !comment.mine}
-		<details>
-			<summary>
-				<IconHide size={20} aria-hidden="true" />{i18n.t.hiding.hidden}
-				<IconChevron size={20} aria-hidden="true" />
-			</summary>
-			<div class="inside">{@render line()}</div>
-		</details>
-		{#if comment.justHid}
-			<form method="POST" action="?/showComment" use:enhance={then('.hide')}>
+		<FoldedBubble plain={answer}>
+			<p id="removed-{comment.id}">{t.removed}</p>
+			<form method="POST" action="?/undo" use:enhance={then('.edit')}>
 				<input type="hidden" name="id" value={comment.id} />
-				<button class="text-link undo">{i18n.t.moderation.undo}</button>
+				<button class="text-link undo" aria-describedby="removed-{comment.id}">{t.undo}</button>
 			</form>
-			{@render block()}
-		{/if}
+		</FoldedBubble>
+	{:else if folded}
+		<FoldedBubble plain={answer}>
+			<details>
+				<summary>
+					<IconHide size={20} aria-hidden="true" />{i18n.t.hiding.hidden}
+					<IconChevron size={20} aria-hidden="true" />
+				</summary>
+				<div class="inside">{@render line()}</div>
+			</details>
+			{#if comment.justHid}
+				<form method="POST" action="?/showComment" use:enhance={then('.hide')}>
+					<input type="hidden" name="id" value={comment.id} />
+					<button class="text-link undo">{i18n.t.moderation.undo}</button>
+				</form>
+				{@render block(true)}
+			{/if}
+		</FoldedBubble>
 	{:else}
 		{@render line()}
 	{/if}
 </div>
 
 {#snippet line()}
-	{#if !asked}
-		<div class="face" class:sent={comment.photo}>
-			<Photo username={comment.author} photo={comment.photo} mine={comment.mine} medium={!answer} />
-		</div>
-	{/if}
-	<div class="text">
-		<div class="head">
-			<p>
-				{#if asked}
-					<span class="chip question">
-						<IconHelp size={16} aria-hidden="true" />{i18n.t.questions.title}
-					</span>
-				{/if}
-				<!-- The team signs with its mark alone. -->
-				{#if comment.origin !== 'team'}<strong>{whoSaid(i18n.t, comment)}</strong>{/if}
-				{#if comment.fromTeam && !asked}
-					<span class="chip"><img src={logo} alt="" width="16" height="16" />{t.team}</span>
-				{/if}
-				{#if comment.helped}
-					<span class="chip helped">
-						<IconThumb size={16} aria-hidden="true" />{i18n.t.questions.helped}
-					</span>
-				{/if}
-				<span class="when">
-					<time datetime={comment.createdAt.toISOString()}>
-						{i18n.t.ago(comment.createdAt, now)}
-					</time>
-					{#if comment.edited}· {t.edited}{/if}
-					{#if comment.via}· {i18n.t.agents.via(comment.via)}{/if}
-				</span>
-			</p>
-			{#if comment.mine && !editing}
-				<div class="own">
-					{#if !page.data.readOnly}
-						<button type="button" class="edit" title={t.edit} aria-label={t.edit} onclick={edit}>
-							<IconPencil size={20} aria-hidden="true" />
-						</button>
-					{/if}
-					<form method="POST" action="?/remove" use:enhance={then('.undo')}>
-						<input type="hidden" name="id" value={comment.id} />
-						<button title={t.remove} aria-label={t.remove}>
-							<IconTrash size={20} aria-hidden="true" />
-						</button>
-					</form>
-				</div>
-			{:else if mayHideIt && !comment.hidden && !hiding}
-				<div class="own seldom">
-					<a
-						class="hide"
-						id="hide-{comment.id}"
-						title={i18n.t.hiding.comment}
-						aria-label={i18n.t.hiding.comment}
-						href={askAddress(post, comment.id)}
-						data-sveltekit-reset="false"
-						data-sveltekit-replacestate
-					>
-						<IconHide size={20} aria-hidden="true" />
-					</a>
-				</div>
-			{:else if mayReportIt && !reporting}
-				<div class="own seldom">
-					<a
-						id="report-{comment.id}"
-						title={i18n.t.reporting.comment}
-						aria-label={i18n.t.reporting.comment}
-						href={askAddress(post, { report: comment.id })}
-						rel="nofollow"
-						data-sveltekit-reset="false"
-						data-sveltekit-replacestate
-					>
-						<IconFlag size={20} aria-hidden="true" />
-					</a>
-				</div>
-			{/if}
-		</div>
+	<!-- The team signs with its mark alone. -->
+	<Bubble
+		username={comment.author}
+		photo={comment.photo}
+		mine={comment.mine}
+		name={comment.origin === 'team' ? undefined : whoSaid(i18n.t, comment)}
+		at={comment.createdAt}
+		{now}
+		facts={[comment.edited && t.edited, comment.via && i18n.t.agents.via(comment.via)]}
+		team={comment.fromTeam}
+		look={asked ? 'question' : answer || folded ? 'plain' : 'boxed'}
+		{chips}
+		own={may && own}
+		seldom={may !== 'change'}
+	>
 		{#if editing}
 			<CommentBox
 				id="edit-{comment.id}"
@@ -268,12 +212,60 @@
 				/>
 			{/if}
 		{/if}
-	</div>
+	</Bubble>
 {/snippet}
 
-{#snippet block()}
+{#snippet chips()}
+	{#if comment.helped}
+		<span class="chip helped">
+			<IconThumb size={16} aria-hidden="true" />{i18n.t.questions.helped}
+		</span>
+	{/if}
+{/snippet}
+
+{#snippet own()}
+	{#if may === 'change'}
+		{#if !page.data.readOnly}
+			<button type="button" class="edit" title={t.edit} aria-label={t.edit} onclick={edit}>
+				<IconPencil size={20} aria-hidden="true" />
+			</button>
+		{/if}
+		<form method="POST" action="?/remove" use:enhance={then('.undo')}>
+			<input type="hidden" name="id" value={comment.id} />
+			<button title={t.remove} aria-label={t.remove}>
+				<IconTrash size={20} aria-hidden="true" />
+			</button>
+		</form>
+	{:else if may === 'hide'}
+		<a
+			class="hide"
+			id="hide-{comment.id}"
+			title={i18n.t.hiding.comment}
+			aria-label={i18n.t.hiding.comment}
+			href={askAddress(post, comment.id)}
+			data-sveltekit-reset="false"
+			data-sveltekit-replacestate
+		>
+			<IconHide size={20} aria-hidden="true" />
+		</a>
+	{:else if may === 'report'}
+		<a
+			id="report-{comment.id}"
+			title={i18n.t.reporting.comment}
+			aria-label={i18n.t.reporting.comment}
+			href={askAddress(post, { report: comment.id })}
+			rel="nofollow"
+			data-sveltekit-reset="false"
+			data-sveltekit-replacestate
+		>
+			<IconFlag size={20} aria-hidden="true" />
+		</a>
+	{/if}
+{/snippet}
+
+{#snippet block(alone = false)}
 	{#if comment.author && mayBlock(who, comment)}
-		<a class="text-link block" href={blocksAddress({ comment: comment.id })}>
+		<a class="text-link" class:alone href={blocksAddress({ comment: comment.id })}>
 			{i18n.t.blocks.block(comment.author)}
 		</a>
 	{/if}
@@ -288,66 +280,13 @@
 {/snippet}
 
 <style>
+	/* In the card of a question too, where each part is only as wide as its words. */
 	.whole {
-		display: flex;
-		gap: 16px;
-	}
-
-	.face {
-		margin-top: 14px;
-	}
-
-	.text {
-		flex: 1;
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		padding: 16px 24px 20px;
-		border-radius: var(--radius-card);
-		background: var(--surface);
-	}
-
-	.text > :global(.written) {
-		font-size: 18px;
-		line-height: 28px;
-	}
-
-	/* The team is found at a glance. */
-	.by-team .text {
-		background: var(--violet-soft);
-	}
-
-	/* In the card of a question, no card of its own. */
-	.asked .text,
-	.answer .text,
-	.folded .text {
-		padding: 0;
-		background: transparent;
-	}
-
-	.asked .text {
-		gap: 14px;
-	}
-
-	.asked .text > :global(.written) {
-		font-size: 20px;
-		line-height: 30px;
-		font-weight: 600;
-	}
-
-	.asked strong {
-		color: var(--text-2);
-		font-size: 15px;
-	}
-
-	.answer .face {
-		margin-top: 0;
+		width: 100%;
 	}
 
 	/* Its words start where those of the comment do. */
-	.text .text-link,
-	.folded .text-link {
+	.text-link {
 		margin-left: -4px;
 	}
 
@@ -357,109 +296,18 @@
 		gap: 0 20px;
 	}
 
-	.head {
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: 12px;
-	}
-
-	.head p {
-		min-width: 0;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 4px 12px;
-		line-height: 26px;
-	}
-
-	strong {
-		min-width: 0;
-		font-weight: 600;
-		overflow-wrap: anywhere;
-	}
-
-	.when {
-		color: var(--text-3);
-		font-size: 15px;
-		line-height: 22px;
-	}
-
-	.chip {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		padding: 2px 10px;
-		border-radius: var(--radius);
-		background: var(--violet-soft);
-		color: var(--violet-text);
-		font-size: 14px;
-		line-height: 22px;
-		font-weight: 600;
-	}
-
 	.helped {
-		background: var(--surface-2);
-		color: var(--text);
+		--chip: var(--surface-2);
+		--chip-text: var(--text);
 	}
 
 	.helped > :global(svg) {
 		color: var(--success);
 	}
 
-	/* Targets of 44 px that do not push the text down. */
-	.own {
-		flex: none;
-		display: flex;
-		margin-block: -9px;
-		margin-right: -12px;
-	}
-
-	.own :is(button, a) {
-		width: 44px;
-		height: 44px;
-		display: grid;
-		place-items: center;
-		padding: 0;
-		border: 0;
-		border-radius: var(--radius);
-		background: transparent;
-		color: var(--text-3);
-		cursor: pointer;
-	}
-
-	.own :is(button, a):hover {
-		background: var(--surface-2);
-		color: var(--text);
-	}
-
-	/* The same icon on every comment is noise: with a mouse, it is there on the one under it. */
-	@media (hover: hover) {
-		.whole:not(:hover, :focus-within) .seldom {
-			opacity: 0;
-		}
-	}
-
-	/* One line, where a comment was. Undo goes under it where there is no room beside it. */
-	.folded {
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0 16px;
-		margin-left: 64px;
-		padding: 8px 24px;
-		border-radius: var(--radius-card);
-		background: var(--surface);
-	}
-
-	.folded.answer {
-		margin-left: 0;
-		padding: 0;
-		background: transparent;
-	}
-
 	/* Alone on its line, it starts where the words above it do. */
 	@media (max-width: 700px) {
-		.folded > .block {
+		.alone {
 			margin-left: 26px;
 		}
 	}
@@ -499,13 +347,7 @@
 	}
 
 	.inside {
-		display: flex;
-		gap: 16px;
 		margin-block: 12px;
-	}
-
-	.inside .face {
-		margin-top: 0;
 	}
 
 	.only {
@@ -519,58 +361,5 @@
 	.only > :global(svg) {
 		flex: none;
 		margin-top: 1px;
-	}
-
-	.removed {
-		color: var(--text-2);
-		font-size: 15px;
-		line-height: 22px;
-	}
-
-	/* The whole width is for the words. A photo goes in the box, before the name; a letter says nothing
-	   more than the name. */
-	@media (max-width: 700px) {
-		.whole {
-			position: relative;
-		}
-
-		.whole:not(.answer) > .face:not(.sent) {
-			display: none;
-		}
-
-		.whole:not(.answer) > .sent {
-			position: absolute;
-			top: 11px;
-			left: 18px;
-			margin: 0;
-		}
-
-		.whole:not(.answer) > .sent > :global(span) {
-			width: 28px;
-			height: 28px;
-		}
-
-		.whole:not(.answer) > .sent + .text .head {
-			padding-left: 40px;
-		}
-
-		.text {
-			padding: 12px 18px 16px;
-		}
-
-		.text > :global(.written) {
-			font-size: 17px;
-			line-height: 26px;
-		}
-
-		.asked .text > :global(.written) {
-			font-size: 18px;
-			line-height: 27px;
-		}
-
-		.folded {
-			margin-left: 0;
-			padding-inline: 18px;
-		}
 	}
 </style>
