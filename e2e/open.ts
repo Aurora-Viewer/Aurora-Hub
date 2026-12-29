@@ -5,6 +5,23 @@ import { expect, type Browser, type Locator, type Page } from '@playwright/test'
 export async function open(page: Page, address: string) {
 	await page.goto(address);
 	await page.waitForLoadState('networkidle');
+	await unfold(page);
+}
+
+/** The part of a post that only the team has. */
+export const team = (page: Page) => page.getByRole('region', { name: 'For the team' });
+
+/** On a phone, that part is folded. Its words are not looked at: some pages are in French. */
+export async function unfold(page: Page) {
+	const fold = page.locator('.team-half h2 button[aria-expanded="false"]');
+	if (await fold.isVisible()) await fold.click();
+}
+
+/** Its three dots, and what is done less often behind them. */
+export const dots = (page: Page) => team(page).locator('summary');
+export async function more(page: Page, name: string) {
+	await dots(page).click();
+	await team(page).locator('details').getByText(name, { exact: true }).click();
 }
 
 /** Waits for the editor: until it is there, a plain field holds its place. */
@@ -35,7 +52,17 @@ export async function holdBack(page: Page) {
 export async function isReadable(page: Page, address: string) {
 	// What is still fading in has not its colours yet, and news can come at any time.
 	await page.emulateMedia({ reducedMotion: 'reduce' });
+	// A bar that stays at the bottom of a phone hides a line of the page, and its colour would be taken
+	// for what that line is on. It goes to its own place, at the end, while everything is looked at.
+	const bars = await page.evaluateHandle(() =>
+		[...document.querySelectorAll<HTMLElement>('main *')].filter((one) => {
+			const { position, bottom } = getComputedStyle(one);
+			return position === 'sticky' && bottom !== 'auto';
+		})
+	);
+	await bars.evaluate((all) => all.forEach((bar) => (bar.style.position = 'static')));
 	const { violations } = await new AxeBuilder({ page }).analyze();
+	await bars.evaluate((all) => all.forEach((bar) => (bar.style.position = '')));
 	expect(
 		violations.map(({ id, nodes }) => [id, nodes[0]?.html]),
 		address

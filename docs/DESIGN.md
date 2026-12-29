@@ -22,7 +22,7 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
    Prefer Undo to a confirmation. A question in place is for what others see at once, such
    as creating a GitHub issue.
 7. **Use the width.** A desktop page is never one narrow centred column. Only running text is
-   limited, to 720 px.
+   limited, to 720 px, or 760 px for the text of a post, which is larger.
 8. **Colours have a job.** Violet: the main action and the selected state. Teal: links and
    "live". Red: the count on the bell, errors, and what cannot be undone. Status colours:
    statuses only. Yellow: a highlighted item only. Amber strip: the bugfix freeze, the maintenance,
@@ -45,6 +45,7 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 | `violet` | `#8B5CF6` | accents, selected borders |
 | `violet-text` | `#C4B5FD` | violet text on dark |
 | `violet-soft` | `rgba(139,92,246,.16)` | selected backgrounds |
+| `violet-faint`, `violet-line` | `rgba(139,92,246,.08)`, `.45` | a question that waits: its fill, its border |
 | `teal` | `#5EEAD4` | links, "live" |
 | `success` | `#4ADE80` on `rgba(74,222,128,.12)` | done |
 | `amber` | `#FCD34D` | looking into it, freeze, what only the team sees |
@@ -68,8 +69,8 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 ## 3. Layout
 
 - Content box: 1280 px at most, side padding 48 (24 on a phone). From 1100 px, a wide main column
-  and a light side column; they stack on a phone. The page of a post has two equal columns: what
-  happened, and the comments.
+  and a light side column; they stack on a phone. On the page of a post, that column
+  is 348 px wide and stays in sight.
 - **Header**: full window width, side padding `clamp(16px, 4vw, 48px)`. Logo and sections on the
   left; on the right, in this order: language, Post, bell, profile. Team members get the "Team"
   menu, opened on hover, click or Enter, and the next calendar event. There is no left side menu.
@@ -90,25 +91,42 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
 - **Post row**: vote box on the left (56 × 64, arrow over the number, violet when voted), then the
   title, one meta line ending with the status, and a one-line excerpt. Nothing on the right, but
   the star in the list of what one follows.
-- **Post page**: one card with the vote box, the title, who wrote it and when, the star and the
-  flag on the right, then how it is going. Everything under it is on the page background. For the team, the card
-  is a decision card, in a 2 px `highlight` frame when the post is highlighted.
-- **How it is going**: six thin bars, `primary` for what is done, `violet` for now, each with its
-  word and its day. The status is there and nowhere else on the page. On a phone the bars keep only
-  the word of the current one. Under them, who works on it, by name, then the newest line: an update
-  of the team, or "Testers can try it now in the beta". Then "All steps", folded.
-- **The team's half**: with GitHub, the violet button "Start fixing" or "Accept idea" first, and the
-  number of the issue in the title line, on the right. Then who holds the post: the menu is the name
-  itself, or "Assign to…", and for a developer the button "I'll take it". One outlined button, "Change
-  the status", then the quiet actions as text buttons, "Let go" first and "Hide this post" last. One
-  box at a time takes their place, with a real example in it. What was done is said there, with Undo.
-- **Question from the team**: a `surface` card on top of the comments, with a violet chip and one
-  button, "Answer". The answers are inside, set to the right.
-- **Comment**: a 40 px square with the first letter of the name, violet for one's own; the name, the
-  "Aurora team" chip, the age; then the text. A line between two comments, no boxes. Pencil and trash
-  on one's own only. The comment is changed in its place. A moderator has a crossed-out eye there on
-  those of others, and whoever else is signed in a flag; its question opens under the text. A hidden comment is one folded line, with Undo
-  beside it, or under it when there is no room.
+- **Post page**: what people wrote on the left, what one can do on the right. On the left, on the page
+  background: the title, one meta line, the text at 18/29, then the comments. On the right, a column
+  of 348 px that stays in sight while the comments go by: a card with "Me too" and its count on one
+  wide button, the star, and how it is going; the team's part, for the team only; then the
+  quiet links, "Correct what you wrote" and "Report this post". Under 1000 px, one column: the title,
+  how it is going, the team's part, the text, the comments, and a bar at the bottom of the window
+  with "Me too", the star and the way to the comments.
+- **The vote** is `primary` while it is what the page asks for: not for the team, nor once someone
+  voted, nor on a post that is done or not planned. Then no main button competes with another.
+- **How it is going**: six steps, one under the other, each a dot, a word and its day. A `primary` dot
+  with a tick for what is done, a ring in the colour of the status for now, an empty ring for what
+  comes. The newest line is under the step of now: an update of the team, or "Testers can try it now
+  in the beta". Who works on it follows, by name, then "Earlier news", folded. For the team, whose
+  part says the status, and on a phone, the steps are folded; the newest line never is.
+- **The team's part**: a card that reads like the facts of a post. With GitHub, the violet button
+  "Start fixing" or "Accept idea" first. Then one line for each fact: a word in `text-3`, what it is,
+  and a small arrow when it can be changed; the whole line is the button (the class `fact`). Then "Update" and
+  "Question" side by side, and three dots for what is done less often: highlight, link, merge, not
+  planned, hide. One question at a time takes the place of all of it, with a real example in it. What
+  was done is said there, with Undo. A highlighted post has its 2 px `highlight` frame around this card.
+  On a phone, the whole part is folded under its name.
+- **Three dots** (`MoreMenu`): what is done less often, on a card or in a part. Never the only way to
+  the main action. The focus comes back to them after a "Cancel".
+- **Question from the team**: a card on top of the comments, on `violet-faint` with a `violet-line`
+  border while it waits, a violet chip, the question in larger letters, its answers under it, then one
+  button, "Answer". Once answered, it is one folded line on `surface`.
+- **Comment**: never small. A 48 px photo, or the first letter of the name, violet for one's own, and
+  a `surface` box as wide as the text of the post: the name, the "Aurora team" chip, the age, then the
+  text at 18/28. What the team wrote is on a violet background. On a phone, the box alone: a photo is
+  there, 28 px, before the name, and the letter is left out. Pencil and trash on one's own only,
+  always there. The comment is changed in its place. A moderator has a crossed-out eye there on those
+  of others, and whoever else is signed in a flag: with a mouse, they come when it is over the
+  comment; its question opens under the text. A hidden comment is one folded line, with Undo beside
+  it, or under it when there is no room.
+- **The box that writes a comment**: the text first, the tools and the button on one line under it, or
+  on two when it is narrow.
 - **Reporting**: "What is wrong with it?" and the reasons as buttons that wrap, the chosen one with a
   `violet` border on `violet-soft`; one line to add something; then "Send" and "Cancel". Once it is
   sent, one quiet line with a filled flag takes its place, and the flag that opened it is gone.
@@ -276,6 +294,8 @@ Those of a post of the blog:
 - Real buttons, links, labels and tables. `aria-pressed` on toggles, `role="switch"` on switches,
   `aria-label` on icon-only buttons, and a polite live region for what an action did.
 - Colour never carries the meaning alone: always an icon or a word with it.
-- Targets are at least 44 px. Nothing important appears on hover only.
+- Targets are at least 44 px. Nothing important appears on hover only. The flag and the
+  crossed-out eye of a comment are the one exception, so that twenty comments are not twenty flags:
+  they are always there on a touch screen, and with the keyboard as soon as they have the focus.
 - `prefers-reduced-motion` removes the movements. Nothing blinks.
 - Every page works at 390 px wide without sideways scrolling.

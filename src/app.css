@@ -19,6 +19,9 @@
 	--violet: #8b5cf6;
 	--violet-text: #c4b5fd;
 	--violet-soft: rgb(139 92 246 / 0.16);
+	/* The question that waits for an answer: its fill and its outline. */
+	--violet-faint: rgb(139 92 246 / 0.08);
+	--violet-line: rgb(139 92 246 / 0.45);
 	--teal: #5eead4;
 	--success: #4ade80;
 	--amber: #fcd34d;
@@ -352,6 +355,42 @@ button.text-link:hover {
 .menu-row[aria-current] {
 	background: var(--violet-soft);
 	color: var(--violet-text);
+}
+
+/* One fact of a card: its name, its value, and at the end what opens it. */
+.fact {
+	position: relative;
+	display: grid;
+	grid-template-columns: 92px minmax(0, 1fr) auto;
+	gap: 8px;
+	margin-inline: -10px;
+	padding: 12px 10px;
+	border-radius: var(--radius);
+	color: var(--text-3);
+	font-size: 15px;
+	line-height: 22px;
+	text-align: left;
+}
+
+button.fact {
+	width: calc(100% + 20px);
+	border: 0;
+	background: transparent;
+	cursor: pointer;
+}
+
+.fact:is(a, button, :has(> button)):hover {
+	background: var(--surface-2);
+	text-decoration: none;
+}
+
+/* A menu is a line high by itself. */
+.fact:has(select) {
+	padding-block: 0;
+}
+
+.fact:has(select) > :first-child {
+	padding-block: 12px;
 }
 
 /* A loading circle. */

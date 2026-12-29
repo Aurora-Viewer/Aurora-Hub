@@ -1,238 +1,299 @@
 <script lang="ts">
+	import IconCheck from '@tabler/icons-svelte/icons/check';
 	import IconChevron from '@tabler/icons-svelte/icons/chevron-down';
-	import IconMessage from '@tabler/icons-svelte/icons/message';
 	import IconUser from '@tabler/icons-svelte/icons/user';
-	import type { Kind, Source, Status } from '#lib/board.ts';
+	import type { Kind, Status } from '#lib/board.ts';
 	import { LOOKS } from '#lib/components/looks.ts';
 	import MetaLine from '#lib/components/MetaLine.svelte';
 	import StatusLabel from '#lib/components/StatusLabel.svelte';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { updatesOf, wayOf, type Step } from '#lib/progress.ts';
 
-	// Where a post is on its way, in plain words (docs/SPEC.md, 5.5 and 5.7).
+	// Where a post is on its way, in plain words (docs/SPEC.md, 5.5 and 5.7). On a phone, and for the
+	// team, whose own part says the status, the steps are folded. What the team said last is never.
 	interface Props {
 		post: {
 			kind: Kind;
 			status: Status;
 			releasedIn: string | null;
 			createdAt: Date;
-			/** The board before the hub it was on. */
-			from: Source | null;
 			progress: Step[];
 			/** Who works on it. */
 			holder: string | undefined;
 		};
 		now: Date;
+		/** The team's part is on the page too. */
+		staff: boolean;
 	}
-	let { post, now }: Props = $props();
+	let { post, now, staff }: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.progress);
 
 	const way = $derived(wayOf(post));
 	const here = $derived(way.find((part) => part.is === 'now'));
 	const newest = $derived(post.progress.findLast((step) => step.status !== null));
-	const { latest } = $derived(updatesOf(post));
+	const { latest, earlier } = $derived(updatesOf(post));
+	let open = $state(false);
 </script>
 
 {#snippet day(at: Date)}
 	<time datetime={at.toISOString()}>{i18n.t.day(at, now)}</time>
 {/snippet}
+{#snippet words(step: Step)}
+	<p>{step.mark ? t.marks(post.kind, step.mark) : step.text}</p>
+{/snippet}
 
-<section aria-label={t.title}>
+<section aria-label={t.title} class:staff class:open>
 	{#if post.status === 'declined'}
-		<MetaLine>
-			<StatusLabel {post} />
-			<span>{i18n.t.comments.team}</span>
-			{#if newest}{@render day(newest.at)}{/if}
-		</MetaLine>
-		<p class="why-not">{newest?.text}</p>
+		<div class="declined">
+			<MetaLine>
+				<StatusLabel {post} />
+				<span>{i18n.t.comments.team}</span>
+				{#if newest}{@render day(newest.at)}{/if}
+			</MetaLine>
+			<p>{newest?.text}</p>
+			{#if latest}{@render words(latest)}{/if}
+		</div>
 	{:else}
-		<ol class="way">
+		<h2>
+			<span class="title">{t.title}</span>
+			<button
+				type="button"
+				aria-expanded={open}
+				aria-controls="post-steps"
+				onclick={() => (open = !open)}
+			>
+				<span class="name">{t.title}</span>
+				<span class="state">
+					<StatusLabel {post} />
+					{#if here?.at}<span class="since">{t.since(i18n.t.day(here.at, now))}</span>{/if}
+				</span>
+				<IconChevron size={20} aria-hidden="true" />
+			</button>
+		</h2>
+		<ol id="post-steps">
 			{#each way as part (part.status)}
-				<li class={part.is} aria-current={part.is === 'now' ? 'step' : undefined}>
-					<span class="part">
-						{#if part.is === 'now'}
-							<StatusLabel {post} />
-						{:else}
-							{t.parts(post.kind, part.status)}
-						{/if}
-						{#if part.at}{@render day(part.at)}{/if}
+				{@const isHere = part.is === 'now'}
+				{@const Icon = isHere ? LOOKS[part.status].icon : IconCheck}
+				<li
+					class={part.is}
+					style:--look={LOOKS[part.status].color}
+					aria-current={isHere ? 'step' : undefined}
+				>
+					<span class="dot" aria-hidden="true">
+						{#if part.is !== 'next'}<Icon size={15} stroke={2.4} />{/if}
 					</span>
+					<div class="part">
+						<span>
+							{isHere
+								? i18n.t.status(post.kind, part.status, post.releasedIn)
+								: t.parts(post.kind, part.status)}
+						</span>
+						{#if part.at}{@render day(part.at)}{/if}
+					</div>
+					{#if isHere && latest}
+						<div class="news">
+							{@render words(latest)}
+							{#if !part.at || i18n.t.day(part.at, now) !== i18n.t.day(latest.at, now)}
+								{@render day(latest.at)}
+							{/if}
+						</div>
+					{/if}
 				</li>
 			{/each}
 		</ol>
-		<!-- On a phone, the bar has no room for words. -->
-		<p class="here" aria-hidden="true">
-			<StatusLabel {post} />
-			{#if here?.at}<span>{t.since(i18n.t.day(here.at, now))}</span>{/if}
-		</p>
 	{/if}
 
-	{#if post.holder}
+	{#if post.holder && !staff}
 		<p class="holder">
 			<IconUser size={20} aria-hidden="true" />{i18n.t.work.on(post.holder, post.status)}
 		</p>
 	{/if}
-	{#if latest}
-		<div class="update">
-			<IconMessage size={20} aria-hidden="true" />
-			<div>
-				<p>{latest.mark ? t.marks(post.kind, latest.mark) : latest.text}</p>
-				<MetaLine>
-					<span>{i18n.t.comments.team}</span>
-					{@render day(latest.at)}
-				</MetaLine>
-			</div>
-		</div>
-	{/if}
 	{#if post.status === 'released'}
 		<a class="text-link" href="https://aurora-viewer.org/download/">{t.howToUpdate}</a>
 	{/if}
-
-	{#if post.progress.length > 0}
+	{#if earlier.length > 0}
 		<details>
-			<summary>{t.all}<IconChevron size={20} aria-hidden="true" /></summary>
-			<ol class="steps">
-				<li>
-					{@render icon('new')}
-					<p>
-						{post.from ? t.brought(post.kind, post.from) : t.reached(post.kind, 'new', null)}
-					</p>
-					{@render day(post.createdAt)}
-				</li>
-				{#each post.progress as step (step.id)}
-					<li class:current={step === newest}>
-						{@render icon(step.status)}
-						<p>
-							{#if step.mark}
-								{t.marks(post.kind, step.mark)}
-							{:else}
-								{step.status ? t.reached(post.kind, step.status, step.releasedIn) : step.text}
-							{/if}
-							{#if step.status && step.text}<span class="said">{step.text}</span>{/if}
-						</p>
-						{@render day(step.at)}
-					</li>
+			<summary>{t.earlier}<IconChevron size={20} aria-hidden="true" /></summary>
+			<ul>
+				{#each earlier.toReversed() as step (step.id)}
+					<li>{@render words(step)}{@render day(step.at)}</li>
 				{/each}
-				{#if post.status !== 'declined'}
-					{#each way.filter((part) => part.is === 'next') as part (part.status)}
-						<li class="to-come">
-							{@render icon(part.status)}
-							<p>{t.ahead(post.kind, part.status)}</p>
-						</li>
-					{/each}
-				{/if}
-			</ol>
+			</ul>
 		</details>
 	{/if}
 </section>
 
-{#snippet icon(status: Status | null)}
-	{@const Icon = status ? LOOKS[status].icon : IconMessage}
-	<Icon size={20} aria-hidden="true" color={status ? LOOKS[status].color : undefined} />
-{/snippet}
-
 <style>
-	section {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 12px;
+	h2 {
+		font-size: 19px;
+		line-height: 28px;
 	}
 
-	.way {
+	button {
 		width: 100%;
-		display: grid;
-		grid-template-columns: repeat(6, minmax(0, 1fr));
-		gap: 6px;
+		display: none;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		font-weight: 600;
+		text-align: left;
+		cursor: pointer;
 	}
 
-	.way li::before {
+	button > :global(svg),
+	summary > :global(svg) {
+		color: var(--text-3);
+		transition: rotate 0.12s;
+	}
+
+	[aria-expanded='true'] > :global(svg),
+	details[open] summary > :global(svg) {
+		rotate: 180deg;
+	}
+
+	.state {
+		display: none;
+		flex-wrap: wrap;
+		gap: 0 10px;
+		font-size: 16px;
+		line-height: 24px;
+	}
+
+	.since {
+		color: var(--text-3);
+		font-size: 15px;
+		font-weight: 400;
+	}
+
+	ol {
+		margin-top: 16px;
+	}
+
+	ol li {
+		position: relative;
+		min-height: 42px;
+		padding: 2px 0 14px 40px;
+		color: var(--text-3);
+		font-size: 16px;
+		line-height: 22px;
+		font-weight: 600;
+	}
+
+	ol li:last-child {
+		min-height: 26px;
+		padding-bottom: 0;
+	}
+
+	/* From one dot to the next. */
+	ol li:not(:last-child)::before {
 		content: '';
-		display: block;
-		height: 6px;
-		border-radius: var(--radius);
-		background: var(--surface-2-hover);
+		position: absolute;
+		inset: 26px auto 0 12px;
+		width: 2px;
+		background: var(--border);
 	}
 
-	.way .done::before {
+	.done {
+		color: var(--text-2);
+	}
+
+	ol .done::before {
 		background: var(--primary);
 	}
 
-	.way .now::before {
-		background: var(--violet);
+	.now {
+		color: var(--look);
+	}
+
+	.dot {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 26px;
+		height: 26px;
+		display: grid;
+		place-items: center;
+		border: 2px solid var(--border);
+		border-radius: 50%;
+	}
+
+	.done .dot {
+		border-color: var(--primary);
+		background: var(--primary);
+		color: var(--on-primary);
+	}
+
+	.now .dot {
+		border-color: var(--look);
 	}
 
 	.part {
 		display: flex;
-		flex-direction: column;
-		margin-top: 8px;
-		color: var(--text-2);
-		font-size: 14px;
-		line-height: 20px;
-	}
-
-	.next .part {
-		color: var(--text-3);
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px;
 	}
 
 	time {
 		color: var(--text-3);
 		font-size: 14px;
+		font-weight: 400;
 		white-space: nowrap;
 	}
 
-	.here {
-		display: none;
-		flex-wrap: wrap;
-		gap: 0 10px;
-		color: var(--text-3);
+	.news,
+	.holder,
+	.declined,
+	details {
+		color: var(--text-2);
 		font-size: 15px;
 		line-height: 22px;
+		font-weight: 400;
+		overflow-wrap: anywhere;
+	}
+
+	.news {
+		margin-top: 4px;
+	}
+
+	.declined {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.declined p {
+		color: var(--text);
 	}
 
 	.holder {
 		display: flex;
-		align-items: flex-start;
 		gap: 10px;
-		overflow-wrap: anywhere;
+		margin-top: 16px;
 	}
 
-	.why-not {
-		max-width: 720px;
-		overflow-wrap: anywhere;
-	}
-
-	.update {
-		display: flex;
-		gap: 10px;
-		max-width: 720px;
-	}
-
-	.holder > :global(svg),
-	.update > :global(svg) {
-		margin-top: 3px;
+	.holder > :global(svg) {
+		margin-top: 1px;
 		color: var(--text-3);
 	}
 
-	.update p {
-		overflow-wrap: anywhere;
+	section > .text-link {
+		margin-top: 8px;
 	}
 
 	details {
-		width: 100%;
+		margin-top: 8px;
 	}
 
 	summary {
-		width: fit-content;
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		justify-content: space-between;
 		min-height: 44px;
-		margin-block: -8px;
-		color: var(--teal);
-		font-size: 16px;
-		font-weight: 600;
 		list-style: none;
 		cursor: pointer;
 	}
@@ -242,75 +303,118 @@
 	}
 
 	summary:hover {
-		text-decoration: underline;
-		text-underline-offset: 3px;
-	}
-
-	summary > :global(svg) {
-		transition: transform 0.12s;
-	}
-
-	details[open] > summary > :global(svg) {
-		transform: rotate(180deg);
-	}
-
-	.steps {
-		max-width: 720px;
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-		margin-top: 16px;
-	}
-
-	.steps li {
-		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) auto;
-		align-items: start;
-		gap: 12px;
-		color: var(--text-2);
-		font-size: 16px;
-		line-height: 22px;
-		overflow-wrap: anywhere;
-	}
-
-	.steps .current {
 		color: var(--text);
-		font-weight: 600;
 	}
 
-	.steps .to-come {
-		color: var(--text-3);
+	ul {
+		display: grid;
+		gap: 12px;
 	}
 
-	.steps .to-come > :global(svg) {
-		color: var(--text-3);
-		stroke: currentColor;
+	/* For the team: one line, and under it what the team said last. */
+	@media (scripting: enabled) and (min-width: 1000px) {
+		.staff button {
+			display: flex;
+			margin-block: -8px;
+			min-height: 44px;
+			color: var(--text-2);
+			font-size: 15px;
+			line-height: 22px;
+		}
+
+		.staff .title,
+		.staff:not(.open) details,
+		.staff:not(.open) ol li:not(.now),
+		.staff:not(.open) .now > :not(.news),
+		.staff:not(.open) .now::before {
+			display: none;
+		}
+
+		.staff:not(.open) ol {
+			margin-top: 0;
+		}
+
+		.staff:not(.open) .now {
+			min-height: 0;
+			padding: 0;
+		}
+
+		.staff:not(.open) .news {
+			margin-top: 12px;
+		}
 	}
 
-	.steps time {
-		font-weight: 400;
-	}
+	/* On a phone: the status and since when. */
+	@media (scripting: enabled) and (max-width: 999.98px) {
+		button {
+			display: flex;
+			min-height: 52px;
+			padding-block: 12px;
+		}
 
-	.said {
-		display: block;
-		color: var(--text-2);
-		font-weight: 400;
-	}
+		.title,
+		.name,
+		section:not(.open) .declined ~ details,
+		section:not(.open) ol ~ details,
+		section:not(.open) ol li:not(.now),
+		section:not(.open) .now > :not(.news),
+		section:not(.open) .now::before {
+			display: none;
+		}
 
-	@media (max-width: 700px) {
-		.here {
+		.state {
 			display: flex;
 		}
 
-		/* Still read out, part by part. */
-		.part {
-			position: absolute;
-			width: 1px;
-			height: 1px;
-			margin: 0;
+		ol {
+			margin-top: 4px;
+		}
+
+		section:not(.open) ol {
+			margin-top: 0;
+		}
+
+		section:not(.open) .now {
+			min-height: 0;
 			padding: 0;
-			overflow: hidden;
-			clip-path: inset(50%);
+		}
+
+		section:not(.open) .news {
+			margin-top: 0;
+			padding-bottom: 14px;
+		}
+
+		.holder {
+			margin-top: 0;
+			padding-bottom: 14px;
+		}
+
+		.open :is(ol, .declined) {
+			padding-bottom: 18px;
+		}
+
+		section > .text-link,
+		details {
+			margin-top: 0;
+		}
+	}
+
+	@media (max-width: 999.98px) {
+		.declined {
+			padding-block: 14px;
+		}
+	}
+
+	@media (scripting: none) and (max-width: 999.98px) {
+		section {
+			padding-block: 14px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		button > :global(svg),
+		summary > :global(svg) {
+			transition: none;
 		}
 	}
 </style>

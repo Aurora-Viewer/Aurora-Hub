@@ -41,6 +41,8 @@
 		busy?: boolean;
 		/** Room for more, a post says more than a comment. */
 		tall?: boolean;
+		/** Its tools are under the text, beside its buttons: a comment starts with an empty line. */
+		toolsBelow?: boolean;
 		/** Words only. */
 		noPictures?: boolean;
 		/** A whole article, with headings, and with its pictures in its text. */
@@ -63,6 +65,7 @@
 		invalid = false,
 		busy = false,
 		tall = false,
+		toolsBelow = false,
 		noPictures = false,
 		article,
 		hint,
@@ -398,6 +401,7 @@
 	class="editor"
 	class:wrong={invalid}
 	class:tall
+	class:below={toolsBelow}
 	class:article
 	ondragover={hover}
 	ondragleave={(event) => {
@@ -594,7 +598,7 @@
 	{/if}
 
 	<div class="foot">
-		<p class="hint" role="status">
+		<p class="hint" class:said role="status">
 			{#if article && reading > 0}{t.adding}{:else}{said || (hint ?? t.paste)}{/if}
 		</p>
 		{@render actions?.()}
@@ -775,6 +779,82 @@
 
 	.article .example {
 		inset: 20px 24px auto;
+	}
+
+	/* The text first, then one line with the tools and the buttons. */
+	.below {
+		container-type: inline-size;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	.below > :global(*) {
+		grid-column: 1 / -1;
+	}
+
+	.below .top {
+		display: contents;
+	}
+
+	.below .link {
+		grid-column: 1 / -1;
+		order: 1;
+		border-top: 1px solid var(--divider);
+		border-bottom: 0;
+	}
+
+	.below .tools {
+		grid-column: 1;
+		order: 2;
+		padding: 8px;
+		border-bottom: 0;
+	}
+
+	.below .foot {
+		grid-column: 2;
+		order: 2;
+		justify-content: flex-end;
+	}
+
+	/* What it says of a picture is there when there is something to say. */
+	.below .hint:not(.said) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+
+	.below .hint.said {
+		flex: 1 1 200px;
+	}
+
+	.below .paper :global(.ProseMirror),
+	.below textarea {
+		padding: 18px 20px;
+	}
+
+	.below .example {
+		inset: 18px 20px auto;
+	}
+
+	/* In a narrow box, the tools have a line of their own. */
+	@container (max-width: 620px) {
+		.below .tools,
+		.below .foot {
+			grid-column: 1 / -1;
+		}
+
+		.below .tools {
+			padding-block: 4px 0;
+		}
+	}
+
+	@media (scripting: none) {
+		.below .foot {
+			grid-column: 1 / -1;
+		}
 	}
 
 	.article .top {

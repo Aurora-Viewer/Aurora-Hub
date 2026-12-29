@@ -12,7 +12,9 @@ import {
 	picture,
 	ready,
 	signIn,
+	team,
 	typeCode,
+	unfold,
 	write
 } from './open.ts';
 
@@ -246,9 +248,9 @@ test('someone corrects what they posted, until the team starts on it', async ({
 	// The team starts on it while its author writes.
 	await pencil.click();
 	await write(whatHappened(page), 'At one in the morning.');
-	const team = manager.getByRole('region', { name: 'For the team' });
-	await team.getByRole('button', { name: 'Change the status' }).click();
-	await team.getByRole('button', { name: 'Looking into it', exact: true }).click();
+	await unfold(manager);
+	await team(manager).getByRole('button', { name: 'Change the status' }).click();
+	await team(manager).getByRole('button', { name: 'Looking into it', exact: true }).click();
 	await expect(manager.locator('[aria-current="step"]')).toContainText('Looking into it');
 	await save.click();
 	await expect(page.getByRole('alert')).toContainText('It can’t be changed any more');

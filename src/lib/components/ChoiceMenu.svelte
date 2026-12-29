@@ -17,6 +17,8 @@
 		save: string;
 		action: string;
 		send: SubmitFunction;
+		/** The value of a fact, on a line of its own: no frame (.fact in app.css). */
+		plain?: boolean;
 		/** What the form says besides. */
 		children?: Snippet;
 	}
@@ -31,6 +33,7 @@
 		save,
 		action,
 		send,
+		plain = false,
 		children
 	}: Props = $props();
 
@@ -72,11 +75,12 @@
 	};
 </script>
 
-<form bind:this={form} method="POST" {action} use:enhance={enhanced}>
+<form bind:this={form} class:plain method="POST" {action} use:enhance={enhanced}>
 	{@render children?.()}
 	<span class="menu">
 		<!-- A browser that fills in a page again must not choose for them. -->
 		<select
+			class:none={!chosen}
 			{id}
 			{name}
 			bind:value={chosen}
@@ -138,5 +142,48 @@
 
 	option {
 		background: var(--surface);
+	}
+
+	.plain {
+		grid-column: 2 / -1;
+		min-width: 0;
+	}
+
+	/* Its words start and end where those of the other facts do. */
+	.plain .menu {
+		margin-inline: -10px;
+	}
+
+	.plain .menu > :global(svg) {
+		right: 10px;
+		color: var(--text-3);
+	}
+
+	.plain select {
+		min-height: 46px;
+		padding: 0 36px 0 10px;
+		border-color: transparent;
+		border-radius: var(--radius);
+		background: transparent;
+		color: var(--text);
+		font-size: 15px;
+		font-weight: 600;
+	}
+
+	.plain .none {
+		color: var(--text-3);
+		font-weight: 400;
+	}
+
+	.plain select:hover {
+		border-color: transparent;
+		background: var(--surface-2);
+	}
+
+	/* A phone zooms in on a menu with smaller words. */
+	@media (pointer: coarse) {
+		.plain select {
+			font-size: 16px;
+		}
 	}
 </style>

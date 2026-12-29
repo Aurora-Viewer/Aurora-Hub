@@ -178,6 +178,8 @@ export const en = {
 			problem: (count: number) => `Me too, ${plural(count, 'resident', 'residents')}`,
 			idea: (count: number) => `I want this, ${plural(count, 'resident', 'residents')}`
 		},
+		/** On the button of its own page. */
+		voteWord: { problem: 'Me too', idea: 'I want this' },
 		voteToSignIn: {
 			problem: (count: number) =>
 				`Sign in to say Me too, ${plural(count, 'resident', 'residents')}`,
@@ -203,10 +205,6 @@ export const en = {
 		stillVote: {
 			problem: '“Me too” still counts: the team can change its mind.',
 			idea: '“I want this” still counts: the team can change its mind.'
-		},
-		signInToVote: {
-			problem: 'Sign in to say “Me too”',
-			idea: 'Sign in to say “I want this”'
 		},
 		follow: 'Follow',
 		following: 'Following',
@@ -262,11 +260,8 @@ export const en = {
 			if (status === 'fixed') return kind === 'problem' ? 'Fixed' : 'Built';
 			return status === 'released' ? 'In an update' : en.status(kind, status, null);
 		},
-		all: 'All steps',
-		now: 'Now',
+		earlier: 'Earlier news',
 		since: (day: string) => `since ${day}`,
-		/** How one from a board before the hub began. */
-		brought: (_kind: Kind, from: Source): string => `Posted on ${en.importing.sources[from]}`,
 		/** Reached. */
 		reached: (kind: Kind, status: Status, version: string | null): string => {
 			const problem = kind === 'problem';
@@ -287,22 +282,6 @@ export const en = {
 					return version ? `Available in Aurora ${version}` : 'Available in Aurora';
 				case 'declined':
 					return 'Not planned';
-			}
-		},
-		/** Still to come. */
-		ahead: (kind: Kind, status: Status): string => {
-			const problem = kind === 'problem';
-			switch (status) {
-				case 'review':
-					return 'The team looks at it';
-				case 'planned':
-					return problem ? 'The team decides to fix it' : 'The team says yes to the idea';
-				case 'working':
-					return problem ? 'A fix gets prepared' : 'It gets built';
-				case 'fixed':
-					return problem ? 'It’s fixed' : 'It’s built';
-				default:
-					return 'It comes with an update of Aurora';
 			}
 		},
 		/** What happens between two parts of the way. */
@@ -353,6 +332,10 @@ export const en = {
 			linkYours: 'Link your GitHub account to have your name on it there'
 		},
 		compareWith: (id: number) => `Compare with #${String(id)}`,
+		/** The facts of a post, one line each. */
+		status: 'Status',
+		holder: 'Assigned to',
+		more: 'More actions',
 		change: 'Change the status',
 		send: 'Save',
 		cancel: 'Cancel',
@@ -373,6 +356,8 @@ export const en = {
 		reopenHint: 'It goes back to “Looking into it”, and whoever follows it is told.',
 		update: {
 			open: 'Post an update',
+			/** On its button. */
+			short: 'Update',
 			label: 'Your update, for everyone',
 			hint: 'One or two plain sentences. Whoever follows this post is told.',
 			example: {
@@ -383,6 +368,7 @@ export const en = {
 		},
 		question: {
 			open: 'Ask a question',
+			short: 'Question',
 			label: {
 				problem: 'Question for everyone who has this problem',
 				idea: 'Question for everyone who wants this'
@@ -1562,10 +1548,6 @@ export const en = {
 				'Does it happen to you too? Say what is different for you: your computer, the place, the time.',
 			idea: 'How would you use it? A short example helps the team.'
 		},
-		example: {
-			problem: 'e.g. Same here on Linux, with a folder of 2,000 items.',
-			idea: 'e.g. I would use it before every event.'
-		},
 		send: 'Comment',
 		sending: 'Sending…',
 		posted: 'Thanks! Your comment is posted.',
@@ -1588,10 +1570,6 @@ export const en = {
 
 	questions: {
 		title: 'Question from the team',
-		hint: {
-			problem: 'Do you have this problem? Your answer helps the team find the cause.',
-			idea: 'Do you want this? Your answer helps the team build the right thing.'
-		},
 		answer: 'Answer',
 		signIn: 'Sign in to answer',
 		label: 'Your answer to the team',
@@ -2634,8 +2612,6 @@ export const en = {
 		},
 		gone: 'This crash is not there any more.',
 		late: 'It’s too late to undo this, or someone changed it since.',
-		/** On the page of the problem. */
-		onProblem: (reports: number) => plural(reports, 'crash report', 'crash reports'),
 		/** In the activity log. */
 		log: {
 			named: (title: string) => `Called a crash “${title}”`,

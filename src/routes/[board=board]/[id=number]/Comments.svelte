@@ -30,7 +30,8 @@
 	const t = $derived(i18n.t.comments);
 
 	const shown = $derived(readCommentsShown(page.url.searchParams));
-	const { pinned, rows } = $derived(data.comments);
+	const { pinned } = $derived(data.comments);
+	const rows = $derived(data.comments.rows.toReversed());
 	const older = $derived(data.comments.older && shown < MOST_COMMENTS);
 	const gone = $derived(form?.why === 'gone');
 	const refused = $derived(form?.text === undefined ? undefined : form);
@@ -61,21 +62,36 @@
 			<Question {post} question={pinned} waiting who={data.person} now={data.now} {ondone} />
 		{/key}
 	{/if}
-	{#if older}
-		<a
-			class="text-link"
-			href={postAddress(
-				post,
-				shown + MORE_COMMENTS,
-				undefined,
-				readsEnglish(page.url.searchParams)
-			)}
-			data-sveltekit-reset="false"
-			data-sveltekit-replacestate
-		>
-			{t.older}
+	{#if data.readOnly && !keeps}
+		<!-- The line on top of the page says why. -->
+	{:else if data.person}
+		<div class="add" oninput={() => (writing = post.id)}>
+			<h3 id="add-title" class="read-out">{t.add}</h3>
+			<CommentBox
+				id="comment"
+				action="?/comment"
+				labelledby="add-title"
+				placeholder={t.hint[post.kind]}
+				send={t.send}
+				sending={t.sending}
+				calm
+				{refused}
+				{ondone}
+			/>
+			<div role="status">
+				{#if done === 'posted'}
+					<p class="posted"><IconCheck size={20} aria-hidden="true" />{t.posted}</p>
+				{/if}
+			</div>
+		</div>
+	{:else}
+		<a class="button quiet" href={signInFor(post, 'comment')}>
+			<IconComment size={20} aria-hidden="true" />{t.signIn}
 		</a>
 	{/if}
+	<!-- Who sees the line sees that it changed. -->
+	<p class="read-out" role="status">{said}</p>
+
 	{#if rows.length > 0}
 		<ol>
 			{#each rows as comment (comment.id)}
@@ -91,35 +107,19 @@
 	{:else if !pinned}
 		<p class="none">{t.none}</p>
 	{/if}
-	<!-- Who sees the line sees that it changed. -->
-	<p class="read-out" role="status">{said}</p>
-
-	{#if data.readOnly && !keeps}
-		<!-- The line on top of the page says why. -->
-	{:else if data.person}
-		<div class="add" oninput={() => (writing = post.id)}>
-			<h3 id="add-title">{t.add}</h3>
-			<p id="add-hint">{t.hint[post.kind]}</p>
-			<CommentBox
-				id="comment"
-				action="?/comment"
-				labelledby="add-title"
-				describedby="add-hint"
-				placeholder={t.example[post.kind]}
-				send={t.send}
-				sending={t.sending}
-				{refused}
-				{ondone}
-			/>
-			<div role="status">
-				{#if done === 'posted'}
-					<p class="posted"><IconCheck size={20} aria-hidden="true" />{t.posted}</p>
-				{/if}
-			</div>
-		</div>
-	{:else}
-		<a class="button quiet" href={signInFor(post, 'comment')}>
-			<IconComment size={20} aria-hidden="true" />{t.signIn}
+	{#if older}
+		<a
+			class="text-link"
+			href={postAddress(
+				post,
+				shown + MORE_COMMENTS,
+				undefined,
+				readsEnglish(page.url.searchParams)
+			)}
+			data-sveltekit-reset="false"
+			data-sveltekit-replacestate
+		>
+			{t.older}
 		</a>
 	{/if}
 </section>
@@ -130,58 +130,34 @@
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 16px;
+		gap: 24px;
+	}
+
+	h2 {
+		font-size: 26px;
+		line-height: 34px;
+		font-weight: 700;
 	}
 
 	h2 span {
-		margin-left: 4px;
+		margin-left: 6px;
 		color: var(--text-3);
+		font-weight: 400;
 		font-variant-numeric: tabular-nums;
 	}
 
 	ol {
 		width: 100%;
-		border-top: 1px solid var(--divider);
-	}
-
-	li {
-		border-bottom: 1px solid var(--divider);
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
 	}
 
 	.none {
 		color: var(--text-2);
 	}
 
-	.gone {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		color: var(--danger);
-		font-size: 15px;
-		line-height: 22px;
-		font-weight: 600;
-	}
-
-	.add {
-		width: 100%;
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		margin-top: 16px;
-	}
-
-	.add h3 {
-		font-size: 17px;
-		line-height: 26px;
-	}
-
-	#add-hint {
-		margin-bottom: 4px;
-		color: var(--text-2);
-		font-size: 15px;
-		line-height: 22px;
-	}
-
+	.gone,
 	.posted {
 		display: flex;
 		align-items: center;
@@ -189,6 +165,18 @@
 		font-size: 15px;
 		line-height: 22px;
 		font-weight: 600;
+	}
+
+	.gone {
+		color: var(--danger);
+	}
+
+	.add {
+		width: 100%;
+	}
+
+	.posted {
+		margin-top: 12px;
 	}
 
 	.posted > :global(svg) {

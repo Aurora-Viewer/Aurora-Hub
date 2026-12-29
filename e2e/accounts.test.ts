@@ -27,7 +27,9 @@ test('"Me too" asks a visitor to sign in, counts, and comes back to the post', a
 		'aria-pressed',
 		'false'
 	);
-	await expect(page.getByRole('button', { name: 'Me too' })).toHaveText(String(votes));
+	await expect(
+		page.getByRole('button', { name: `Me too, ${String(votes)} residents` })
+	).toBeVisible();
 });
 
 test('someone votes from the list without leaving it', async ({ page }) => {

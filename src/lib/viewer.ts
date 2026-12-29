@@ -36,3 +36,11 @@ export function readViewer(typed: string): string {
 		: lines;
 	return kept.join(' · ').slice(0, LONGEST);
 }
+
+/** "Aurora 0.9.15", short enough for the line under the title, when the version is all they gave. */
+export function shortViewer(viewer: string | null): string | undefined {
+	const version = /^(?:aurora\s*)?(?:viewer\s*)?v?(\d+(?:\.\d+)+(?:[-+][\w.+-]{1,24})?)$/i.exec(
+		viewer?.trim() ?? ''
+	)?.[1];
+	return version && `Aurora ${version}`;
+}

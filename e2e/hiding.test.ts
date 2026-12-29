@@ -1,5 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
-import { another, isPhone, isReadable, nameFor, open, picture, signIn, write } from './open.ts';
+import {
+	another,
+	dots,
+	isPhone,
+	isReadable,
+	more,
+	nameFor,
+	open,
+	picture,
+	signIn,
+	team,
+	write
+} from './open.ts';
 
 // What a moderator takes away from everyone. Each test writes the post it hides: ideas, because other
 // tests count the problems.
@@ -27,6 +39,9 @@ async function comment(page: Page, text: string) {
 const main = (page: Page) => page.getByRole('main');
 const button = (page: Page, name: string) => main(page).getByRole('button', { name, exact: true });
 const link = (page: Page, name: string) => main(page).getByRole('link', { name, exact: true });
+/** What gets the focus once a post is back: on a phone, the part of the team is folded again. */
+const opener = (page: Page) =>
+	isPhone(page) ? team(page).getByRole('button', { name: 'For the team' }) : dots(page);
 const line = (page: Page, text: string) =>
 	main(page).getByRole('listitem').filter({ hasText: text });
 
@@ -34,19 +49,19 @@ test('a moderator hides a post, and takes it back', async ({ page, browser }) =>
 	const title = isPhone(page) ? 'Turnips recite poetry' : 'Cushions tell jokes';
 	await signIn(page, nameFor(page, 'gardener'));
 	const address = await postIt(page, title);
-	await expect(link(page, 'Hide this post')).toHaveCount(0);
+	await expect(team(page)).toHaveCount(0);
 
 	const moderator = await another(browser, page, 'moderator.post');
 	await open(moderator, address);
-	await link(moderator, 'Hide this post').click();
+	await more(moderator, 'Hide this post');
 	const asking = moderator.getByRole('group', { name: /^Hide this post\?/ });
 	await expect(asking).toBeFocused();
 	await isReadable(moderator, 'hiding a post');
 	await moderator.keyboard.press('Escape');
-	await expect(link(moderator, 'Hide this post')).toBeFocused();
+	await expect(dots(moderator)).toBeFocused();
 	await expect(moderator).toHaveURL(address);
 
-	await link(moderator, 'Hide this post').click();
+	await more(moderator, 'Hide this post');
 	await button(moderator, 'Hide it').click();
 	await expect(main(moderator).getByRole('heading', { name: 'Hidden by the team' })).toBeFocused();
 	await expect(moderator).toHaveURL(address);
@@ -67,7 +82,7 @@ test('a moderator hides a post, and takes it back', async ({ page, browser }) =>
 
 	await button(moderator, 'Undo').click();
 	await expect(main(moderator)).toContainText('Everyone can see it now.');
-	await expect(link(moderator, 'Hide this post')).toBeFocused();
+	await expect(opener(moderator)).toBeFocused();
 	expect((await visitor.goto(address))?.status()).toBe(200);
 });
 
@@ -77,7 +92,7 @@ test('a moderator publishes what another one hid', async ({ page, browser }) => 
 	const address = await postIt(page, title);
 	const moderator = await another(browser, page, 'moderator.again');
 	await open(moderator, address);
-	await link(moderator, 'Hide this post').click();
+	await more(moderator, 'Hide this post');
 	await button(moderator, 'Hide it').click();
 	await expect(button(moderator, 'Undo')).toBeVisible();
 
@@ -85,7 +100,7 @@ test('a moderator publishes what another one hid', async ({ page, browser }) => 
 	await open(colleague, address);
 	await expect(button(colleague, 'Undo')).toHaveCount(0);
 	await button(colleague, 'Publish it').click();
-	await expect(link(colleague, 'Hide this post')).toBeFocused();
+	await expect(opener(colleague)).toBeFocused();
 	const visitor = await (await browser.newContext()).newPage();
 	expect((await visitor.goto(address))?.status()).toBe(200);
 });
@@ -155,11 +170,11 @@ test('hiding works without JavaScript', async ({ page, browser }) => {
 	await button(moderator, 'Undo').click();
 	await expect(main(moderator).getByText('Go away.')).toBeVisible();
 
-	await link(moderator, 'Hide this post').click();
+	await more(moderator, 'Hide this post');
 	await button(moderator, 'Hide it').click();
 	await expect(main(moderator).getByRole('heading', { name: 'Hidden by the team' })).toBeVisible();
 	await button(moderator, 'Undo').click();
-	await expect(link(moderator, 'Hide this post')).toBeVisible();
+	await expect(dots(moderator)).toBeVisible();
 });
 
 test('nobody hides what is not for them to decide', async ({ page, browser, baseURL }) => {
@@ -167,7 +182,10 @@ test('nobody hides what is not for them to decide', async ({ page, browser, base
 	await signIn(page, nameFor(page, 'developer.own'));
 	const address = await postIt(page, title);
 	await comment(page, 'Written by the team.');
-	await expect(main(page).getByRole('link', { name: /^Hide this/ })).toHaveCount(0);
+	// Also behind the three dots.
+	const hides = (who: Page) =>
+		main(who).getByRole('link', { name: /^Hide this/, includeHidden: true });
+	await expect(hides(page)).toHaveCount(0);
 
 	// The page does not offer it, and the server refuses it.
 	const send = (from: Page, action: string, form: Record<string, string> = {}) =>
@@ -178,7 +196,7 @@ test('nobody hides what is not for them to decide', async ({ page, browser, base
 	const resident = await another(browser, page, 'bystander');
 	for (const other of [moderator, resident]) {
 		await open(other, address);
-		await expect(main(other).getByRole('link', { name: /^Hide this/ })).toHaveCount(0);
+		await expect(hides(other)).toHaveCount(0);
 	}
 	for (const other of [page, moderator, resident]) {
 		expect((await send(other, 'hide')).status()).toBe(403);
@@ -187,5 +205,5 @@ test('nobody hides what is not for them to decide', async ({ page, browser, base
 
 	const manager = await another(browser, page, 'manager.own');
 	await open(manager, address);
-	await expect(main(manager).getByRole('link', { name: /^Hide this/ })).toHaveCount(2);
+	await expect(hides(manager)).toHaveCount(2);
 });

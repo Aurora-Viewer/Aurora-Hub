@@ -30,6 +30,8 @@
 		comment: CommentRow;
 		/** It is the team's question. */
 		asked?: boolean;
+		/** It answers one. */
+		answer?: boolean;
 		/** Whoever reads this can say that this answer helps. */
 		judge?: boolean;
 		/** Nobody for a visitor. */
@@ -37,7 +39,16 @@
 		now: Date;
 		ondone: (answer: Answer | undefined) => void;
 	}
-	let { post, comment, asked = false, judge = false, who, now, ondone }: Props = $props();
+	let {
+		post,
+		comment,
+		asked = false,
+		answer = false,
+		judge = false,
+		who,
+		now,
+		ondone
+	}: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.comments);
 
@@ -82,7 +93,14 @@
 				)(input);
 </script>
 
-<div bind:this={whole} class="whole" class:folded={comment.hidden && !comment.mine}>
+<div
+	bind:this={whole}
+	class="whole"
+	class:folded={comment.removed || (comment.hidden && !comment.mine)}
+	class:asked
+	class:answer
+	class:by-team={comment.fromTeam}
+>
 	{#if comment.removed}
 		<p id="removed-{comment.id}" class="removed">{t.removed}</p>
 		<form method="POST" action="?/undo" use:enhance={then('.edit')}>
@@ -110,17 +128,22 @@
 </div>
 
 {#snippet line()}
-	<Photo username={comment.author} photo={comment.photo} mine={comment.mine} />
+	{#if !asked}
+		<div class="face" class:sent={comment.photo}>
+			<Photo username={comment.author} photo={comment.photo} mine={comment.mine} medium={!answer} />
+		</div>
+	{/if}
 	<div class="text">
 		<div class="head">
 			<p>
-				<!-- The team signs with its mark alone. -->
-				{#if comment.origin !== 'team'}<strong>{whoSaid(i18n.t, comment)}</strong>{/if}
 				{#if asked}
-					<span class="chip asked">
+					<span class="chip question">
 						<IconHelp size={16} aria-hidden="true" />{i18n.t.questions.title}
 					</span>
-				{:else if comment.fromTeam}
+				{/if}
+				<!-- The team signs with its mark alone. -->
+				{#if comment.origin !== 'team'}<strong>{whoSaid(i18n.t, comment)}</strong>{/if}
+				{#if comment.fromTeam && !asked}
 					<span class="chip"><img src={logo} alt="" width="16" height="16" />{t.team}</span>
 				{/if}
 				{#if comment.helped}
@@ -151,7 +174,7 @@
 					</form>
 				</div>
 			{:else if mayHideIt && !comment.hidden && !hiding}
-				<div class="own">
+				<div class="own seldom">
 					<a
 						class="hide"
 						id="hide-{comment.id}"
@@ -165,7 +188,7 @@
 					</a>
 				</div>
 			{:else if mayReportIt && !reporting}
-				<div class="own">
+				<div class="own seldom">
 					<a
 						id="report-{comment.id}"
 						title={i18n.t.reporting.comment}
@@ -268,7 +291,10 @@
 	.whole {
 		display: flex;
 		gap: 16px;
-		padding-block: 20px;
+	}
+
+	.face {
+		margin-top: 14px;
 	}
 
 	.text {
@@ -276,7 +302,47 @@
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: 8px;
+		padding: 16px 24px 20px;
+		border-radius: var(--radius-card);
+		background: var(--surface);
+	}
+
+	.text > :global(.written) {
+		font-size: 18px;
+		line-height: 28px;
+	}
+
+	/* The team is found at a glance. */
+	.by-team .text {
+		background: var(--violet-soft);
+	}
+
+	/* In the card of a question, no card of its own. */
+	.asked .text,
+	.answer .text,
+	.folded .text {
+		padding: 0;
+		background: transparent;
+	}
+
+	.asked .text {
+		gap: 14px;
+	}
+
+	.asked .text > :global(.written) {
+		font-size: 20px;
+		line-height: 30px;
+		font-weight: 600;
+	}
+
+	.asked strong {
+		color: var(--text-2);
+		font-size: 15px;
+	}
+
+	.answer .face {
+		margin-top: 0;
 	}
 
 	/* Its words start where those of the comment do. */
@@ -304,8 +370,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 4px 12px;
-		font-size: 15px;
-		line-height: 22px;
+		line-height: 26px;
 	}
 
 	strong {
@@ -316,24 +381,26 @@
 
 	.when {
 		color: var(--text-3);
-		font-size: 14px;
+		font-size: 15px;
+		line-height: 22px;
 	}
 
 	.chip {
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		padding: 1px 8px;
+		padding: 2px 10px;
 		border-radius: var(--radius);
-		background: var(--surface-2);
+		background: var(--violet-soft);
+		color: var(--violet-text);
 		font-size: 14px;
-		line-height: 20px;
+		line-height: 22px;
 		font-weight: 600;
 	}
 
-	.asked {
-		background: var(--violet-soft);
-		color: var(--violet-text);
+	.helped {
+		background: var(--surface-2);
+		color: var(--text);
 	}
 
 	.helped > :global(svg) {
@@ -344,8 +411,8 @@
 	.own {
 		flex: none;
 		display: flex;
-		margin-block: -11px;
-		margin-right: -8px;
+		margin-block: -9px;
+		margin-right: -12px;
 	}
 
 	.own :is(button, a) {
@@ -366,10 +433,28 @@
 		color: var(--text);
 	}
 
-	/* Undo goes under it where there is no room for its words beside it. */
+	/* The same icon on every comment is noise: with a mouse, it is there on the one under it. */
+	@media (hover: hover) {
+		.whole:not(:hover, :focus-within) .seldom {
+			opacity: 0;
+		}
+	}
+
+	/* One line, where a comment was. Undo goes under it where there is no room beside it. */
 	.folded {
 		flex-wrap: wrap;
+		align-items: center;
 		gap: 0 16px;
+		margin-left: 64px;
+		padding: 8px 24px;
+		border-radius: var(--radius-card);
+		background: var(--surface);
+	}
+
+	.folded.answer {
+		margin-left: 0;
+		padding: 0;
+		background: transparent;
 	}
 
 	/* Alone on its line, it starts where the words above it do. */
@@ -416,7 +501,11 @@
 	.inside {
 		display: flex;
 		gap: 16px;
-		margin-top: 12px;
+		margin-block: 12px;
+	}
+
+	.inside .face {
+		margin-top: 0;
 	}
 
 	.only {
@@ -433,9 +522,55 @@
 	}
 
 	.removed {
-		align-self: center;
 		color: var(--text-2);
 		font-size: 15px;
 		line-height: 22px;
+	}
+
+	/* The whole width is for the words. A photo goes in the box, before the name; a letter says nothing
+	   more than the name. */
+	@media (max-width: 700px) {
+		.whole {
+			position: relative;
+		}
+
+		.whole:not(.answer) > .face:not(.sent) {
+			display: none;
+		}
+
+		.whole:not(.answer) > .sent {
+			position: absolute;
+			top: 11px;
+			left: 18px;
+			margin: 0;
+		}
+
+		.whole:not(.answer) > .sent > :global(span) {
+			width: 28px;
+			height: 28px;
+		}
+
+		.whole:not(.answer) > .sent + .text .head {
+			padding-left: 40px;
+		}
+
+		.text {
+			padding: 12px 18px 16px;
+		}
+
+		.text > :global(.written) {
+			font-size: 17px;
+			line-height: 26px;
+		}
+
+		.asked .text > :global(.written) {
+			font-size: 18px;
+			line-height: 27px;
+		}
+
+		.folded {
+			margin-left: 0;
+			padding-inline: 18px;
+		}
 	}
 </style>

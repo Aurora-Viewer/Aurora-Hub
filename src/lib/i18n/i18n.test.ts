@@ -37,6 +37,19 @@ describe('the texts', () => {
 		}
 	});
 
+	// Someone who speaks to their computer says what they read on the button. What is between brackets
+	// does not count.
+	it.each(LOCALES)('call the vote by the words on its button, in their order (%s)', async (l) => {
+		const { post } = await loadMessages(l);
+		for (const kind of KINDS) {
+			for (const name of [post.vote[kind](142), post.voteToSignIn[kind](142)]) {
+				expect(name.replaceAll(/[(（].*?[)）]|[\p{P}\s]/gu, '')).toContain(
+					`${post.voteWord[kind].replaceAll(/\s/gu, '')}142`
+				);
+			}
+		}
+	});
+
 	it('say how long ago', () => {
 		const now = new Date('2026-06-15T12:00:00Z');
 		const before = (minutes: number) => new Date(now.getTime() - minutes * 60_000);

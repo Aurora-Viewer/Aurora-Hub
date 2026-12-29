@@ -150,11 +150,10 @@ export const ja: Messages = {
 			problem: (count) => `私も：${number.format(count)} 人`,
 			idea: (count) => `これがほしい：${number.format(count)} 人`
 		},
+		voteWord: { problem: '私も', idea: 'これがほしい' },
 		voteToSignIn: {
-			problem: (count) =>
-				`${number.format(count)} 人が「私も」と言っています。サインインして伝える`,
-			idea: (count) =>
-				`${number.format(count)} 人が「これがほしい」と言っています。サインインして伝える`
+			problem: (count) => `サインインして伝える。私も：${number.format(count)} 人`,
+			idea: (count) => `サインインして伝える。これがほしい：${number.format(count)} 人`
 		},
 		by: {
 			problem: (name) => `報告者：${name}`,
@@ -172,10 +171,6 @@ export const ja: Messages = {
 		stillVote: {
 			problem: '「私も」は今も数えられます。チームの考えが変わることもあります。',
 			idea: '「これがほしい」は今も数えられます。チームの考えが変わることもあります。'
-		},
-		signInToVote: {
-			problem: 'サインインして「私も」と伝える',
-			idea: 'サインインして「これがほしい」と伝える'
 		},
 		follow: 'フォロー',
 		following: 'フォロー中',
@@ -225,10 +220,8 @@ export const ja: Messages = {
 			if (status === 'fixed') return kind === 'problem' ? '修正済み' : '完成';
 			return status === 'released' ? 'アップデートで公開' : ja.status(kind, status, null);
 		},
-		all: 'すべてのステップ',
-		now: '現在',
+		earlier: 'これまでの近況',
 		since: (day) => `${day}から`,
-		brought: (_kind, from) => `${ja.importing.sources[from]} に投稿されました`,
 		reached: (kind, status, version) => {
 			const problem = kind === 'problem';
 			switch (status) {
@@ -248,21 +241,6 @@ export const ja: Messages = {
 					return version ? `Aurora ${version} で利用できます` : 'Aurora で利用できます';
 				case 'declined':
 					return '対応予定なし';
-			}
-		},
-		ahead: (kind, status) => {
-			const problem = kind === 'problem';
-			switch (status) {
-				case 'review':
-					return 'チームが確認します';
-				case 'planned':
-					return problem ? '修正するかどうかをチームが決めます' : '作るかどうかをチームが決めます';
-				case 'working':
-					return problem ? '修正を準備します' : '開発します';
-				case 'fixed':
-					return problem ? '修正が終わります' : '完成します';
-				default:
-					return 'Aurora のアップデートに入ります';
 			}
 		},
 		marks: (kind, mark) =>
@@ -310,6 +288,9 @@ export const ja: Messages = {
 			linkYours: 'GitHub アカウントを連携すると、GitHub でも担当者になります'
 		},
 		compareWith: (id) => `#${String(id)} と比べる`,
+		status: 'ステータス',
+		holder: '担当者',
+		more: 'その他の操作',
 		change: 'ステータスを変更',
 		send: '保存',
 		cancel: 'キャンセル',
@@ -330,6 +311,7 @@ export const ja: Messages = {
 		reopenHint: '「確認中」に戻り、フォローしている人に知らせます。',
 		update: {
 			open: '近況を投稿',
+			short: '近況',
 			label: '全員に向けた近況',
 			hint: 'わかりやすい文を 1 つか 2 つ。フォローしている人に知らせます。',
 			example: {
@@ -340,6 +322,7 @@ export const ja: Messages = {
 		},
 		question: {
 			open: '質問する',
+			short: '質問',
 			label: {
 				problem: 'この不具合がある人への質問',
 				idea: 'これがほしい人への質問'
@@ -1459,10 +1442,6 @@ export const ja: Messages = {
 				'同じことが起きていますか？パソコン、場所、時間など、あなたの場合の違いを教えてください。',
 			idea: 'どのように使いますか？短い例があるとチームの助けになります。'
 		},
-		example: {
-			problem: '例：Linux でも同じです。フォルダーの中身は 2,000 個ほどです。',
-			idea: '例：イベントの前に毎回使うと思います。'
-		},
 		send: 'コメント',
 		sending: '送信しています…',
 		posted: 'ありがとうございます。コメントを投稿しました。',
@@ -1485,10 +1464,6 @@ export const ja: Messages = {
 
 	questions: {
 		title: 'チームからの質問',
-		hint: {
-			problem: '同じ不具合がありますか？あなたの答えが、原因を見つける助けになります。',
-			idea: 'これがほしいですか？あなたの答えが、よいものを作る助けになります。'
-		},
 		answer: '答える',
 		signIn: 'サインインして答える',
 		label: 'チームへの答え',
@@ -2464,7 +2439,6 @@ export const ja: Messages = {
 		},
 		gone: 'このクラッシュはもうありません。',
 		late: '時間が過ぎたか、ほかの人が変更したため、元に戻せません。',
-		onProblem: (reports) => `クラッシュ報告 ${cases(reports)}`,
 		log: {
 			named: (title) => `クラッシュに「${title}」と名前を付けた`,
 			linked: (problem) =>

@@ -1,5 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
-import { another, isPhone, isReadable, nameFor, open, signIn, write } from './open.ts';
+import {
+	another,
+	dots,
+	isPhone,
+	isReadable,
+	more,
+	nameFor,
+	open,
+	signIn,
+	team,
+	unfold,
+	write
+} from './open.ts';
 
 // Who works on what. Each test writes the post it gives: ideas, because other tests count the
 // problems.
@@ -15,11 +27,11 @@ async function postIt(page: Page, title: string) {
 	if (await different.isVisible()) await different.click();
 	await expect(posted).toBeVisible();
 	await page.waitForLoadState('networkidle');
+	await unfold(page);
 	return new URL(page.url()).pathname;
 }
 
 const main = (page: Page) => page.getByRole('main');
-const team = (page: Page) => page.getByRole('region', { name: 'For the team' });
 const who = (page: Page) => team(page).getByRole('combobox', { name: 'Who works on it' });
 const here = (page: Page) => page.locator('[aria-current="step"]');
 const bell = (page: Page) => page.getByRole('button', { name: /^Notifications/ });
@@ -53,25 +65,25 @@ test('a project manager gives a post to a developer, and highlights it', async (
 	await choose(manager, who(manager), name);
 	await expect(team(manager).getByRole('status')).toHaveText(`Assigned to ${name}.`);
 	await expect(here(manager)).toContainText('Looking into it');
-	await expect(main(manager)).toContainText(`${name} is looking into it`);
+	await expect(who(manager).locator('option:checked')).toContainText(name);
 	await isReadable(manager, 'a post that someone holds');
 
 	await team(manager).getByRole('button', { name: 'Undo' }).click();
 	await expect(here(manager)).toContainText('New');
-	await expect(main(manager)).not.toContainText(`${name} is`);
+	await expect(who(manager)).toHaveValue('');
 	await choose(manager, who(manager), name);
 	await expect(who(manager)).toHaveValue(/./);
 
 	// Why it matters.
-	await team(manager).getByRole('link', { name: 'Highlight' }).click();
+	await more(manager, 'Highlight');
 	await expect(manager).toHaveURL(`${address}?highlight=yes`);
 	const why = manager.getByRole('textbox', { name: 'Why does it matter? (optional)' });
 	await expect(why).toBeFocused();
 	await isReadable(manager, 'highlighting a post');
 	await team(manager).getByRole('link', { name: 'Cancel' }).click();
 	await expect(manager).toHaveURL(address);
-	await expect(team(manager).getByRole('link', { name: 'Highlight' })).toBeFocused();
-	await team(manager).getByRole('link', { name: 'Highlight' }).click();
+	await expect(dots(manager)).toBeFocused();
+	await more(manager, 'Highlight');
 	await why.fill('Everyone asks for it.');
 	await team(manager).getByRole('button', { name: 'Highlight' }).click();
 	await expect(manager).toHaveURL(address);
@@ -102,10 +114,10 @@ test('a project manager gives a post to a developer, and highlights it', async (
 
 	await open(developer, address);
 	await team(developer).getByRole('button', { name: 'Let go' }).click();
-	await expect(main(developer)).not.toContainText(`${name} is`);
+	await expect(team(developer)).not.toContainText(`Assigned to ${name}`);
 	await open(manager, address);
 	await expect(who(manager)).toHaveValue('');
-	await team(manager).getByRole('button', { name: 'Remove the highlight' }).click();
+	await more(manager, 'Remove the highlight');
 	await expect(team(manager)).not.toContainText('Super important');
 });
 
@@ -134,7 +146,7 @@ test('developers take work while the switch is on', async ({ page, browser }) =>
 	await take.click();
 	await expect(team(developer).getByRole('status')).toHaveText('It’s yours.');
 	await expect(here(developer)).toContainText('Being built');
-	await expect(main(developer)).toContainText(`${name} is working on it`);
+	await expect(team(developer)).toContainText(`Assigned to ${name}`);
 	await team(developer).getByRole('button', { name: 'Undo' }).click();
 	await expect(here(developer)).toContainText('Planned');
 	await expect(take).toBeVisible();
@@ -160,7 +172,7 @@ test('developers take work while the switch is on', async ({ page, browser }) =>
 	await expect(taking).not.toBeChecked();
 	await open(developer, address);
 	await team(developer).getByRole('button', { name: 'Let go' }).click();
-	await expect(main(developer)).not.toContainText(`${name} is`);
+	await expect(team(developer)).not.toContainText(`Assigned to ${name}`);
 	await expect(take).toHaveCount(0);
 });
 
@@ -180,7 +192,7 @@ test('work is given without JavaScript too', async ({ page, browser }) => {
 	await expect(list(plain, 'Not assigned yet')).toContainText(title);
 
 	await plain.goto(address);
-	await team(plain).getByRole('link', { name: 'Highlight' }).click();
+	await more(plain, 'Highlight');
 	await team(plain).getByRole('button', { name: 'Highlight' }).click();
 	await expect(team(plain)).toContainText('Super important');
 	await team(plain).getByRole('button', { name: 'Undo' }).click();

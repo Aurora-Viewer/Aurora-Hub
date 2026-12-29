@@ -213,6 +213,8 @@ for (const locale of ['en', 'fr', 'ja']) {
 			await page.locator('[data-opens="status"]').click();
 			await isReadable(page, 'the statuses');
 			await page.locator('[data-opens="status"]').click();
+			await page.locator('.team-half summary').click();
+			await isReadable(page, 'what the team does less often');
 			await page.locator('[data-opens="notPlanned"]').click();
 			await page.locator('.team-half form button.button').click();
 			await page.getByRole('alert').waitFor();
@@ -221,8 +223,9 @@ for (const locale of ['en', 'fr', 'ja']) {
 			await isReadable(page, 'the bell, empty');
 
 			await open(page, '/problems/11');
+			await page.locator('.progress h2 button').click();
 			await page.locator('.progress summary').click();
-			await page.locator('li summary').click();
+			await page.locator('.talk summary').click();
 			await isReadable(page, 'every step, and an answered question');
 		});
 

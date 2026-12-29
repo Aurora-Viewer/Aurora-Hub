@@ -210,7 +210,7 @@ Two steps:
 - A wrong suggestion never blocks: anyone can still post.
 - "Something else? Write to the team" leads to a private request (section 9).
 - **Its author can correct a post** as long as it is "New", or still waits for a moderator: the
-  title, the texts and the pictures, on a page of its own, from a pencil beside the star. Everyone
+  title, the texts and the pictures, on a page of its own, from a link beside the text. Everyone
   then sees "edited" beside its date; the text of before is not kept. Once the team started on it, it
   does not change any more, since the work follows what it says: a comment says what is right. The AI
   looks at it again (section 6), and what a moderator said of the text of before does not count any
@@ -252,7 +252,8 @@ and nothing closes by itself.
 ### 5.5 Progress, in plain words
 
 A post shows its steps with their dates, the current one highlighted and the next
-ones greyed.
+ones greyed. What the team said last is under the current one, what it said before is folded. The
+steps are folded for the team, who reads the status among the facts of its own part, and on a phone.
 
 | What happens on GitHub | What the hub says |
 |---|---|
@@ -280,7 +281,7 @@ ones greyed.
   "Not planned" come back in their box, to be written better.
 - "Post an update" lets anyone in the team who sees the team half of a post add one or
   two plain sentences to its progress. Followers are told.
-- GitHub numbers appear once, in a small line for developers, never in the main text.
+- The GitHub number appears once, among the facts of the team's part, for developers.
 
 ### 5.6 Starting work
 
@@ -295,7 +296,7 @@ ones greyed.
 - When the hub has the post in English (section 6), the issue has the English title and text first,
   with "The text above is a translation by AI.", and what the author wrote under it.
 - The button is there once GitHub is connected. What the team decides counts at once: when GitHub
-  does not answer, the hub tells it later by itself, and says so beside the title.
+  does not answer, the hub tells it later by itself, and says so on top of the team's part.
 - "Fixed" leaves the issue open: the developers close it. A post merged into another one has its
   issue closed as a duplicate, and opened again when the merge is taken back.
 - The same single question applies everywhere the hub creates an issue: a post, the
@@ -334,8 +335,9 @@ ones greyed.
 
 ### 5.9 Comments and following
 
-- A post shows its 10 newest comments, the oldest of them first, and "Show older comments"
-  above them. The comment box comes last, so a new comment appears right over it.
+- A post shows its 10 newest comments, the newest first, and "Show older comments" under them. The
+  comment box comes before them, so a new comment appears right under it. The question that waits
+  for an answer is above both.
 - A comment by someone of the team carries "Aurora team".
 - People change and remove their own comments only. A changed one says "edited". A removed one
   disappears for everyone at once; its author sees "You removed this comment" with Undo for an
@@ -486,7 +488,7 @@ What is already published is hidden from the page of the post, by who has this r
 
 **Reporting**: whoever is signed in tells the moderators about a post or a comment that is not theirs.
 
-- The flag beside it asks what is wrong, in its place: insulting or hurtful, advertising or spam,
+- "Report this post", or the flag of a comment, asks what is wrong, in its place: insulting or hurtful, advertising or spam,
   someone's private details, adult content, or something else, which wants a few words. 300 characters
   at most, and 10 reports an hour for one person.
 - Who may hide it has the crossed-out eye there, and no flag. A moderator has the flag on what the
@@ -553,7 +555,8 @@ instead (7.3).
 - **A merge**: the post that stays keeps who holds it. With nobody, it gets who held the other one,
   and Undo gives them back.
 - Residents read "nova.wren is working on it" under the progress of the post, or "is looking into
-  it" before the team said yes. They never see who assigned it.
+  it" before the team said yes. The team reads the name among the facts of its own part, and only
+  there. Residents never see who assigned it.
 - The assignee of the GitHub issue follows, for who linked their GitHub account (8.2).
 
 ### 7.3 Labels, epics, highlight

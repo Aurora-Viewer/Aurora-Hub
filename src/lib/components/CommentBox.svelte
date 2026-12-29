@@ -36,6 +36,8 @@
 		placeholder?: string;
 		send: string;
 		sending: string;
+		/** Something else on the page matters more. */
+		calm?: boolean;
 		/** What the server refused, when the page was sent without JavaScript. */
 		refused?: Refused | undefined;
 		ondone: (answer: Answer | undefined) => unknown;
@@ -55,6 +57,7 @@
 		placeholder,
 		send,
 		sending,
+		calm = false,
 		refused,
 		ondone,
 		oncancel
@@ -136,6 +139,7 @@
 		describedby={[error && `${id}-error`, describedby].filter(Boolean).join(' ') || undefined}
 		invalid={wrong?.why === 'empty' || wrong?.why === 'long'}
 		{busy}
+		toolsBelow
 		onchange={() => {
 			// What was wrong is being put right.
 			if (!busy) answer = undefined;
@@ -145,7 +149,7 @@
 			{#if oncancel}
 				<button type="button" class="cancel" onclick={oncancel}>{t.cancel}</button>
 			{/if}
-			<button class="button" aria-disabled={busy}>
+			<button class="button" class:quiet={calm} aria-disabled={busy}>
 				{#if busy}<IconLoader
 						class="spin"
 						size={20}

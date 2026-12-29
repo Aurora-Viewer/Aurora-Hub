@@ -17,10 +17,17 @@
 		describedby?: string;
 		/** On a phone, only the star. */
 		short?: boolean;
+		/** Only the star, on every screen. */
+		star?: boolean;
 	}
-	let { post, ondone, bring, describedby, short = false }: Props = $props();
+	let { post, ondone, bring, describedby, short = false, star = false }: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.post);
+	const name = $derived(
+		(page.data.person ? (post.followed ? t.followingThis : t.followThis) : t.signInToFollow)[
+			post.kind
+		]
+	);
 </script>
 
 {#if page.data.person}
@@ -29,9 +36,11 @@
 		<button
 			class="button quiet"
 			class:short
+			class:star
+			title={star ? name : undefined}
 			aria-pressed={post.followed}
 			aria-describedby={describedby}
-			aria-label={(post.followed ? t.followingThis : t.followThis)[post.kind]}
+			aria-label={name}
 		>
 			{#if post.followed}
 				<IconStarFilled size={20} aria-hidden="true" /><span>{t.following}</span>
@@ -41,8 +50,14 @@
 		</button>
 	</form>
 {:else}
-	<a class="button quiet" href={signInFor(post, 'follow')} aria-label={t.signInToFollow[post.kind]}>
-		<IconStar size={20} aria-hidden="true" />{t.follow}
+	<a
+		class="button quiet"
+		class:star
+		title={star ? name : undefined}
+		href={signInFor(post, 'follow')}
+		aria-label={name}
+	>
+		<IconStar size={20} aria-hidden="true" /><span>{t.follow}</span>
 	</a>
 {/if}
 
@@ -57,6 +72,16 @@
 		border-color: var(--violet);
 		background: var(--violet-soft);
 		color: var(--violet-text);
+	}
+
+	.star {
+		width: 52px;
+		height: 52px;
+		padding: 0;
+	}
+
+	.star span {
+		display: none;
 	}
 
 	@media (max-width: 700px) {

@@ -1,5 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
-import { another, isPhone, isReadable, nameFor, open, ready, signIn, write } from './open.ts';
+import {
+	another,
+	dots,
+	isPhone,
+	isReadable,
+	more,
+	nameFor,
+	open,
+	ready,
+	signIn,
+	team,
+	unfold,
+	write
+} from './open.ts';
 
 // The team moves a post along, and whoever follows it hears about it. Each screen has its own
 // posts: the two run at the same time on one hub.
@@ -10,10 +23,10 @@ async function openPost(page: Page, title: string) {
 	await page.getByRole('article').getByRole('link', { name: title }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toContainText(title);
 	await page.waitForLoadState('networkidle');
+	await unfold(page);
 	return page.url();
 }
 
-const team = (page: Page) => page.getByRole('region', { name: 'For the team' });
 const progress = (page: Page) => page.getByRole('region', { name: 'How it’s going' });
 /** The part of the way where the post is. */
 const here = (page: Page) => progress(page).locator('[aria-current="step"]');
@@ -64,13 +77,12 @@ test('"Not planned" needs its reason, and can be opened again', async ({ page })
 	const mine = team(page);
 	const box = mine.getByRole('textbox', { name: 'Why not? Everyone reads this.' });
 	const say = mine.getByRole('button', { name: 'Say not planned' });
-	const refuse = mine.getByRole('button', { name: 'Not planned', exact: true });
 
-	await refuse.click();
+	await more(page, 'Not planned');
 	await expect(box).toBeFocused();
 	await mine.getByRole('button', { name: 'Cancel' }).click();
-	await expect(refuse).toBeFocused();
-	await refuse.click();
+	await expect(dots(page)).toBeFocused();
+	await more(page, 'Not planned');
 	await say.click();
 	await expect(mine.getByRole('alert')).toBeVisible();
 	await box.fill('Second Life decides this, so no viewer can change it.');
@@ -114,7 +126,9 @@ test('an update is read by everyone, and a release has its version', async ({ pa
 	const visitor = await (await browser.newContext({ viewport: page.viewportSize() })).newPage();
 	await open(visitor, address);
 	await expect(progress(visitor).getByRole('link', { name: 'How to update' })).toBeVisible();
-	await progress(visitor).getByText('All steps').click();
+	if (isPhone(visitor)) await progress(visitor).getByRole('button').click();
+	await expect(progress(visitor).getByText(words)).toBeHidden();
+	await progress(visitor).getByText('Earlier news').click();
 	await expect(progress(visitor).getByText(words)).toBeVisible();
 });
 

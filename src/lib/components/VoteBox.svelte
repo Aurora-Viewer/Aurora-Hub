@@ -13,29 +13,34 @@
 		post: { id: number; kind: Kind; votes: number; voted: boolean };
 		describedby: string;
 		ondone?: (answer: Answer | undefined) => void;
+		/** On the page of the post: its words are beside the number. */
+		wide?: boolean;
+		/** Something else on the page matters more. */
+		calm?: boolean;
 	}
-	let { post, describedby, ondone }: Props = $props();
+	let { post, describedby, ondone, wide = false, calm = false }: Props = $props();
 	const i18n = getI18n();
 	const address = $derived(postAddress(post));
 </script>
 
 {#snippet face()}
 	<IconUp size={20} stroke={2.4} aria-hidden="true" />
+	{#if wide}<b>{i18n.t.post.voteWord[post.kind]}</b>{/if}
 	<span>{post.votes}</span>
 {/snippet}
 
 {#if page.data.readOnly}
-	<p class="vote box" class:mine={post.voted}>
-		<IconUp size={20} stroke={2.4} aria-hidden="true" />
-		<span aria-hidden="true">{post.votes}</span>
+	<p class="vote box" class:mine={post.voted} class:wide>
+		<span class="face" aria-hidden="true">{@render face()}</span>
 		<span class="read-out">{i18n.t.post.vote[post.kind](post.votes)}</span>
 	</p>
 {:else if page.data.person}
 	<!-- From a list too: the vote is counted where the person is. -->
-	<form class="vote" method="POST" action="{address}?/vote" use:enhance={stay(ondone)}>
+	<form class="vote" class:wide method="POST" action="{address}?/vote" use:enhance={stay(ondone)}>
 		<input type="hidden" name="wanted" value={post.voted ? 'no' : 'yes'} />
 		<button
 			class="box"
+			class:main={wide && !calm}
 			aria-pressed={post.voted}
 			aria-label={i18n.t.post.vote[post.kind](post.votes)}
 			aria-describedby={describedby}
@@ -46,6 +51,8 @@
 {:else}
 	<a
 		class="vote box"
+		class:wide
+		class:main={wide && !calm}
 		href={signInFor(post, 'vote')}
 		aria-label={i18n.t.post.voteToSignIn[post.kind](post.votes)}
 		aria-describedby={describedby}
@@ -94,9 +101,49 @@
 		color: var(--violet-text);
 	}
 
+	.face {
+		display: contents;
+	}
+
 	span {
 		line-height: 22px;
 		font-variant-numeric: tabular-nums;
 		font-weight: 700;
+	}
+
+	/* As wide as its place, and in one line. */
+	.wide {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.wide.box,
+	.wide > .box {
+		width: 100%;
+		height: 52px;
+		flex-direction: row;
+		justify-content: flex-start;
+		gap: 10px;
+		padding-inline: 18px;
+	}
+
+	b {
+		font-weight: 600;
+	}
+
+	.wide span:not(.face) {
+		margin-left: auto;
+		font-size: 19px;
+	}
+
+	.main:not([aria-pressed='true']) {
+		border-color: transparent;
+		background: var(--primary);
+		color: var(--on-primary);
+	}
+
+	.main:not([aria-pressed='true']):hover {
+		border-color: transparent;
+		background: var(--primary-hover);
 	}
 </style>

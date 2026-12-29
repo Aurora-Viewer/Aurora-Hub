@@ -58,10 +58,10 @@
 
 <style>
 	section {
-		grid-column: 1 / -1;
-		margin-top: 12px;
-		padding-top: 20px;
-		border-top: 1px solid var(--divider);
+		margin-block: 28px 4px;
+		padding: 20px 24px;
+		border-radius: var(--radius-card);
+		background: var(--surface);
 	}
 
 	h2 {

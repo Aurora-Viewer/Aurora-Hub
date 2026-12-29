@@ -77,7 +77,7 @@ test('someone comments, changes it, removes it and puts it back', async ({ page,
 	await expect(page.getByText('Thanks! Your comment is posted.')).toBeVisible();
 	await expect(field(page)).toHaveText('');
 	await expect(page.getByRole('alert')).toHaveCount(0);
-	const mine = comments(page).last();
+	const mine = comments(page).first();
 	await expect(mine).toContainText('<img src="x" onerror="document.title = 1">');
 	await expect(mine).toContainText('just now');
 	await expect(mine.getByRole('paragraph').filter({ hasText: /^Only at night\.$/ })).toBeVisible();
@@ -103,7 +103,7 @@ test('someone comments, changes it, removes it and puts it back', async ({ page,
 	const other = await elsewhere.newPage();
 	await signIn(other, nameFor(page, 'reader'));
 	await open(other, page.url());
-	await expect(comments(other).last()).toContainText('Same here.');
+	await expect(comments(other).first()).toContainText('Same here.');
 	await expect(comments(other).getByRole('button')).toHaveCount(0);
 
 	await mine.getByRole('button', { name: 'Remove your comment' }).click();
@@ -118,16 +118,16 @@ test('someone comments, changes it, removes it and puts it back', async ({ page,
 	await expect(mine.getByRole('button', { name: 'Edit your comment' })).toBeFocused();
 });
 
-test('the newest comments come first to the eye, the older ones when asked', async ({ page }) => {
+test('the newest comments come first, the older ones when asked', async ({ page }) => {
 	await openPost(page, 'Inventory window freezes');
 	// The team's question stays on top, with its answers: it is not one of them.
 	const thread = page.getByRole('region', { name: 'Comments' }).locator('> ol > li');
 	await expect(thread).toHaveCount(10);
-	const newest = await thread.last().innerText();
+	const newest = await thread.first().innerText();
 	await page.getByRole('link', { name: 'Show older comments' }).click();
 	await expect(page).toHaveURL(/comments=60$/);
 	await expect(thread).toHaveCount(20);
-	expect(await thread.last().innerText()).toBe(newest);
+	expect(await thread.first().innerText()).toBe(newest);
 	await expect(page.getByText('Question from the team')).toHaveCount(1);
 	await expect(page.getByRole('link', { name: 'Show older comments' })).toHaveCount(0);
 	await page.goBack();
@@ -149,6 +149,6 @@ test.describe('without JavaScript', () => {
 		await field(page).fill('Without a script.');
 		await send(page).click();
 		await expect(page.getByText('Thanks! Your comment is posted.')).toBeVisible();
-		await expect(comments(page).last()).toContainText('Without a script.');
+		await expect(comments(page).first()).toContainText('Without a script.');
 	});
 });
