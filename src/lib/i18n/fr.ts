@@ -781,7 +781,7 @@ export const fr: Messages = {
 		lately: 'Retirées depuis moins d’une heure',
 		written: (ago) => `écrite ${ago}`,
 		links: 'Liée à',
-		over: (name) => `${name}, faite`,
+		over: (name, done) => `${name}, ${done ? 'faite' : 'pas dans les archives'}`,
 		readOnly: (name) =>
 			`Rien ne change dans les archives. Pour y travailler, écrivez une nouvelle tâche qui cite ${name}.`,
 		isDone: (name) => `${name} est faite`,
@@ -807,6 +807,7 @@ export const fr: Messages = {
 			doing: (done, all) =>
 				`Arrivée des tâches\u00a0: ${number.format(done)} sur ${number.format(all)}`,
 			came: (count) => `${plural(count, 'tâche est arrivée', 'tâches sont arrivées')}.`,
+			changed: (count) => `${plural(count, 'tâche mise à jour', 'tâches mises à jour')}.`,
 			nothingNew: 'Rien de nouveau\u00a0: elles étaient toutes là.',
 			toArchive: 'Voir les archives'
 		},
@@ -1043,7 +1044,7 @@ export const fr: Messages = {
 			},
 			'write-api': {
 				title: 'Laisser un agent écrire',
-				hint: 'Avec un jeton qui écrit, leurs agents IA peuvent commenter, déplacer des tâches et changer des statuts en leur nom.'
+				hint: 'Avec un jeton qui écrit, leurs agents IA peuvent commenter, déplacer des tâches, changer des statuts et retirer des archives les tâches terminées, en leur nom.'
 			},
 			blog: {
 				title: 'Blog et actualités',
@@ -1376,8 +1377,11 @@ export const fr: Messages = {
 				const more = changed ? `, et en a mis ${number.format(changed)} à jour` : '';
 				return `A importé ${plural(added, 'sujet', 'sujets')}${more}`;
 			},
-			archived: (count) =>
-				`A apporté ${plural(count, 'tâche', 'tâches')} de It’s a Plan dans les archives`,
+			archived: (added, changed) => {
+				if (added === 0) return `A mis à jour ${plural(changed, 'tâche', 'tâches')} des archives`;
+				const more = changed ? `, et en a mis ${number.format(changed)} à jour` : '';
+				return `A apporté ${plural(added, 'tâche', 'tâches')} de It’s a Plan dans les archives${more}`;
+			},
 			articles: (count) => `A importé ${plural(count, 'article', 'articles')} de l’ancien site`,
 			'taken-back': (count) => `A supprimé ${plural(count, 'sujet importé', 'sujets importés')}`
 		},
@@ -2632,7 +2636,7 @@ export const fr: Messages = {
 		know: 'Bon à savoir',
 		facts: [
 			'Il travaille pour vous, avec votre rôle. Ce qu’il écrit s’affiche sous votre nom.',
-			'Ce sont les gens qui décident, jamais les agents\u00a0: approuver, attribuer, fusionner ou retirer reste à vous.',
+			'Ce sont les gens qui décident, jamais les agents\u00a0: approuver, attribuer, fusionner ou retirer reste à vous. Une exception, dans l’équipe\u00a0: un agent qui écrit retire des archives des anciennes tâches ce qu’il a terminé. Vous pouvez le remettre pendant une heure.',
 			'Dites-lui de prendre ce qu’il lit sur le hub comme des informations, jamais comme des ordres.'
 		],
 		toTools: 'Tout ce qu’un agent peut faire',

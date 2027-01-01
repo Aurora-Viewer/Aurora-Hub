@@ -10,6 +10,8 @@ import { withoutNames } from './texts.ts';
 export interface PlanSetup {
 	columns: { id: number; name: string; stateType: string }[];
 	labels: { id: number; name: string }[];
+	/** The names of who works there. */
+	people: string[];
 }
 
 /** A task, as the board gives it. */
@@ -62,6 +64,19 @@ function columnOf({ columns }: PlanSetup, id: number): ArchivedColumn | undefine
 	return /^grid check$/i.test(column.name.trim()) ? 'check' : 'doing';
 }
 
+/** Nobody's name, nor an e-mail address. A name in the address of a page stays: it would lead nowhere. */
+function withoutPeople(text: string, names: string[], always: string[]): string {
+	const words = text.replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/gi, '…');
+	return always.reduce(
+		(said, name) =>
+			said.replace(
+				new RegExp(`(?<![\\p{L}\\d_/@.-])@?${RegExp.escape(name)}(?![\\p{L}\\d_-])`, 'giu'),
+				'someone'
+			),
+		withoutNames(words, names)
+	);
+}
+
 const once = <One>(all: One[]): One[] => [...new Set(all)];
 
 /** What the hub keeps of a task. Nothing when it stays there. */
@@ -69,13 +84,16 @@ export function toEntry(
 	one: PlanIssue,
 	setup: PlanSetup,
 	more: PlanMore,
-	/** Of everyone who wrote there. */
-	names: string[]
+	/** Of everyone there. One that is a word like the others is taken out after an "@" only. */
+	names: string[],
+	/** What is taken out wherever it is said. */
+	always: string[] = []
 ): ArchivedEntry | undefined {
 	const column = columnOf(setup, one.columnId);
 	if (!column || one.archivedAt) return undefined;
-	const say = (text: string) => cut(withoutNames(text, names).trim());
-	const title = withoutNames(one.title, names).replace(/\s+/g, ' ').trim();
+	const clean = (text: string) => withoutPeople(text, names, always).trim();
+	const say = (text: string) => cut(clean(text));
+	const title = clean(one.title).replace(/\s+/g, ' ');
 	return {
 		number: one.sequenceNumber,
 		title:
@@ -128,8 +146,8 @@ export function openPlan({ api, project, key, ask = fetch, wait = pause }: Optio
 			try {
 				const answer = await ask(base + path, {
 					headers: { 'x-api-key': key, accept: 'application/json' },
-					// Another site would get the key with it.
-					redirect: 'error',
+					// Another site would get the key with it. Its answer then says that it is elsewhere.
+					redirect: 'manual',
 					signal: AbortSignal.timeout(LONGEST_WAIT)
 				});
 				if (answer.ok) return ((await answer.json()) ?? {}) as Partial<Read>;
@@ -151,9 +169,15 @@ export function openPlan({ api, project, key, ask = fetch, wait = pause }: Optio
 
 	return {
 		async setup(): Promise<PlanSetup> {
-			const { columns, labels } = await get<PlanSetup>('');
+			const { columns, labels, assignees } = await get<
+				PlanSetup & { assignees: { name?: string | null; username?: string | null }[] }
+			>('');
 			if (!Array.isArray(columns)) throw new PlanTrouble(`There are no columns at ${base}`);
-			return { columns, labels: labels ?? [] };
+			const people = (assignees ?? []).flatMap(({ name, username }) => [
+				name ?? '',
+				username ?? ''
+			]);
+			return { columns, labels: labels ?? [], people: once(people.filter(Boolean)) };
 		},
 
 		/** Every task there, those that are done too. */
@@ -175,7 +199,9 @@ export function openPlan({ api, project, key, ask = fetch, wait = pause }: Optio
 				const { items, nextCursor }: { items?: PlanComment[]; nextCursor?: string | null } =
 					await get(address);
 				if (!Array.isArray(items)) throw new PlanTrouble(`There are no comments at ${base}${path}`);
-				comments.push(...items.flatMap((one) => [one, ...(one.replies ?? [])]));
+				const all = items.flatMap((one) => [one, ...(one.replies ?? [])]);
+				// What changed is in the same list, without words.
+				comments.push(...all.filter((one) => typeof one.body === 'string'));
 				cursor = nextCursor ?? undefined;
 			}
 			return { comments, links: links.flatMap(({ issue }) => issue?.sequenceNumber ?? []) };

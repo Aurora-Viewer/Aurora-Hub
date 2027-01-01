@@ -635,7 +635,9 @@ instead (7.3).
   starts from it is a new task, whose text says its number.
 - **An entry** keeps its number there (`AV-5690`), its title, its text, its column, its priority, its
   labels, its epic, the numbers of the entries it is linked to, and its comments with their date. They
-  are signed "The team": no name comes, neither who wrote it nor who had it. Its pictures stay behind.
+  are signed "The team": no name comes, neither who wrote it nor who had it (section 12 for the ones
+  that are said in a text). Its pictures stay behind. An entry it is linked to has its title, or is said to
+  be done, or not to be in the archive.
 - **The list**: what is the most urgent first, then the newest. One search, by words or by number
   ("AV-5690", "#5690", "5690"), one menu "Show" for a column, a label or an epic, and how many are left.
 - **"It's done"** takes an entry out, from the list or from its page. It asks nothing. Whoever has the
@@ -1112,8 +1114,11 @@ team comes in by a door of its own ([SERVER.md](SERVER.md)).
 - **The old task list** goes to the Archive (7.4), and only what is still open there: what is done or
   cancelled stays behind. A script on a PC reads It's a Plan, with the key of whoever starts it, and
   makes one file. A founder gives it to `/settings/archive`, in a maintenance or not: residents see
-  nothing of it. It can be sent again when it stopped halfway: nothing comes twice, and what was taken
-  out does not come back. That day, It's a Plan stops being written to.
+  nothing of it. It can be sent again: nothing comes twice, an entry that is still there follows the file,
+  and what was taken out does not come back. That day, It's a Plan stops being written to.
+- **Names in those texts**: e-mail addresses go, and so do the names of who is in It's a Plan after an
+  "@". Whoever starts the script reads in the terminal which names these are, and says which others to
+  take out everywhere, first names for one. The address of a page keeps the name that is in it.
 
 How the boards come: a script on a PC reads both boards and makes a folder. A founder chooses it on
 `/settings/import`, and the browser sends it in small parts.

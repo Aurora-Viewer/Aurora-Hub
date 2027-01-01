@@ -272,9 +272,12 @@ keys). The key is theirs: they type it in their own terminal, and it is written 
 2. Try one task that has comments and links, and compare with its page there:
    `node scripts/import/read-plan.ts --try 801`
 3. Stop writing to It's a Plan, then read all of it:
-   `node scripts/import/read-plan.ts .scratch/archive.json`
-4. A founder gives this file to the hub, in Settings › The old task list. It can be given again: nothing
-   comes twice.
+   `node scripts/import/read-plan.ts .scratch/archive.json`. It says which names it took out of the texts,
+   after an "@" only. To take others out wherever they are said, first names for one, put them in
+   `PLAN_NAMES`, with a comma between them, and read all of it again.
+4. A founder gives this file to the hub, in Settings › The old task list. Try it on a PC first. When
+   something in it is wrong, make the file again and give it again: nothing comes twice, and what is still
+   in the archive follows the newest file.
 5. Close the terminal, and delete the file: it has the work of the team.
 
 ## Trying all this without a server

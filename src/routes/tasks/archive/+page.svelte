@@ -4,7 +4,7 @@
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { afterNavigate, refreshAll } from '$app/navigation';
 	import { archiveAddress, entryAddress } from '#lib/address.ts';
-	import { callEntry, type ArchiveAnswer } from '#lib/archive.ts';
+	import { callEntry, readArchiveOnly, type ArchiveAnswer } from '#lib/archive.ts';
 	import { ROWS_PER_PAGE } from '#lib/board.ts';
 	import EmptyList from '#lib/components/EmptyList.svelte';
 	import MetaLine from '#lib/components/MetaLine.svelte';
@@ -21,6 +21,18 @@
 	const search = $derived(data.search);
 	const address = (text: string, only: string) => archiveAddress({ text, only });
 	const asked = $derived(search.text !== '' || search.only !== '');
+
+	/** With what is chosen, also once the last one of it is done: the menu has to say what it shows. */
+	const withChosen = <One extends string>(all: One[], chosen: One | false | undefined) =>
+		chosen && !all.includes(chosen) ? [...all, chosen] : all;
+	const menu = $derived.by(() => {
+		const only = readArchiveOnly(search.only);
+		return {
+			columns: withChosen(data.menu.columns, only && 'column' in only && only.column),
+			epics: withChosen(data.menu.epics, only && 'epic' in only && only.epic),
+			labels: withChosen(data.menu.labels, only && 'label' in only && only.label)
+		};
+	});
 
 	// What the last button did, said until another page is asked for.
 	let latest = $state<ArchiveAnswer>();
@@ -74,18 +86,18 @@
 	<FindLine {search} label={t.search} example={t.example} menu={i18n.t.tasks.only} {address}>
 		<option value="">{t.all}</option>
 		<optgroup label={i18n.t.tasks.column}>
-			{#each data.menu.columns as column (column)}
+			{#each menu.columns as column (column)}
 				<option value="column:{column}">{i18n.t.tasks.columns[column]}</option>
 			{/each}
 		</optgroup>
-		{#if data.menu.epics.length > 0}
+		{#if menu.epics.length > 0}
 			<optgroup label={i18n.t.tasks.epic}>
-				{#each data.menu.epics as epic (epic)}<option value="epic:{epic}">{epic}</option>{/each}
+				{#each menu.epics as epic (epic)}<option value="epic:{epic}">{epic}</option>{/each}
 			</optgroup>
 		{/if}
-		{#if data.menu.labels.length > 0}
+		{#if menu.labels.length > 0}
 			<optgroup label={i18n.t.labels.title}>
-				{#each data.menu.labels as label (label)}
+				{#each menu.labels as label (label)}
 					<option value="label:{label}">{label}</option>
 				{/each}
 			</optgroup>

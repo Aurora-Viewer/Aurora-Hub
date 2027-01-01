@@ -64,7 +64,7 @@ export type ArticleArrived =
 	| { is: 'refused'; why: NotBrought };
 
 /** What became of an entry of the old task list. One that was taken out since is "same" too. */
-export type EntryArrived = { is: 'new' | 'same' } | { is: 'refused'; why: NotBrought };
+export type EntryArrived = { is: 'new' | 'changed' | 'same' } | { is: 'refused'; why: NotBrought };
 
 /** What taking it all back did: how many posts went, are left to remove, and stay. */
 export interface TakenBack {
@@ -241,15 +241,17 @@ function readWords(given: unknown, longest: number): string {
 /** An entry of the old task list (docs/SPEC.md, 7.4). Whatever else the file says of it stays there. */
 function readEntry(given: unknown, now: Date): ArchivedEntry {
 	const one = readFields(given);
+	const number = readNumber(one.number, 1, LAST_NUMBER);
+	const links = readList(one.links, MOST_LINKS).map((link) => readNumber(link, 1, LAST_NUMBER));
 	return {
-		number: readNumber(one.number, 1, LAST_NUMBER),
+		number,
 		title: readWords(one.title, LONGEST_BROUGHT_TITLE),
 		body: readText(one.body),
 		column: readOne(ARCHIVED_COLUMNS, one.column),
 		priority: one.priority === null ? null : readOne(PRIORITIES, one.priority),
 		labels: readList(one.labels, MOST_LABELS).map((label) => readWords(label, LONGEST_LABEL)),
 		epic: one.epic === null ? null : readWords(one.epic, LONGEST_EPIC),
-		links: readList(one.links, MOST_LINKS).map((number) => readNumber(number, 1, LAST_NUMBER)),
+		links: [...new Set(links)].filter((link) => link !== number),
 		comments: readList(one.comments, MOST_BROUGHT_COMMENTS, 'long').map((comment) => {
 			const said = readFields(comment);
 			return { at: readDate(said.at, now), body: readText(said.body) || fail() };

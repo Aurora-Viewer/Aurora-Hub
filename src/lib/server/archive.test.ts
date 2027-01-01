@@ -60,7 +60,7 @@ describe('what comes from the old list', () => {
 		const lines = (await readActivity(db, 200)).rows.filter(
 			({ deed }) => deed.is === 'import' && deed.did === 'archived'
 		);
-		expect(lines).toMatchObject([{ who: 'archive.one', deed: { count: 3 } }]);
+		expect(lines).toMatchObject([{ who: 'archive.one', deed: { count: 3, changed: 0 } }]);
 	});
 
 	it('keeps all that it had', async () => {
@@ -98,8 +98,44 @@ describe('what comes from the old list', () => {
 		);
 		const found = await readEntry(db, 90_060);
 		expect(found.is === 'there' && found.entry.links).toEqual([
-			{ number: 90_061, title: 'Buy a rope' },
-			{ number: 90_062, title: undefined }
+			{ number: 90_061, title: 'Buy a rope', done: false },
+			{ number: 90_062, title: undefined, done: false }
+		]);
+		await takeOut(db, me, 90_061, NOW);
+		const later = await readEntry(db, 90_060);
+		expect(later.is === 'there' && later.entry.links[0]).toEqual({
+			number: 90_061,
+			title: undefined,
+			done: true
+		});
+	});
+
+	it('follows the file when it is sent again, as long as it is there', async () => {
+		const one = entry(90_064, 'Ask Ada about the sail', { labels: ['ui'] });
+		await bring(one, entry(90_065, 'Wash the sail'));
+		const right = { ...one, title: 'Ask about the sail', labels: [] };
+		expect(await bring(right, entry(90_065, 'Wash the sail'))).toEqual(['changed', 'same']);
+		expect(await readEntry(db, 90_064)).toMatchObject({
+			entry: { title: 'Ask about the sail', labels: [] }
+		});
+		await takeOut(db, me, 90_064, NOW);
+		expect(await bring(one)).toEqual(['same']);
+		expect((await readEntry(db, 90_064)).is).toBe('done');
+		await putBack(db, me, 90_064, NOW);
+		expect(await readEntry(db, 90_064)).toMatchObject({ entry: { title: 'Ask about the sail' } });
+	});
+
+	it('takes the first one when a number is there twice', async () => {
+		expect(await bring(entry(90_066, 'Once'), entry(90_066, 'Twice'))).toEqual(['new', 'same']);
+		expect(await readEntry(db, 90_066)).toMatchObject({ entry: { title: 'Once' } });
+	});
+
+	it('shows its headings as headings', async () => {
+		await bring(entry(90_068, 'Two parts', { body: '## What was done\n\nAll of it.' }));
+		const found = await readEntry(db, 90_068);
+		expect(found.is === 'there' && found.entry.written.map((one) => one.kind)).toEqual([
+			'heading',
+			'paragraph'
 		]);
 	});
 });
@@ -222,16 +258,27 @@ describe('what is done', () => {
 		]);
 	});
 
+	it('is not put back without its words, when the hour ended just before', async () => {
+		await bring(entry(90_052, 'Light the stove'));
+		await takeOut(db, me, 90_052, NOW);
+		await eraseTakenOut(db, TOO_LATE);
+		// It was asked a moment before the hour was over, and comes after the round.
+		expect(await putBack(db, me, 90_052, NOW)).toBe(false);
+		expect((await readEntry(db, 90_052)).is).toBe('done');
+		expect((await readTakenOut(db, me.id, NOW)).map((one) => one.number)).not.toContain(90_052);
+	});
+
 	it('loses its words after the hour, keeps its number, and never comes back', async () => {
 		const one = entry(90_050, 'Mend the kite', {
 			body: 'With red thread.',
 			labels: ['sky'],
 			epic: 'Wind',
+			priority: 'high',
 			links: [90_001],
 			comments: [{ at: NOW.toISOString(), body: 'Blue is fine too.' }]
 		});
 		await bring(one);
-		await takeOut(db, me, 90_050, NOW);
+		await takeOut(db, { id: me.id, via: 'Lantern bot' }, 90_050, NOW);
 		await eraseTakenOut(db, NOW);
 		expect((await readTakenOut(db, me.id, NOW)).map((each) => each.title)).toContain(
 			'Mend the kite'
@@ -245,7 +292,11 @@ describe('what is done', () => {
 			epic: null,
 			links: [],
 			comments: [],
-			removedAt: NOW
+			priority: null,
+			removedAt: NOW,
+			// Who did it is in the activity log.
+			removedBy: null,
+			via: null
 		});
 		expect(await bring(one)).toEqual(['same']);
 		expect(await readEntry(db, 90_050)).toEqual({ is: 'done', at: NOW });

@@ -95,7 +95,11 @@ const ENTRIES: MadeUp[] = [
 		priority: 'high'
 	},
 	{ title: 'Read the notecards without opening a window for each', column: 'backlog' },
-	{ title: 'Keep the volume of each voice for the next time', column: 'doing' },
+	{
+		title: 'Keep the volume of each voice for the next time',
+		column: 'doing',
+		labels: ['audio-voice']
+	},
 	{
 		title: 'Check on the grid: the grass follows the wind again',
 		column: 'check',
@@ -113,7 +117,7 @@ const ENTRIES: MadeUp[] = [
 		labels: ['performance']
 	},
 	{ title: 'Write down how the sky is drawn', column: 'backlog', labels: ['docs'] },
-	{ title: 'Find out why some fountains never stop', column: 'todo' }
+	{ title: 'Find out why some fountains never stop', column: 'todo', labels: ['network'] }
 ];
 
 export async function addMadeUpArchive(step: Database, now: number): Promise<void> {

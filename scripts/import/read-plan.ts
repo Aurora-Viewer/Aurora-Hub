@@ -18,6 +18,7 @@ import {
 //
 // It only reads: nothing changes there. It needs, in the environment of the terminal, PLAN_API_URL,
 // PLAN_PROJECT ("team.AV") and PLAN_API_KEY, a key of whoever starts it. The key is written nowhere.
+// PLAN_NAMES, "Ada, Brass Fox", has the names to take out of the texts wherever they are said.
 //
 //     node scripts/import/read-plan.ts --try 801
 //
@@ -40,7 +41,7 @@ function readPlace(): string {
 	if (!first) stop('Which file? node scripts/import/read-plan.ts .scratch/archive.json');
 	const file = resolve(first);
 	const inside = relative(resolve(import.meta.dirname, '../..'), file);
-	const isOutside = isAbsolute(inside) || inside.startsWith('..');
+	const isOutside = isAbsolute(inside) || /^\.\.(?:[\\/]|$)/.test(inside);
 	if (isOutside || /^\.scratch[\\/]/.test(inside)) return file;
 	return stop('This file must not go in the repository. Put it in .scratch, which git ignores.');
 }
@@ -85,9 +86,15 @@ async function readAll(file: string) {
 		},
 		4
 	);
-	const names = [...new Set(read.flatMap(([, { comments }]) => namesIn(comments)))];
+	const wrote = read.flatMap(([, { comments }]) => namesIn(comments));
+	const names = [...new Set([...setup.people, ...wrote])].sort();
+	const always = (process.env.PLAN_NAMES ?? '').split(',').map((name) => name.trim());
+	const everywhere = always.filter(Boolean);
+	// For who looks at this terminal only. They know who else is called by a first name in the texts.
+	console.log(`Names taken out after an "@": ${names.join(', ') || 'none'}`);
+	console.log(`Names taken out everywhere (PLAN_NAMES): ${everywhere.join(', ') || 'none'}`);
 	const entries = read.flatMap(([one, more]) => {
-		const entry = toEntry(one, setup, more, names);
+		const entry = toEntry(one, setup, more, names, everywhere);
 		return entry ? [entry] : [];
 	});
 

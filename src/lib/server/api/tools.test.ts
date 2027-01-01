@@ -1,5 +1,8 @@
 import { and, eq } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { en } from '../../i18n/en.ts';
+import { fr } from '../../i18n/fr.ts';
+import { ja } from '../../i18n/ja.ts';
 import { rightsOf, type Role } from '../../roles.ts';
 import type { ArchivedEntry } from '../../archive.ts';
 import { readActivity } from '../activity.ts';
@@ -205,7 +208,7 @@ describe('the archive', () => {
 			comments: [{ at: '2026-10-06T09:00:00.000Z', text: 'Half done.' }],
 			links: [
 				{ number: 91_002, title: 'Buy hinges' },
-				{ number: 91_003, done: true }
+				{ number: 91_003, inArchive: false }
 			]
 		});
 	});
@@ -220,6 +223,22 @@ describe('the archive', () => {
 			const found = await ask('developer', 'list_archive', { text: 'cobalt', texts });
 			expect(list(found.entries).map((one) => one.number)).toEqual([91_031, 91_032, 91_030]);
 			expect(list(found.entries)[0]?.text).toBe(texts ? 'Two.' : undefined);
+		}
+	});
+
+	it('says which of its links are done', async () => {
+		await archive(anEntry(91_040, 'Fix the door', { links: [91_041] }), anEntry(91_041, 'Find it'));
+		await ask('developer', 'finish_archived', { entry: 91_041 });
+		expect((await ask('developer', 'read_archived', { entry: 91_040 })).links).toEqual([
+			{ number: 91_041, done: true }
+		]);
+	});
+
+	it('is the exception that people read of before they let an agent in', () => {
+		for (const t of [en, fr, ja]) {
+			const archive = t.archive.title.toLowerCase();
+			expect(t.agents.facts.join(' ').toLowerCase()).toContain(archive);
+			expect(t.members.rights['write-api'].hint.toLowerCase()).toContain(archive);
 		}
 	});
 

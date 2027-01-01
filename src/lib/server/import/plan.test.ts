@@ -14,7 +14,8 @@ const SETUP: PlanSetup = {
 	labels: [
 		{ id: 11, name: 'render' },
 		{ id: 12, name: 'Old section' }
-	]
+	],
+	people: []
 };
 const NOTHING: PlanMore = { comments: [], links: [] };
 const anIssue = (more: Partial<PlanIssue> = {}): PlanIssue => ({
@@ -101,6 +102,15 @@ describe('a task of the old list', () => {
 		}
 	});
 
+	it('loses e-mail addresses, and the names one says to take out everywhere', () => {
+		const description =
+			'Ask Clockwork, or write to ada.stone@example.com. See github.com/Clockwork/x.';
+		const one = anIssue({ title: 'CLOCKWORK’s clock', description });
+		const entry = toEntry(one, SETUP, NOTHING, ['clockwork'], ['Clockwork']);
+		expect(entry?.title).toBe('someone’s clock');
+		expect(entry?.body).toBe('Ask someone, or write to …. See github.com/Clockwork/x.');
+	});
+
 	it('has its comments in order, without the empty ones', () => {
 		const more = {
 			comments: [comment('Second.', '22'), comment('  '), comment('First.', '21')],
@@ -154,9 +164,17 @@ describe('It’s a Plan', () => {
 
 	it('is asked for the project and for all of its tasks', async () => {
 		const { plan, asked } = open((address) =>
-			Response.json(address.endsWith('/board') ? { issues: [anIssue()] } : SETUP)
+			Response.json(
+				address.endsWith('/board')
+					? { issues: [anIssue()] }
+					: {
+							...SETUP,
+							people: undefined,
+							assignees: [{ name: 'Brass Fox', username: 'brass.fox' }, {}]
+						}
+			)
 		);
-		expect(await plan.setup()).toEqual(SETUP);
+		expect(await plan.setup()).toEqual({ ...SETUP, people: ['Brass Fox', 'brass.fox'] });
 		expect(await plan.board()).toEqual([anIssue()]);
 		expect(asked.map(({ address }) => address)).toEqual([
 			'https://plan.example/api/projects/clocks.AV',
@@ -193,7 +211,7 @@ describe('It’s a Plan', () => {
 			expect(address).not.toContain(KEY);
 			expect(request.headers).toMatchObject({ 'x-api-key': KEY });
 			// Another site would get the key with it.
-			expect(request.redirect).toBe('error');
+			expect(request.redirect).toBe('manual');
 		}
 	});
 
@@ -224,6 +242,24 @@ describe('It’s a Plan', () => {
 		const away = open(() => new Response('', { status: 503 }));
 		expect(await why(away.plan.board())).toContain('503');
 		expect(away.asked.length).toBeLessThan(10);
+	});
+
+	it('is not followed to another address, and says so', async () => {
+		const headers = { location: 'https://elsewhere.example/api' };
+		const { plan, asked } = open(() => new Response(null, { status: 301, headers }));
+		expect(await why(plan.board())).toContain('answered 301');
+		expect(asked).toHaveLength(1);
+	});
+
+	it('may say more than comments: the rest is left out', async () => {
+		const { plan } = open((address) =>
+			Response.json(
+				address.includes('/activity')
+					? { items: [{ kind: 'history', createdAt: '2026-12-20T10:00:00Z' }, comment('Here.')] }
+					: {}
+			)
+		);
+		expect((await plan.more(1)).comments.map((one) => one.body)).toEqual(['Here.']);
 	});
 
 	it('says so when the answer is something else', async () => {

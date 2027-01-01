@@ -38,6 +38,9 @@ describe('the address of the archive', () => {
 		expect(read('only=column:done').only).toBe('');
 		expect(read('only=who:me').only).toBe('');
 		expect(read('only=label:').only).toBe('');
+		// The database takes no such sign.
+		expect(read('only=label:%00x').only).toBe('label:x');
+		expect(read('only=label:%00').only).toBe('');
 		expect(read(`q=${'a'.repeat(500)}`).text.length).toBeLessThan(500);
 	});
 

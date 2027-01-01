@@ -237,6 +237,10 @@ describe('an entry of the archive', () => {
 		expect(entry({ at: '2126-10-05T12:00:00.000Z' })).toEqual({ refused: 'date' });
 	});
 
+	it('has each link once, and never itself', () => {
+		expect(entry({ links: [7, 9, 7, 92_001] })).toMatchObject({ read: { links: [7, 9] } });
+	});
+
 	it('never brings what it should not have, like a name', () => {
 		const its = entry({ assignee: 'ada.stone' });
 		expect(JSON.stringify(its)).not.toContain('ada.stone');

@@ -27,7 +27,7 @@ import {
 } from '../archive.ts';
 import { UNDO_LASTS } from '../progress.ts';
 import { PRIORITIES } from '../tasks.ts';
-import { readWritten } from '../writing/written.ts';
+import { readArticle } from '../writing/written.ts';
 import { keepChange } from './activity.ts';
 import { contains, searchWords } from './board.ts';
 import type { Database } from './db/index.ts';
@@ -74,23 +74,53 @@ function matching({ text, only }: Pick<ArchiveSearch, 'text' | 'only'>): SQL | u
 	);
 }
 
-/** Brings entries, and says what became of each. One that came before stays as it is, or stays away. */
+/**
+ * Brings entries, and says what became of each. Nobody changes an entry here, so one that is still there
+ * follows the file: that is how a bad import is put right. One that was taken out stays away.
+ */
 export async function bringEntries(
 	db: Database,
 	by: Doer,
 	entries: ArchivedEntry[],
 	now = new Date()
-): Promise<('new' | 'same')[]> {
-	if (entries.length === 0) return [];
+): Promise<('new' | 'changed' | 'same')[]> {
+	// The database does not take the same number twice at once: the first one counts.
+	const first = new Map<number, ArchivedEntry>();
+	for (const one of entries) if (!first.has(one.number)) first.set(one.number, one);
+	if (first.size === 0) return [];
+	const sent = {
+		title: sql`excluded.title`,
+		body: sql`excluded.body`,
+		column: sql`excluded.in_column`,
+		priority: sql`excluded.priority`,
+		labels: sql`excluded.labels`,
+		epic: sql`excluded.epic`,
+		links: sql`excluded.links`,
+		comments: sql`excluded.comments`,
+		writtenAt: sql`excluded.written_at`
+	};
+	const isOther = or(
+		...(Object.keys(sent) as (keyof typeof sent)[]).map(
+			(name) => sql`${archivedTask[name]} is distinct from ${sent[name]}`
+		)
+	);
 	return db.transaction(async (step) => {
-		const made = await step
+		const came = await step
 			.insert(archivedTask)
-			.values(entries.map(({ at, ...one }) => ({ ...one, writtenAt: new Date(at) })))
-			.onConflictDoNothing()
-			.returning({ number: archivedTask.number });
-		await keepCount(step, by, 'archived', { count: made.length }, now);
-		const added = new Set(made.map(({ number }) => number));
-		return entries.map(({ number }) => (added.has(number) ? 'new' : 'same'));
+			.values([...first.values()].map(({ at, ...one }) => ({ ...one, writtenAt: new Date(at) })))
+			.onConflictDoUpdate({
+				target: archivedTask.number,
+				set: sent,
+				setWhere: and(isThere, isOther)
+			})
+			// No transaction changed a row that is new.
+			.returning({ number: archivedTask.number, isNew: sql<boolean>`xmax = 0` });
+		const count = came.filter((one) => one.isNew).length;
+		await keepCount(step, by, 'archived', { count, changed: came.length - count }, now);
+		const what = new Map(came.map((one) => [one.number, one.isNew ? 'new' : 'changed'] as const));
+		return entries.map((one) =>
+			first.get(one.number) === one ? (what.get(one.number) ?? 'same') : 'same'
+		);
 	});
 }
 
@@ -189,13 +219,17 @@ export async function readEntry(db: Database, number: number): Promise<ArchiveFo
 	const [one] = await db.select().from(archivedTask).where(eq(archivedTask.number, number));
 	if (!one) return { is: 'never' };
 	if (one.removedAt) return { is: 'done', at: one.removedAt };
-	const there = one.links.length
+	const linked = one.links.length
 		? await db
-				.select({ number: archivedTask.number, title: archivedTask.title })
+				.select({
+					number: archivedTask.number,
+					title: archivedTask.title,
+					removedAt: archivedTask.removedAt
+				})
 				.from(archivedTask)
-				.where(and(isThere, inArray(archivedTask.number, one.links)))
+				.where(inArray(archivedTask.number, one.links))
 		: [];
-	const titles = new Map(there.map((each) => [each.number, each.title]));
+	const known = new Map(linked.map((each) => [each.number, each]));
 	const { title, body, column, priority, labels, epic, links, comments, writtenAt } = one;
 	return {
 		is: 'there',
@@ -206,15 +240,19 @@ export async function readEntry(db: Database, number: number): Promise<ArchiveFo
 			priority,
 			labels,
 			epic,
-			written: readWritten(body),
+			written: readArticle(body),
 			typed: body,
 			at: writtenAt,
 			comments: comments.map((said) => ({
 				at: new Date(said.at),
-				written: readWritten(said.body),
+				written: readArticle(said.body),
 				typed: said.body
 			})),
-			links: links.map((link) => ({ number: link, title: titles.get(link) }))
+			links: links.map((link) => {
+				const its = known.get(link);
+				const done = !!its?.removedAt;
+				return { number: link, title: done ? undefined : its?.title, done };
+			})
 		}
 	};
 }
@@ -242,9 +280,13 @@ export async function takeOut(
 	});
 }
 
-/** What this person took out a moment ago, or their agent. */
+/** What this person took out a moment ago, or their agent, and that still has its words. */
 const justTakenOut = (me: string, now: Date) =>
-	and(eq(archivedTask.removedBy, me), gt(archivedTask.removedAt, hourAgo(now)));
+	and(
+		eq(archivedTask.removedBy, me),
+		gt(archivedTask.removedAt, hourAgo(now)),
+		ne(archivedTask.title, '')
+	);
 
 /** Undo. False when it is too late, or when someone else took it out. */
 export async function putBack(
@@ -294,10 +336,21 @@ export async function readTakenOut(
 	return found.flatMap(({ at, ...one }) => (at ? [{ ...one, at }] : []));
 }
 
-/** Once the hour is over, its words go. Its number stays, to say that it is done. */
+/** Once the hour is over, all goes but its number and the day, which say that it is done. */
 export async function eraseTakenOut(db: Database, now: Date): Promise<void> {
 	await db
 		.update(archivedTask)
-		.set({ title: '', body: '', labels: [], epic: null, links: [], comments: [] })
+		.set({
+			title: '',
+			body: '',
+			priority: null,
+			labels: [],
+			epic: null,
+			links: [],
+			comments: [],
+			// Who did it is in the activity log.
+			removedBy: null,
+			via: null
+		})
 		.where(and(lte(archivedTask.removedAt, hourAgo(now)), ne(archivedTask.title, '')));
 }

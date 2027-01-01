@@ -1,6 +1,6 @@
 import { LONGEST_SEARCH, readRowsShown, readTyped, ROWS_PER_PAGE } from './board.ts';
 import type { Column, Priority } from './tasks.ts';
-import type { Block } from './writing/written.ts';
+import type { ArticleBlock } from './writing/written.ts';
 
 // The Archive: what was left to do in It's a Plan on the day the team moved here (docs/SPEC.md, 7.4).
 // Nobody changes an entry. It only leaves, once it is done.
@@ -47,13 +47,14 @@ export type ArchiveRow = Pick<
 
 /** The page of an entry. */
 export interface ArchivePage extends ArchiveRow {
-	written: Block[];
+	/** With its headings: many of them were written like a short article. */
+	written: ArticleBlock[];
 	/** The text as it was typed, for an agent. */
 	typed: string;
 	at: Date;
-	comments: { at: Date; written: Block[]; typed: string }[];
-	/** No title once that one is done, or when it never came. */
-	links: { number: number; title: string | undefined }[];
+	comments: { at: Date; written: ArticleBlock[]; typed: string }[];
+	/** No title once that one is done, or when it never came: nobody knows what became of it then. */
+	links: { number: number; title: string | undefined; done: boolean }[];
 }
 
 export type ArchiveFound =
@@ -102,7 +103,7 @@ export function readArchiveOnly(
 
 /** Reads the address of the archive. Whatever is odd in it is left out, never an error. */
 export function readArchiveSearch(params: Pick<URLSearchParams, 'get'>): ArchiveSearch {
-	const only = params.get('only') ?? '';
+	const only = readTyped(params.get('only') ?? '');
 	return {
 		text: readTyped(params.get('q') ?? '').slice(0, LONGEST_SEARCH),
 		only: readArchiveOnly(only) ? only : '',

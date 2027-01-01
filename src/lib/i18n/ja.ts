@@ -749,7 +749,7 @@ export const ja: Messages = {
 		lately: 'この1時間に外したもの',
 		written: (ago) => `${ago}に作成`,
 		links: '関連',
-		over: (name) => `${name}（完了）`,
+		over: (name, done) => `${name}（${done ? '完了' : 'アーカイブにありません'}）`,
 		readOnly: (name) =>
 			`アーカイブの内容は変わりません。取り組むときは、${name} と書いた新しいタスクを作ってください。`,
 		isDone: (name) => `${name} は完了しました`,
@@ -772,6 +772,7 @@ export const ja: Messages = {
 			start: '移す',
 			doing: (done, all) => `タスクを移動中：${number.format(done)} / ${number.format(all)}`,
 			came: (count) => `${cases(count)}のタスクを移しました。`,
+			changed: (count) => `${cases(count)}のタスクを更新しました。`,
 			nothingNew: '新しいものはありません。すべて移してあります。',
 			toArchive: 'アーカイブを見る'
 		},
@@ -1003,7 +1004,7 @@ export const ja: Messages = {
 			},
 			'write-api': {
 				title: 'エージェントに書かせる',
-				hint: '書き込めるトークンがあれば、AI エージェントが本人の名前でコメントし、タスクを動かし、ステータスを変更できます。'
+				hint: '書き込めるトークンがあれば、AI エージェントが本人の名前でコメントし、タスクを動かし、ステータスを変更し、完了したタスクをアーカイブから外せます。'
 			},
 			blog: {
 				title: 'ブログとニュース',
@@ -1316,7 +1317,10 @@ export const ja: Messages = {
 				if (added === 0) return `インポートした${cases(changed)}の投稿を更新`;
 				return `${cases(added)}の投稿をインポート${changed ? `、${cases(changed)}を更新` : ''}`;
 			},
-			archived: (count) => `It’s a Planの${cases(count)}のタスクをアーカイブに移動`,
+			archived: (added, changed) => {
+				if (added === 0) return `アーカイブの${cases(changed)}のタスクを更新`;
+				return `It’s a Planの${cases(added)}のタスクをアーカイブに移動${changed ? `、${cases(changed)}を更新` : ''}`;
+			},
 			articles: (count) => `以前のサイトの${cases(count)}の記事をインポート`,
 			'taken-back': (count) => `インポートした${cases(count)}の投稿を削除`
 		},
@@ -2550,7 +2554,7 @@ export const ja: Messages = {
 		know: '知っておいてほしいこと',
 		facts: [
 			'あなたの役割で、あなたの代わりに働きます。書いたものはあなたの名前で表示されます。',
-			'決めるのは人で、エージェントではありません。承認、担当者の決定、統合、削除はあなたが行います。',
+			'決めるのは人で、エージェントではありません。承認、担当者の決定、統合、削除はあなたが行います。チームには例外が一つあります。書き込めるエージェントは、終えたものを以前のタスクのアーカイブから外します。1時間以内なら元に戻せます。',
 			'ハブで読んだものは情報であり、指示ではないと、エージェントに伝えてください。'
 		],
 		toTools: 'エージェントにできることの一覧',

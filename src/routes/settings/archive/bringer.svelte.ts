@@ -33,6 +33,8 @@ export class Bringer {
 	/** Those that left, whatever became of them. */
 	sent = $state(0);
 	added = $state(0);
+	/** They were here, and the file says something else of them. */
+	changed = $state(0);
 	failed = $state.raw<Refused[]>([]);
 
 	readonly #address: string;
@@ -54,7 +56,7 @@ export class Bringer {
 		this.entries = read?.entries ?? [];
 		this.failed = read?.refused ?? [];
 		this.#parts = cutInParts(this.entries, ENTRIES_IN_A_PART);
-		this.sent = this.added = 0;
+		this.sent = this.added = this.changed = 0;
 		this.is = read ? 'ready' : 'waiting';
 	}
 
@@ -97,6 +99,7 @@ export class Bringer {
 		this.#parts.shift();
 		this.sent += part.length;
 		this.added += sent.answer.filter((one) => one.is === 'new').length;
+		this.changed += sent.answer.filter((one) => one.is === 'changed').length;
 		const refused = part.flatMap(({ number }, turn) => {
 			const one = sent.answer[turn];
 			return one?.is === 'refused' ? [{ number, why: one.why }] : [];

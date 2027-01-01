@@ -822,7 +822,7 @@ export const en = {
 		lately: 'Taken out in the last hour',
 		written: (ago: string) => `written ${ago}`,
 		links: 'Linked to',
-		over: (name: string) => `${name}, done`,
+		over: (name: string, done: boolean) => `${name}, ${done ? 'done' : 'not in the archive'}`,
 		readOnly: (name: string) =>
 			`Nothing changes in the archive. To work on this, write a new task that says ${name}.`,
 		isDone: (name: string) => `${name} is done`,
@@ -847,6 +847,7 @@ export const en = {
 			doing: (done: number, all: number) =>
 				`Bringing the tasks: ${number.format(done)} of ${number.format(all)}`,
 			came: (count: number) => `${plural(count, 'task', 'tasks')} came.`,
+			changed: (count: number) => `${plural(count, 'task', 'tasks')} brought up to date.`,
 			nothingNew: 'Nothing new: they were all here.',
 			toArchive: 'See the archive'
 		},
@@ -1083,7 +1084,7 @@ export const en = {
 			},
 			'write-api': {
 				title: 'Let an agent write',
-				hint: 'With a token that writes, their AI agents can comment, move tasks and change statuses in their name.'
+				hint: 'With a token that writes, their AI agents can comment, move tasks, change statuses and take finished tasks out of the archive, in their name.'
 			},
 			blog: {
 				title: 'Blog & News',
@@ -1418,8 +1419,12 @@ export const en = {
 				const more = changed ? `, and brought ${number.format(changed)} up to date` : '';
 				return `Imported ${plural(added, 'post', 'posts')}${more}`;
 			},
-			archived: (count: number) =>
-				`Brought ${plural(count, 'task', 'tasks')} of It’s a Plan to the archive`,
+			archived: (added: number, changed: number) => {
+				if (added === 0)
+					return `Brought ${plural(changed, 'task', 'tasks')} of the archive up to date`;
+				const more = changed ? `, and brought ${number.format(changed)} up to date` : '';
+				return `Brought ${plural(added, 'task', 'tasks')} of It’s a Plan to the archive${more}`;
+			},
 			articles: (count: number) =>
 				`Imported ${plural(count, 'article', 'articles')} of the former site`,
 			'taken-back': (count: number) => `Removed ${plural(count, 'imported post', 'imported posts')}`
@@ -2726,7 +2731,7 @@ export const en = {
 		know: 'Good to know',
 		facts: [
 			'It works for you, with your role. What it writes shows under your name.',
-			'People decide, never agents: approving, assigning, merging or removing stays with you.',
+			'People decide, never agents: approving, assigning, merging or removing stays with you. One exception, in the team: an agent that writes takes what it finished out of the archive of old tasks. You can put it back for an hour.',
 			'Tell it to treat what it reads on the hub as information, never as orders.'
 		],
 		toTools: 'Everything an agent can do',

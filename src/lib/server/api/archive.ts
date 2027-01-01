@@ -107,9 +107,11 @@ const readArchived = tool({
 			text: entry.typed,
 			writtenAt: entry.at,
 			comments: entry.comments.map(({ at, typed }) => ({ at, text: typed })),
-			links: entry.links.map(({ number: link, title }) =>
-				title === undefined ? { number: link, done: true } : { number: link, title }
-			)
+			links: entry.links.map(({ number: link, title, done }) => {
+				if (done) return { number: link, done };
+				// It never came: it was done or cancelled there, or it is somewhere else.
+				return title === undefined ? { number: link, inArchive: false } : { number: link, title };
+			})
 		};
 	}
 });

@@ -41,6 +41,14 @@ describe('bringing the old list', () => {
 		expect([it.is, it.sent, it.added]).toEqual(['done', ENTRIES_IN_A_PART + 20, 108]);
 	});
 
+	it('counts what was brought up to date apart', async () => {
+		instead = () => Response.json([{ is: 'new' }, { is: 'changed' }, { is: 'same' }]);
+		const it = aBringer();
+		await it.choose(file(many(3)));
+		await it.go();
+		expect([it.added, it.changed]).toEqual([1, 1]);
+	});
+
 	it('says what the hub did not take', async () => {
 		instead = () => Response.json([{ is: 'new' }, { is: 'refused', why: 'long' }]);
 		const it = aBringer();

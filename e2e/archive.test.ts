@@ -108,13 +108,39 @@ test('an entry says all that it had, and leads to those it is linked to', async 
 	await expect(main(page)).toContainText('Urgent');
 	await expect(main(page)).toContainText('Tried with 40 avatars around');
 	await expect(main(page)).toContainText('The team');
-	await expect(main(page)).toContainText('AV-79530, done');
+	await expect(main(page)).toContainText('AV-79530, not in the archive');
 	await expect(main(page)).toContainText('write a new task that says AV-80001');
 	await isReadable(page, 'an entry with comments');
 	await main(page)
 		.getByRole('link', { name: /^AV-80002/ })
 		.click();
 	await expect(main(page).getByRole('heading', { level: 1 })).toContainText('Show how far');
+});
+
+test('the menu still says what it shows once the last one of it is done', async ({ page }) => {
+	const [number, label] = isPhone(page) ? [80_024, 'network'] : [80_018, 'audio-voice'];
+	await signIn(page, nameFor(page, 'developer.lasts'));
+	await open(page, `/tasks/archive?only=label:${label}`);
+	const menu = main(page).getByRole('combobox', { name: 'Show' });
+	await expect(menu).toHaveValue(`label:${label}`);
+	await line(page, number).getByRole('button', { name: 'It’s done' }).click();
+	await expect(said(page)).toContainText('is out of the archive.');
+	await expect(menu).toHaveValue(`label:${label}`);
+	await undo(page).click();
+	await expect(line(page, number)).toHaveCount(1);
+});
+
+test('what went wrong with an entry is not said of the next one', async ({ page }) => {
+	await signIn(page, nameFor(page, 'developer.offline'));
+	await open(page, '/tasks/archive/80001');
+	await page.route('**/tasks/archive/80001?/done', (route) => route.abort());
+	await main(page).getByRole('button', { name: 'It’s done' }).click();
+	await expect(main(page).getByRole('alert')).toBeVisible();
+	await main(page)
+		.getByRole('link', { name: /^AV-80002/ })
+		.click();
+	await expect(main(page).getByRole('heading', { level: 1 })).toContainText('Show how far');
+	await expect(main(page).getByRole('alert')).toHaveCount(0);
 });
 
 test('a very long entry shows whole, as text', async ({ page }) => {

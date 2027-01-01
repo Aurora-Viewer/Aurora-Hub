@@ -6,6 +6,7 @@
 	import IconLock from '@tabler/icons-svelte/icons/lock';
 	import { tick } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
+	import { afterNavigate } from '$app/navigation';
 	import { archiveAddress, entryAddress } from '#lib/address.ts';
 	import { callEntry } from '#lib/archive.ts';
 	import Bubble from '#lib/components/Bubble.svelte';
@@ -23,6 +24,8 @@
 	const entry = $derived(data.found.is === 'there' ? data.found.entry : undefined);
 
 	let failed = $state(false);
+	// It was about the entry of before.
+	afterNavigate(() => (failed = false));
 	const why = $derived.by(() => {
 		if (failed) return i18n.t.teamHalf.failed;
 		if (!form || !('why' in form)) return undefined;
@@ -103,11 +106,11 @@
 					<div class="fact">
 						<dt>{t.links}</dt>
 						<dd class="links">
-							{#each entry.links as { number, title } (number)}
+							{#each entry.links as { number, title, done } (number)}
 								{#if title}
 									<a href={entryAddress(number)}><strong>{callEntry(number)}</strong> {title}</a>
 								{:else}
-									<span class="nothing">{t.over(callEntry(number))}</span>
+									<span class="nothing">{t.over(callEntry(number), done)}</span>
 								{/if}
 							{/each}
 						</dd>

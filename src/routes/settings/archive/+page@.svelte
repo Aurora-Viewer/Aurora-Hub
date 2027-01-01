@@ -30,6 +30,11 @@
 		})).filter(({ count }) => count > 0)
 	);
 
+	const did = $derived([
+		...(bringer.added > 0 ? [t.came(bringer.added)] : []),
+		...(bringer.changed > 0 ? [t.changed(bringer.changed)] : [])
+	]);
+
 	let field = $state<HTMLInputElement>();
 	let step = $state<HTMLElement>();
 	/** The button that was pressed is gone: the next one is in here. */
@@ -139,7 +144,7 @@
 				<div class="result" role="status">
 					<p>
 						<IconDone size={20} aria-hidden="true" />
-						{bringer.added > 0 ? t.came(bringer.added) : t.nothingNew}
+						{did.length > 0 ? did.join(' ') : t.nothingNew}
 					</p>
 				</div>
 				<div class="actions">
