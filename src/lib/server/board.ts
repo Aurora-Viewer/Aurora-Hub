@@ -1,4 +1,18 @@
-import { and, count, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import {
+	and,
+	asc,
+	count,
+	desc,
+	eq,
+	gt,
+	ilike,
+	inArray,
+	isNull,
+	ne,
+	or,
+	sql,
+	type SQL
+} from 'drizzle-orm';
 import {
 	kindOf,
 	otherBoard,
@@ -133,7 +147,18 @@ export async function readRows(
 	db: Database,
 	viewer: string | undefined,
 	where: SQL | undefined,
-	{ sort, rows, text = '' }: { sort: Sort | 'changed'; rows: number; text?: string } = {
+	{
+		sort,
+		rows,
+		text = '',
+		after
+	}: {
+		sort: Sort | 'changed';
+		rows: number;
+		text?: string;
+		/** For who goes through all of them: those with a higher number, the lowest first. */
+		after?: number | undefined;
+	} = {
 		sort: 'popular',
 		rows: 100
 	}
@@ -170,8 +195,8 @@ export async function readRows(
 		})
 		.from(post)
 		.leftJoin(comments, eq(comments.postId, post.id))
-		.where(where)
-		.orderBy(...numbered, ...first, desc(post.id))
+		.where(after === undefined ? where : and(where, gt(post.id, after)))
+		.orderBy(...(after === undefined ? [...numbered, ...first, desc(post.id)] : [asc(post.id)]))
 		.limit(rows);
 	return found.map((row) => ({ ...row, excerpt: excerptOf(row.excerpt) }));
 }
