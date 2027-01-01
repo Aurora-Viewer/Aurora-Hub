@@ -22,7 +22,8 @@ import { crashAt, postAt, taskAt } from './shapes.ts';
 import { tool } from './tool.ts';
 
 // What an agent changes, for someone of the team. Decisions are not here: approving, refusing, assigning,
-// merging, hiding, removing, publishing. A person takes them on the hub.
+// merging, hiding, removing, publishing. A person takes them on the hub. What an agent finished in the
+// archive is the one thing it removes: archive.ts beside this one.
 
 /** The comments the agents of one person write under posts: everyone who follows a post hears of them. */
 const written = new HourlyLimit(30);

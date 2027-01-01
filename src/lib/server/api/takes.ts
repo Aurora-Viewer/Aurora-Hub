@@ -31,6 +31,19 @@ export type Taken<All extends Takes> = {
 		: Read<All[Name]> | undefined;
 };
 
+/** The most that one request gives of a list that can be read whole. */
+export const MOST_AT_ONCE = 500;
+/** What a list takes when a script can go through all of it. */
+export const GO_THROUGH = {
+	after: {
+		is: 'number',
+		none: true,
+		about:
+			'To go through all of it by number: 0, then the "next" of each answer, until there is none.'
+	},
+	texts: { is: 'yes-no', about: 'With the whole text of each one.' }
+} as const satisfies Takes;
+
 /** The most the database can count. */
 const MOST = 2 ** 31 - 1;
 const LONGEST_SHORT = 60;

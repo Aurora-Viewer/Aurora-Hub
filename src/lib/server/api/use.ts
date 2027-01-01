@@ -1,6 +1,7 @@
 import type { ToolLine } from '../../agents.ts';
 import { can, type Holder } from '../../roles.ts';
 import { MinuteLimit } from '../limit.ts';
+import { archiveTools } from './archive.ts';
 import { readsPosts } from './read-posts.ts';
 import { readsWork } from './read-work.ts';
 import { Refused } from './refused.ts';
@@ -9,9 +10,12 @@ import type { Desk, Tool } from './tool.ts';
 import { writes } from './write.ts';
 
 /** Everything an agent can do on the hub (docs/SPEC.md, section 11). What is not here stays with people. */
-export const TOOLS: readonly Tool[] = [...readsPosts, ...readsWork, ...writes].sort((a, b) =>
-	a.writes === b.writes ? 0 : a.writes ? 1 : -1
-);
+export const TOOLS: readonly Tool[] = [
+	...readsPosts,
+	...readsWork,
+	...archiveTools,
+	...writes
+].sort((a, b) => (a.writes === b.writes ? 0 : a.writes ? 1 : -1));
 
 /** Of all the agents of one person, in a minute. */
 export const MOST_READS = 60;

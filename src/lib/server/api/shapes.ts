@@ -7,6 +7,7 @@ export const postAt = (site: string, { id, kind }: { id: number; kind: Kind }) =
 	`${site}/${boardOf(kind)}/${String(id)}`;
 export const taskAt = (site: string, id: number) => `${site}/tasks/${String(id)}`;
 export const epicAt = (site: string, id: number) => `${site}/tasks/epics/${String(id)}`;
+export const entryAt = (site: string, number: number) => `${site}/tasks/archive/${String(number)}`;
 export const crashAt = (site: string, id: number) => `${site}/crashes?group=${String(id)}`;
 export const testAt = (site: string, id: number) => `${site}/tests/${String(id)}`;
 

@@ -1,7 +1,9 @@
 import { and, eq } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rightsOf, type Role } from '../../roles.ts';
+import type { ArchivedEntry } from '../../archive.ts';
 import { readActivity } from '../activity.ts';
+import { bringEntries, readTakenOut } from '../archive.ts';
 import { addComment } from '../comments.ts';
 import { receiveCrash } from '../crashes/arrive.ts';
 import { EXAMPLE, mustRead } from '../crashes/fixtures.ts';
@@ -25,7 +27,7 @@ import { giveTo } from '../giving.ts';
 import { addTask, addTaskComment } from '../tasks.ts';
 import { addTest } from '../tests.ts';
 import { wordsOf } from '../words.ts';
-import { asJson, list } from './fixtures.ts';
+import { asJson, list, type Json } from './fixtures.ts';
 import { Refused } from './refused.ts';
 import type { Desk } from './tool.ts';
 import type { Agent } from './tokens.ts';
@@ -129,6 +131,7 @@ describe('the list of tools', () => {
 			'comment_on_task',
 			'create_task',
 			'edit_task',
+			'finish_archived',
 			'label_post',
 			'label_task',
 			'link_crash',
@@ -151,6 +154,154 @@ describe('the list of tools', () => {
 		expect(names('developer', false)).not.toContain('create_task');
 		expect(names('developer', true)).toHaveLength(TOOLS.length);
 	});
+});
+
+/** An entry of the archive. */
+const anEntry = (
+	number: number,
+	title: string,
+	more: Partial<ArchivedEntry> = {}
+): ArchivedEntry => ({
+	number,
+	title,
+	body: '',
+	column: 'check',
+	priority: null,
+	labels: [],
+	epic: null,
+	links: [],
+	comments: [],
+	at: '2026-10-05T12:00:00.000Z',
+	...more
+});
+const archive = (...entries: ArchivedEntry[]) =>
+	bringEntries(db, { id: ids.manager }, entries, NOW);
+
+describe('the archive', () => {
+	it('is found and read, with all that it had', async () => {
+		await archive(
+			anEntry(91_001, 'Oil the hinges', {
+				body: 'With **care**.',
+				priority: 'high',
+				labels: ['doors'],
+				epic: '1.0 Doors',
+				links: [91_002, 91_003],
+				comments: [{ at: '2026-10-06T09:00:00.000Z', body: 'Half done.' }]
+			}),
+			anEntry(91_002, 'Buy hinges')
+		);
+		const row = {
+			number: 91_001,
+			name: 'AV-91001',
+			title: 'Oil the hinges',
+			column: 'check',
+			priority: 'high',
+			labels: ['doors'],
+			epic: '1.0 Doors',
+			address: `${SITE}/tasks/archive/91001`
+		};
+		const found = await ask('developer', 'list_archive', { text: 'hinges' });
+		expect(found).toMatchObject({ found: 2, entries: [row, { number: 91_002 }] });
+		expect(found).not.toHaveProperty('next');
+		expect(list(found.entries)[0]).not.toHaveProperty('text');
+		for (const by of [{ label: 'doors' }, { epic: '1.0 Doors' }, { text: 'av-91001' }]) {
+			expect((await ask('developer', 'list_archive', by)).entries).toMatchObject([row]);
+		}
+		expect(
+			await ask('developer', 'list_archive', { text: 'hinges', column: 'todo' })
+		).toMatchObject({
+			found: 0,
+			entries: []
+		});
+		expect(await ask('developer', 'read_archived', { entry: 91_001 })).toMatchObject({
+			...row,
+			text: 'With **care**.',
+			writtenAt: '2026-10-05T12:00:00.000Z',
+			comments: [{ at: '2026-10-06T09:00:00.000Z', text: 'Half done.' }],
+			links: [
+				{ number: 91_002, title: 'Buy hinges' },
+				{ number: 91_003, done: true }
+			]
+		});
+	});
+
+	it('has the most urgent first, with its texts too', async () => {
+		await archive(
+			anEntry(91_030, 'Cobalt a', { body: 'One.' }),
+			anEntry(91_031, 'Cobalt b', { body: 'Two.', priority: 'urgent' }),
+			anEntry(91_032, 'Cobalt c', { body: 'Three.' })
+		);
+		for (const texts of [false, true]) {
+			const found = await ask('developer', 'list_archive', { text: 'cobalt', texts });
+			expect(list(found.entries).map((one) => one.number)).toEqual([91_031, 91_032, 91_030]);
+			expect(list(found.entries)[0]?.text).toBe(texts ? 'Two.' : undefined);
+		}
+	});
+
+	it('takes one thing at a time in its menu', async () => {
+		expect(await why('developer', 'list_archive', { label: 'doors', epic: '1.0 Doors' })).toContain(
+			'400 Give one of "column", "label" and "epic"'
+		);
+	});
+
+	it('loses what an agent finished, and its owner can put it back', async () => {
+		await archive(anEntry(91_010, 'Sand the floor'));
+		expect(await ask('developer', 'finish_archived', { entry: 91_010 })).toMatchObject({
+			done: 'taken out',
+			name: 'AV-91010',
+			undo: 'The person you work for can put it back for an hour, in the Archive.'
+		});
+		const again = '409 AV-91010 is done: it left the archive.';
+		expect(await why('developer', 'finish_archived', { entry: 91_010 })).toBe(again);
+		expect(await why('developer', 'read_archived', { entry: 91_010 })).toBe(again);
+		for (const name of ['finish_archived', 'read_archived']) {
+			expect(await why('developer', name, { entry: 99_999 })).toBe(
+				'404 There is no AV-99999 in the archive.'
+			);
+		}
+		expect(await readTakenOut(db, ids.developer, NOW)).toMatchObject([
+			{ number: 91_010, via: 'Lantern bot' }
+		]);
+	});
+
+	it('is for who manages tasks, and only a token that writes takes out', async () => {
+		await archive(anEntry(91_020, 'Wax the floor'));
+		for (const role of ['resident', 'moderator'] as const)
+			for (const [name, given] of [
+				['list_archive', {}],
+				['read_archived', { entry: 91_020 }],
+				['finish_archived', { entry: 91_020 }]
+			] as const)
+				expect(await why(role, name, given), name).toContain('403');
+		expect(await why('developer', 'finish_archived', { entry: 91_020 }, false)).toContain(
+			'403 This token only reads'
+		);
+		expect(await ask('developer', 'read_archived', { entry: 91_020 }, false)).toMatchObject({
+			title: 'Wax the floor'
+		});
+	});
+
+	it('can be gone through by a script, within the reads of a minute', async () => {
+		const many = Array.from({ length: 4300 }, (_, turn) =>
+			anEntry(200_000 + turn, 'Opal', { body: 'x'.repeat(2000), links: [200_001] })
+		);
+		for (let at = 0; at < many.length; at += 100) await archive(...many.slice(at, at + 100));
+		const seen: number[] = [];
+		let asked = 0;
+		for (let after: number | undefined = 0; after !== undefined; asked++) {
+			const got: Json = await ask('developer', 'list_archive', {
+				text: 'opal',
+				after,
+				rows: 500,
+				texts: true
+			});
+			expect(list(got.entries)[0]).toMatchObject({ text: many[0]?.body, links: [200_001] });
+			for (const one of list(got.entries)) seen.push(Number(one.number));
+			after = got.next === undefined ? undefined : Number(got.next);
+		}
+		expect(asked).toBe(9);
+		expect(seen).toEqual(many.map((one) => one.number));
+	}, 60_000);
 });
 
 describe('what everyone reads', () => {

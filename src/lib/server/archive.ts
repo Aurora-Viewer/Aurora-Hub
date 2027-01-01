@@ -123,6 +123,24 @@ export async function readArchive(
 	return { rows, found, left, more: found > rows.length };
 }
 
+/** As the file of the import had it. */
+function asEntry(one: typeof archivedTask.$inferSelect): ArchivedEntry {
+	const { number, title, body, column, priority, labels, epic, links, comments, writtenAt } = one;
+	const at = writtenAt.toISOString();
+	return { number, title, body, column, priority, labels, epic, links, comments, at };
+}
+
+/** These entries with all they have, in the same order. */
+export async function readWhole(db: Database, numbers: number[]): Promise<ArchivedEntry[]> {
+	if (numbers.length === 0) return [];
+	const read = await db
+		.select()
+		.from(archivedTask)
+		.where(and(isThere, inArray(archivedTask.number, numbers)));
+	const found = new Map(read.map((one) => [one.number, asEntry(one)]));
+	return numbers.flatMap((number) => found.get(number) ?? []);
+}
+
 /** Whole entries from the lowest number up, for who goes through all of them. "next" is where to go on. */
 export async function readArchivePart(
 	db: Database,
@@ -139,20 +157,7 @@ export async function readArchivePart(
 			.limit(rows + 1),
 		db.$count(archivedTask, where)
 	]);
-	const entries = read
-		.slice(0, rows)
-		.map(({ number, title, body, column, priority, labels, epic, links, comments, writtenAt }) => ({
-			number,
-			title,
-			body,
-			column,
-			priority,
-			labels,
-			epic,
-			links,
-			comments,
-			at: writtenAt.toISOString()
-		}));
+	const entries = read.slice(0, rows).map(asEntry);
 	return { entries, next: read.length > rows ? entries.at(-1)?.number : undefined, found };
 }
 

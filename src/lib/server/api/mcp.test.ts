@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Database } from '../db/index.ts';
+import { rightsOf } from '../../roles.ts';
 import { openForTests } from '../db/testing.ts';
 import { asJson, list, type Json } from './fixtures.ts';
 import { answer } from './mcp.ts';
@@ -103,6 +104,19 @@ describe('an agent that says "initialize" first', () => {
 		expect(await older('resources/list')).toMatchObject({ status: 200, error: { code: -32601 } });
 		expect(await older('ping')).toMatchObject({ status: 200, result: {} });
 	});
+});
+
+it('says of one tool alone that it removes something', async () => {
+	const { agent } = desk;
+	const rights = rightsOf('founder');
+	const person = { ...agent.person, role: 'founder', rights } as const;
+	const all = { ...desk, agent: { ...agent, writes: true, person } };
+	const message = { jsonrpc: '2.0', id: 1, method: 'tools/list' };
+	const said = asJson(await answer(all, '2025-11-25', new Headers(), message));
+	const tools = list(said.body?.result?.tools);
+	expect(tools).toHaveLength(TOOLS.length);
+	const removing = tools.filter((one) => one.annotations?.destructiveHint);
+	expect(removing.map((one) => one.name)).toEqual(['finish_archived']);
 });
 
 describe('the newest protocol', () => {
