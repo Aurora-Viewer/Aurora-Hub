@@ -256,6 +256,27 @@ take the same version after all: `sudo rm /var/lib/aurora-site/refused`.
 
 There is nothing to back up here: everything is in the website's repository, and in the hub.
 
+## The old task list
+
+What is still to do in It's a Plan goes to the Archive once ([SPEC.md](SPEC.md), 7.4 and 12). It happens on
+a PC, not on the server, and it takes someone who has a key of It's a Plan (its account settings, API
+keys). The key is theirs: they type it in their own terminal, and it is written nowhere.
+
+1. In the terminal, set `PLAN_API_URL`, `PLAN_PROJECT` (`team.AV`) and `PLAN_API_KEY`. In PowerShell, this
+   asks for the key without showing it, and keeps it out of the history:
+
+   ```powershell
+   $env:PLAN_API_KEY = [Net.NetworkCredential]::new('', (Read-Host 'Key' -AsSecureString)).Password
+   ```
+
+2. Try one task that has comments and links, and compare with its page there:
+   `node scripts/import/read-plan.ts --try 801`
+3. Stop writing to It's a Plan, then read all of it:
+   `node scripts/import/read-plan.ts .scratch/archive.json`
+4. A founder gives this file to the hub, in Settings › The old task list. It can be given again: nothing
+   comes twice.
+5. Close the terminal, and delete the file: it has the work of the team.
+
 ## Trying all this without a server
 
 `server/test.sh` plays the whole life of the server on a machine of GitHub, for every pull request:
