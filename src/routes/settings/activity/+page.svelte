@@ -10,6 +10,7 @@
 		taskAddress,
 		testAddress
 	} from '#lib/address.ts';
+	import { callEntry } from '#lib/archive.ts';
 	import { ROWS_PER_PAGE } from '#lib/board.ts';
 	import EmptyList from '#lib/components/EmptyList.svelte';
 	import { callCrash } from '#lib/crashes.ts';
@@ -107,6 +108,8 @@
 				return work.log.taking(deed.on);
 			case 'blog':
 				return i18n.t.blog.log[deed.did];
+			case 'archive':
+				return i18n.t.archive.log(callEntry(deed.number));
 			case 'import':
 				return i18n.t.importing.log[deed.did](deed.count, deed.changed);
 			case 'crash': {
@@ -154,6 +157,8 @@
 						<a href={blogPostAddress(deed.id)}>{deed.title}</a>
 					{:else if deed.is === 'blog'}
 						<p class="gone">{deed.title || i18n.t.blog.untitled}</p>
+					{:else if deed.is === 'archive'}
+						<p class="gone">{deed.title}</p>
 					{:else if deed.is === 'crash'}
 						<a href={crashAddress(deed.crash.id)}>
 							{callCrash(i18n.t.crashes.kinds, deed.crash)}

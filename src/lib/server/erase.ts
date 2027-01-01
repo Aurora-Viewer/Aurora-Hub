@@ -1,5 +1,6 @@
 import { forgetWritings } from './ai/same.ts';
 import { eraseOldTokens } from './api/tokens.ts';
+import { eraseTakenOut } from './archive.ts';
 import { eraseOldBlocks } from './blocks.ts';
 import { eraseRemovedFromBlog } from './blog/posts.ts';
 import { eraseRemovedEvents } from './calendar.ts';
@@ -39,7 +40,8 @@ const ALL: ((db: Database, now: Date) => Promise<void>)[] = [
 	eraseOldBlocks,
 	eraseOldTokens,
 	eraseOldPulls,
-	eraseOldReports
+	eraseOldReports,
+	eraseTakenOut
 ];
 
 /** Erases everything whose time is over. One that fails does not keep the others. */

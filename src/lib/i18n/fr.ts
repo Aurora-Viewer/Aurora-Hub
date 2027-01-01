@@ -760,6 +760,11 @@ export const fr: Messages = {
 		}
 	},
 
+	/** What was left to do in It's a Plan: src/routes/tasks/archive. */
+	archive: {
+		log: (name) => `A retiré ${name} des archives`
+	},
+
 	epics: {
 		add: 'Commencer un nouvel epic',
 		example: 'Nommez un nouvel epic, puis Entrée',
@@ -1323,6 +1328,8 @@ export const fr: Messages = {
 				const more = changed ? `, et en a mis ${number.format(changed)} à jour` : '';
 				return `A importé ${plural(added, 'sujet', 'sujets')}${more}`;
 			},
+			archived: (count) =>
+				`A apporté ${plural(count, 'tâche', 'tâches')} de It’s a Plan dans les archives`,
 			articles: (count) => `A importé ${plural(count, 'article', 'articles')} de l’ancien site`,
 			'taken-back': (count) => `A supprimé ${plural(count, 'sujet importé', 'sujets importés')}`
 		},

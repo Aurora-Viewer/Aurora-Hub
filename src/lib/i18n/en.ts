@@ -803,6 +803,11 @@ export const en = {
 		} satisfies Record<TestNews['what'], (by: string) => string>
 	},
 
+	/** What was left to do in It's a Plan: src/routes/tasks/archive. */
+	archive: {
+		log: (name: string) => `Took ${name} out of the archive`
+	},
+
 	/** Big pieces of work that group tasks, problems and ideas: src/routes/tasks/epics. */
 	epics: {
 		add: 'Start a new epic',
@@ -1368,6 +1373,8 @@ export const en = {
 				const more = changed ? `, and brought ${number.format(changed)} up to date` : '';
 				return `Imported ${plural(added, 'post', 'posts')}${more}`;
 			},
+			archived: (count: number) =>
+				`Brought ${plural(count, 'task', 'tasks')} of It’s a Plan to the archive`,
 			articles: (count: number) =>
 				`Imported ${plural(count, 'article', 'articles')} of the former site`,
 			'taken-back': (count: number) => `Removed ${plural(count, 'imported post', 'imported posts')}`

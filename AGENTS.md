@@ -76,6 +76,7 @@ may, and asks.
 | `src/lib/server/reviews.ts`   | Asking for a review, and the answer of the team. `github/pulls.ts` follows them                |
 | `src/lib/tasks.ts`            | The team's tasks and epics: columns, priorities, what a page gets                              |
 | `src/lib/server/tasks.ts`     | What reads and changes them. `epics.ts` and `task-news.ts` are beside it                       |
+| `src/lib/server/archive.ts`   | The old task list, which only gets shorter. `src/lib/archive.ts`: its address                  |
 | `src/lib/tests.ts`            | The Test bench: what a test is, who sees them all, what a page gets                            |
 | `src/lib/server/tests.ts`     | What reads and changes them. `test-form.ts` and `test-news.ts` are beside it                   |
 | `src/lib/how-to-test.ts`      | Reads the steps of a pull request. `server/github/merged.ts` asks GitHub for it                |

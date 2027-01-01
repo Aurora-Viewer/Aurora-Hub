@@ -182,6 +182,9 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   their name and count; the one a card is dragged over gets a fill. On a phone they are one under the
   other, and the backlog shows three. What was done is said at the bottom of the window, with Undo,
   because the task may be far down the page.
+- **The Archive**: rows like the list of tasks, with the number first in the meta line. How many are left
+  is beside the search. "It's done" is a quiet button on the right, under the text on a phone; what left
+  within the hour is one line each on top, with Undo. Its page is a card of text, with nothing to change.
 - **A task**: a decision card. The text is on the left. On the right, its few facts, each a word and
   the menu that changes it, then the labels, then the quiet actions. Comments and the history are
   under it, on the page background.

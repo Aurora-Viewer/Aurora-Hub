@@ -730,6 +730,11 @@ export const ja: Messages = {
 		}
 	},
 
+	/** What was left to do in It's a Plan: src/routes/tasks/archive. */
+	archive: {
+		log: (name) => `${name} をアーカイブから外した`
+	},
+
 	epics: {
 		add: '新しいエピックを始める',
 		example: '新しいエピックの名前を書いて Enter キー',
@@ -1268,6 +1273,7 @@ export const ja: Messages = {
 				if (added === 0) return `インポートした${cases(changed)}の投稿を更新`;
 				return `${cases(added)}の投稿をインポート${changed ? `、${cases(changed)}を更新` : ''}`;
 			},
+			archived: (count) => `It’s a Planの${cases(count)}のタスクをアーカイブに移動`,
 			articles: (count) => `以前のサイトの${cases(count)}の記事をインポート`,
 			'taken-back': (count) => `インポートした${cases(count)}の投稿を削除`
 		},
