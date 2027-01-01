@@ -1,4 +1,6 @@
+import { writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import type { ArchivedEntry } from '../src/lib/archive.ts';
 import { another, isPhone, isReadable, nameFor, open, signIn } from './open.ts';
 
 // The archive of the old tasks: src/lib/server/db/made-up-archive.ts has those of these tests. Each test
@@ -162,4 +164,56 @@ test('nobody else gets anything of it', async ({ page, browser }) => {
 				where
 			).toBe(403);
 	}
+});
+
+test('a founder brings the old list from a file, and again', async ({ page, browser }, info) => {
+	const first = isPhone(page) ? 94_011 : 94_001;
+	const entry = (number: number, title: string): ArchivedEntry => ({
+		number,
+		title,
+		body: 'From the old list.',
+		column: 'todo',
+		priority: null,
+		labels: [],
+		epic: null,
+		links: [],
+		comments: [],
+		at: '2026-10-05T12:00:00.000Z'
+	});
+	const entries = [
+		entry(first, 'Knit a sail'),
+		entry(first + 1, 'Knit a flag'),
+		{ number: first + 2 }
+	];
+	const [list, other] = [info.outputPath('archive.json'), info.outputPath('other.json')];
+	await writeFile(list, JSON.stringify({ entries }));
+	await writeFile(other, '{"posts":[]}');
+	const choose = (path: string) => page.locator('input[type="file"]').setInputFiles(path);
+
+	await signIn(page, nameFor(page, 'founder.brings'));
+	await open(page, '/settings');
+	await main(page).getByRole('link', { name: 'Bring it' }).click();
+	await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('The old task list');
+	await page.waitForLoadState('networkidle');
+	await isReadable(page, 'the page of the old list');
+	await choose(other);
+	await expect(main(page).getByRole('alert')).toContainText('This is not the file of the script');
+	await choose(list);
+	await expect(main(page)).toContainText('2 tasks in this file');
+	await expect(main(page)).toContainText('To do');
+	await isReadable(page, 'the old list, once it is chosen');
+	await main(page).getByRole('button', { name: 'Bring them' }).click();
+	await expect(said(page)).toContainText('2 tasks came.');
+	await expect(main(page)).toContainText(`AV-${String(first + 2)}`);
+	await isReadable(page, 'the old list, once it came');
+
+	await choose(list);
+	await main(page).getByRole('button', { name: 'Bring them' }).click();
+	await expect(said(page)).toContainText('Nothing new: they were all here.');
+	await main(page).getByRole('link', { name: 'See the archive' }).click();
+	await search(page).fill(String(first));
+	await expect(line(page, first)).toContainText('Knit a sail');
+
+	const manager = await another(browser, page, 'manager.brings');
+	expect((await manager.goto('/settings/archive'))?.status()).toBe(403);
 });

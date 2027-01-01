@@ -830,6 +830,26 @@ export const en = {
 		canUndo: 'You can put it back for an hour.',
 		never: (name: string) => `${name} is not in the archive`,
 		neverHint: 'It was done before the team moved here, or the number is another one.',
+		/** Where a founder brings it: src/routes/settings/archive. */
+		bring: {
+			title: 'The old task list',
+			rowHint: 'Brings the open tasks of It’s a Plan to the archive.',
+			open: 'Bring it',
+			intro:
+				'Brings what is still to do in It’s a Plan to the archive, from the file that the script made. What is done or cancelled there stays behind, and so do names and pictures. Nobody gets news of it, and nothing changes there.',
+			noScript: 'This page needs JavaScript: it is your browser that reads the file.',
+			choose: 'Choose the file',
+			chooseOther: 'Choose another file',
+			chooseHint: 'The one the script made. Nothing leaves before you press Bring them.',
+			wrong: 'This is not the file of the script. Choose the one it made.',
+			found: (count: number) => `${plural(count, 'task', 'tasks')} in this file`,
+			start: 'Bring them',
+			doing: (done: number, all: number) =>
+				`Bringing the tasks: ${number.format(done)} of ${number.format(all)}`,
+			came: (count: number) => `${plural(count, 'task', 'tasks')} came.`,
+			nothingNew: 'Nothing new: they were all here.',
+			toArchive: 'See the archive'
+		},
 		log: (name: string) => `Took ${name} out of the archive`
 	},
 

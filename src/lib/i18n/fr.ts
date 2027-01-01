@@ -789,6 +789,27 @@ export const fr: Messages = {
 		canUndo: 'Vous pouvez la remettre pendant une heure.',
 		never: (name) => `${name} n’est pas dans les archives`,
 		neverHint: 'Elle était faite avant que l’équipe arrive ici, ou ce n’est pas le bon numéro.',
+		bring: {
+			title: 'L’ancienne liste de tâches',
+			rowHint: 'Apporte les tâches ouvertes de It’s a Plan dans les archives.',
+			open: 'L’apporter',
+			intro:
+				'Apporte ce qui reste à faire dans It’s a Plan dans les archives, depuis le fichier que le script a fait. Ce qui y est fait ou annulé reste là-bas, comme les noms et les images. Personne n’en reçoit de nouvelles, et rien ne change là-bas.',
+			noScript:
+				'Cette page a besoin de JavaScript\u00a0: c’est votre navigateur qui lit le fichier.',
+			choose: 'Choisir le fichier',
+			chooseOther: 'Choisir un autre fichier',
+			chooseHint:
+				'Celui que le script a fait. Rien ne part avant que vous appuyiez sur Les apporter.',
+			wrong: 'Ce n’est pas le fichier du script. Choisissez celui qu’il a fait.',
+			found: (count) => `${plural(count, 'tâche', 'tâches')} dans ce fichier`,
+			start: 'Les apporter',
+			doing: (done, all) =>
+				`Arrivée des tâches\u00a0: ${number.format(done)} sur ${number.format(all)}`,
+			came: (count) => `${plural(count, 'tâche est arrivée', 'tâches sont arrivées')}.`,
+			nothingNew: 'Rien de nouveau\u00a0: elles étaient toutes là.',
+			toArchive: 'Voir les archives'
+		},
 		log: (name) => `A retiré ${name} des archives`
 	},
 

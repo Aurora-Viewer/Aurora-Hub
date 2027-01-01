@@ -18,6 +18,7 @@ import type { Database } from './db/index.ts';
 import { archivedTask, person } from './db/schema.ts';
 import { openForTests } from './db/testing.ts';
 import { eraseOld } from './erase.ts';
+import { anEntry as entry } from './import/testing-archive.ts';
 
 /** Noon tomorrow, UTC: always after what the made-up posts say. */
 const NOW = new Date(new Date().setUTCHours(36, 0, 0, 0));
@@ -27,23 +28,6 @@ let db: Database;
 let me: { id: string; username: string };
 let other: { id: string; username: string };
 
-const entry = (
-	number: number,
-	title: string,
-	more: Partial<ArchivedEntry> = {}
-): ArchivedEntry => ({
-	number,
-	title,
-	body: '',
-	column: 'backlog',
-	priority: null,
-	labels: [],
-	epic: null,
-	links: [],
-	comments: [],
-	at: '2026-10-05T12:00:00.000Z',
-	...more
-});
 const bring = (...entries: ArchivedEntry[]) => bringEntries(db, me, entries, NOW);
 const find = async (text: string, only = '') =>
 	(await readArchive(db, { text, only, rows: 20 })).rows.map((one) => one.number);

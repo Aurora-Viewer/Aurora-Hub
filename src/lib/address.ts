@@ -329,6 +329,10 @@ export const sendAddresses = {
 		resolve(`/settings/import/picture?${String(new URLSearchParams(at))}`)
 };
 
+/** Where a founder brings the old task list, and where its page sends it. */
+export const bringPageAddress = (): ResolvedPathname => resolve('/settings/archive');
+export const bringAddress = resolve('/settings/archive/entries');
+
 /** The switch of the maintenance. */
 export const maintenanceAddress = (): ResolvedPathname => resolve('/settings#read-only-title');
 

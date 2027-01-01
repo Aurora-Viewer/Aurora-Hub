@@ -2,16 +2,20 @@ import { describe, expect, it } from 'vitest';
 import type { BroughtPost } from './import.ts';
 import {
 	cutInParts,
+	ENTRIES_IN_A_PART,
 	HEAVY_PART,
 	LONGEST_BROUGHT,
 	MOST_BROUGHT_PICTURES,
 	POSTS_IN_A_PART,
+	readArchivedEntry,
+	readArchiveFile,
 	readBrought,
 	readBroughtArticle,
 	readBroughtPost,
 	readProject,
 	withPictures
 } from './importing.ts';
+import { anEntry } from './server/import/testing-archive.ts';
 import { aComment, anArticle, aPost, NOW, PROJECT } from './server/import/testing.ts';
 
 /** What becomes of a post with something else in it. */
@@ -190,7 +194,93 @@ describe('a folder', () => {
 	});
 });
 
+describe('an entry of the archive', () => {
+	const entry = (more: object) => readArchivedEntry({ ...anEntry(92_001, 'Fold'), ...more }, NOW);
+
+	it('is read as it is', () => {
+		const one = anEntry(92_001, 'Fold the sails', {
+			body: 'Both of **them**.',
+			column: 'check',
+			priority: 'urgent',
+			labels: ['ui', 'Code audit 2026-12-15'],
+			epic: '1.0 Sails',
+			links: [7, 9],
+			comments: [{ at: '2026-10-06T09:00:00.000Z', body: 'One is folded.' }]
+		});
+		expect(readArchivedEntry(one, NOW)).toEqual({ read: one });
+	});
+
+	it('is refused when it is something else', () => {
+		for (const more of [
+			{ number: 0 },
+			{ number: '92001' },
+			{ title: ' ' },
+			{ body: undefined },
+			{ column: 'done' },
+			{ priority: 'huge' },
+			{ labels: 'ui' },
+			{ labels: [''] },
+			{ epic: '' },
+			{ links: [0] },
+			{ links: ['7'] },
+			{ comments: [{ at: '2026-10-06T09:00:00.000Z', body: '' }] },
+			{ comments: [{ body: 'When?' }] },
+			{ at: 'yesterday' }
+		]) {
+			expect(entry(more), JSON.stringify(more)).toEqual({ refused: 'unreadable' });
+		}
+		for (const given of [null, 'x', [], 7]) {
+			expect(readArchivedEntry(given, NOW)).toEqual({ refused: 'unreadable' });
+		}
+		expect(entry({ body: 'a'.repeat(LONGEST_BROUGHT + 1) })).toEqual({ refused: 'long' });
+		expect(entry({ title: 'a'.repeat(257) })).toEqual({ refused: 'long' });
+		expect(entry({ at: '2126-10-05T12:00:00.000Z' })).toEqual({ refused: 'date' });
+	});
+
+	it('never brings what it should not have, like a name', () => {
+		const its = entry({ assignee: 'ada.stone' });
+		expect(JSON.stringify(its)).not.toContain('ada.stone');
+	});
+});
+
+describe('the file of the archive', () => {
+	it('says what can come, and the numbers of the rest', () => {
+		const good = anEntry(92_001, 'Fold the sails');
+		const text = JSON.stringify({
+			entries: [good, { number: 92_002 }, 'x', { ...good, title: '' }]
+		});
+		expect(readArchiveFile(text, NOW)).toEqual({
+			entries: [good],
+			refused: [
+				{ number: 92_002, why: 'unreadable' },
+				{ why: 'unreadable' },
+				{ number: 92_001, why: 'unreadable' }
+			]
+		});
+	});
+
+	it('has each number once', () => {
+		const good = anEntry(92_001, 'Fold the sails');
+		const text = JSON.stringify({ entries: [good, { ...good, title: 'Again' }] });
+		expect(readArchiveFile(text, NOW)?.entries).toEqual([good]);
+	});
+
+	it('is something else without entries', () => {
+		for (const text of ['', 'null', '[]', '{}', '{"posts":[]}', '{"entries":{}}']) {
+			expect(readArchiveFile(text, NOW), text).toBeUndefined();
+		}
+	});
+});
+
 describe('the parts', () => {
+	it('can have another number of things each', () => {
+		const all = Array.from({ length: ENTRIES_IN_A_PART + 1 }, (_, turn) => anEntry(turn + 1, 'x'));
+		expect(cutInParts(all, ENTRIES_IN_A_PART).map((part) => part.length)).toEqual([
+			ENTRIES_IN_A_PART,
+			1
+		]);
+	});
+
 	const sizes = (posts: BroughtPost[]) => cutInParts(posts).map((part) => part.length);
 
 	it('have so many posts each', () => {

@@ -757,6 +757,24 @@ export const ja: Messages = {
 		canUndo: '1時間以内なら元に戻せます。',
 		never: (name) => `${name} はアーカイブにありません`,
 		neverHint: 'チームがここに移る前に終わっていたか、番号が違います。',
+		bring: {
+			title: '以前のタスク一覧',
+			rowHint: 'It’s a Planの未完了のタスクをアーカイブに移します。',
+			open: '移す',
+			intro:
+				'スクリプトが作ったファイルから、It’s a Planに残っているタスクをアーカイブに移します。完了したものと中止したもの、名前と画像は移りません。だれにも通知されず、It’s a Planの内容は変わりません。',
+			noScript: 'このページにはJavaScriptが必要です。ファイルを読むのはブラウザーです。',
+			choose: 'ファイルを選ぶ',
+			chooseOther: '別のファイルを選ぶ',
+			chooseHint: 'スクリプトが作ったファイルです。「移す」を押すまで何も送信されません。',
+			wrong: 'これはスクリプトのファイルではありません。スクリプトが作ったものを選んでください。',
+			found: (count) => `このファイルのタスク：${cases(count)}`,
+			start: '移す',
+			doing: (done, all) => `タスクを移動中：${number.format(done)} / ${number.format(all)}`,
+			came: (count) => `${cases(count)}のタスクを移しました。`,
+			nothingNew: '新しいものはありません。すべて移してあります。',
+			toArchive: 'アーカイブを見る'
+		},
 		log: (name) => `${name} をアーカイブから外した`
 	},
 

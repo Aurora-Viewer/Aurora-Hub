@@ -6,8 +6,10 @@ import {
 	slugOf
 } from './blog.ts';
 import { KINDS, readTyped, SOURCES, STATUSES, type Source } from './board.ts';
+import { ARCHIVED_COLUMNS, type ArchivedEntry } from './archive.ts';
 import { LOCALES } from './i18n/index.ts';
 import type { Brought, BroughtArticle, BroughtComment, BroughtPost } from './import.ts';
+import { PRIORITIES } from './tasks.ts';
 import { readViewer } from './viewer.ts';
 
 // Reads what the import brings, field by field. The page does it to say what is in a folder, and the
@@ -16,6 +18,8 @@ import { readViewer } from './viewer.ts';
 /** How many posts leave together, and about how heavy they are: 73 requests for 1,830 posts. */
 export const POSTS_IN_A_PART = 25;
 export const HEAVY_PART = 1_000_000;
+/** An entry of the old task list is lighter than a post, and has no picture. */
+export const ENTRIES_IN_A_PART = 100;
 /** What the server takes: one post alone can be heavier than that. */
 export const HEAVIEST_PART = 8_000_000;
 
@@ -58,6 +62,9 @@ export type Arrived =
 export type ArticleArrived =
 	| { is: 'new' | 'same'; lacks: { file: string; cover: boolean }[] }
 	| { is: 'refused'; why: NotBrought };
+
+/** What became of an entry of the old task list. One that was taken out since is "same" too. */
+export type EntryArrived = { is: 'new' | 'same' } | { is: 'refused'; why: NotBrought };
 
 /** What taking it all back did: how many posts went, are left to remove, and stay. */
 export interface TakenBack {
@@ -220,6 +227,37 @@ function readArticle(given: unknown, now: Date): BroughtArticle {
 	};
 }
 
+const MOST_LABELS = 50;
+const LONGEST_LABEL = 100;
+const LONGEST_EPIC = 300;
+const MOST_LINKS = 500;
+
+/** Words that have to be there, on one line. */
+function readWords(given: unknown, longest: number): string {
+	const words = readText(given, longest).replace(/\s+/g, ' ');
+	return words || fail();
+}
+
+/** An entry of the old task list (docs/SPEC.md, 7.4). Whatever else the file says of it stays there. */
+function readEntry(given: unknown, now: Date): ArchivedEntry {
+	const one = readFields(given);
+	return {
+		number: readNumber(one.number, 1, LAST_NUMBER),
+		title: readWords(one.title, LONGEST_BROUGHT_TITLE),
+		body: readText(one.body),
+		column: readOne(ARCHIVED_COLUMNS, one.column),
+		priority: one.priority === null ? null : readOne(PRIORITIES, one.priority),
+		labels: readList(one.labels, MOST_LABELS).map((label) => readWords(label, LONGEST_LABEL)),
+		epic: one.epic === null ? null : readWords(one.epic, LONGEST_EPIC),
+		links: readList(one.links, MOST_LINKS).map((number) => readNumber(number, 1, LAST_NUMBER)),
+		comments: readList(one.comments, MOST_BROUGHT_COMMENTS, 'long').map((comment) => {
+			const said = readFields(comment);
+			return { at: readDate(said.at, now), body: readText(said.body) || fail() };
+		}),
+		at: readDate(one.at, now)
+	};
+}
+
 function attempt<Read>(read: () => Read): { read: Read } | { refused: NotBrought } {
 	try {
 		return { read: read() };
@@ -235,6 +273,10 @@ export const readBroughtPost = (given: unknown, now: Date) => attempt(() => read
 /** One article, or why it cannot come. */
 export const readBroughtArticle = (given: unknown, now: Date) =>
 	attempt(() => readArticle(given, now));
+
+/** One entry of the old task list, or why it cannot come. */
+export const readArchivedEntry = (given: unknown, now: Date) =>
+	attempt(() => readEntry(given, now));
 
 /** The project of the issues. Nothing when it is not written like one. */
 export const readProject = (given: unknown): string | undefined =>
@@ -296,14 +338,37 @@ export function readBrought(
 	};
 }
 
-/** The posts in parts of a few, none of them heavy, unless one post alone is. */
-export function cutInParts(posts: BroughtPost[]): BroughtPost[][] {
-	const parts: BroughtPost[][] = [];
+/** What the file of the old task list has: what can come, and the rest. Nothing when it is something else. */
+export function readArchiveFile(
+	text: string,
+	now = new Date()
+): { entries: ArchivedEntry[]; refused: Refused[] } | undefined {
+	let given: unknown;
+	try {
+		given = JSON.parse(text);
+	} catch {
+		return undefined;
+	}
+	const { entries: all } = (given ?? {}) as Fields;
+	if (!Array.isArray(all) || all.length > MOST_POSTS) return undefined;
+	const entries = new Map<number, ArchivedEntry>();
+	const refused: Refused[] = [];
+	for (const one of all as unknown[]) {
+		const its = readArchivedEntry(one, now);
+		if ('refused' in its) refused.push({ ...nameOf(one), why: its.refused });
+		else if (!entries.has(its.read.number)) entries.set(its.read.number, its.read);
+	}
+	return { entries: [...entries.values()], refused };
+}
+
+/** Things in parts of a few, none of them heavy, unless one thing alone is. */
+export function cutInParts<One>(all: One[], most = POSTS_IN_A_PART): One[][] {
+	const parts: One[][] = [];
 	let heavy = 0;
-	for (const one of posts) {
+	for (const one of all) {
 		const weight = JSON.stringify(one).length;
 		const last = parts.at(-1);
-		if (last && last.length < POSTS_IN_A_PART && heavy + weight <= HEAVY_PART) {
+		if (last && last.length < most && heavy + weight <= HEAVY_PART) {
 			last.push(one);
 			heavy += weight;
 		} else {

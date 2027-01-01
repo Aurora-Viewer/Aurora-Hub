@@ -25,6 +25,7 @@ import {
 } from '../db/schema.ts';
 import { openForTests } from '../db/testing.ts';
 import { giveTo } from '../giving.ts';
+import { anEntry } from '../import/testing-archive.ts';
 import { addTask, addTaskComment, moveTask, removeTask } from '../tasks.ts';
 import { addTest } from '../tests.ts';
 import { wordsOf } from '../words.ts';
@@ -157,24 +158,6 @@ describe('the list of tools', () => {
 	});
 });
 
-/** An entry of the archive. */
-const anEntry = (
-	number: number,
-	title: string,
-	more: Partial<ArchivedEntry> = {}
-): ArchivedEntry => ({
-	number,
-	title,
-	body: '',
-	column: 'check',
-	priority: null,
-	labels: [],
-	epic: null,
-	links: [],
-	comments: [],
-	at: '2026-10-05T12:00:00.000Z',
-	...more
-});
 const archive = (...entries: ArchivedEntry[]) =>
 	bringEntries(db, { id: ids.manager }, entries, NOW);
 
@@ -183,6 +166,7 @@ describe('the archive', () => {
 		await archive(
 			anEntry(91_001, 'Oil the hinges', {
 				body: 'With **care**.',
+				column: 'check',
 				priority: 'high',
 				labels: ['doors'],
 				epic: '1.0 Doors',
