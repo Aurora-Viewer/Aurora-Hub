@@ -68,6 +68,10 @@ export interface TakenOut {
 	via: string | null;
 }
 
+/** What a button did with an entry, or why it did not. */
+export type ArchiveAnswer =
+	{ did: 'out' | 'back'; number: number } | { why: 'already' | 'late' | 'failed' };
+
 /** The name it had there. */
 export const callEntry = (number: number): string => `AV-${String(number)}`;
 

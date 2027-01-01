@@ -732,6 +732,31 @@ export const ja: Messages = {
 
 	/** What was left to do in It's a Plan: src/routes/tasks/archive. */
 	archive: {
+		title: 'アーカイブ',
+		search: 'アーカイブを検索',
+		example: '言葉、または AV-5690',
+		all: 'すべて',
+		left: (count) => `残り${number.format(count)}件`,
+		found: (count) => `${number.format(count)}件見つかりました`,
+		empty: 'ここにはもう何もありません',
+		emptyHint: 'It’s a Planに残っていたことは終わったか、まだ移されていません。',
+		done: '完了しました',
+		did: {
+			out: (name) => `${name} をアーカイブから外しました。`,
+			back: (name) => `${name} をアーカイブに戻しました。`
+		},
+		already: 'ほかの人がもう外しました。',
+		lately: 'この1時間に外したもの',
+		written: (ago) => `${ago}に作成`,
+		links: '関連',
+		over: (name) => `${name}（完了）`,
+		readOnly: (name) =>
+			`アーカイブの内容は変わりません。取り組むときは、${name} と書いた新しいタスクを作ってください。`,
+		isDone: (name) => `${name} は完了しました`,
+		leftAt: (ago) => `${ago}にアーカイブから外されました。`,
+		canUndo: '1時間以内なら元に戻せます。',
+		never: (name) => `${name} はアーカイブにありません`,
+		neverHint: 'チームがここに移る前に終わっていたか、番号が違います。',
 		log: (name) => `${name} をアーカイブから外した`
 	},
 

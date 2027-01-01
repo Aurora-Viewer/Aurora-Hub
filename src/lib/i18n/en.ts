@@ -805,6 +805,31 @@ export const en = {
 
 	/** What was left to do in It's a Plan: src/routes/tasks/archive. */
 	archive: {
+		title: 'Archive',
+		search: 'Search the archive',
+		example: 'Words, or AV-5690',
+		all: 'Everything',
+		left: (count: number) => `${number.format(count)} left`,
+		found: (count: number) => `${number.format(count)} found`,
+		empty: 'Nothing is left here',
+		emptyHint: 'What was to do on It’s a Plan is done, or did not come yet.',
+		done: 'It’s done',
+		did: {
+			out: (name: string) => `${name} is out of the archive.`,
+			back: (name: string) => `${name} is back in the archive.`
+		},
+		already: 'Someone already took it out.',
+		lately: 'Taken out in the last hour',
+		written: (ago: string) => `written ${ago}`,
+		links: 'Linked to',
+		over: (name: string) => `${name}, done`,
+		readOnly: (name: string) =>
+			`Nothing changes in the archive. To work on this, write a new task that says ${name}.`,
+		isDone: (name: string) => `${name} is done`,
+		leftAt: (ago: string) => `It left the archive ${ago}.`,
+		canUndo: 'You can put it back for an hour.',
+		never: (name: string) => `${name} is not in the archive`,
+		neverHint: 'It was done before the team moved here, or the number is another one.',
 		log: (name: string) => `Took ${name} out of the archive`
 	},
 

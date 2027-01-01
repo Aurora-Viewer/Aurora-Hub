@@ -24,6 +24,7 @@ import type { Shows } from './releases.ts';
 import { writeInboxSearch, type InboxSearch, type Topic } from './requests.ts';
 import type { Role } from './roles.ts';
 import { writeTaskSearch, type TaskSearch } from './tasks.ts';
+import { writeArchiveSearch, type ArchiveSearch } from './archive.ts';
 
 /** The address of a list, with what is searched in it. */
 export function boardAddress(board: Board, search: Partial<BoardSearch>): ResolvedPathname {
@@ -250,6 +251,15 @@ export function epicAddress(
 	const text = params.toString();
 	return resolve(`tasks/epics/${String(id)}${text && (`?${text}` as const)}`);
 }
+
+/** The old task list, with what is searched in it. */
+export function archiveAddress(search: Partial<ArchiveSearch> = {}): ResolvedPathname {
+	const text = writeArchiveSearch(search);
+	return resolve(text ? `/tasks/archive?${text}` : '/tasks/archive');
+}
+
+export const entryAddress = (number: number): ResolvedPathname =>
+	resolve(`tasks/archive/${String(number)}`);
 
 /** The tests, open or closed. Whoever removed one can put it back from there. */
 export function testsAddress({

@@ -1,0 +1,165 @@
+import { expect, test, type Page } from '@playwright/test';
+import { another, isPhone, isReadable, nameFor, open, signIn } from './open.ts';
+
+// The archive of the old tasks: src/lib/server/db/made-up-archive.ts has those of these tests. Each test
+// takes out entries of its own, one on a computer and another on a phone.
+
+const main = (page: Page) => page.getByRole('main');
+const line = (page: Page, number: number) =>
+	main(page)
+		.getByRole('article')
+		.filter({ hasText: `AV-${String(number)}` });
+const said = (page: Page) => main(page).getByRole('status');
+const undo = (page: Page) => main(page).getByRole('button', { name: 'Undo' });
+const search = (page: Page) => main(page).getByRole('searchbox', { name: 'Search the archive' });
+
+test('a developer finds an entry, takes it out and puts it back', async ({ page }) => {
+	const number = isPhone(page) ? 80_004 : 80_005;
+	const name = `AV-${String(number)}`;
+	await signIn(page, nameFor(page, 'developer.finds'));
+	await open(page, '/tasks');
+	await main(page).getByRole('link', { name: 'Archive' }).click();
+	await expect(main(page).getByText(/^\d+ left$/)).toBeVisible();
+	await isReadable(page, 'the archive');
+	await search(page).fill(name.toLowerCase());
+	await expect(main(page).getByRole('article')).toHaveCount(1);
+	await expect(main(page).getByText('1 found')).toBeVisible();
+	await expect(page).toHaveURL(new RegExp(`q=av-${String(number)}`));
+
+	await line(page, number).getByRole('button', { name: 'It’s done' }).click();
+	await expect(said(page)).toContainText(`${name} is out of the archive.`);
+	await expect(line(page, number)).toHaveCount(0);
+	// It is said once: not in the list of what left before.
+	await expect(undo(page)).toHaveCount(1);
+	await expect(undo(page)).toBeFocused();
+	await undo(page).click();
+	await expect(said(page)).toContainText(`${name} is back in the archive.`);
+	await expect(line(page, number)).toHaveCount(1);
+});
+
+test('what left within the hour is on top, and its page says that it is done', async ({ page }) => {
+	const number = isPhone(page) ? 80_006 : 80_007;
+	const name = `AV-${String(number)}`;
+	await signIn(page, nameFor(page, 'developer.returns'));
+	await open(page, `/tasks/archive/${String(number)}`);
+	const title = (await main(page).getByRole('heading', { level: 1 }).textContent()) ?? '';
+	await isReadable(page, 'an entry of the archive');
+	await main(page).getByRole('button', { name: 'It’s done' }).click();
+	await expect(main(page).getByRole('heading', { level: 1 })).toHaveText(`${name} is done`);
+	await expect(undo(page)).toBeFocused();
+	await isReadable(page, 'an entry that is done');
+
+	await main(page).getByRole('link', { name: 'Archive' }).click();
+	const top = main(page).getByRole('region', { name: 'Taken out in the last hour' });
+	await expect(top).toContainText(title);
+	await isReadable(page, 'the archive, with what just left');
+	await top.getByRole('button', { name: 'Undo' }).click();
+	await expect(said(page)).toContainText(`${name} is back in the archive.`);
+	await expect(top).toHaveCount(0);
+	await open(page, `/tasks/archive/${String(number)}`);
+	await expect(main(page).getByRole('heading', { level: 1 })).toHaveText(title);
+});
+
+test('the second one who says that it is done is told', async ({ page, browser }) => {
+	const number = isPhone(page) ? 80_008 : 80_009;
+	await signIn(page, nameFor(page, 'developer.slow'));
+	await open(page, `/tasks/archive?q=${String(number)}`);
+	const quick = await another(browser, page, 'developer.quick');
+	await open(quick, `/tasks/archive?q=${String(number)}`);
+	await line(quick, number).getByRole('button', { name: 'It’s done' }).click();
+	await expect(said(quick)).toContainText('is out of the archive.');
+	await line(page, number).getByRole('button', { name: 'It’s done' }).click();
+	await expect(main(page).getByRole('alert')).toContainText('Someone already took it out.');
+	await expect(line(page, number)).toHaveCount(0);
+	// It is not theirs to put back.
+	await open(page, `/tasks/archive/${String(number)}`);
+	await expect(main(page).getByRole('heading', { level: 1 })).toHaveText(
+		`AV-${String(number)} is done`
+	);
+	await expect(undo(page)).toHaveCount(0);
+});
+
+test('the menu shows a column, a label or an epic, and the address keeps it', async ({ page }) => {
+	await signIn(page, nameFor(page, 'developer.sorts'));
+	await open(page, '/tasks/archive');
+	const menu = main(page).getByRole('combobox', { name: 'Show' });
+	await menu.selectOption('epic:Photos worth sharing');
+	await expect(main(page).getByRole('article')).toHaveCount(2);
+	await expect(page).toHaveURL(/only=epic/);
+	await open(page, page.url());
+	await expect(menu).toHaveValue('epic:Photos worth sharing');
+	await menu.selectOption('label:docs');
+	await expect(line(page, 80_003)).toHaveCount(1);
+	await search(page).fill('zeppelin');
+	await expect(main(page)).toContainText('No task found');
+	await isReadable(page, 'an archive where nothing was found');
+	await main(page).getByRole('link', { name: 'Show all tasks' }).click();
+	await expect(main(page).getByRole('article')).toHaveCount(20);
+	await main(page).getByRole('link', { name: 'Show more' }).click();
+	await expect.poll(() => main(page).getByRole('article').count()).toBeGreaterThan(20);
+});
+
+test('an entry says all that it had, and leads to those it is linked to', async ({ page }) => {
+	await signIn(page, nameFor(page, 'developer.reads'));
+	await open(page, '/tasks/archive/80001');
+	await expect(main(page)).toContainText('Faster arrivals');
+	await expect(main(page)).toContainText('Urgent');
+	await expect(main(page)).toContainText('Tried with 40 avatars around');
+	await expect(main(page)).toContainText('The team');
+	await expect(main(page)).toContainText('AV-79530, done');
+	await expect(main(page)).toContainText('write a new task that says AV-80001');
+	await isReadable(page, 'an entry with comments');
+	await main(page)
+		.getByRole('link', { name: /^AV-80002/ })
+		.click();
+	await expect(main(page).getByRole('heading', { level: 1 })).toContainText('Show how far');
+});
+
+test('a very long entry shows whole, as text', async ({ page }) => {
+	await signIn(page, nameFor(page, 'developer.patient'));
+	await open(page, '/tasks/archive/80003');
+	await expect(main(page)).toContainText('<script>alert(1)</script>');
+	await expect(main(page)).toContainText('Evening 120:');
+	await isReadable(page, 'a very long entry');
+});
+
+test('an entry that never came says so', async ({ page }) => {
+	await signIn(page, nameFor(page, 'developer.lost'));
+	expect((await page.goto('/tasks/archive/99999'))?.status()).toBe(200);
+	await expect(main(page)).toContainText('AV-99999 is not in the archive');
+	await isReadable(page, 'an entry that never came');
+});
+
+test('it works without JavaScript', async ({ page, browser }) => {
+	const number = isPhone(page) ? 80_010 : 80_011;
+	await signIn(page, nameFor(page, 'developer.plain'));
+	const plain = await browser.newContext({
+		storageState: await page.context().storageState(),
+		javaScriptEnabled: false,
+		viewport: page.viewportSize()
+	});
+	const without = await plain.newPage();
+	await without.goto(`/tasks/archive?q=${String(number)}`);
+	await line(without, number).getByRole('button', { name: 'It’s done' }).click();
+	await expect(said(without)).toContainText(`AV-${String(number)} is out of the archive.`);
+	await undo(without).click();
+	await expect(said(without)).toContainText('is back in the archive.');
+	await plain.close();
+});
+
+test('nobody else gets anything of it', async ({ page, browser }) => {
+	await open(page, '/tasks/archive');
+	await expect(page).toHaveURL('/sign-in?to=%2Ftasks%2Farchive');
+	await signIn(page, nameFor(page, 'florist.archive'));
+	const moderator = await another(browser, page, 'moderator.archive');
+	const headers = { origin: new URL(page.url()).origin };
+	for (const someone of [page, moderator]) {
+		for (const address of ['/tasks/archive', '/tasks/archive/80001', '/tasks/archive/99999'])
+			expect((await someone.request.get(address)).status(), address).toBe(403);
+		for (const where of ['/tasks/archive?/done', '/tasks/archive/80001?/done'])
+			expect(
+				(await someone.request.post(where, { form: { entry: '80001' }, headers })).status(),
+				where
+			).toBe(403);
+	}
+});

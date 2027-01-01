@@ -5,6 +5,7 @@ import { mergePosts } from '../moderation.ts';
 import { addPost } from '../posting.ts';
 import { wordsToKeep } from '../words.ts';
 import type { Database } from './index.ts';
+import { addMadeUpArchive } from './made-up-archive.ts';
 import { addMadeUpArticles } from './made-up-blog.ts';
 import { addMadeUpTasks } from './made-up-tasks.ts';
 import { fillWithMadeUpCrashes } from './made-up-crashes.ts';
@@ -30,10 +31,10 @@ import {
 // nothing was really reported: never copy a real post, name or place into this file.
 
 /**
- * Change it with what is below, and in made-up-tasks.ts, made-up-tests.ts, made-up-crashes.ts and
- * made-up-blog.ts: a PC and the test site then get the new posts for the old ones.
+ * Change it with what is below, and in made-up-tasks.ts, made-up-archive.ts, made-up-tests.ts,
+ * made-up-crashes.ts and made-up-blog.ts: a PC and the test site then get the new posts for the old ones.
  */
-const EDITION = '12';
+const EDITION = '13';
 
 interface MadeUpPost {
 	kind: Kind;
@@ -717,6 +718,7 @@ export async function fillWithMadeUpPosts(db: Database): Promise<void> {
 		}
 
 		await addMadeUpTasks(step, team?.id ?? '', now);
+		await addMadeUpArchive(step, now);
 
 		const [newcomer] = await step
 			.insert(person)

@@ -762,6 +762,33 @@ export const fr: Messages = {
 
 	/** What was left to do in It's a Plan: src/routes/tasks/archive. */
 	archive: {
+		title: 'Archives',
+		search: 'Chercher dans les archives',
+		example: 'Des mots, ou AV-5690',
+		all: 'Tout',
+		left: (count) =>
+			count < 2 ? `${number.format(count)} restante` : `${number.format(count)} restantes`,
+		found: (count) =>
+			count < 2 ? `${number.format(count)} trouvée` : `${number.format(count)} trouvées`,
+		empty: 'Il ne reste rien ici',
+		emptyHint: 'Ce qui était à faire sur It’s a Plan est fait, ou n’est pas encore venu.',
+		done: 'C’est fait',
+		did: {
+			out: (name) => `${name} n’est plus dans les archives.`,
+			back: (name) => `${name} est de retour dans les archives.`
+		},
+		already: 'Quelqu’un l’a déjà retirée.',
+		lately: 'Retirées depuis moins d’une heure',
+		written: (ago) => `écrite ${ago}`,
+		links: 'Liée à',
+		over: (name) => `${name}, faite`,
+		readOnly: (name) =>
+			`Rien ne change dans les archives. Pour y travailler, écrivez une nouvelle tâche qui cite ${name}.`,
+		isDone: (name) => `${name} est faite`,
+		leftAt: (ago) => `Elle a quitté les archives ${ago}.`,
+		canUndo: 'Vous pouvez la remettre pendant une heure.',
+		never: (name) => `${name} n’est pas dans les archives`,
+		neverHint: 'Elle était faite avant que l’équipe arrive ici, ou ce n’est pas le bon numéro.',
 		log: (name) => `A retiré ${name} des archives`
 	},
 

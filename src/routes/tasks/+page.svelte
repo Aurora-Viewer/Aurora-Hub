@@ -1,6 +1,4 @@
 <script lang="ts">
-	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
-	import IconDone from '@tabler/icons-svelte/icons/circle-check';
 	import IconNothing from '@tabler/icons-svelte/icons/checkbox';
 	import { tick } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
@@ -11,6 +9,7 @@
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { BoardAnswer, Column, TaskRow } from '#lib/tasks.ts';
 	import type { PageProps } from './$types';
+	import DidLine from './DidLine.svelte';
 	import TaskCard from './TaskCard.svelte';
 	import TaskControls from './TaskControls.svelte';
 	import TeamTabs from './TeamTabs.svelte';
@@ -174,31 +173,22 @@
 	{/if}
 {/if}
 
-<!-- It stays in view: the task may be far down the page. -->
-<div class="did" class:empty={!said && !why}>
-	<div class="result" role="status">
-		{#if said}
-			<p><IconDone size={20} aria-hidden="true" />{said}</p>
-			{#if answer && 'done' in answer && answer.done === 'added'}
-				<a class="text-link" href={taskAddress(answer.task.id)}>{t.open}</a>
-			{:else if answer && 'done' in answer && answer.done === 'moved' && answer.task.step}
-				<form method="POST" action="?/undo" use:enhance={send}>
-					<input type="hidden" name="task" value={answer.task.id} />
-					<input type="hidden" name="step" value={answer.task.step} />
-					<button class="text-link undo">{i18n.t.teamHalf.undo}</button>
-				</form>
-			{:else if !answer && data.removed}
-				<form method="POST" action="?/putBack" use:enhance={send}>
-					<input type="hidden" name="task" value={data.removed.id} />
-					<button class="text-link undo">{i18n.t.teamHalf.undo}</button>
-				</form>
-			{/if}
-		{/if}
-	</div>
-	{#if why}
-		<p class="result wrong" role="alert"><IconAlert size={20} aria-hidden="true" />{why}</p>
+<DidLine {said} {why}>
+	{#if answer && 'done' in answer && answer.done === 'added'}
+		<a class="text-link" href={taskAddress(answer.task.id)}>{t.open}</a>
+	{:else if answer && 'done' in answer && answer.done === 'moved' && answer.task.step}
+		<form method="POST" action="?/undo" use:enhance={send}>
+			<input type="hidden" name="task" value={answer.task.id} />
+			<input type="hidden" name="step" value={answer.task.step} />
+			<button class="text-link undo">{i18n.t.teamHalf.undo}</button>
+		</form>
+	{:else if !answer && data.removed}
+		<form method="POST" action="?/putBack" use:enhance={send}>
+			<input type="hidden" name="task" value={data.removed.id} />
+			<button class="text-link undo">{i18n.t.teamHalf.undo}</button>
+		</form>
 	{/if}
-</div>
+</DidLine>
 
 <style>
 	h2 {
@@ -284,26 +274,6 @@
 
 	.more {
 		margin-top: 24px;
-	}
-
-	.did {
-		position: sticky;
-		bottom: 16px;
-		z-index: 1;
-		width: fit-content;
-		max-width: 100%;
-		margin-top: 24px;
-		padding: 4px 16px;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-card);
-		background: var(--surface);
-	}
-
-	/* What reads it out has to be there before the words. */
-	.did.empty {
-		position: absolute;
-		border: 0;
-		background: transparent;
 	}
 
 	@media (max-width: 1100px) {
