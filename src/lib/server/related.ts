@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { readTaskNumber } from '../address.ts';
-import { LISTED, MOST_RELATED, type TaskRow } from '../tasks.ts';
+import { LISTED, MOST_RELATED, type NotRelated, type TaskRow } from '../tasks.ts';
 import { contains, searchWords } from './board.ts';
 import type { Database } from './db/index.ts';
 import { task, taskLink } from './db/schema.ts';
@@ -58,11 +58,7 @@ export async function readRelatedNumbers(
 	return related;
 }
 
-/** "many": one of them would have too many. Then, as when one is gone, nothing at all changes. */
-export type Relating = 'done' | 'gone' | 'itself' | 'many';
-type NotRelated = Exclude<Relating, 'done'>;
-
-/** Takes back what was changed before it. */
+/** Takes back what was changed before it: when one cannot be related, nothing at all changes. */
 class GoesBack extends Error {
 	readonly why: NotRelated;
 	constructor(why: NotRelated) {
@@ -128,7 +124,7 @@ export async function relateTasks(
 	db: Database,
 	id: number,
 	{ add = [], remove = [] }: { add?: number[] | undefined; remove?: number[] | undefined }
-): Promise<Relating> {
+): Promise<'done' | NotRelated> {
 	if (add.includes(id)) return 'itself';
 	return allOrNothing(db, async (step) => {
 		await relate(step, id, add, remove);

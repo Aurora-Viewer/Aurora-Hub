@@ -613,6 +613,14 @@ instead (7.3).
 - **A name after "@"** in a comment tells that person (section 10) and is in bold. Only who manages tasks
   can be told, because nobody else can open the page: another name stays plain text. A name that is added
   when the comment is changed counts as there from the start: who read the task since hears nothing.
+- **Related tasks**: a task can go with others, for what is left of it or what someone has to check. There
+  is one kind of link, without a direction: it shows on both, what is left first, in the order of the
+  list, and what is over under it. What blocks or repeats another task is said in a comment. Whoever
+  manages tasks relates them, 100 to a task at most.
+  - One field finds a task by its number, its address or words of its title, or writes a new one on the
+    spot, in the backlog or in Grid check.
+  - A cross takes the link away from both. It has no Undo: relating them again is the same gesture. A link
+    does not say who made it, like a label. A removed task leaves the list, and comes back with its Undo.
 - Undo follows what is easy to do by mistake: moved, given, highlighted, removed.
 - When two people change the same thing at once, the second one is told. A text is never lost: theirs
   stays in the field, with the other one under it.

@@ -186,8 +186,10 @@ Ergonomics first, then looks: beautiful, clean, never busy. What each page does 
   is beside the search. "It's done" is a quiet button on the right, under the text on a phone; what left
   within the hour is one line each on top, with Undo. Its page is a card of text, with nothing to change.
 - **A task**: a decision card. The text is on the left. On the right, its few facts, each a word and
-  the menu that changes it, then the labels, then the quiet actions. Comments and the history are
-  under it, on the page background.
+  the menu that changes it, then the labels, then the quiet actions. Under the text, after a `divider`
+  line, the tasks it goes with: rows like those of an epic, "2 left of 5" across from the title, what is
+  over behind one line that opens, then one field that finds a task or writes a new one. On a phone they
+  come after the facts. Comments and the history are under the card, on the page background.
 - **Test bench**: rows, those that wait for one first, with their day on the right; the others have
   their counts there, each with its icon, and "failed" in `danger`. What is closed is behind a quiet
   link at the end.

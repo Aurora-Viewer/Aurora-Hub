@@ -1,6 +1,6 @@
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { readPostNumber, readTitle } from '#lib/address.ts';
-import { LONGEST_BODY, readTyped } from '#lib/board.ts';
+import { LONGEST_BODY, LONGEST_TITLE, readTyped } from '#lib/board.ts';
 import { typed } from '#lib/form.ts';
 import { readSentences } from '#lib/progress.ts';
 import { readComment } from '#lib/server/comments.ts';
@@ -16,6 +16,7 @@ import { allowed } from '#lib/server/guard.ts';
 import { readLabels } from '#lib/server/labels.ts';
 import { HourlyLimit } from '#lib/server/limit.ts';
 import { readPictures } from '#lib/server/pictures.ts';
+import { addRelated, findToRelate, readRelated, relateTasks } from '#lib/server/related.ts';
 import {
 	addTaskComment,
 	editTask,
@@ -31,7 +32,14 @@ import {
 	undoMove
 } from '#lib/server/tasks.ts';
 import { readTestsFor } from '#lib/server/tests.ts';
-import { isTaskOver, readColumn, readPriority, type TaskDid } from '#lib/tasks.ts';
+import {
+	isTaskOver,
+	readColumn,
+	readPriority,
+	STARTS,
+	type NotRelated,
+	type TaskDid
+} from '#lib/tasks.ts';
 import type { Actions, PageServerLoad, PageServerLoadEvent } from './$types';
 
 type Event = RequestEvent<PageServerLoadEvent['params']>;
@@ -44,8 +52,11 @@ export const load: PageServerLoad = async (event) => {
 	// Before anything is read: what comes meanwhile is still news.
 	const now = new Date();
 	const db = await database();
-	const [task, labels, epics, tests] = await Promise.all([
+	const find = readTyped(event.url.searchParams.get('find') ?? '').slice(0, LONGEST_TITLE);
+	const [task, related, found, labels, epics, tests] = await Promise.all([
 		readTask(db, event.params.id, person, now),
+		readRelated(db, event.params.id),
+		find ? findToRelate(db, event.params.id, find) : undefined,
 		readLabels(db),
 		readEpicNames(db),
 		readTestsFor(db, person, { task: event.params.id })
@@ -53,7 +64,7 @@ export const load: PageServerLoad = async (event) => {
 	if (!task) error(404, 'No such task');
 	const isOpen = !isTaskOver(task.column);
 	const github = await readOnGitHub(db, { task: task.id }, person, isOpen, now);
-	return { task, labels, epics, tests, github, now };
+	return { task, related, find, found, labels, epics, tests, github, now };
 };
 
 const did = (done: TaskDid) => ({ done });
@@ -83,6 +94,9 @@ async function answer(db: Database, done: Given, what: TaskDid) {
 	if (done === 'changed') return fail(409, { team: 'changed' as const });
 	error(done === 'gone' ? 404 : 403, 'Not possible');
 }
+
+const notRelated = (related: NotRelated | 'title') =>
+	fail({ gone: 404, itself: 400, many: 409, title: 400 }[related], { related });
 
 const late = () => fail(409, { team: 'late' as const });
 const gone = (comment: number) => fail(404, { comment, why: 'gone' as const });
@@ -172,6 +186,25 @@ export const actions: Actions = {
 		if (text && !to) return fail(400, { team: 'number' as const });
 		const done = await linkTask(db, id, { from, to });
 		return done === 'gone' ? fail(404, { team: 'number' as const }) : answer(db, done, 'saved');
+	},
+
+	/** Another task goes with it, or not any more. */
+	relate: async (event) => {
+		const { db, id, form } = await asked(event);
+		const other = [readId(form, 'task')];
+		const wanted = typed(form, 'wanted') === 'yes';
+		const done = await relateTasks(db, id, wanted ? { add: other } : { remove: other });
+		return done === 'done' ? did('related') : notRelated(done);
+	},
+
+	/** A new task that goes with it. */
+	addRelated: async (event) => {
+		const { person, db, id, form } = await asked(event);
+		const title = readTitle(typed(form, 'title'));
+		const column = STARTS.find((one) => one === typed(form, 'column'));
+		if (!title) return notRelated('title');
+		const made = await addRelated(db, person, title, { column, to: [id] });
+		return typeof made === 'number' ? did('related') : notRelated(made);
 	},
 
 	/** It gets its issue on GitHub. */

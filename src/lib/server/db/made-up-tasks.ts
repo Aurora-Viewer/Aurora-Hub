@@ -9,6 +9,7 @@ import {
 	task,
 	taskComment,
 	taskLabel,
+	taskLink,
 	taskStep,
 	work
 } from './schema.ts';
@@ -29,6 +30,8 @@ interface MadeUpTask {
 	post?: string;
 	epic?: string;
 	said?: string[];
+	/** The titles of the tasks it goes with, written before it. */
+	related?: string[];
 }
 
 const SHADOWS = 'Shadows that hold everywhere';
@@ -124,6 +127,10 @@ const TASKS: MadeUpTask[] = [
 		said: [
 			'The part of the world behind the camera is thrown away too early.',
 			'Keeping it for three more frames is enough. Trying that now.'
+		],
+		related: [
+			'Shadows of trees blink when the wind blows',
+			'Draw far shadows only every second frame'
 		]
 	},
 	{
@@ -183,6 +190,7 @@ export async function addMadeUpTasks(step: Database, by: string, now: number): P
 		await step.insert(epicItem).values(titles.map((one) => ({ epicId, postId: postOf(one) })));
 	}
 
+	const numbers = new Map<string, number>();
 	for (const [index, made] of TASKS.entries()) {
 		const age = (TASKS.length - index) * 30;
 		const { title, body, column, priority } = made;
@@ -192,6 +200,9 @@ export async function addMadeUpTasks(step: Database, by: string, now: number): P
 			.values({ ...values, createdAt: at(age) })
 			.returning({ id: task.id });
 		const taskId = added?.id ?? 0;
+		numbers.set(title, taskId);
+		for (const other of made.related ?? [])
+			await step.insert(taskLink).values({ oneId: numbers.get(other) ?? 0, otherId: taskId });
 		const way = WAYS[column];
 		await step.insert(taskStep).values(
 			way.map((one, turn) => ({

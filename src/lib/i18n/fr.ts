@@ -563,6 +563,18 @@ export const fr: Messages = {
 			remove: 'Ne plus lier'
 		},
 		remove: 'Supprimer cette tâche',
+		related: {
+			title: 'Tâches liées',
+			left: (left, all) => `${plural(left, 'restante', 'restantes')} sur ${number.format(all)}`,
+			over: (count) => plural(count, 'terminée ou annulée', 'terminées ou annulées'),
+			find: 'Lier une tâche',
+			findHint: 'Son numéro, son adresse, quelques mots, ou le titre d’une nouvelle.',
+			relate: 'Lier',
+			relateThis: (title) => `Lier «\u00a0${title}\u00a0»`,
+			add: (column) => `Ajouter à «\u00a0${column}\u00a0»`,
+			remove: (title) => `Ne plus lier «\u00a0${title}\u00a0»`,
+			many: 'Une tâche a 100 tâches liées au maximum.'
+		},
 		said: 'Commentaires',
 		sayExample: 'ex. Vérifié sur deux régions, ça tient.',
 		sayHint: 'Écrivez @ et un nom d’utilisateur pour prévenir quelqu’un qui gère les tâches.',

@@ -1,5 +1,15 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { another, isPhone, isReadable, nameFor, open, signIn, team, write } from './open.ts';
+import {
+	another,
+	isPhone,
+	isReadable,
+	lookForNews,
+	nameFor,
+	open,
+	signIn,
+	team,
+	write
+} from './open.ts';
 
 // The tasks of the team and their epics. Each test writes its own, and finds them by their words.
 
@@ -8,9 +18,13 @@ const card = (page: Page, title: string) => main(page).getByRole('article', { na
 const column = (page: Page, name: string) =>
 	main(page).getByRole('region', { name: new RegExp(`^${name}`) });
 const said = (page: Page) => main(page).getByRole('status');
+/** What was done on the page of a task, beside its text. */
+const did = (page: Page) => main(page).locator('.side').getByRole('status');
 const undo = (page: Page) => main(page).getByRole('button', { name: 'Undo' });
 const bell = (page: Page) => page.getByRole('button', { name: /^Notifications/ });
 const menu = (page: Page, name: string) => main(page).getByRole('combobox', { name });
+const related = (page: Page) => main(page).getByRole('region', { name: 'Related tasks' });
+const relate = (page: Page) => related(page).getByRole('searchbox', { name: 'Relate a task' });
 /** What a name is in the menu, whatever they hold. */
 const choose = async (list: Locator, name: string) =>
 	list.selectOption(await list.locator('option').filter({ hasText: name }).getAttribute('value'));
@@ -127,7 +141,7 @@ test('everything about a task is changed on its page', async ({ page, browser })
 	await expect(page).toHaveURL(address);
 
 	await menu(page, 'Column').selectOption('Grid check');
-	await expect(said(page).first()).toContainText('It’s now in “Grid check”.');
+	await expect(did(page)).toContainText('It’s now in “Grid check”.');
 	await undo(page).click();
 	await expect(menu(page, 'Column')).toHaveValue('backlog');
 	await menu(page, 'Column').selectOption('To do');
@@ -139,7 +153,7 @@ test('everything about a task is changed on its page', async ({ page, browser })
 	const manager = await another(browser, page, 'manager.page');
 	await open(manager, address);
 	await menu(manager, 'Priority').selectOption('High');
-	await expect(said(manager).first()).toContainText('Saved.');
+	await expect(did(manager)).toContainText('Saved.');
 
 	// The problem it is for, by its address.
 	await main(page).getByRole('link', { name: 'Link a problem or an idea' }).click();
@@ -198,7 +212,7 @@ test('two people at once lose nothing', async ({ page, browser }) => {
 
 	await open(other, address);
 	await menu(page, 'Column').selectOption('To do');
-	await expect(said(page).first()).toContainText('It’s now in “To do”.');
+	await expect(did(page)).toContainText('It’s now in “To do”.');
 	await menu(other, 'Column').selectOption('Done');
 	await expect(main(other).getByRole('alert')).toContainText('Someone else just changed this.');
 	await expect(menu(other, 'Column')).toHaveValue('todo');
@@ -211,7 +225,7 @@ test('a project manager gives a task, and the developer hears of it', async ({ p
 	await signIn(page, nameFor(page, 'manager.gives'));
 	const address = await addTask(page, title);
 	await choose(menu(page, 'Who does it'), name);
-	await expect(said(page).first()).toContainText(`Assigned to ${name}.`);
+	await expect(did(page)).toContainText(`Assigned to ${name}.`);
 	await main(page).getByRole('link', { name: 'Highlight' }).click();
 	await main(page)
 		.getByRole('textbox', { name: /Why does it matter/ })
@@ -266,6 +280,74 @@ test('a name in a comment tells them', async ({ page, browser }) => {
 	await expect(bell(developer)).toHaveAccessibleName('Notifications');
 });
 
+test('tasks are related, found or written on the spot', async ({ page }) => {
+	const [first, second, check] = isPhone(page)
+		? ['Mend the copper kettle', 'Polish the copper spoons', 'Listen to the copper bell']
+		: ['Mend the amber window', 'Polish the amber beads', 'Look through the amber glass'];
+	await signIn(page, nameFor(page, 'developer.relates'));
+	const other = await addTask(page, second);
+	const address = await addTask(page, first);
+	await expect(related(page)).not.toContainText('left of');
+
+	await relate(page).fill(second.slice(0, -2));
+	await isReadable(page, 'looking for a related task');
+	await related(page)
+		.getByRole('button', { name: `Relate “${second}”` })
+		.click();
+	await expect(related(page)).toContainText('1 left of 1');
+	await expect(related(page).getByRole('link', { name: second })).toBeVisible();
+	await expect(relate(page)).toBeFocused();
+
+	// What nobody wrote yet is added on the spot, and the field is ready for the next one.
+	await relate(page).fill(check);
+	await related(page).getByRole('button', { name: 'Add to “Grid check”' }).click();
+	await expect(related(page)).toContainText('2 left of 2');
+	await expect(related(page).getByRole('listitem').filter({ hasText: check })).toContainText(
+		'Grid check'
+	);
+	await expect(relate(page)).toHaveValue('');
+	await expect(relate(page)).toBeFocused();
+	await expect(page).toHaveURL(address);
+	await isReadable(page, 'a task with related ones');
+
+	// It shows on the other side too, and what is over is folded.
+	await related(page).getByRole('link', { name: check }).click();
+	await expect(main(page).getByRole('heading', { level: 1, name: check })).toBeVisible();
+	await expect(related(page).getByRole('link', { name: first })).toBeVisible();
+	await menu(page, 'Column').selectOption('Done');
+	await expect(did(page)).toContainText('It’s now in “Done”.');
+	await related(page).getByRole('link', { name: first }).click();
+	await expect(related(page)).toContainText('1 left of 2');
+	await expect(related(page).getByRole('link', { name: check })).toBeHidden();
+	await related(page).getByText('1 done or cancelled').click();
+	await expect(related(page).getByRole('link', { name: check })).toBeVisible();
+	await isReadable(page, 'a task with related ones that are over');
+
+	await related(page)
+		.getByRole('button', { name: `Unlink “${second}”` })
+		.click();
+	await expect(related(page)).toContainText('0 left of 1');
+	await open(page, other);
+	await expect(related(page).getByRole('link')).toHaveCount(0);
+
+	// A number is not the title of a new one.
+	await relate(page).fill('999999');
+	await expect(related(page)).toContainText('No task found');
+	await expect(related(page).getByRole('button')).toHaveCount(0);
+	await relate(page).fill(`#${address.split('/').at(-1) ?? ''}`);
+	await expect(related(page).getByRole('button', { name: `Relate “${first}”` })).toBeVisible();
+});
+
+test('what is typed to relate a task stays when news comes', async ({ page }) => {
+	await signIn(page, nameFor(page, 'developer.slow'));
+	await addTask(page, isPhone(page) ? 'Air the moon curtains' : 'Dust the moon shelves');
+	await relate(page).pressSequentially('half a wo');
+	await lookForNews(page);
+	await lookForNews(page);
+	await expect(relate(page)).toHaveValue('half a wo');
+	await expect(relate(page)).toBeFocused();
+});
+
 test('tasks work without JavaScript too', async ({ page, browser }) => {
 	const title = isPhone(page) ? 'Sort the lost buttons' : 'Weigh the evening fog';
 	const plain = await another(browser, page, 'developer.plain', false);
@@ -288,6 +370,21 @@ test('tasks work without JavaScript too', async ({ page, browser }) => {
 	await main(plain).getByRole('textbox', { name: 'Title' }).fill(`${title} twice`);
 	await main(plain).getByRole('button', { name: 'Save' }).first().click();
 	await expect(main(plain).getByRole('heading', { level: 1 })).toHaveText(`${title} twice`);
+	await relate(plain).fill(`${title} once`);
+	await relate(plain).press('Enter');
+	await related(plain).getByRole('button', { name: 'Add to “Backlog”' }).click();
+	await expect(related(plain)).toContainText('1 left of 1');
+	await related(plain)
+		.getByRole('button', { name: `Unlink “${title} once”` })
+		.click();
+	await expect(related(plain).getByRole('link')).toHaveCount(0);
+	await relate(plain).fill(`${title} once`);
+	await relate(plain).press('Enter');
+	await related(plain)
+		.getByRole('button', { name: `Relate “${title} once”` })
+		.click();
+	await expect(related(plain)).toContainText('1 left of 1');
+
 	await main(plain).getByRole('button', { name: 'Remove this task' }).click();
 	await expect(said(plain)).toContainText('is removed.');
 	await undo(plain).click();
@@ -336,9 +433,9 @@ test('an epic groups tasks, problems and ideas', async ({ page, browser }) => {
 	// From the page of a task too, and it counts what is done.
 	await open(page, task);
 	await menu(page, 'Epic').selectOption(epic);
-	await expect(said(page).first()).toContainText('Saved.');
+	await expect(did(page)).toContainText('Saved.');
 	await menu(page, 'Column').selectOption('Done');
-	await expect(said(page).first()).toContainText('It’s now in “Done”.');
+	await expect(did(page)).toContainText('It’s now in “Done”.');
 
 	// Developers read it.
 	const developer = await another(browser, page, 'developer.epic');
@@ -399,6 +496,8 @@ test('nobody else gets anything of them', async ({ page, browser }) => {
 		['/tasks?/add', { title: 'Mine!' }],
 		[`${task}?/move`, { from: 'backlog', to: 'done' }],
 		[`${task}?/comment`, { text: 'Hello?' }],
+		[`${task}?/relate`, { task: '1', wanted: 'yes' }],
+		[`${task}?/addRelated`, { title: 'Mine!', column: 'backlog' }],
 		['/tasks/epics?/add', { title: 'Mine!' }]
 	] as const)
 		expect((await page.request.post(where, { form, headers })).status(), where).toBe(403);

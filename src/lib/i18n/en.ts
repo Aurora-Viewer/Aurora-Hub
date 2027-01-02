@@ -598,6 +598,19 @@ export const en = {
 			remove: 'Unlink it'
 		},
 		remove: 'Remove this task',
+		/** The tasks it goes with. */
+		related: {
+			title: 'Related tasks',
+			left: (left: number, all: number) => `${number.format(left)} left of ${number.format(all)}`,
+			over: (count: number) => `${number.format(count)} done or cancelled`,
+			find: 'Relate a task',
+			findHint: 'Its number, its address, some words, or the title of a new one.',
+			relate: 'Relate',
+			relateThis: (title: string) => `Relate “${title}”`,
+			add: (column: string) => `Add to “${column}”`,
+			remove: (title: string) => `Unlink “${title}”`,
+			many: 'A task has 100 related tasks at most.'
+		},
 		said: 'Comments',
 		sayExample: 'e.g. Checked on two regions, it holds.',
 		sayHint: 'Write @ and a username to tell someone who manages tasks.',

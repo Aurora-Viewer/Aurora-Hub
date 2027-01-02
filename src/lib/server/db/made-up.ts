@@ -34,7 +34,7 @@ import {
  * Change it with what is below, and in made-up-tasks.ts, made-up-archive.ts, made-up-tests.ts,
  * made-up-crashes.ts and made-up-blog.ts: a PC and the test site then get the new posts for the old ones.
  */
-const EDITION = '13';
+const EDITION = '14';
 
 interface MadeUpPost {
 	kind: Kind;

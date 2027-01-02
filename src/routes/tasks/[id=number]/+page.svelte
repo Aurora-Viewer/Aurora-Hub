@@ -15,6 +15,7 @@
 	import { readHere } from '#lib/read-here.svelte.ts';
 	import { isTaskOver, type TaskDid, type TaskEvent } from '#lib/tasks.ts';
 	import type { PageProps } from './$types';
+	import Related from './Related.svelte';
 	import TaskComment from './TaskComment.svelte';
 	import TaskSide from './TaskSide.svelte';
 	import TaskText from './TaskText.svelte';
@@ -122,6 +123,19 @@
 			/>
 		{/key}
 	{/if}
+	{#if ask !== 'edit'}
+		<div class="related">
+			{#key task.id}
+				<Related
+					task={task.id}
+					related={data.related}
+					find={data.find}
+					found={data.found}
+					refused={form?.related}
+				/>
+			{/key}
+		</div>
+	{/if}
 </article>
 
 <div class="under">
@@ -178,8 +192,8 @@
 	/* A decision card: what there is to do on the left, where it stands on the right. */
 	.card {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) 320px;
-		gap: 40px;
+		grid-template: auto 1fr / minmax(0, 1fr) 320px;
+		gap: 24px 40px;
 		margin-top: 16px;
 		padding: 32px;
 		border-radius: var(--radius-card);
@@ -188,6 +202,16 @@
 
 	.highlight {
 		box-shadow: inset 0 0 0 2px var(--highlight);
+	}
+
+	/* Beside the text and what goes with the task, however long they are. */
+	.card > :global(.side) {
+		grid-area: 1 / 2 / 3;
+	}
+
+	.related {
+		min-width: 0;
+		grid-area: 2 / 1;
 	}
 
 	.text {
@@ -309,11 +333,17 @@
 	@media (max-width: 1000px) {
 		.card,
 		.under {
-			grid-template-columns: minmax(0, 1fr);
+			grid-template: none / minmax(0, 1fr);
 		}
 
 		.card {
 			gap: 28px;
+		}
+
+		/* Where the task is comes before the tasks it goes with: there can be many. */
+		.card > :global(.side),
+		.related {
+			grid-area: auto;
 		}
 	}
 

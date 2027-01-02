@@ -10,6 +10,7 @@
 	import IconHighlight from '@tabler/icons-svelte/icons/highlight';
 	import IconOut from '@tabler/icons-svelte/icons/x';
 	import { epicAddress, epicsAddress, readTaskAsk } from '#lib/address.ts';
+	import WorkThing from '#lib/components/WorkThing.svelte';
 	import type { Subject } from '#lib/github.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import { notOnGitHub } from '#lib/i18n/not-on-github.ts';
@@ -17,7 +18,6 @@
 	import type { PageProps } from './$types';
 	import EpicSide from './EpicSide.svelte';
 	import EpicText from './EpicText.svelte';
-	import EpicThing from './EpicThing.svelte';
 	import FindForEpic from './FindForEpic.svelte';
 
 	let { data, form }: PageProps = $props();
@@ -201,7 +201,7 @@
 					<ul>
 						{#each items as item (`${item.of}-${String(item.id)}`)}
 							<li>
-								<EpicThing {item}>
+								<WorkThing {item}>
 									{#if data.changes}
 										<form method="POST" action="?/takeOut" use:enhance={send}>
 											<input type="hidden" name={item.of} value={item.id} />
@@ -214,7 +214,7 @@
 											</button>
 										</form>
 									{/if}
-								</EpicThing>
+								</WorkThing>
 							</li>
 						{/each}
 					</ul>
