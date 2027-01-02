@@ -25,6 +25,8 @@ export interface Tool<All extends Takes = Takes> {
 	takes: All;
 	/** It changes something: only a token that can write does it. */
 	writes?: true;
+	/** What it does takes something away: an agent asks its owner first, when it is set so. */
+	removes?: true;
 	/** The right its owner needs besides. Without one, everyone signed in can use it. */
 	right?: Right;
 	run: (desk: Desk, taken: Taken<All>) => Promise<object>;

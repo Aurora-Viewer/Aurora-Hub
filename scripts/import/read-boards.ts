@@ -5,6 +5,7 @@ import { promisify } from 'node:util';
 import sharp from 'sharp';
 import type { Status } from '../../src/lib/board.ts';
 import type { Brought, BroughtArticle, BroughtComment, BroughtPost } from '../../src/lib/import.ts';
+import { again, each } from '../../src/lib/server/import/asking.ts';
 import {
 	readArticleText,
 	readIssue,
@@ -45,33 +46,6 @@ await mkdir(pictures, { recursive: true });
 const run = promisify(execFile);
 const notes: string[] = [];
 const note = (text: string) => void notes.push(text);
-
-/** A few at a time: these boards have other people to answer. */
-async function each<Item, Read>(
-	items: Item[],
-	read: (item: Item) => Promise<Read>,
-	most = 6
-): Promise<Read[]> {
-	const done: Read[] = [];
-	const left = items.entries();
-	await Promise.all(
-		Array.from({ length: most }, async () => {
-			for (const [turn, item] of left) done[turn] = await read(item);
-		})
-	);
-	return done;
-}
-
-async function again<Read>(ask: () => Promise<Read>): Promise<Read> {
-	for (let turn = 1; ; turn++) {
-		try {
-			return await ask();
-		} catch (reason) {
-			if (turn === 4) throw reason;
-			await new Promise((over) => setTimeout(over, turn * 2000));
-		}
-	}
-}
 
 /* The pictures. */
 

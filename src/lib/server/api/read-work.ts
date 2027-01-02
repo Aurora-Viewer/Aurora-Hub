@@ -1,16 +1,17 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import { LONGEST_SEARCH } from '../../board.ts';
 import { callCrash, type CrashRow } from '../../crashes.ts';
 import { en } from '../../i18n/en.ts';
 import { can } from '../../roles.ts';
-import { COLUMNS } from '../../tasks.ts';
+import { COLUMNS, type TaskRow } from '../../tasks.ts';
 import type { WorkRow } from '../../work.ts';
 import { readCrashes } from '../crashes/groups.ts';
-import { taskComment, testAnswer } from '../db/schema.ts';
+import type { Database } from '../db/index.ts';
+import { task, taskComment, testAnswer } from '../db/schema.ts';
 import { readEpic, readEpics } from '../epics.ts';
 import { readIssue } from '../github/issues.ts';
 import { readLabels } from '../labels.ts';
-import { readTask, readTaskList } from '../tasks.ts';
+import { readTask, readTaskList, readTaskPart } from '../tasks.ts';
 import { readClosedTests, readTest, readTests, readTestsFor } from '../tests.ts';
 import { readMyWork } from '../work.ts';
 import { Refused } from './refused.ts';
@@ -24,6 +25,7 @@ import {
 	taskAt,
 	testAt
 } from './shapes.ts';
+import { GO_THROUGH, MOST_AT_ONCE } from './takes.ts';
 import { tool, type Desk } from './tool.ts';
 
 // What an agent reads of the team's work. Everyone signed in reads the tasks, the epics and the groups
@@ -65,11 +67,22 @@ const myWork = tool({
 	}
 });
 
+/** What the team typed in these tasks, by their numbers. */
+async function readTexts(db: Database, tasks: TaskRow[]): Promise<Map<number, string>> {
+	if (tasks.length === 0) return new Map();
+	const ids = tasks.map(({ id }) => id);
+	const found = await db
+		.select({ id: task.id, body: task.body })
+		.from(task)
+		.where(inArray(task.id, ids));
+	return new Map(found.map(({ id, body }) => [id, body]));
+}
+
 const listTasks = tool({
 	name: 'list_tasks',
 	title: 'List the tasks of the team',
 	about:
-		"The team's own list of work, by column: doing, check (waits for a check on the grid), todo, backlog, done, cancelled. What matters most comes first.",
+		"The team's own list of work, by column: doing, check (waits for a check on the grid), todo, backlog, done, cancelled. What matters most comes first. With 'after', it gives all of them in one list, part by part.",
 	method: 'GET',
 	path: '/tasks',
 	takes: {
@@ -77,19 +90,34 @@ const listTasks = tool({
 		column: { is: 'choice', of: COLUMNS, about: 'Only the tasks that are there.' },
 		mine: { is: 'yes-no', about: 'Only those the owner of the token holds.' },
 		epic: { is: 'number', about: 'Only those of this epic. It has the place of the two above.' },
-		rows: { is: 'number', most: 200, about: 'How many, 50 without it.' }
+		rows: { is: 'number', most: MOST_AT_ONCE, about: 'How many, 50 without it.' },
+		...GO_THROUGH
 	},
-	run: async ({ db, site, agent: { person } }, { text = '', column, mine, epic, rows = 50 }) => {
+	run: async (
+		{ db, site, agent: { person } },
+		{ text = '', column, mine, epic, rows = 50, after, texts = false }
+	) => {
 		const team = can(person, 'tasks');
 		const only = epic ? `epic-${String(epic)}` : mine ? 'me' : (column ?? '');
+		const show = async (found: TaskRow[]) => {
+			const typed = texts ? await readTexts(db, found) : undefined;
+			return found.map((one) => ({ ...showTask(site, one, team), text: typed?.get(one.id) }));
+		};
+		if (after !== undefined) {
+			const place = { text, only, column: mine ? column : undefined, after, rows };
+			const { rows: part, next, total } = await readTaskPart(db, person.id, place);
+			return { total, tasks: await show(part), next };
+		}
 		const { groups, more } = await readTaskList(db, person.id, { text, only, rows });
 		const kept = mine && column ? groups.filter((one) => one.column === column) : groups;
 		return {
-			columns: kept.map(({ column, total, rows: found }) => ({
-				column,
-				total,
-				tasks: found.map((one) => showTask(site, one, team))
-			})),
+			columns: await Promise.all(
+				kept.map(async ({ column, total, rows: found }) => ({
+					column,
+					total,
+					tasks: await show(found)
+				}))
+			),
 			more
 		};
 	}

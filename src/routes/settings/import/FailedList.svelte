@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { callEntry } from '#lib/archive.ts';
 	import { getI18n } from '#lib/i18n/context.ts';
 	import type { Failed } from './folder.ts';
 
@@ -14,6 +15,8 @@
 		let which = t.noName;
 		if (slug) which = t.article(slug);
 		else if (source && number) which = `${t.sources[source]} #${String(number)}`;
+		// Only the old task list has numbers of no board.
+		else if (number) which = callEntry(number);
 		return picture ? t.pictureOf(which) : which;
 	}
 </script>

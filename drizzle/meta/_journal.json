@@ -253,6 +253,13 @@
       "when": 1798320568073,
       "tag": "0035_outdated_report",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798839503666,
+      "tag": "0036_task_archive",
+      "breakpoints": true
     }
   ]
 }

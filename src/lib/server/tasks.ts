@@ -231,6 +231,36 @@ export async function readTaskList(
 	return { groups, more: all > rows };
 }
 
+/** Any task from the lowest number up, for who goes through all of them. "next" is where to go on. */
+export async function readTaskPart(
+	db: Database,
+	me: string,
+	{
+		text,
+		only,
+		column,
+		after,
+		rows
+	}: Pick<TaskSearch, 'text' | 'only' | 'rows'> & {
+		/** Besides what the menu of the page would say. */
+		column?: Column | undefined;
+		after: number;
+	}
+): Promise<{ rows: TaskRow[]; next: number | undefined; total: number }> {
+	const where = and(matching(me, { text, only }), column && eq(task.column, column));
+	const [found, totals] = await Promise.all([
+		// One more says whether there is another part.
+		readTaskRows(db, and(where, gt(task.id, after)), [asc(task.id)], rows + 1),
+		countColumns(db, where)
+	]);
+	const part = found.slice(0, rows).map(({ row }) => row);
+	return {
+		rows: part,
+		next: found.length > rows ? part.at(-1)?.id : undefined,
+		total: [...totals.values()].reduce((sum, total) => sum + total, 0)
+	};
+}
+
 /** Writes a task down. It waits in the backlog. Gives its number. */
 export async function addTask(
 	db: Database,

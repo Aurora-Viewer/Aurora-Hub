@@ -21,6 +21,7 @@ import {
 	test,
 	work
 } from './db/schema.ts';
+import type { Doer } from './sign-in/sessions.ts';
 
 // The activity log. What the team does with posts is read where it is already kept, so that nothing is
 // written twice; what the founders change has a table of its own, and so have the photos removed.
@@ -29,11 +30,11 @@ import {
  * says so. */
 export async function keepChange(
 	db: Database,
-	by: { id: string } | undefined,
+	by: Doer | undefined,
 	made: Pick<typeof change.$inferInsert, 'what' | 'aboutId' | 'role' | 'name' | 'before' | 'after'>,
 	now: Date
 ): Promise<void> {
-	await db.insert(change).values({ ...made, personId: by?.id, createdAt: now });
+	await db.insert(change).values({ ...made, personId: by?.id, via: by?.via, createdAt: now });
 }
 
 const other = alias(post, 'other');
@@ -322,6 +323,9 @@ function readChange(
 		const deleted = !blog.includes(id);
 		return did && { is: 'blog', did, title: name ?? '', id, deleted, undone };
 	}
+	if (what === 'archive') {
+		return { is: 'archive', number: Number(before), title: name ?? '', undone: after === 'back' };
+	}
 	if (what === 'import') {
 		const did = known(IMPORTED, name);
 		return did && { is: 'import', did, count: Number(after), changed: Number(before) };
@@ -353,7 +357,8 @@ async function readChanges(db: Database, rows: number): Promise<ActivityRow[]> {
 			username,
 			blog.map(({ id }) => id)
 		);
-		return deed ? [{ key: `change ${String(made.id)}`, who, at: made.createdAt, deed }] : [];
+		const { id, via, createdAt: at } = made;
+		return deed ? [{ key: `change ${String(id)}`, who, via, at, deed }] : [];
 	});
 }
 

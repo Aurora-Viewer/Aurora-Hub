@@ -27,6 +27,7 @@ import { callCrash } from '../../crashes.ts';
 import { en } from '../../i18n/en.ts';
 import { Refused } from './refused.ts';
 import { crashAt, nameEpic, postAt, showPictures, showPost, showTask, testAt } from './shapes.ts';
+import { GO_THROUGH, MOST_AT_ONCE } from './takes.ts';
 import { tool, type Desk } from './tool.ts';
 
 // What everyone reads on the hub. What waits for a moderator or was hidden is in none of it: an agent
@@ -48,6 +49,21 @@ export async function findPost(db: Database, id: number) {
 	if (!merged)
 		throw new Refused(404, `There is no problem and no idea with the number ${String(id)}.`);
 	return merged;
+}
+
+/** What people typed in these posts, by their numbers. */
+async function readTexts(db: Database, ids: number[]) {
+	if (ids.length === 0) return new Map<number, object>();
+	const found = await db
+		.select({ id: post.id, body: post.body, steps: post.steps, why: post.why })
+		.from(post)
+		.where(inArray(post.id, ids));
+	return new Map(
+		found.map(({ id, body, steps, why }): [number, object] => [
+			id,
+			{ text: body, howToSeeIt: steps || undefined, whyItHelps: why || undefined }
+		])
+	);
 }
 
 /** What people typed, with the signs of its formatting. */
@@ -162,7 +178,7 @@ export const readsPosts = [
 		name: 'search_posts',
 		title: 'Search problems and ideas',
 		about:
-			'Lists the problems residents reported and the ideas they asked for. Every word of "text" has to be in the title or the text, in any form: "teleports" finds "teleport". "14" or "#14" also finds the post with that number on the hub, which is not its number on GitHub. Without "text" or "status", what is not planned is left out.',
+			'Lists the problems residents reported and the ideas they asked for. Every word of "text" has to be in the title or the text, in any form: "teleports" finds "teleport". "14" or "#14" also finds the post with that number on the hub, which is not its number on GitHub. Without "text" or "status", what is not planned is left out. With "after", it gives all of them, part by part, those too.',
 		method: 'GET',
 		path: '/posts',
 		takes: {
@@ -174,21 +190,37 @@ export const readsPosts = [
 				of: SORTS.filter((one) => one !== 'fixed'),
 				about: 'The most votes first (popular, the usual one), or the newest first (new).'
 			},
-			rows: { is: 'number', most: 100, about: 'How many, 20 without it.' }
+			rows: { is: 'number', most: MOST_AT_ONCE, about: 'How many, 20 without it.' },
+			...GO_THROUGH
 		},
-		run: async ({ db, site }, { text = '', kind, status, sort = 'popular', rows = 20 }) => {
+		run: async (
+			{ db, site },
+			{ text = '', kind, status, sort = 'popular', rows = 20, after, texts = false }
+		) => {
 			const asked = askedOf(text);
 			const where = and(
 				isShown,
 				kind && eq(post.kind, kind),
 				status && eq(post.status, status),
-				asked ?? (status ? undefined : ne(post.status, 'declined'))
+				asked ?? (status || after !== undefined ? undefined : ne(post.status, 'declined'))
 			);
 			const [found, total] = await Promise.all([
-				readRows(db, undefined, where, { sort, rows, text }),
+				// One more says whether there is another part.
+				readRows(db, undefined, where, { sort, rows: rows + 1, text, after }),
 				db.$count(post, where)
 			]);
-			return { total, posts: found.map((one) => showPost(site, one)) };
+			const part = found.slice(0, rows);
+			const typed = texts
+				? await readTexts(
+						db,
+						part.map((one) => one.id)
+					)
+				: undefined;
+			return {
+				total,
+				posts: part.map((one) => ({ ...showPost(site, one), ...typed?.get(one.id) })),
+				next: after !== undefined && found.length > rows ? part.at(-1)?.id : undefined
+			};
 		}
 	}),
 	tool({

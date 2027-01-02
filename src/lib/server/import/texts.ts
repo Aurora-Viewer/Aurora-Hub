@@ -31,6 +31,9 @@ const outsideCode = (text: string, change: (part: string) => string) =>
 		.map((part, turn) => (turn % 2 === 1 ? part : change(part)))
 		.join('');
 
+/** An e-mail address. It is looked for where a word starts only: one of 80,000 letters took seconds. */
+export const MAIL = /(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/gi;
+
 const escaped = (words: string) => words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const GREETING =
@@ -181,7 +184,7 @@ export function readText(typed: string, { project, names, called }: Around): Fou
 			})
 			.replace(/^([ \t]*[-*+]) \[[ xX]\] /gm, '$1 ')
 			.replace(/^[ \t]*(?:-{3,}|\*{3,}|_{3,})[ \t]*$/gm, '')
-			.replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/gi, '…');
+			.replace(MAIL, '…');
 		if (project) {
 			text = text.replace(
 				/(?<![\w&/[])#(\d{2,6})\b(?!\])/g,

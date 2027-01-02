@@ -1,7 +1,13 @@
 import { and, eq } from 'drizzle-orm';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { en } from '../../i18n/en.ts';
+import { fr } from '../../i18n/fr.ts';
+import { ja } from '../../i18n/ja.ts';
 import { rightsOf, type Role } from '../../roles.ts';
+import type { ArchivedEntry } from '../../archive.ts';
 import { readActivity } from '../activity.ts';
+import { bringEntries, readTakenOut } from '../archive.ts';
+import { isShown } from '../board.ts';
 import { addComment } from '../comments.ts';
 import { receiveCrash } from '../crashes/arrive.ts';
 import { EXAMPLE, mustRead } from '../crashes/fixtures.ts';
@@ -22,10 +28,11 @@ import {
 } from '../db/schema.ts';
 import { openForTests } from '../db/testing.ts';
 import { giveTo } from '../giving.ts';
-import { addTask, addTaskComment } from '../tasks.ts';
+import { anEntry } from '../import/testing-archive.ts';
+import { addTask, addTaskComment, moveTask, removeTask } from '../tasks.ts';
 import { addTest } from '../tests.ts';
 import { wordsOf } from '../words.ts';
-import { asJson, list } from './fixtures.ts';
+import { asJson, list, type Json } from './fixtures.ts';
 import { Refused } from './refused.ts';
 import type { Desk } from './tool.ts';
 import type { Agent } from './tokens.ts';
@@ -129,6 +136,7 @@ describe('the list of tools', () => {
 			'comment_on_task',
 			'create_task',
 			'edit_task',
+			'finish_archived',
 			'label_post',
 			'label_task',
 			'link_crash',
@@ -150,6 +158,263 @@ describe('the list of tools', () => {
 		expect(names('developer', false)).toContain('list_tests');
 		expect(names('developer', false)).not.toContain('create_task');
 		expect(names('developer', true)).toHaveLength(TOOLS.length);
+	});
+});
+
+const archive = (...entries: ArchivedEntry[]) =>
+	bringEntries(db, { id: ids.manager }, entries, NOW);
+
+describe('the archive', () => {
+	it('is found and read, with all that it had', async () => {
+		await archive(
+			anEntry(91_001, 'Oil the hinges', {
+				body: 'With **care**.',
+				column: 'check',
+				priority: 'high',
+				labels: ['doors'],
+				epic: '1.0 Doors',
+				links: [91_002, 91_003],
+				comments: [{ at: '2026-10-06T09:00:00.000Z', body: 'Half done.' }]
+			}),
+			anEntry(91_002, 'Buy hinges')
+		);
+		const row = {
+			number: 91_001,
+			name: 'AV-91001',
+			title: 'Oil the hinges',
+			column: 'check',
+			priority: 'high',
+			labels: ['doors'],
+			epic: '1.0 Doors',
+			address: `${SITE}/tasks/archive/91001`
+		};
+		const found = await ask('developer', 'list_archive', { text: 'hinges' });
+		expect(found).toMatchObject({ found: 2, entries: [row, { number: 91_002 }] });
+		expect(found).not.toHaveProperty('next');
+		expect(list(found.entries)[0]).not.toHaveProperty('text');
+		for (const by of [{ label: 'doors' }, { epic: '1.0 Doors' }, { text: 'av-91001' }]) {
+			expect((await ask('developer', 'list_archive', by)).entries).toMatchObject([row]);
+		}
+		expect(
+			await ask('developer', 'list_archive', { text: 'hinges', column: 'todo' })
+		).toMatchObject({
+			found: 0,
+			entries: []
+		});
+		expect(await ask('developer', 'read_archived', { entry: 91_001 })).toMatchObject({
+			...row,
+			text: 'With **care**.',
+			writtenAt: '2026-10-05T12:00:00.000Z',
+			comments: [{ at: '2026-10-06T09:00:00.000Z', text: 'Half done.' }],
+			links: [
+				{ number: 91_002, title: 'Buy hinges' },
+				{ number: 91_003, inArchive: false }
+			]
+		});
+	});
+
+	it('has the most urgent first, with its texts too', async () => {
+		await archive(
+			anEntry(91_030, 'Cobalt a', { body: 'One.' }),
+			anEntry(91_031, 'Cobalt b', { body: 'Two.', priority: 'urgent' }),
+			anEntry(91_032, 'Cobalt c', { body: 'Three.' })
+		);
+		for (const texts of [false, true]) {
+			const found = await ask('developer', 'list_archive', { text: 'cobalt', texts });
+			expect(list(found.entries).map((one) => one.number)).toEqual([91_031, 91_032, 91_030]);
+			expect(list(found.entries)[0]?.text).toBe(texts ? 'Two.' : undefined);
+		}
+	});
+
+	it('says which of its links are done', async () => {
+		await archive(anEntry(91_040, 'Fix the door', { links: [91_041] }), anEntry(91_041, 'Find it'));
+		await ask('developer', 'finish_archived', { entry: 91_041 });
+		expect((await ask('developer', 'read_archived', { entry: 91_040 })).links).toEqual([
+			{ number: 91_041, done: true }
+		]);
+	});
+
+	it('is the exception that people read of before they let an agent in', () => {
+		for (const t of [en, fr, ja]) {
+			const archive = t.archive.title.toLowerCase();
+			expect(t.agents.facts.join(' ').toLowerCase()).toContain(archive);
+			expect(t.members.rights['write-api'].hint.toLowerCase()).toContain(archive);
+		}
+	});
+
+	it('takes one thing at a time in its menu', async () => {
+		expect(await why('developer', 'list_archive', { label: 'doors', epic: '1.0 Doors' })).toContain(
+			'400 Give one of "column", "label" and "epic"'
+		);
+	});
+
+	it('loses what an agent finished, and its owner can put it back', async () => {
+		await archive(anEntry(91_010, 'Sand the floor'));
+		expect(await ask('developer', 'finish_archived', { entry: 91_010 })).toMatchObject({
+			done: 'taken out',
+			name: 'AV-91010',
+			undo: 'The person you work for can put it back for an hour, in the Archive.'
+		});
+		const again = '409 AV-91010 is done: it left the archive.';
+		expect(await why('developer', 'finish_archived', { entry: 91_010 })).toBe(again);
+		expect(await why('developer', 'read_archived', { entry: 91_010 })).toBe(again);
+		for (const name of ['finish_archived', 'read_archived']) {
+			expect(await why('developer', name, { entry: 99_999 })).toBe(
+				'404 There is no AV-99999 in the archive.'
+			);
+		}
+		expect(await readTakenOut(db, ids.developer, NOW)).toMatchObject([
+			{ number: 91_010, via: 'Lantern bot' }
+		]);
+	});
+
+	it('is for who manages tasks, and only a token that writes takes out', async () => {
+		await archive(anEntry(91_020, 'Wax the floor'));
+		for (const role of ['resident', 'moderator'] as const)
+			for (const [name, given] of [
+				['list_archive', {}],
+				['read_archived', { entry: 91_020 }],
+				['finish_archived', { entry: 91_020 }]
+			] as const)
+				expect(await why(role, name, given), name).toContain('403');
+		expect(await why('developer', 'finish_archived', { entry: 91_020 }, false)).toContain(
+			'403 This token only reads'
+		);
+		expect(await ask('developer', 'read_archived', { entry: 91_020 }, false)).toMatchObject({
+			title: 'Wax the floor'
+		});
+	});
+
+	it('can be gone through by a script, within the reads of a minute', async () => {
+		const many = Array.from({ length: 4300 }, (_, turn) =>
+			anEntry(200_000 + turn, 'Opal', { body: 'x'.repeat(2000), links: [200_001] })
+		);
+		for (let at = 0; at < many.length; at += 100) await archive(...many.slice(at, at + 100));
+		const seen: number[] = [];
+		let asked = 0;
+		for (let after: number | undefined = 0; after !== undefined; asked++) {
+			const got: Json = await ask('developer', 'list_archive', {
+				text: 'opal',
+				after,
+				rows: 500,
+				texts: true
+			});
+			expect(list(got.entries)[0]).toMatchObject({ text: many[0]?.body, links: [200_001] });
+			for (const one of list(got.entries)) seen.push(Number(one.number));
+			after = got.next === undefined ? undefined : Number(got.next);
+		}
+		expect(asked).toBe(9);
+		expect(seen).toEqual(many.map((one) => one.number));
+	}, 60_000);
+});
+
+/** Everything a list has, part by part, as a script reads it. */
+async function goThrough(
+	role: Role,
+	name: string,
+	what: string,
+	given: object = {},
+	rows = 2
+): Promise<Json[]> {
+	const all: Json[] = [];
+	for (let after: number | undefined = 0; after !== undefined;) {
+		const got: Json = await ask(role, name, { ...given, after, rows }, false);
+		all.push(...list(got[what]));
+		after = got.next === undefined ? undefined : Number(got.next);
+	}
+	return all;
+}
+
+describe('a whole list', () => {
+	it('is every post that everyone sees, the not planned ones too, and nothing hidden', async () => {
+		const made = await db
+			.insert(post)
+			.values([
+				{ kind: 'idea', title: 'Basalt one', body: 'First.' },
+				{ kind: 'idea', title: 'Basalt two', body: 'Second.', status: 'declined' },
+				{ kind: 'problem', title: 'Basalt three', body: 'Third.', steps: 'Look up.' },
+				{ kind: 'problem', title: 'Basalt four', body: 'Fourth.', hidden: 'held' },
+				{ kind: 'idea', title: 'Basalt five', body: 'Fifth.', why: 'It is dark.' }
+			])
+			.returning({ id: post.id });
+		const shown = made.filter((_, turn) => turn !== 3).map(({ id }) => id);
+		const all = await goThrough('resident', 'search_posts', 'posts', {
+			text: 'basalt',
+			texts: true
+		});
+		expect(all.map((one) => one.number)).toEqual(shown);
+		expect(all[2]).toMatchObject({ text: 'Third.', howToSeeIt: 'Look up.', comments: 0 });
+		expect(all[3]).toMatchObject({ text: 'Fifth.', whyItHelps: 'It is dark.' });
+		expect(all[0]).toHaveProperty('changedAt');
+		expect(all[0]).not.toHaveProperty('howToSeeIt');
+		const ideas = await goThrough('resident', 'search_posts', 'posts', {
+			text: 'basalt',
+			kind: 'idea'
+		});
+		expect(ideas.map((one) => one.title)).toEqual(['Basalt one', 'Basalt two', 'Basalt five']);
+		expect(ideas[0]).not.toHaveProperty('text');
+		const every = await goThrough('moderator', 'search_posts', 'posts', {}, 500);
+		expect(every.length).toBe(await db.$count(post, isShown));
+		expect(JSON.stringify(every)).not.toContain('Basalt four');
+	});
+
+	it('is every task, those that are over too, and who has it for the team only', async () => {
+		const made: number[] = [];
+		for (const title of ['Gypsum one', 'Gypsum two', 'Gypsum three']) {
+			made.push(await addTask(db, { id: ids.manager }, title, { body: 'Dig.' }));
+		}
+		const [first = 0, second = 0, third = 0] = made;
+		await moveTask(db, { id: ids.manager }, second, { from: 'backlog', to: 'done' });
+		const manager = { id: ids.manager, role: 'manager', rights: rightsOf('founder') } as const;
+		await giveTo(db, manager, { task: first }, { from: undefined, to: ids.founder });
+		const given = { text: 'gypsum', texts: true };
+		const team = await goThrough('developer', 'list_tasks', 'tasks', given);
+		expect(team.map((one) => [one.number, one.column, one.text])).toEqual([
+			[first, 'backlog', 'Dig.'],
+			[second, 'done', 'Dig.'],
+			[third, 'backlog', 'Dig.']
+		]);
+		expect(team[0]).toMatchObject({ holder: 'founder.one', comments: 0 });
+		const outside = await goThrough('resident', 'list_tasks', 'tasks', given);
+		expect(outside).toHaveLength(3);
+		expect(JSON.stringify(outside)).not.toContain('founder.one');
+		expect(outside[0]).not.toHaveProperty('comments');
+		const done = await goThrough('developer', 'list_tasks', 'tasks', { ...given, column: 'done' });
+		expect(done.map((one) => one.number)).toEqual([second]);
+		const mine = { ...given, mine: true };
+		const held = await goThrough('founder', 'list_tasks', 'tasks', mine);
+		expect(held.map((one) => one.number)).toEqual([first]);
+		const both = { ...mine, column: 'todo' };
+		expect(await goThrough('founder', 'list_tasks', 'tasks', both)).toEqual([]);
+	});
+
+	it('does not miss what was there when something before it leaves', async () => {
+		const made: number[] = [];
+		for (const title of ['Slate a', 'Slate b', 'Slate c', 'Slate d']) {
+			made.push(await addTask(db, { id: ids.manager }, title));
+		}
+		const given = { text: 'slate', rows: 2 };
+		const first = await ask('developer', 'list_tasks', { ...given, after: 0 }, false);
+		expect(first).toMatchObject({ total: 4, next: made[1] });
+		await removeTask(db, { id: ids.manager }, made[0] ?? 0);
+		const after = Number(first.next);
+		const second = await ask('developer', 'list_tasks', { ...given, after }, false);
+		expect(list(second.tasks).map((one) => one.number)).toEqual(made.slice(2));
+		expect(second).not.toHaveProperty('next');
+	});
+
+	it('changes nothing for who does not ask for it', async () => {
+		const tasks = await ask('resident', 'list_tasks');
+		expect(tasks).toHaveProperty('columns');
+		expect(tasks).not.toHaveProperty('tasks');
+		const posts = await ask('resident', 'search_posts', { kind: 'idea', rows: 100 });
+		expect(JSON.stringify(posts)).toContain('Basalt one');
+		expect(JSON.stringify(posts)).not.toContain('Basalt two');
+		expect(posts).not.toHaveProperty('next');
+		const texts = await ask('resident', 'search_posts', { text: 'basalt three', texts: true });
+		expect(texts.posts).toMatchObject([{ text: 'Third.' }]);
+		const withTexts = await ask('resident', 'list_tasks', { text: 'gypsum one', texts: true });
+		expect(JSON.stringify(withTexts.columns)).toContain('"text":"Dig."');
 	});
 });
 

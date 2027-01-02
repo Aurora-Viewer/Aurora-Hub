@@ -19,6 +19,7 @@ import {
 	type AnyPgColumn
 } from 'drizzle-orm/pg-core';
 import { CHANGES } from '../../activity.ts';
+import { ARCHIVED_COLUMNS, type ArchivedComment } from '../../archive.ts';
 import { BLOG_KINDS } from '../../blog.ts';
 import { HIDDEN, KINDS, SOURCES, STATUSES } from '../../board.ts';
 import { EVENT_KINDS } from '../../calendar.ts';
@@ -349,6 +350,7 @@ export const change = pgTable(
 		after: text('after').notNull(),
 		// Who changed it.
 		personId: uuid('person_id').references(() => person.id, { onDelete: 'set null' }),
+		via: via(),
 		createdAt
 	},
 	(table) => [
@@ -1063,6 +1065,34 @@ export const task = pgTable(
 		index('task_author_idx').on(table.authorId),
 		index('task_removed_by_idx').on(table.removedBy)
 	]
+);
+
+/**
+ * What was left to do in It's a Plan when the team moved here: src/lib/server/archive.ts. Nobody changes
+ * it. Once it is taken out and the hour is over, its words go and its number stays: it never comes back.
+ */
+export const archivedTask = pgTable(
+	'archived_task',
+	{
+		/** The one it had there. */
+		number: integer('number').primaryKey(),
+		title: text('title').notNull(),
+		body: text('body').notNull(),
+		column: text('in_column', { enum: ARCHIVED_COLUMNS }).notNull(),
+		priority: text('priority', { enum: PRIORITIES }),
+		labels: words('labels'),
+		epic: text('epic'),
+		links: integer('links')
+			.array()
+			.notNull()
+			.default(sql`'{}'::integer[]`),
+		comments: jsonb('comments').$type<ArchivedComment[]>().notNull().default([]),
+		writtenAt: timestamp('written_at', { withTimezone: true }).notNull(),
+		removedAt: timestamp('removed_at', { withTimezone: true }),
+		removedBy: uuid('removed_by').references(() => person.id, { onDelete: 'set null' }),
+		via: via()
+	},
+	(table) => [index('archived_task_removed_by_idx').on(table.removedBy)]
 );
 
 /** Where a task went, the oldest first. The first one is made with it. */

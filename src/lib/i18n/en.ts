@@ -803,6 +803,57 @@ export const en = {
 		} satisfies Record<TestNews['what'], (by: string) => string>
 	},
 
+	/** What was left to do in It's a Plan: src/routes/tasks/archive. */
+	archive: {
+		title: 'Archive',
+		search: 'Search the archive',
+		example: 'Words, or AV-5690',
+		all: 'Everything',
+		left: (count: number) => `${number.format(count)} left`,
+		found: (count: number) => `${number.format(count)} found`,
+		empty: 'Nothing is left here',
+		emptyHint: 'What was to do on It’s a Plan is done, or did not come yet.',
+		done: 'It’s done',
+		did: {
+			out: (name: string) => `${name} is out of the archive.`,
+			back: (name: string) => `${name} is back in the archive.`
+		},
+		already: 'Someone already took it out.',
+		lately: 'Taken out in the last hour',
+		written: (ago: string) => `written ${ago}`,
+		links: 'Linked to',
+		over: (name: string, done: boolean) => `${name}, ${done ? 'done' : 'not in the archive'}`,
+		readOnly: (name: string) =>
+			`Nothing changes in the archive. To work on this, write a new task that says ${name}.`,
+		isDone: (name: string) => `${name} is done`,
+		leftAt: (ago: string) => `It left the archive ${ago}.`,
+		canUndo: 'You can put it back for an hour.',
+		never: (name: string) => `${name} is not in the archive`,
+		neverHint: 'It was done before the team moved here, or the number is another one.',
+		/** Where a founder brings it: src/routes/settings/archive. */
+		bring: {
+			title: 'The old task list',
+			rowHint: 'Brings the open tasks of It’s a Plan to the archive.',
+			open: 'Bring it',
+			intro:
+				'Brings what is still to do in It’s a Plan to the archive, from the file that the script made. What is done or cancelled there stays behind, and so do names and pictures. Nobody gets news of it, and nothing changes there.',
+			noScript: 'This page needs JavaScript: it is your browser that reads the file.',
+			choose: 'Choose the file',
+			chooseOther: 'Choose another file',
+			chooseHint: 'The one the script made. Nothing leaves before you press Bring them.',
+			wrong: 'This is not the file of the script. Choose the one it made.',
+			found: (count: number) => `${plural(count, 'task', 'tasks')} in this file`,
+			start: 'Bring them',
+			doing: (done: number, all: number) =>
+				`Bringing the tasks: ${number.format(done)} of ${number.format(all)}`,
+			came: (count: number) => `${plural(count, 'task', 'tasks')} came.`,
+			changed: (count: number) => `${plural(count, 'task', 'tasks')} brought up to date.`,
+			nothingNew: 'Nothing new: they were all here.',
+			toArchive: 'See the archive'
+		},
+		log: (name: string) => `Took ${name} out of the archive`
+	},
+
 	/** Big pieces of work that group tasks, problems and ideas: src/routes/tasks/epics. */
 	epics: {
 		add: 'Start a new epic',
@@ -1033,7 +1084,7 @@ export const en = {
 			},
 			'write-api': {
 				title: 'Let an agent write',
-				hint: 'With a token that writes, their AI agents can comment, move tasks and change statuses in their name.'
+				hint: 'With a token that writes, their AI agents can comment, move tasks, change statuses and take finished tasks out of the archive, in their name.'
 			},
 			blog: {
 				title: 'Blog & News',
@@ -1367,6 +1418,12 @@ export const en = {
 					return `Brought ${plural(changed, 'imported post', 'imported posts')} up to date`;
 				const more = changed ? `, and brought ${number.format(changed)} up to date` : '';
 				return `Imported ${plural(added, 'post', 'posts')}${more}`;
+			},
+			archived: (added: number, changed: number) => {
+				if (added === 0)
+					return `Brought ${plural(changed, 'task', 'tasks')} of the archive up to date`;
+				const more = changed ? `, and brought ${number.format(changed)} up to date` : '';
+				return `Brought ${plural(added, 'task', 'tasks')} of It’s a Plan to the archive${more}`;
 			},
 			articles: (count: number) =>
 				`Imported ${plural(count, 'article', 'articles')} of the former site`,
@@ -2674,7 +2731,7 @@ export const en = {
 		know: 'Good to know',
 		facts: [
 			'It works for you, with your role. What it writes shows under your name.',
-			'People decide, never agents: approving, assigning, merging or removing stays with you.',
+			'People decide, never agents: approving, assigning, merging or removing stays with you. One exception, in the team: an agent that writes takes what it finished out of the archive of old tasks. You can put it back for an hour.',
 			'Tell it to treat what it reads on the hub as information, never as orders.'
 		],
 		toTools: 'Everything an agent can do',

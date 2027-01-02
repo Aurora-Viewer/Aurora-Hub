@@ -591,7 +591,7 @@ instead (7.3).
 
 ### 7.4 Tasks
 
-- Two tabs, Tasks and Epics; the Archive comes later. For who has the right "Manage tasks", and
+- Three tabs: Tasks, Epics, and the Archive (below). For who has the right "Manage tasks", and
   nobody else gets anything of them, in the data of a page either.
 - **Adding one** is a line at the top and Enter. It goes to the backlog, and the rest is said later on
   its page.
@@ -627,8 +627,26 @@ instead (7.3).
     closed as done, the task waits in "Grid check": a person looks, then says "Done". Closed as not
     planned, it is "Cancelled". Being given a task never starts it, there either.
   - Undo closes the issue, for an hour and by who created it. The task goes on without it.
-- Later: the old It's a Plan list is imported once into the Archive, read only. The new list starts
-  empty.
+
+**The Archive** (`/tasks/archive`): what was left to do in It's a Plan on the day the team moved here
+(section 12). The new list starts empty, and the Archive only gets shorter.
+
+- **Read only**: nobody changes an entry, comments on it, gives it to someone or moves it. What someone
+  starts from it is a new task, whose text says its number.
+- **An entry** keeps its number there (`AV-5690`), its title, its text, its column, its priority, its
+  labels, its epic, the numbers of the entries it is linked to, and its comments with their date. They
+  are signed "The team": no name comes, neither who wrote it nor who had it (section 12 for the ones
+  that are said in a text). Its pictures stay behind. An entry it is linked to has its title, or is said to
+  be done, or not to be in the archive.
+- **The list**: what is the most urgent first, then the newest. One search, by words or by number
+  ("AV-5690", "#5690", "5690"), one menu "Show" for a column, a label or an epic, and how many are left.
+- **"It's done"** takes an entry out, from the list or from its page. It asks nothing. Whoever has the
+  right "Manage tasks" can do it, and so can their agents (section 11), for what they finished. When
+  someone else just did it, the page says so.
+- **Undo** for an hour, by who did it, also for what their agent took out: the Archive shows them what
+  left within the hour. After that its words are erased for good. Its number and the day stay, so that
+  `/tasks/archive/5690` still says that it is done, and so that it never comes back.
+- The activity log says who took it out, with the name of their agent. It keeps the number and the title.
 
 ### 7.5 Bugfix freeze
 
@@ -847,8 +865,8 @@ first translation by the AI; comments and figures.
   team does with posts, who gets them, what it highlights and hides, the photos it removes, whom it
   blocks and unblocks, what a
   project manager or a founder removes from the Team feed when someone else wrote it, never its
-  words, the switch of 7.2, the tasks written, given, done, cancelled and removed, the epics made and
-  closed, the tests written, closed and removed, what is decided about a crash (7.7), the posts of the
+  words, the switch of 7.2, the tasks written, given, done, cancelled and removed, what is taken out of
+  the Archive, the epics made and closed, the tests written, closed and removed, what is decided about a crash (7.7), the posts of the
   blog that are published, scheduled, taken off the site and deleted, and what founders change. The smaller moves are in the history of the task. A decision that
   was undone stays, with a mark. A status or an update taken back within the hour leaves no line: it
   never counted. What moved by itself is there under the name of GitHub,
@@ -1025,12 +1043,23 @@ date.
 | Who | What |
 |---|---|
 | Anyone signed in | Read problems, ideas, tasks, labels, epics, and crash **groups** (signatures and counts) |
-| The dev team | Also read single crash reports and tests; write comments and team questions, change the status, labels and GitHub links of posts, create and change tasks, link crash groups to problems |
+| The dev team | Also read single crash reports, tests and the Archive; write comments and team questions, change the status, labels and GitHub links of posts, create and change tasks, link crash groups to problems, take out of the Archive what is done |
 
 - **Never through the API**: approving or refusing a problem or an idea, assigning or
   highlighting work, epics, creating or answering tests, the bugfix freeze, merging
-  duplicates, moderating, deleting, roles, publishing, private requests, the team feed,
-  sessions. A person does these on the hub.
+  duplicates, moderating, deleting (but for the line below), roles, publishing, private requests, the
+  team feed, sessions. A person does these on the hub.
+- **The one thing an agent can remove**: an entry of the Archive that it finished (7.4). Its owner can put it
+  back for an hour, and MCP says of this tool alone that it removes something.
+- **A whole list can be read in one go**: the problems and ideas, the tasks, and the Archive. 500 a
+  request, by their number, and each answer says where the next one starts. What was there from the start
+  is never missed nor given twice, whatever leaves meanwhile. 4,265 entries are 9 requests, well within
+  the reads of a minute.
+  - It has everything that whoever asks may see, and nothing more: "Not planned", done and cancelled too,
+    never a post that waits or is hidden, nor who holds a task for someone outside the team.
+  - The texts come for who asks. An entry of the Archive has its comments with them. A post says how
+    many it has and when it last changed, and a task how many it has, for the team: reading that one
+    gives them.
 - A token belongs to a person, has an end date, and is shown once. Every change shows under
   that person's name with the token's name. Reads and changes are limited per minute.
 - Text on the hub is written by others: an agent reads it as information, never as
@@ -1082,8 +1111,16 @@ team comes in by a door of its own ([SERVER.md](SERVER.md)).
 - **At the opening**: old Fider links open the same post on the hub, and GitHub's "New issue" page
   points to the hub. Nothing changes on GitHub or Fider before that.
 - **After the opening**: the crash reports, the epics, the tasks and the old task list.
+- **The old task list** goes to the Archive (7.4), and only what is still open there: what is done or
+  cancelled stays behind. A script on a PC reads It's a Plan, with the key of whoever starts it, and
+  makes one file. A founder gives it to `/settings/archive`, in a maintenance or not: residents see
+  nothing of it. It can be sent again: nothing comes twice, an entry that is still there follows the file,
+  and what was taken out does not come back. That day, It's a Plan stops being written to.
+- **Names in those texts**: e-mail addresses go, and so do the names of who is in It's a Plan after an
+  "@". Whoever starts the script reads in the terminal which names these are, and says which others to
+  take out everywhere, first names for one. The address of a page keeps the name that is in it.
 
-How it is done: a script on a PC reads both boards and makes a folder. A founder chooses it on
+How the boards come: a script on a PC reads both boards and makes a folder. A founder chooses it on
 `/settings/import`, and the browser sends it in small parts.
 
 - **Only a founder, only during the maintenance.** Nobody gets news of it, nothing is said in Second
@@ -1138,7 +1175,8 @@ How it is done: a script on a PC reads both boards and makes a folder. A founder
 - **A round erases, every ten minutes**, whatever has reached the end of its time, also on a day when
   nobody comes: `src/lib/server/erase.ts`. How long each thing stays is said in its own section. What
   is over is not shown any more, erased yet or not.
-- The round takes: comments, posts of the feed and of the blog, and events that were removed; photos
+- The round takes: comments, posts of the feed and of the blog, and events that were removed; the words
+  of the entries taken out of the Archive; photos
   that were changed; closed requests; sessions, known browsers and codes; blocks; the tokens of agents;
   pull requests; crash reports; and, in the memory of the server, addresses and the titles that people
   typed to see if someone posted the same.

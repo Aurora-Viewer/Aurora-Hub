@@ -23,7 +23,8 @@ export const CHANGES = [
 	'feed',
 	'release',
 	'blog',
-	'import'
+	'import',
+	'archive'
 ] as const;
 
 /** A label of the team is new, is gone, or can start during a bugfix freeze or no more. */
@@ -40,8 +41,8 @@ export const BLOG_CHANGES = [
 ] as const;
 export type BlogChange = (typeof BLOG_CHANGES)[number];
 
-/** What an import did: posts came, articles came, or the posts were removed again. */
-export const IMPORTED = ['brought', 'articles', 'taken-back'] as const;
+/** What an import did: posts came, articles came, the posts were removed again, or the old tasks came. */
+export const IMPORTED = ['brought', 'articles', 'taken-back', 'archived'] as const;
 export type Imported = (typeof IMPORTED)[number];
 
 interface PostNamed {
@@ -113,6 +114,8 @@ export type Deed =
 	| { is: 'task-made' | 'task-removed'; task: TaskNamed }
 	/** Only once it is over: the small moves are in the history of the task. */
 	| { is: 'task-moved'; column: Column; task: TaskNamed; undone: boolean }
+	/** Taken out of the archive, once it was done. */
+	| { is: 'archive'; number: number; title: string; undone: boolean }
 	| { is: 'epic-made' | 'epic-closed'; epic: EpicNamed }
 	| { is: 'test-made' | 'test-closed' | 'test-removed'; test: TaskNamed }
 	/** Developers can take work themselves, or not any more. */

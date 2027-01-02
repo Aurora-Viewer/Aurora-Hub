@@ -760,6 +760,60 @@ export const fr: Messages = {
 		}
 	},
 
+	/** What was left to do in It's a Plan: src/routes/tasks/archive. */
+	archive: {
+		title: 'Archives',
+		search: 'Chercher dans les archives',
+		example: 'Des mots, ou AV-5690',
+		all: 'Tout',
+		left: (count) =>
+			count < 2 ? `${number.format(count)} restante` : `${number.format(count)} restantes`,
+		found: (count) =>
+			count < 2 ? `${number.format(count)} trouvée` : `${number.format(count)} trouvées`,
+		empty: 'Il ne reste rien ici',
+		emptyHint: 'Ce qui était à faire sur It’s a Plan est fait, ou n’est pas encore venu.',
+		done: 'C’est fait',
+		did: {
+			out: (name) => `${name} n’est plus dans les archives.`,
+			back: (name) => `${name} est de retour dans les archives.`
+		},
+		already: 'Quelqu’un l’a déjà retirée.',
+		lately: 'Retirées depuis moins d’une heure',
+		written: (ago) => `écrite ${ago}`,
+		links: 'Liée à',
+		over: (name, done) => `${name}, ${done ? 'faite' : 'pas dans les archives'}`,
+		readOnly: (name) =>
+			`Rien ne change dans les archives. Pour y travailler, écrivez une nouvelle tâche qui cite ${name}.`,
+		isDone: (name) => `${name} est faite`,
+		leftAt: (ago) => `Elle a quitté les archives ${ago}.`,
+		canUndo: 'Vous pouvez la remettre pendant une heure.',
+		never: (name) => `${name} n’est pas dans les archives`,
+		neverHint: 'Elle était faite avant que l’équipe arrive ici, ou ce n’est pas le bon numéro.',
+		bring: {
+			title: 'L’ancienne liste de tâches',
+			rowHint: 'Apporte les tâches ouvertes de It’s a Plan dans les archives.',
+			open: 'L’apporter',
+			intro:
+				'Apporte ce qui reste à faire dans It’s a Plan dans les archives, depuis le fichier que le script a fait. Ce qui y est fait ou annulé reste là-bas, comme les noms et les images. Personne n’en reçoit de nouvelles, et rien ne change là-bas.',
+			noScript:
+				'Cette page a besoin de JavaScript\u00a0: c’est votre navigateur qui lit le fichier.',
+			choose: 'Choisir le fichier',
+			chooseOther: 'Choisir un autre fichier',
+			chooseHint:
+				'Celui que le script a fait. Rien ne part avant que vous appuyiez sur Les apporter.',
+			wrong: 'Ce n’est pas le fichier du script. Choisissez celui qu’il a fait.',
+			found: (count) => `${plural(count, 'tâche', 'tâches')} dans ce fichier`,
+			start: 'Les apporter',
+			doing: (done, all) =>
+				`Arrivée des tâches\u00a0: ${number.format(done)} sur ${number.format(all)}`,
+			came: (count) => `${plural(count, 'tâche est arrivée', 'tâches sont arrivées')}.`,
+			changed: (count) => `${plural(count, 'tâche mise à jour', 'tâches mises à jour')}.`,
+			nothingNew: 'Rien de nouveau\u00a0: elles étaient toutes là.',
+			toArchive: 'Voir les archives'
+		},
+		log: (name) => `A retiré ${name} des archives`
+	},
+
 	epics: {
 		add: 'Commencer un nouvel epic',
 		example: 'Nommez un nouvel epic, puis Entrée',
@@ -990,7 +1044,7 @@ export const fr: Messages = {
 			},
 			'write-api': {
 				title: 'Laisser un agent écrire',
-				hint: 'Avec un jeton qui écrit, leurs agents IA peuvent commenter, déplacer des tâches et changer des statuts en leur nom.'
+				hint: 'Avec un jeton qui écrit, leurs agents IA peuvent commenter, déplacer des tâches, changer des statuts et retirer des archives les tâches terminées, en leur nom.'
 			},
 			blog: {
 				title: 'Blog et actualités',
@@ -1322,6 +1376,11 @@ export const fr: Messages = {
 					return `A mis à jour ${plural(changed, 'sujet importé', 'sujets importés')}`;
 				const more = changed ? `, et en a mis ${number.format(changed)} à jour` : '';
 				return `A importé ${plural(added, 'sujet', 'sujets')}${more}`;
+			},
+			archived: (added, changed) => {
+				if (added === 0) return `A mis à jour ${plural(changed, 'tâche', 'tâches')} des archives`;
+				const more = changed ? `, et en a mis ${number.format(changed)} à jour` : '';
+				return `A apporté ${plural(added, 'tâche', 'tâches')} de It’s a Plan dans les archives${more}`;
 			},
 			articles: (count) => `A importé ${plural(count, 'article', 'articles')} de l’ancien site`,
 			'taken-back': (count) => `A supprimé ${plural(count, 'sujet importé', 'sujets importés')}`
@@ -2577,7 +2636,7 @@ export const fr: Messages = {
 		know: 'Bon à savoir',
 		facts: [
 			'Il travaille pour vous, avec votre rôle. Ce qu’il écrit s’affiche sous votre nom.',
-			'Ce sont les gens qui décident, jamais les agents\u00a0: approuver, attribuer, fusionner ou retirer reste à vous.',
+			'Ce sont les gens qui décident, jamais les agents\u00a0: approuver, attribuer, fusionner ou retirer reste à vous. Une exception, dans l’équipe\u00a0: un agent qui écrit retire des archives des anciennes tâches ce qu’il a terminé. Vous pouvez le remettre pendant une heure.',
 			'Dites-lui de prendre ce qu’il lit sur le hub comme des informations, jamais comme des ordres.'
 		],
 		toTools: 'Tout ce qu’un agent peut faire',
