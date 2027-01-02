@@ -3,6 +3,7 @@ import { isAbsolute, relative, resolve } from 'node:path';
 import { callEntry } from '../../src/lib/archive.ts';
 import { readArchiveFile } from '../../src/lib/importing.ts';
 import { each } from '../../src/lib/server/import/asking.ts';
+import { askInTerminal } from '../../src/lib/server/import/terminal.ts';
 import {
 	openPlan,
 	PlanTrouble,
@@ -16,8 +17,9 @@ import {
 //
 //     node scripts/import/read-plan.ts .scratch/archive.json
 //
-// It only reads: nothing changes there. It needs, in the environment of the terminal, PLAN_API_URL,
-// PLAN_PROJECT ("team.AV") and PLAN_API_KEY, a key of whoever starts it. The key is written nowhere.
+// It only reads: nothing changes there. It asks for the address, the project and a key of whoever starts
+// it, and shows nothing of the key, which is written nowhere. What is in the environment already, as
+// PLAN_API_URL, PLAN_PROJECT and PLAN_API_KEY, is not asked for.
 // PLAN_NAMES, "Ada, Brass Fox", has the names to take out of the texts wherever they are said.
 //
 //     node scripts/import/read-plan.ts --try 801
@@ -33,8 +35,11 @@ function stop(why: string): never {
 	process.exit(1);
 }
 
-const given = (name: string): string =>
-	process.env[name]?.trim() || stop(`${name} is not in the environment of this terminal.`);
+/** What the terminal has already, or else what one types now. */
+const given = async (name: string, question: string, hidden = false): Promise<string> =>
+	process.env[name]?.trim() ||
+	(await askInTerminal(question, { hidden })) ||
+	stop('Nothing was typed.');
 
 /** Where the file goes. It has the work of the team: it never goes in the repository. */
 function readPlace(): string {
@@ -46,15 +51,17 @@ function readPlace(): string {
 	return stop('This file must not go in the repository. Put it in .scratch, which git ignores.');
 }
 
-const plan = () =>
-	openPlan({
-		api: given('PLAN_API_URL'),
-		project: given('PLAN_PROJECT'),
-		key: given('PLAN_API_KEY')
+async function plan() {
+	const address = await given('PLAN_API_URL', 'Address of the API of It’s a Plan: ');
+	return openPlan({
+		api: /^[a-z]+:\/\//i.test(address) ? address : `https://${address}`,
+		project: await given('PLAN_PROJECT', 'Project, like team.AV: '),
+		key: await given('PLAN_API_KEY', 'Your key (it does not show): ', true)
 	});
+}
 
 async function tryOne(number: number) {
-	const from = plan();
+	const from = await plan();
 	const [setup, all] = await Promise.all([from.setup(), from.board()]);
 	const one = all.find((each) => each.sequenceNumber === number);
 	if (!one) return stop(`There is no ${callEntry(number)} there.`);
@@ -69,7 +76,7 @@ async function tryOne(number: number) {
 const namesIn = (comments: PlanComment[]) => comments.flatMap(({ actorName }) => actorName ?? []);
 
 async function readAll(file: string) {
-	const from = plan();
+	const from = await plan();
 	const [setup, all] = await Promise.all([from.setup(), from.board()]);
 	const nothing = { comments: [], links: [] };
 	const open = all.filter((one) => toEntry(one, setup, nothing, []));

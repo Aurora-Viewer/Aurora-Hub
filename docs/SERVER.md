@@ -262,23 +262,18 @@ What is still to do in It's a Plan goes to the Archive once ([SPEC.md](SPEC.md),
 a PC, not on the server, and it takes someone who has a key of It's a Plan (its account settings, API
 keys). The key is theirs: they type it in their own terminal, and it is written nowhere.
 
-1. In the terminal, set `PLAN_API_URL`, `PLAN_PROJECT` (`team.AV`) and `PLAN_API_KEY`. In PowerShell, this
-   asks for the key without showing it, and keeps it out of the history:
-
-   ```powershell
-   $env:PLAN_API_KEY = [Net.NetworkCredential]::new('', (Read-Host 'Key' -AsSecureString)).Password
-   ```
-
-2. Try one task that has comments and links, and compare with its page there:
-   `node scripts/import/read-plan.ts --try 801`
-3. Stop writing to It's a Plan, then read all of it:
+1. Try one task that has comments and links, and compare with its page there:
+   `node scripts/import/read-plan.ts --try 801`. It asks for the address of the API, the project
+   (`team.AV`) and the key. Nothing of the key shows while one types or pastes it. Never put it in a
+   command: it would stay on the screen.
+2. Stop writing to It's a Plan, then read all of it:
    `node scripts/import/read-plan.ts .scratch/archive.json`. It says which names it took out of the texts,
    after an "@" only. To take others out wherever they are said, first names for one, put them in
    `PLAN_NAMES`, with a comma between them, and read all of it again.
-4. A founder gives this file to the hub, in Settings › The old task list. Try it on a PC first. When
+3. A founder gives this file to the hub, in Settings › The old task list. Try it on a PC first. When
    something in it is wrong, make the file again and give it again: nothing comes twice, and what is still
    in the archive follows the newest file.
-5. Close the terminal, and delete the file: it has the work of the team.
+4. Delete the file: it has the work of the team.
 
 ## Trying all this without a server
 

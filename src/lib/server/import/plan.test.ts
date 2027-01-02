@@ -183,8 +183,8 @@ describe('It’s a Plan', () => {
 	});
 
 	it('gives the comments of a task, with their answers, and its links', async () => {
-		const { plan } = open((address) => {
-			if (!address.includes('/activity')) {
+		const { plan, asked } = open((address) => {
+			if (!address.includes('/feed')) {
 				return Response.json({
 					links: [{ issue: { sequenceNumber: 7 } }, { issue: { sequenceNumber: 9 } }]
 				});
@@ -199,6 +199,12 @@ describe('It’s a Plan', () => {
 		const more = await plan.more(9001);
 		expect(more.links).toEqual([7, 9]);
 		expect(more.comments.map((one) => one.body)).toEqual(['First.', 'Second.', 'Third.']);
+		// A task has its own address there, outside of its project.
+		expect(asked.map(({ address }) => address)).toEqual([
+			'https://plan.example/api/issues/9001',
+			'https://plan.example/api/issues/9001/feed?filter=comments&order=asc&limit=100',
+			'https://plan.example/api/issues/9001/feed?filter=comments&order=asc&limit=100&cursor=two'
+		]);
 	});
 
 	it('gets the key in its header and nowhere else, whatever happens', async () => {
@@ -254,7 +260,7 @@ describe('It’s a Plan', () => {
 	it('may say more than comments: the rest is left out', async () => {
 		const { plan } = open((address) =>
 			Response.json(
-				address.includes('/activity')
+				address.includes('/feed')
 					? { items: [{ kind: 'history', createdAt: '2026-12-20T10:00:00Z' }, comment('Here.')] }
 					: {}
 			)

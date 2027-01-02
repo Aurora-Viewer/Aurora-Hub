@@ -137,14 +137,15 @@ export function openPlan({ api, project, key, ask = fetch, wait = pause }: Optio
 	if (!/^https:\/\/[^\s/]+/.test(api)) {
 		throw new PlanTrouble('The address of It’s a Plan starts with https://');
 	}
-	const base = `${api.replace(/\/+$/, '')}/projects/${encodeURIComponent(project)}`;
+	const site = api.replace(/\/+$/, '');
+	const base = `${site}/projects/${encodeURIComponent(project)}`;
 
-	async function get<Read>(path: string): Promise<Partial<Read>> {
+	async function get<Read>(address: string): Promise<Partial<Read>> {
 		for (let turn = 1; ; turn++) {
 			let why: string;
 			let time = turn * 2000;
 			try {
-				const answer = await ask(base + path, {
+				const answer = await ask(address, {
 					headers: { 'x-api-key': key, accept: 'application/json' },
 					// Another site would get the key with it. Its answer then says that it is elsewhere.
 					redirect: 'manual',
@@ -156,13 +157,13 @@ export function openPlan({ api, project, key, ask = fetch, wait = pause }: Optio
 				if (answer.status === 429) {
 					time = Math.min(Number(answer.headers.get('retry-after')) * 1000 || 30_000, LONGEST_WAIT);
 				} else if (answer.status < 500) {
-					throw new PlanTrouble(`It’s a Plan ${why} to ${base}${path}`);
+					throw new PlanTrouble(`It’s a Plan ${why} to ${address}`);
 				}
 			} catch (reason) {
 				if (reason instanceof PlanTrouble) throw reason;
 				why = 'did not answer';
 			}
-			if (turn === MOST_TURNS) throw new PlanTrouble(`It’s a Plan ${why} to ${base}${path}`);
+			if (turn === MOST_TURNS) throw new PlanTrouble(`It’s a Plan ${why} to ${address}`);
 			await wait(time);
 		}
 	}
@@ -171,7 +172,7 @@ export function openPlan({ api, project, key, ask = fetch, wait = pause }: Optio
 		async setup(): Promise<PlanSetup> {
 			const { columns, labels, assignees } = await get<
 				PlanSetup & { assignees: { name?: string | null; username?: string | null }[] }
-			>('');
+			>(base);
 			if (!Array.isArray(columns)) throw new PlanTrouble(`There are no columns at ${base}`);
 			const people = (assignees ?? []).flatMap(({ name, username }) => [
 				name ?? '',
@@ -182,23 +183,24 @@ export function openPlan({ api, project, key, ask = fetch, wait = pause }: Optio
 
 		/** Every task there, those that are done too. */
 		async board(): Promise<PlanIssue[]> {
-			const { issues } = await get<{ issues: PlanIssue[] }>('/issues/board');
+			const { issues } = await get<{ issues: PlanIssue[] }>(`${base}/issues/board`);
 			if (!Array.isArray(issues)) throw new PlanTrouble(`There is no list of tasks at ${base}`);
 			return issues;
 		},
 
 		/** What the board does not say of a task. */
 		async more(id: number): Promise<PlanMore> {
-			const path = `/issues/${String(id)}`;
+			// A task has its own address, outside of its project.
+			const path = `${site}/issues/${String(id)}`;
 			const { links = [] } = await get<{ links: { issue?: { sequenceNumber?: number } }[] }>(path);
 			const comments: PlanComment[] = [];
 			for (let cursor: string | null | undefined = ''; cursor !== undefined;) {
 				const query = new URLSearchParams({ filter: 'comments', order: 'asc', limit: '100' });
 				if (cursor) query.set('cursor', cursor);
-				const address = `${path}/activity?${String(query)}`;
+				const address = `${path}/feed?${String(query)}`;
 				const { items, nextCursor }: { items?: PlanComment[]; nextCursor?: string | null } =
 					await get(address);
-				if (!Array.isArray(items)) throw new PlanTrouble(`There are no comments at ${base}${path}`);
+				if (!Array.isArray(items)) throw new PlanTrouble(`There are no comments at ${path}`);
 				const all = items.flatMap((one) => [one, ...(one.replies ?? [])]);
 				// What changed is in the same list, without words.
 				comments.push(...all.filter((one) => typeof one.body === 'string'));
