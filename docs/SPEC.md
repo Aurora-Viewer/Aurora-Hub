@@ -1091,6 +1091,10 @@ How it works:
   earlier ones that say "initialize" first.
 - `/api/v1` is the same list of tools for a script, each at its own address. `GET /api/v1` describes it
   (OpenAPI) and is open to everyone, like the page that lists the tools (`/agents/tools`).
+- `my_work`, which an agent reads first, says whom it works for and what they hold. For who manages
+  tasks, it also gives the news of their bell about tasks, the 30 newest, each with its day and whether
+  they read it. The bell stays as it is: what an agent read is still new for its owner. The rest of the
+  bell is not there, private requests and the Team feed least of all.
 - An agent gets only the tools it may use. What a resident's agent reads of a task has no holder
   and no comment.
 - 60 reads and 10 changes a minute, for all the agents of a person together. Comments on posts also

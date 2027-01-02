@@ -7,6 +7,7 @@ import { rightsOf, type Role } from '../../roles.ts';
 import type { ArchivedEntry } from '../../archive.ts';
 import { readActivity } from '../activity.ts';
 import { bringEntries, readTakenOut } from '../archive.ts';
+import { readWholeBell } from '../bell.ts';
 import { isShown } from '../board.ts';
 import { addComment } from '../comments.ts';
 import { receiveCrash } from '../crashes/arrive.ts';
@@ -17,18 +18,23 @@ import {
 	crash,
 	issue,
 	label,
+	message,
 	person,
 	post,
 	postLabel,
 	postStep,
+	request,
 	setting,
 	task,
 	taskComment,
-	taskStep
+	taskStep,
+	work
 } from '../db/schema.ts';
 import { openForTests } from '../db/testing.ts';
+import { addFeedPost } from '../feed.ts';
 import { giveTo, undoWork } from '../giving.ts';
 import { anEntry } from '../import/testing-archive.ts';
+import { markTaskRead } from '../task-news.ts';
 import { addTask, addTaskComment, moveTask, readTask, removeTask } from '../tasks.ts';
 import { addTest } from '../tests.ts';
 import { readHolder, setTaking } from '../work.ts';
@@ -545,6 +551,75 @@ describe('what everyone reads', () => {
 		expect(mine.holds).toMatchObject([{ task: job, title: 'Repair the lanterns' }]);
 	});
 
+	it('is the news of their tasks, which stay new for them', async () => {
+		const one = await addTask(db, { id: ids.developer }, 'Count the lanterns', {}, NOW);
+		const text = 'How many, @developer.one?';
+		await addTaskComment(db, { id: ids.manager }, one, text, [], NOW);
+		for (const time of ['first', 'again']) {
+			const { news } = await ask('developer', 'my_work', {}, false);
+			expect(list(news)[0], time).toEqual({
+				task: one,
+				title: 'Count the lanterns',
+				at: NOW.toISOString(),
+				unread: true,
+				what: [{ what: 'named', by: 'manager.one' }],
+				address: `${SITE}/tasks/${String(one)}`
+			});
+		}
+		await markTaskRead(db, ids.developer, one, NOW);
+		const { news } = await ask('developer', 'my_work', {}, false);
+		expect(list(news)[0]).toMatchObject({ task: one, unread: false });
+		// Who does not manage tasks gets none, nor the word.
+		expect(await ask('resident', 'my_work')).not.toHaveProperty('news');
+		expect(await ask('moderator', 'my_work')).not.toHaveProperty('news');
+	});
+
+	it('is no news of the wall of the team, nor of a private request', async () => {
+		await addFeedPost(db, ids.founder, { body: 'Secret, @manager.one' }, [], NOW);
+		const before = new Date(NOW.getTime() - 60_000);
+		const [asked] = await db
+			.insert(request)
+			.values({
+				topic: 'other',
+				subject: 'Secret too',
+				authorId: ids.resident,
+				holderId: ids.manager,
+				takenAt: before,
+				createdAt: before
+			})
+			.returning({ id: request.id });
+		const said = { requestId: asked?.id ?? 0, authorId: ids.resident, fromTeam: false };
+		await db.insert(message).values({ ...said, body: 'Hm.', createdAt: NOW });
+		// Both are in the bell of that person.
+		const manager = { id: ids.manager, username: 'manager.one', role: 'manager' } as const;
+		const bell = await readWholeBell(db, { ...manager, rights: rightsOf('manager') });
+		expect(bell.map((line) => line.kind)).toEqual(expect.arrayContaining(['feed', 'request']));
+		const mine = JSON.stringify(await ask('manager', 'my_work'));
+		expect(mine).toContain('"news":[');
+		expect(mine).not.toContain('Secret');
+	});
+
+	it('is thirty lines of news at most, the newest first', async () => {
+		const many = Array.from({ length: 31 }, (_, place) => ({
+			title: `Lantern ${String(place)}`,
+			authorId: ids.founder
+		}));
+		const made = await db.insert(task).values(many).returning({ id: task.id });
+		const old = new Date(NOW.getTime() - 60_000);
+		await db.insert(taskComment).values(
+			made.map(({ id }, place) => ({
+				taskId: id,
+				authorId: ids.manager,
+				body: 'Seen.',
+				createdAt: new Date(old.getTime() + place)
+			}))
+		);
+		const news = list((await ask('founder', 'my_work')).news);
+		expect(news).toHaveLength(30);
+		expect(news[0]).toMatchObject({ title: 'Lantern 30' });
+		await db.delete(task).where(eq(task.authorId, ids.founder));
+	});
+
 	it('is the rest of the plan', async () => {
 		// Those of the sample data.
 		const epics = list((await ask('resident', 'list_epics')).epics);
@@ -710,9 +785,12 @@ describe('a task that an agent takes', () => {
 		expect(await why('developer', 'take_task', { task: one })).toBe('fine');
 		const read = await ask('developer', 'read_task', { task: one });
 		expect(read.holder).toBe('developer.one');
-		expect(list(read.history).filter((event) => String(event.what) === 'taken')).toMatchObject([
-			{ by: 'developer.one', agent: 'Lantern bot' }
-		]);
+		expect(read.history).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({ what: 'taken', by: 'developer.one', agent: 'Lantern bot' })
+			])
+		);
+		expect(await db.$count(work, eq(work.taskId, one))).toBe(1);
 	});
 
 	it('is never one that someone holds, even for a project manager', async () => {

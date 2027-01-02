@@ -1,3 +1,4 @@
+import type { TaskNews } from '../../bell.ts';
 import { boardOf, type Kind, type PictureRow, type PostRow, type Status } from '../../board.ts';
 import type { EpicName, LinkedPost, TaskRow } from '../../tasks.ts';
 
@@ -58,3 +59,13 @@ export const showTask = (site: string, one: TaskRow, team: boolean) => ({
 /** Pictures that everyone can open. An agent reads which ones may be for adults before it does. */
 export const showPictures = (site: string, all: PictureRow[]) =>
 	all.map(({ id, adult }) => ({ address: `${site}/pictures/${id}/large`, adult }));
+
+/** What is new on a task. Its owner has the same line in the bell. */
+export const showNews = (site: string, { id, title, at, unread, news }: TaskNews) => ({
+	task: id,
+	title,
+	at,
+	unread,
+	what: news,
+	address: taskAt(site, id)
+});
