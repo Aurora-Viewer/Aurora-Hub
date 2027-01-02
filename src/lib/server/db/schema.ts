@@ -1069,6 +1069,27 @@ export const task = pgTable(
 );
 
 /**
+ * Two tasks that go together: src/lib/server/related.ts. The lowest number comes first, so it is one
+ * row, whichever side it was made from.
+ */
+export const taskLink = pgTable(
+	'task_link',
+	{
+		oneId: integer('one_id')
+			.notNull()
+			.references(() => task.id, { onDelete: 'cascade' }),
+		otherId: integer('other_id')
+			.notNull()
+			.references(() => task.id, { onDelete: 'cascade' })
+	},
+	(table) => [
+		primaryKey({ columns: [table.oneId, table.otherId] }),
+		index('task_link_other_idx').on(table.otherId),
+		check('task_link_has_one_way', sql`${table.oneId} < ${table.otherId}`)
+	]
+);
+
+/**
  * What was left to do in It's a Plan when the team moved here: src/lib/server/archive.ts. Nobody changes
  * it. Once it is taken out and the hour is over, its words go and its number stays: it never comes back.
  */

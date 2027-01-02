@@ -1,14 +1,13 @@
 import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { can } from '../roles.ts';
 import {
-	isTaskOver,
+	taskItem,
 	type EpicFound,
 	type EpicItem,
 	type EpicName,
 	type EpicPage,
 	type EpicRow,
-	type LinkedPost,
-	type TaskRow
+	type LinkedPost
 } from '../tasks.ts';
 import { HOLDERS, isToDo, type Thing } from '../work.ts';
 import { contains, isShown, searchWords } from './board.ts';
@@ -125,15 +124,6 @@ async function readItems(db: Database, id: number): Promise<EpicItem[]> {
 	];
 	return items.sort((a, b) => Number(a.over) - Number(b.over));
 }
-
-const taskItem = ({ id, title, column, holder }: TaskRow): EpicItem => ({
-	of: 'task',
-	id,
-	title,
-	column,
-	over: isTaskOver(column),
-	holder: holder?.username
-});
 
 const postItem = ({ holder, ...one }: LinkedPost & { holder: string | null }): EpicItem => ({
 	of: 'post',

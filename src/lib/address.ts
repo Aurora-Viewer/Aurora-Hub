@@ -232,8 +232,13 @@ export type TaskAsk = (typeof TASK_ASKS)[number];
 export const readTaskAsk = (params: Pick<URLSearchParams, 'get'>): TaskAsk | undefined =>
 	TASK_ASKS.find((one) => one === params.get('ask'));
 
-export function taskAddress(id: number, ask?: TaskAsk): ResolvedPathname {
-	return resolve(`tasks/${String(id)}${ask ? (`?ask=${ask}` as const) : ''}`);
+/** A task, with what it asks, or with what someone looks for to relate to it. */
+export function taskAddress(id: number, ask?: TaskAsk, find = ''): ResolvedPathname {
+	const params = new URLSearchParams();
+	if (find) params.set('find', find);
+	if (ask) params.set('ask', ask);
+	const text = params.toString();
+	return resolve(`tasks/${String(id)}${text && (`?${text}` as const)}`);
 }
 
 /** The epics that are open, or those that are over. */

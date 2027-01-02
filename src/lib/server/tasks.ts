@@ -26,6 +26,7 @@ import {
 	readOnly,
 	type Column,
 	type Priority,
+	type Start,
 	type TaskComment,
 	type TaskDone,
 	type TaskEvent,
@@ -53,6 +54,7 @@ import {
 	taskStep,
 	work
 } from './db/schema.ts';
+import { linkEntries } from './entry-links.ts';
 import type { Given } from './giving.ts';
 import { issueFollowsTask } from './github/issues.ts';
 import { putLabel } from './labels.ts';
@@ -87,7 +89,7 @@ const isThere = isNull(task.removedAt);
 const isSaid = isNull(taskComment.removedAt);
 
 /** What matters first: the highlighted ones, then the most urgent, then the newest. */
-const importance = [
+export const importance = [
 	sql`marked.task_id is null`,
 	desc(
 		sql`coalesce(array_position(array[${sql.join(
@@ -263,12 +265,18 @@ export async function readTaskPart(
 	};
 }
 
-/** Writes a task down. It waits in the backlog. Gives its number. */
+export interface NewTask {
+	body?: string | undefined;
+	postId?: number | undefined;
+	column?: Start | undefined;
+}
+
+/** Writes a task down. It waits in the backlog, or for someone to check it. Gives its number. */
 export async function addTask(
 	db: Database,
 	by: Doer,
 	title: string,
-	{ body, postId }: { body?: string | undefined; postId?: number | undefined } = {},
+	{ body, postId, column = 'backlog' }: NewTask = {},
 	now = new Date()
 ): Promise<number> {
 	return db.transaction(async (step) => {
@@ -277,7 +285,7 @@ export async function addTask(
 			.values({ title, body, authorId: by.id, via: by.via, postId, createdAt: now })
 			.returning({ id: task.id });
 		if (!made) throw new Error('The database kept no task');
-		await addTaskStep(step, by, made.id, 'backlog', now);
+		await addTaskStep(step, by, made.id, column, now);
 		return made.id;
 	});
 }
@@ -727,9 +735,13 @@ export async function readTask(
 		readTaskComments(db, id, who.id, now),
 		readHistory(db, id)
 	]);
+	const [written = [], ...comments] = await linkEntries(db, [
+		readWritten(text.task.body),
+		...said.map((one) => one.written)
+	]);
 	return {
 		...found.row,
-		written: readWritten(text.task.body),
+		written,
 		typed: text.task.body,
 		pictures,
 		version: versionOf(text.task),
@@ -741,7 +753,7 @@ export async function readTask(
 		mayTake: mayTake(who, open),
 		workers,
 		done,
-		said,
+		said: said.map((one, turn) => ({ ...one, written: comments[turn] ?? [] })),
 		history
 	};
 }

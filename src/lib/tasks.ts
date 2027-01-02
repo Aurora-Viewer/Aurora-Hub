@@ -44,6 +44,15 @@ export const isTaskOver = (column: Column) => column === 'done' || column === 'c
 export const onceTaken = (column: Column): Column =>
 	column === 'backlog' || column === 'todo' ? 'doing' : column;
 
+/** Where a new one starts: what is left to do, or what someone has to check on the grid. */
+export const STARTS = ['backlog', 'check'] as const satisfies Column[];
+export type Start = (typeof STARTS)[number];
+
+/** The most tasks one can be related to. */
+export const MOST_RELATED = 100;
+/** The most an agent relates at once. */
+export const MOST_TO_RELATE = 20;
+
 /** One task in a list or on the board. */
 export interface TaskRow {
 	id: number;
@@ -158,7 +167,18 @@ export type BoardAnswer =
 
 /** What a button of the page of a task did. What can be taken back is in the page itself. */
 export type TaskDid =
-	'saved' | 'worked' | 'undone' | 'commented' | 'removed' | 'back' | 'issued' | 'unlinked';
+	| 'saved'
+	| 'worked'
+	| 'undone'
+	| 'commented'
+	| 'removed'
+	| 'back'
+	| 'issued'
+	| 'unlinked'
+	| 'related';
+
+/** Why a task does not go with another one: one is gone, they are the same, or one has too many. */
+export type NotRelated = 'gone' | 'itself' | 'many';
 
 /** One epic in the list. */
 export interface EpicRow extends EpicName {
@@ -177,6 +197,16 @@ export interface EpicRow extends EpicName {
 export type EpicItem = { over: boolean; holder: string | undefined } & (
 	({ of: 'task' } & Pick<TaskRow, 'id' | 'title' | 'column'>) | ({ of: 'post' } & LinkedPost)
 );
+
+/** A task as one line of an epic, or of the tasks that go together. */
+export const taskItem = ({ id, title, column, holder }: TaskRow): EpicItem => ({
+	of: 'task',
+	id,
+	title,
+	column,
+	over: isTaskOver(column),
+	holder: holder?.username
+});
 
 /** Something that can be added to an epic, and the one it would leave. */
 export type EpicFound = EpicItem & { epic: EpicName | undefined };

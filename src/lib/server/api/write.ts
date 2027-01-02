@@ -2,7 +2,14 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { readTitle } from '../../address.ts';
 import { boardOf, LONGEST_BODY, LONGEST_COMMENT, LONGEST_TITLE, STATUSES } from '../../board.ts';
 import { LONGEST_SENTENCES, readVersion } from '../../progress.ts';
-import { COLUMNS, type Column } from '../../tasks.ts';
+import {
+	COLUMNS,
+	MOST_RELATED,
+	MOST_TO_RELATE,
+	STARTS,
+	type Column,
+	type NotRelated
+} from '../../tasks.ts';
 import { canHold } from '../../work.ts';
 import { addComment, isEmpty } from '../comments.ts';
 import { decideCrash } from '../crashes/decide.ts';
@@ -15,8 +22,9 @@ import { tellGitHubNow } from '../github/tell.ts';
 import { hurry } from '../github/watch.ts';
 import { readLabels, setLabel } from '../labels.ts';
 import { HourlyLimit } from '../limit.ts';
+import { addRelated, relateTasks } from '../related.ts';
 import { moveTo, postUpdate, startWork } from '../steps.ts';
-import { addTask, addTaskComment, editTask, linkTask, moveTask, setTaskLabel } from '../tasks.ts';
+import { addTaskComment, editTask, linkTask, moveTask, setTaskLabel } from '../tasks.ts';
 import { readHolder } from '../work.ts';
 import { findPost } from './read-posts.ts';
 import { Refused } from './refused.ts';
@@ -251,26 +259,48 @@ function askTitle(typed: string) {
 	return title;
 }
 
+const notRelated = (why: NotRelated) =>
+	({
+		gone: new Refused(404, 'There is no task with one of these numbers.'),
+		itself: new Refused(400, 'A task is not related to itself.'),
+		many: new Refused(409, `A task has ${String(MOST_RELATED)} related tasks at most.`)
+	})[why];
+
 const createTask = tool({
 	name: 'create_task',
 	title: 'Write a task down',
 	about:
-		'Adds a task to the backlog of the team. Look with list_tasks first: it may be there. take_task takes it for the person you work for.',
+		'Adds a task to the backlog of the team. Look with list_tasks first: it may be there. take_task takes it for the person you work for. What is left of another task, or a check on the grid, is a task of its own: say which one it is related to, and put a check in the column check.',
 	method: 'POST',
 	path: '/tasks',
 	takes: {
 		title: { is: 'text', most: LONGEST_TITLE, needed: true, about: 'What to do, in one line.' },
 		text: { is: 'text', most: LONGEST_BODY, about: 'More about it. Markdown works.' },
 		post: { is: 'number', about: 'The problem or idea it is for.' },
-		labels: { is: 'texts', most: 20, about: 'Names of labels to put on it.' }
+		labels: { is: 'texts', most: 20, about: 'Names of labels to put on it.' },
+		column: {
+			is: 'choice',
+			of: STARTS,
+			about: 'Where it starts: backlog without it, or check for a check on the grid.'
+		},
+		related: {
+			is: 'numbers',
+			most: MOST_TO_RELATE,
+			about: 'The numbers of the tasks it goes with.'
+		}
 	},
 	writes: true,
 	right: 'tasks',
-	run: async ({ db, site, agent: { person }, now }, { title, text, post, labels = [] }) => {
+	run: async (
+		{ db, site, agent: { person }, now },
+		{ title, text, post, labels = [], column = 'backlog', related = [] }
+	) => {
 		const named = askTitle(title);
 		const about = post ? await findPost(db, post) : undefined;
 		const wanted = labels.length ? await findLabels(db, labels) : [];
-		const id = await addTask(db, person, named, { body: text, postId: about?.id }, now);
+		const given = { body: text, postId: about?.id, column, to: related };
+		const id = await addRelated(db, person, named, given, now);
+		if (typeof id !== 'number') throw notRelated(id);
 		let left = false;
 		for (const { id: label } of wanted) {
 			left ||= (await setTaskLabel(db, person, id, label, true, now)) !== 'done';
@@ -278,7 +308,7 @@ const createTask = tool({
 		return {
 			done: 'created',
 			task: id,
-			column: 'backlog',
+			column,
 			note: left ? 'The bugfix freeze keeps some of its labels off.' : undefined,
 			address: taskAt(site, id)
 		};
@@ -425,6 +455,38 @@ const letGoOfTask = tool({
 	}
 });
 
+const relateTheTasks = tool({
+	name: 'relate_tasks',
+	title: 'Say which tasks go together',
+	about:
+		'Says which tasks go with this one, or not any more. It shows on both. There is one kind of link: what blocks or repeats another one is said in a comment. When one of them cannot be related, nothing changes.',
+	method: 'POST',
+	path: '/tasks/{task}/related',
+	takes: {
+		task: TASK,
+		add: {
+			is: 'numbers',
+			most: MOST_TO_RELATE,
+			about: 'The numbers of the tasks that go with it.'
+		},
+		remove: {
+			is: 'numbers',
+			most: MOST_TO_RELATE,
+			about: 'The numbers of those that do not go with it any more.'
+		}
+	},
+	writes: true,
+	right: 'tasks',
+	run: async ({ db, site }, { task: id, add = [], remove = [] }) => {
+		if (add.length + remove.length === 0) {
+			throw new Refused(400, 'Nothing to change: give "add" or "remove".');
+		}
+		const done = await relateTasks(db, id, { add, remove });
+		if (done !== 'done') throw notRelated(done);
+		return { done: 'related', address: taskAt(site, id) };
+	}
+});
+
 const labelTask = tool({
 	name: 'label_task',
 	title: 'Label a task',
@@ -498,6 +560,7 @@ export const writes = [
 	moveOneTask,
 	takeOneTask,
 	letGoOfTask,
+	relateTheTasks,
 	labelTask,
 	commentOnTask,
 	linkCrash

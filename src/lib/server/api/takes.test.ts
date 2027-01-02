@@ -8,7 +8,8 @@ const takes = {
 	kind: { is: 'choice', of: ['problem', 'idea'], about: 'What it is.' },
 	question: { is: 'yes-no', about: 'Ask.' },
 	labels: { is: 'texts', most: 2, about: 'Some names.' },
-	parent: { is: 'number', none: true, about: 'Or 0.' }
+	parent: { is: 'number', none: true, about: 'Or 0.' },
+	related: { is: 'numbers', most: 20, about: 'Some others.' }
 } as const;
 
 const why = (given: unknown) => {
@@ -32,6 +33,8 @@ describe('what a tool takes', () => {
 			parent: 0
 		});
 		expect(readTaken(takes, { post: 3, text: 'hi', kind: null }).kind).toBeUndefined();
+		expect(readTaken(takes, { post: 3, text: 'hi', related: [3, 3, 5] }).related).toEqual([3, 5]);
+		expect(readTaken(takes, { post: 3, text: 'hi', related: [] }).related).toEqual([]);
 	});
 
 	it('says what is wrong, in plain words', () => {
@@ -47,6 +50,12 @@ describe('what a tool takes', () => {
 		expect(why({ ...fine, question: 'yes' })).toContain('is not true or false');
 		expect(why({ ...fine, labels: ['a', 'b', 'c'] })).toContain('more than 2 short texts');
 		expect(why({ ...fine, labels: [1] })).toContain('is not a list of texts');
+		for (const related of [[0], [1.5], ['3'], 3, [2 ** 31]]) {
+			expect(why({ ...fine, related })).toContain('"related" is not a list of whole numbers');
+		}
+		const many = Array.from({ length: 21 }, (_, place) => place + 1);
+		expect(why({ ...fine, related: many })).toBe('400 "related" is more than 20 numbers.');
+		expect(why({ ...fine, related: [...many.slice(1), 2] })).toBe('fine');
 		expect(why({ ...fine, holder: 'me' })).toContain('"holder" is not known here. It takes: post');
 		expect(why({ ...fine, __proto__: undefined, constructor: 1 })).toContain(
 			'"constructor" is not'
@@ -63,6 +72,8 @@ describe('what a tool takes', () => {
 			kind: 'idea'
 		});
 		expect(readWords(takes, [['post', '-1']])).toEqual({ post: '-1' });
+		expect(readWords(takes, [['related', '3,5']])).toEqual({ related: [3, 5] });
+		expect(readWords(takes, [['related', '3,x']])).toEqual({ related: [3, 'x'] });
 	});
 
 	it('is said as JSON Schema', () => {
@@ -74,7 +85,8 @@ describe('what a tool takes', () => {
 				post: { type: 'integer', minimum: 1 },
 				parent: { type: 'integer', minimum: 0 },
 				kind: { type: 'string', enum: ['problem', 'idea'] },
-				labels: { type: 'array', items: { type: 'string' }, maxItems: 2 }
+				labels: { type: 'array', items: { type: 'string' }, maxItems: 2 },
+				related: { type: 'array', items: { type: 'integer', minimum: 1 }, maxItems: 20 }
 			}
 		});
 		expect(schemaOfAll({})).toEqual({

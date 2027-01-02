@@ -11,7 +11,9 @@ type Kind =
 	| { is: 'choice'; of: readonly string[] }
 	| { is: 'yes-no' }
 	/** Some short texts, like the names of labels. */
-	| { is: 'texts'; most: number };
+	| { is: 'texts'; most: number }
+	/** The numbers of some things of the hub, each once. */
+	| { is: 'numbers'; most: number };
 export type Take = Kind & { about: string; needed?: true };
 export type Takes = Readonly<Record<string, Take>>;
 
@@ -23,7 +25,9 @@ type Read<One extends Take> = One extends { is: 'choice'; of: readonly (infer Ea
 			? boolean
 			: One extends { is: 'texts' }
 				? string[]
-				: string;
+				: One extends { is: 'numbers' }
+					? number[]
+					: string;
 /** What came, once it was read. */
 export type Taken<All extends Takes> = {
 	[Name in keyof All]: All[Name] extends { needed: true }
@@ -69,6 +73,10 @@ export function schemaOf(take: Take): Record<string, unknown> {
 			const items = { type: 'string', maxLength: LONGEST_SHORT };
 			return { type: 'array', items, maxItems: take.most, description };
 		}
+		case 'numbers': {
+			const items = { type: 'integer', minimum: 1, maximum: MOST };
+			return { type: 'array', items, maxItems: take.most, description };
+		}
 	}
 }
 
@@ -86,6 +94,9 @@ export const schemaOfAll = (takes: Takes): Record<string, unknown> => {
 
 const wrong = (name: string, what: string) => new Refused(400, `"${name}" ${what}.`);
 
+const isWhole = (given: unknown, least: number, most: number): given is number =>
+	typeof given === 'number' && Number.isInteger(given) && given >= least && given <= most;
+
 function readOne(name: string, take: Take, given: unknown): unknown {
 	switch (take.is) {
 		case 'text': {
@@ -100,7 +111,7 @@ function readOne(name: string, take: Take, given: unknown): unknown {
 		case 'number': {
 			const least = take.none ? 0 : 1;
 			const most = take.most ?? MOST;
-			if (typeof given !== 'number' || !Number.isInteger(given) || given < least || given > most) {
+			if (!isWhole(given, least, most)) {
 				throw wrong(name, `is not a whole number from ${String(least)} to ${String(most)}`);
 			}
 			return given;
@@ -121,6 +132,15 @@ function readOne(name: string, take: Take, given: unknown): unknown {
 			if (read.length > take.most || read.some((one) => one.length > LONGEST_SHORT)) {
 				throw wrong(name, `is more than ${String(take.most)} short texts`);
 			}
+			return read;
+		}
+		case 'numbers': {
+			const all = Array.isArray(given) ? (given as unknown[]) : undefined;
+			if (!all?.every((one) => isWhole(one, 1, MOST))) {
+				throw wrong(name, 'is not a list of whole numbers from 1');
+			}
+			const read = [...new Set(all)];
+			if (read.length > take.most) throw wrong(name, `is more than ${String(take.most)} numbers`);
 			return read;
 		}
 	}
@@ -151,9 +171,11 @@ export function readTaken<All extends Takes>(takes: All, given: unknown): Taken<
 
 /** What is in an address is text: the numbers in it are numbers again. */
 export function readWords(takes: Takes, words: Iterable<[string, string]>) {
+	const readNumber = (word: string) => (/^\d{1,10}$/.test(word) ? Number(word) : word);
 	const read = (name: string, word: string): unknown => {
 		const is = Object.hasOwn(takes, name) ? takes[name]?.is : undefined;
-		if (is === 'number') return /^\d{1,10}$/.test(word) ? Number(word) : word;
+		if (is === 'number') return readNumber(word);
+		if (is === 'numbers') return word.split(',').map(readNumber);
 		if (is === 'yes-no') return word === 'true' ? true : word === 'false' ? false : word;
 		return is === 'texts' ? word.split(',') : word;
 	};

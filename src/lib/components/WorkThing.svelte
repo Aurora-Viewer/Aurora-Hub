@@ -1,12 +1,13 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { postAddress, taskAddress } from '#lib/address.ts';
-	import ColumnLabel from '#lib/components/ColumnLabel.svelte';
-	import { KIND_ICONS } from '#lib/components/looks.ts';
-	import StatusLabel from '#lib/components/StatusLabel.svelte';
+	import ColumnLabel from './ColumnLabel.svelte';
+	import { KIND_ICONS } from './looks.ts';
+	import StatusLabel from './StatusLabel.svelte';
 	import type { EpicItem } from '#lib/tasks.ts';
 
-	// A task, a problem or an idea in an epic, or one that could be, with where it is.
+	// A task, a problem or an idea with where it is, as one line: in an epic, or beside a task it goes
+	// with, or one that could be.
 	let {
 		item,
 		narrow = false,

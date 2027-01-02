@@ -65,6 +65,8 @@ function line(inside: Inline[], first = true): string {
 			const starts = at === 0 ? first : inside[at - 1]?.kind === 'break';
 			switch (one.kind) {
 				case 'text':
+				case 'entry':
+					// The archive is for the team only: on GitHub, its numbers lead nowhere.
 					return text(one.text, starts);
 				case 'break':
 					return '\\\n';

@@ -17,7 +17,8 @@ const MARKS = { bold: 'strong', italic: 'em', strike: 's', code: 'code' } as con
 function line(inside: Inline[]): string {
 	return inside
 		.map((one) => {
-			if (one.kind === 'text') return say(one.text);
+			// The archive is for the team: a post of the blog never leads to it.
+			if (one.kind === 'text' || one.kind === 'entry') return say(one.text);
 			if (one.kind === 'break') return '<br>';
 			if (one.kind === 'link') {
 				return `<a href="${say(one.address)}" rel="noopener">${line(one.inside)}</a>`;

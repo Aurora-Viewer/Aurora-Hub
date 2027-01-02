@@ -536,6 +536,19 @@ export const ja: Messages = {
 			remove: '結び付きを外す'
 		},
 		remove: 'このタスクを削除',
+		related: {
+			title: '関連するタスク',
+			left: (left, all) => `${cases(all)}中、残り${cases(left)}`,
+			over: (count) => `完了または中止 ${cases(count)}`,
+			find: 'タスクを関連付ける',
+			findHint: '番号、アドレス、言葉、または新しいタスクのタイトル。',
+			relate: '関連付ける',
+			relateThis: (title) => `「${title}」を関連付ける`,
+			add: (column) => `「${column}」に追加`,
+			remove: (title) => `「${title}」の関連付けを外す`,
+			already: 'もう関連付けられています。',
+			many: '関連するタスクは100件までです。'
+		},
 		said: 'コメント',
 		sayExample: '例：2 つのリージョンで確認しました。問題ありません。',
 		sayHint: '@ とユーザー名を書くと、タスクを管理する人に知らせます。',
