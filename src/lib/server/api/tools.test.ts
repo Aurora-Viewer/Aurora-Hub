@@ -4,6 +4,7 @@ import { en } from '../../i18n/en.ts';
 import { fr } from '../../i18n/fr.ts';
 import { ja } from '../../i18n/ja.ts';
 import { rightsOf, type Role } from '../../roles.ts';
+import { MOST_RELATED } from '../../tasks.ts';
 import type { ArchivedEntry } from '../../archive.ts';
 import { readActivity } from '../activity.ts';
 import { bringEntries, readTakenOut } from '../archive.ts';
@@ -28,6 +29,7 @@ import {
 	setting,
 	task,
 	taskComment,
+	taskLink,
 	taskStep,
 	work
 } from '../db/schema.ts';
@@ -153,6 +155,7 @@ describe('the list of tools', () => {
 			'move_post',
 			'move_task',
 			'post_update',
+			'relate_tasks',
 			'take_task'
 		]);
 		expect(new Set(TOOLS.map((one) => one.name)).size).toBe(TOOLS.length);
@@ -672,6 +675,73 @@ describe('what the team changes', () => {
 		expect(task2).toMatchObject({ via, body: 'Softly.', postId: idea, column: 'backlog' });
 		const { rows } = await readActivity(db, 20);
 		expect(rows.filter((row) => row.via === via).map((row) => row.deed.is)).toContain('task-made');
+	});
+
+	it('files what is left of a task, related to it, in one change each', async () => {
+		const one = await addTask(db, { id: ids.manager }, 'Merge the lanterns', {}, NOW);
+		for (const [title, column] of [
+			['Dim them later', undefined],
+			['Look at them on the grid', 'check']
+		] as const) {
+			const given = { title, column, related: [one] };
+			const made = await ask('developer', 'create_task', given);
+			expect(made).toMatchObject({ done: 'created', column: column ?? 'backlog' });
+		}
+		const { related } = await ask('resident', 'read_task', { task: one });
+		const at = (id: unknown) => `${SITE}/tasks/${String(id)}`;
+		const [check, later] = list(related);
+		// Nothing else: who holds them is for the team.
+		expect(related).toEqual([
+			{
+				task: check?.task,
+				title: 'Look at them on the grid',
+				column: 'check',
+				address: at(check?.task)
+			},
+			{ task: later?.task, title: 'Dim them later', column: 'backlog', address: at(later?.task) }
+		]);
+		expect((await ask('resident', 'read_task', { task: job })).related).toBeUndefined();
+	});
+
+	it('relates nothing at all when one number is wrong', async () => {
+		const [one, two, three] = [
+			await addTask(db, { id: ids.manager }, 'Red lanterns', {}, NOW),
+			await addTask(db, { id: ids.manager }, 'Blue lanterns', {}, NOW),
+			await addTask(db, { id: ids.manager }, 'Green lanterns', {}, NOW)
+		];
+		const relate = (given: object) => why('developer', 'relate_tasks', { task: one, ...given });
+		expect(await relate({ add: [two, 999_999] })).toBe(
+			'404 There is no task with one of these numbers.'
+		);
+		expect(await relate({ add: [one] })).toBe('400 A task is not related to itself.');
+		expect(await relate({})).toBe('400 Nothing to change: give "add" or "remove".');
+		expect(await relate({ add: [] })).toContain('400 Nothing to change');
+		const before = await db.$count(task);
+		const lost = { title: 'Lost', related: [two, 999_999] };
+		expect(await why('developer', 'create_task', lost)).toContain('404 There is no task with one');
+		expect(await db.$count(task)).toBe(before);
+
+		expect(await relate({ add: [three] })).toBe('fine');
+		expect(await relate({ add: [two], remove: [three] })).toBe('fine');
+		expect(await why('resident', 'relate_tasks', { task: one, add: [two] })).toContain('403');
+		const { tasks } = await ask('resident', 'list_tasks', { after: one - 1, rows: 3 });
+		expect(list(tasks).map((each) => [each.number, each.related])).toEqual([
+			[one, [two]],
+			[two, [one]],
+			[three, undefined]
+		]);
+	});
+
+	it('says when a task has too many related ones', async () => {
+		const one = await addTask(db, { id: ids.manager }, 'A hundred lanterns', {}, NOW);
+		const made = await db
+			.insert(task)
+			.values(Array.from({ length: MOST_RELATED }, () => ({ title: 'One of them' })))
+			.returning({ id: task.id });
+		await db.insert(taskLink).values(made.map(({ id }) => ({ oneId: one, otherId: id })));
+		const many = '409 A task has 100 related tasks at most.';
+		expect(await why('developer', 'relate_tasks', { task: one, add: [job] })).toBe(many);
+		expect(await why('developer', 'create_task', { title: 'More', related: [one] })).toBe(many);
 	});
 
 	it('is nothing for a token that reads, nor for a resident', async () => {

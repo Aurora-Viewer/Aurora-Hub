@@ -56,6 +56,14 @@ export const showTask = (site: string, one: TaskRow, team: boolean) => ({
 	address: taskAt(site, one.id)
 });
 
+/** A task that another one goes with. Everyone who reads that one reads this, so nobody is named. */
+export const nameTask = (site: string, { id, title, column }: TaskRow) => ({
+	task: id,
+	title,
+	column,
+	address: taskAt(site, id)
+});
+
 /** Pictures that everyone can open. An agent reads which ones may be for adults before it does. */
 export const showPictures = (site: string, all: PictureRow[]) =>
 	all.map(({ id, adult }) => ({ address: `${site}/pictures/${id}/large`, adult }));

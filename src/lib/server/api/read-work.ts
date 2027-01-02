@@ -12,6 +12,7 @@ import { task, taskComment, testAnswer } from '../db/schema.ts';
 import { readEpic, readEpics } from '../epics.ts';
 import { readIssue } from '../github/issues.ts';
 import { readLabels } from '../labels.ts';
+import { readRelated, readRelatedNumbers } from '../related.ts';
 import { readTaskNews } from '../task-news.ts';
 import { readTask, readTaskList, readTaskPart } from '../tasks.ts';
 import { readClosedTests, readTest, readTests, readTestsFor } from '../tests.ts';
@@ -23,6 +24,7 @@ import {
 	nameEpic,
 	nameLinked,
 	namePost,
+	nameTask,
 	showNews,
 	showTask,
 	taskAt,
@@ -89,7 +91,7 @@ const listTasks = tool({
 	name: 'list_tasks',
 	title: 'List the tasks of the team',
 	about:
-		"The team's own list of work, by column: doing, check (waits for a check on the grid), todo, backlog, done, cancelled. What matters most comes first. With 'after', it gives all of them in one list, part by part.",
+		"The team's own list of work, by column: doing, check (waits for a check on the grid), todo, backlog, done, cancelled. What matters most comes first. With 'after', it gives all of them in one list, part by part, each with the numbers of those it goes with.",
 	method: 'GET',
 	path: '/tasks',
 	takes: {
@@ -106,14 +108,26 @@ const listTasks = tool({
 	) => {
 		const team = can(person, 'tasks');
 		const only = epic ? `epic-${String(epic)}` : mine ? 'me' : (column ?? '');
-		const show = async (found: TaskRow[]) => {
-			const typed = texts ? await readTexts(db, found) : undefined;
-			return found.map((one) => ({ ...showTask(site, one, team), text: typed?.get(one.id) }));
+		const show = async (found: TaskRow[], withRelated = false) => {
+			const [typed, related] = await Promise.all([
+				texts ? readTexts(db, found) : undefined,
+				withRelated
+					? readRelatedNumbers(
+							db,
+							found.map(({ id }) => id)
+						)
+					: undefined
+			]);
+			return found.map((one) => ({
+				...showTask(site, one, team),
+				related: related?.get(one.id),
+				text: typed?.get(one.id)
+			}));
 		};
 		if (after !== undefined) {
 			const place = { text, only, column: mine ? column : undefined, after, rows };
 			const { rows: part, next, total } = await readTaskPart(db, person.id, place);
-			return { total, tasks: await show(part), next };
+			return { total, tasks: await show(part, true), next };
 		}
 		const { groups, more } = await readTaskList(db, person.id, { text, only, rows });
 		const kept = mine && column ? groups.filter((one) => one.column === column) : groups;
@@ -134,7 +148,8 @@ async function showWholeTask({ db, site, agent: { person }, now }: Desk, id: num
 	const team = can(person, 'tasks');
 	const found = await readTask(db, id, person, now);
 	if (!found) throw new Refused(404, `There is no task with the number ${String(id)}.`);
-	const [said, tests, issue] = await Promise.all([
+	const [related, said, tests, issue] = await Promise.all([
+		readRelated(db, id),
 		team
 			? db
 					.select({ id: taskComment.id, body: taskComment.body })
@@ -154,6 +169,7 @@ async function showWholeTask({ db, site, agent: { person }, now }: Desk, id: num
 		version: team ? found.version : undefined,
 		writtenAt: found.createdAt,
 		post: nameLinked(site, found.post),
+		related: related.length ? related.map((one) => nameTask(site, one)) : undefined,
 		by: team ? found.author : undefined,
 		pictures: team && found.pictures.length ? found.pictures.length : undefined,
 		comments: team
@@ -187,7 +203,7 @@ const readOneTask = tool({
 	name: 'read_task',
 	title: 'Read a task',
 	about:
-		'One task with its text, its labels, its epic and the problem or idea it is for. For the team, also who holds it, what was said and what happened to it. Its pictures are on its page.',
+		'One task with its text, its labels, its epic, the tasks it goes with and the problem or idea it is for. For the team, also who holds it, what was said and what happened to it. Its pictures are on its page.',
 	method: 'GET',
 	path: '/tasks/{task}',
 	takes: { task: { is: 'number', needed: true, about: 'Its number, the one in its address.' } },
