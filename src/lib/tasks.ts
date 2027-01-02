@@ -44,6 +44,15 @@ export const isTaskOver = (column: Column) => column === 'done' || column === 'c
 export const onceTaken = (column: Column): Column =>
 	column === 'backlog' || column === 'todo' ? 'doing' : column;
 
+/** Where a new one starts: what is left to do, or what someone has to check on the grid. */
+export const STARTS = ['backlog', 'check'] as const satisfies Column[];
+export type Start = (typeof STARTS)[number];
+
+/** The most tasks one can be related to. */
+export const MOST_RELATED = 100;
+/** The most an agent relates at once. */
+export const MOST_TO_RELATE = 20;
+
 /** One task in a list or on the board. */
 export interface TaskRow {
 	id: number;
