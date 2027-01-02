@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { afterNavigate, goto } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
 	import IconSearch from '@tabler/icons-svelte/icons/search';
 	import type { ResolvedPathname } from '$app/types';
 	import { LONGEST_SEARCH } from '#lib/board.ts';
@@ -30,6 +30,10 @@
 	}: Props = $props();
 
 	let waiting: ReturnType<typeof setTimeout> | undefined;
+	// They went somewhere before the search came: it must not bring them back.
+	beforeNavigate(() => {
+		clearTimeout(waiting);
+	});
 	afterNavigate(({ type }) => {
 		if (type === 'goto') return;
 		if (type === 'enter') {

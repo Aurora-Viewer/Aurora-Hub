@@ -573,6 +573,7 @@ export const fr: Messages = {
 			relateThis: (title) => `Lier «\u00a0${title}\u00a0»`,
 			add: (column) => `Ajouter à «\u00a0${column}\u00a0»`,
 			remove: (title) => `Ne plus lier «\u00a0${title}\u00a0»`,
+			already: 'Elle est déjà liée.',
 			many: 'Une tâche a 100 tâches liées au maximum.'
 		},
 		said: 'Commentaires',

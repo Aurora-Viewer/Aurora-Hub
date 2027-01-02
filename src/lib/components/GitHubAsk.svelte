@@ -16,16 +16,20 @@
 		who: Holder;
 		freeze: Freeze | undefined;
 		wrong: string | undefined;
+		/** What is looked for on the page of the task: the question does not take it away. */
+		find?: string;
 		send: SubmitFunction;
 		/** Takes the question away, and gives what opened it. */
 		onleave: (back: string) => Promise<void> | void;
 	}
-	let { about, ask, github, who, freeze, wrong, send, onleave }: Props = $props();
+	let { about, ask, github, who, freeze, wrong, find, send, onleave }: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.teamHalf.link);
 
 	const address = (asked?: TaskAsk) =>
-		'task' in about ? taskAddress(about.task, asked) : epicAddress(about.epic, { ask: asked });
+		'task' in about
+			? taskAddress(about.task, asked, find)
+			: epicAddress(about.epic, { ask: asked });
 	const leave = () => void onleave(github.mayStart ? 'a.issue' : 'a.issue-link');
 	let text = $state('');
 </script>

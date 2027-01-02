@@ -609,6 +609,7 @@ export const en = {
 			relateThis: (title: string) => `Relate “${title}”`,
 			add: (column: string) => `Add to “${column}”`,
 			remove: (title: string) => `Unlink “${title}”`,
+			already: 'It’s related already.',
 			many: 'A task has 100 related tasks at most.'
 		},
 		said: 'Comments',

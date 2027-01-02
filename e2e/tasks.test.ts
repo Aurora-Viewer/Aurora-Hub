@@ -338,6 +338,114 @@ test('tasks are related, found or written on the spot', async ({ page }) => {
 	await expect(related(page).getByRole('button', { name: `Relate “${first}”` })).toBeVisible();
 });
 
+/** Writes tasks related to this one, without its page. */
+async function addRelated(page: Page, address: string, titles: string[]) {
+	const headers = { origin: new URL(page.url()).origin };
+	for (const title of titles) {
+		const form = { title, column: 'backlog' };
+		const sent = await page.request.post(`${address}?/addRelated`, { form, headers });
+		expect(sent.status()).toBe(200);
+	}
+	await open(page, address);
+}
+
+test('the crosses of related tasks can be pressed one after the other', async ({ page }) => {
+	const words = isPhone(page) ? 'paper fan' : 'paper crane';
+	await signIn(page, nameFor(page, 'developer.crosses'));
+	const address = await addTask(page, `Fold a ${words}`);
+	const [over, third, second, first] = ['over', 'third', 'second', 'first'].map(
+		(which) => `The ${which} ${words}`
+	) as [string, string, string, string];
+	await addRelated(page, address, [over, third, second, first]);
+	const there = await related(page).getByRole('link', { name: over }).getAttribute('href');
+	const headers = { origin: new URL(page.url()).origin };
+	await page.request.post(`${there ?? ''}?/move`, {
+		form: { from: 'backlog', to: 'done' },
+		headers
+	});
+	await open(page, address);
+	await expect(related(page)).toContainText('3 left of 4');
+	const cross = (title: string) => related(page).getByRole('button', { name: `Unlink “${title}”` });
+	await cross(first).focus();
+	// The next one comes in its place, every time.
+	await page.keyboard.press('Enter');
+	await expect(cross(second)).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(cross(third)).toBeFocused();
+	// The one that is over is folded: the field is next.
+	await page.keyboard.press('Enter');
+	await expect(related(page)).toContainText('0 left of 1');
+	await expect(relate(page)).toBeFocused();
+});
+
+test('nothing that is typed is lost beside the related tasks', async ({ page }) => {
+	const words = isPhone(page) ? 'copper whistle' : 'silver whistle';
+	await signIn(page, nameFor(page, 'developer.keeps'));
+	const other = await addTask(page, `Hang the ${words}`);
+	const address = await addTask(page, `Blow the ${words}`);
+	await addRelated(page, address, [`Clean the ${words}`]);
+
+	// The question beside it and the search do not take each other's words.
+	await relate(page).fill(words);
+	await expect(page).toHaveURL(/find=/);
+	await main(page).getByRole('link', { name: 'Link a problem or an idea' }).click();
+	const which = main(page).getByRole('textbox', { name: 'Which problem or idea is it for?' });
+	await which.fill('999999');
+	await expect(relate(page)).toHaveValue(words);
+	await relate(page).fill(`Hang the ${words}`);
+	await expect(related(page).getByRole('button', { name: /^Relate/ })).toHaveCount(1);
+	await expect(which).toHaveValue('999999');
+	await main(page).getByRole('link', { name: 'Cancel' }).click();
+	await expect(which).toHaveCount(0);
+	await expect(relate(page)).toHaveValue(`Hang the ${words}`);
+
+	// Someone removed it meanwhile.
+	const headers = { origin: new URL(page.url()).origin };
+	await page.request.post(`${other}?/remove`, { form: {}, headers, maxRedirects: 0 });
+	await related(page)
+		.getByRole('button', { name: /^Relate/ })
+		.click();
+	await expect(related(page).getByRole('alert')).toHaveText(
+		'Someone else just changed this. Here is how it is now.'
+	);
+	await expect(related(page).getByRole('button', { name: /^Relate/ })).toHaveCount(0);
+
+	// The hub does not answer for a moment.
+	const comment = main(page).getByRole('textbox', { name: 'Add a comment' });
+	await write(comment, 'A long thought.');
+	await page.route(/\/tasks\/\d+/, (route) => route.abort());
+	await related(page)
+		.getByRole('button', { name: /^Unlink/ })
+		.click();
+	await expect(related(page).getByRole('alert')).toContainText('That didn’t work');
+	await expect(comment).toHaveText('A long thought.');
+	await page.unroute(/\/tasks\/\d+/);
+});
+
+test('the field says what is related already, and takes a title with an address', async ({
+	page
+}) => {
+	const words = isPhone(page) ? 'quiet bell' : 'quiet drum';
+	await signIn(page, nameFor(page, 'developer.says'));
+	const address = await addTask(page, `Hear the ${words}`);
+	await addRelated(page, address, [`Paint the ${words}`]);
+	const link = related(page).getByRole('link', { name: `Paint the ${words}` });
+	const there = (await link.getAttribute('href')) ?? '';
+	await relate(page).fill(`#${there.split('/').at(-1) ?? ''}`);
+	await expect(related(page)).toContainText('It’s related already.');
+	await expect(related(page)).not.toContainText('No task found');
+	await relate(page).fill(`Compare with https://hub.example${address} by night`);
+	await expect(related(page).getByRole('button', { name: 'Add to “Backlog”' })).toBeVisible();
+
+	// Going to another task is not undone by a search that was still to come.
+	await relate(page).fill('half a wo');
+	await link.click();
+	await expect(page).toHaveURL(there);
+	await page.waitForTimeout(600);
+	await expect(page).toHaveURL(there);
+	await expect(main(page).getByRole('heading', { level: 1 })).toHaveText(`Paint the ${words}`);
+});
+
 test('what is typed to relate a task stays when news comes', async ({ page }) => {
 	await signIn(page, nameFor(page, 'developer.slow'));
 	await addTask(page, isPhone(page) ? 'Air the moon curtains' : 'Dust the moon shelves');

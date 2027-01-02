@@ -4,7 +4,7 @@
 	import { goto, refreshAll } from '$app/navigation';
 	import IconAlert from '@tabler/icons-svelte/icons/alert-circle';
 	import IconOut from '@tabler/icons-svelte/icons/x';
-	import { readTaskNumber, taskAddress } from '#lib/address.ts';
+	import { readTaskNumber, taskAddress, type TaskAsk } from '#lib/address.ts';
 	import { LONGEST_TITLE } from '#lib/board.ts';
 	import FindField from '#lib/components/FindField.svelte';
 	import Fold from '#lib/components/Fold.svelte';
@@ -19,10 +19,12 @@
 		/** What was looked for, as the address has it. */
 		find: string;
 		found: TaskRow[] | undefined;
+		/** What the page asks beside it: a search does not close it. */
+		ask: TaskAsk | undefined;
 		/** What the server refused, when the page was sent without JavaScript. */
 		refused: NotRelated | 'title' | undefined;
 	}
-	let { task, related, find, found, refused }: Props = $props();
+	let { task, related, find, found, ask, refused }: Props = $props();
 	const i18n = getI18n();
 	const t = $derived(i18n.t.tasks);
 
@@ -30,10 +32,12 @@
 	const over = $derived(related.filter(({ column }) => isTaskOver(column)));
 
 	let text = $state(untrack(() => find));
-	/** What is typed can be the title of a new one, unless it says which one it is. */
-	const title = $derived(readTaskNumber(text) ? '' : text.trim());
+	/** The one that is meant, when its number or its address is all that is typed. */
+	const meant = $derived(/\s/.test(text.trim()) ? undefined : readTaskNumber(text));
+	/** Anything else can be the title of a new one. */
+	const title = $derived(meant ? '' : text.trim());
 
-	const address = (find: string) => taskAddress(task, undefined, find);
+	const address = (find: string) => taskAddress(task, ask, find);
 
 	let wrong = $derived(refused && reason(refused));
 	function reason(why: string) {
@@ -57,8 +61,9 @@
 				busy = false;
 				if (result.type === 'redirect') return update();
 				if (result.type !== 'success') {
-					// What the page showed may be old.
-					await refreshAll();
+					// What the page showed is old. When the hub does not answer, asking again would load the
+					// whole page, and lose what is typed on it.
+					if (result.type === 'failure') await refreshAll();
 					wrong = reason(result.type === 'failure' ? String(result.data?.['related']) : '');
 					return;
 				}
@@ -73,23 +78,28 @@
 	const relate = send(field, refreshAll);
 	const add = send(field, () => {
 		text = '';
-		return goto(taskAddress(task), { replace: true, reset: false, refreshAll: true });
+		return goto(taskAddress(task, ask), { replace: true, reset: false, refreshAll: true });
 	});
-	/** The next cross comes in its place. */
-	const unrelate = (place: number) =>
-		send(() => {
-			const crosses = [...(whole?.querySelectorAll<HTMLElement>('.out') ?? [])];
-			// Not those that are folded.
-			const seen = crosses.filter((one) => one.offsetParent);
-			return seen[Math.min(place, seen.length - 1)] ?? field();
-		}, refreshAll);
+	/** Not those that are folded. */
+	const crosses = () =>
+		[...(whole?.querySelectorAll<HTMLElement>('.out') ?? [])].filter((one) =>
+			one.checkVisibility()
+		);
+	/** The next cross comes in the place of this one, where it is when it is pressed. */
+	const unrelate: SubmitFunction = (input) => {
+		const place = crosses().findIndex((one) => input.formElement.contains(one));
+		return send(() => {
+			const left = crosses();
+			return left[Math.min(place, left.length - 1)] ?? field();
+		}, refreshAll)(input);
+	};
 </script>
 
-{#snippet rows(tasks: TaskRow[], from: number)}
-	{#each tasks as one, place (one.id)}
+{#snippet rows(tasks: TaskRow[])}
+	{#each tasks as one (one.id)}
 		<li>
 			<WorkThing item={taskItem(one)}>
-				<form method="POST" action="?/relate" use:enhance={unrelate(from + place)}>
+				<form method="POST" action="?/relate" use:enhance={unrelate}>
 					<input type="hidden" name="task" value={one.id} />
 					<input type="hidden" name="wanted" value="no" />
 					<button
@@ -111,12 +121,12 @@
 		<p role="status">{related.length > 0 ? t.related.left(left.length, related.length) : ''}</p>
 	</div>
 	{#if left.length > 0}
-		<ul>{@render rows(left, 0)}</ul>
+		<ul>{@render rows(left)}</ul>
 	{/if}
 	{#if over.length > 0}
 		<Fold>
 			{#snippet title()}{t.related.over(over.length)}{/snippet}
-			<ul>{@render rows(over, left.length)}</ul>
+			<ul>{@render rows(over)}</ul>
 		</Fold>
 	{/if}
 
@@ -148,7 +158,7 @@
 			{/each}
 		</ul>
 	{:else if found && !title}
-		<p class="nothing">{t.none}</p>
+		<p class="nothing">{related.some(({ id }) => id === meant) ? t.related.already : t.none}</p>
 	{/if}
 	{#if title}
 		<form class="new" method="POST" action="?/addRelated" use:enhance={add}>

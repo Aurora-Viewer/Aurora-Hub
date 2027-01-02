@@ -115,6 +115,7 @@
 				github={data.github}
 				freeze={data.freeze}
 				tests={data.tests}
+				find={data.find}
 				{ask}
 				{done}
 				refused={latest ? undefined : form?.team}
@@ -131,6 +132,7 @@
 					related={data.related}
 					find={data.find}
 					found={data.found}
+					{ask}
 					refused={form?.related}
 				/>
 			{/key}

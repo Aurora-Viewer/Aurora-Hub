@@ -58,6 +58,8 @@
 		github: OnGitHub | undefined;
 		freeze: Freeze | undefined;
 		ask: TaskAsk | undefined;
+		/** What is looked for to relate to it: a question does not take it away. */
+		find: string;
 		done: TaskDid | undefined;
 		/** What the server refused, when the page was sent without JavaScript. */
 		refused: string | undefined;
@@ -65,8 +67,22 @@
 		by: Subject | undefined;
 		ondone: (done: TaskDid | undefined) => void;
 	}
-	let { task, who, labels, epics, tests, github, freeze, ask, done, refused, by, ondone }: Props =
-		$props();
+	let {
+		task,
+		who,
+		labels,
+		epics,
+		tests,
+		github,
+		freeze,
+		ask,
+		find,
+		done,
+		refused,
+		by,
+		ondone
+	}: Props = $props();
+	const address = (asked?: TaskAsk) => taskAddress(task.id, asked, find);
 	const i18n = getI18n();
 	const t = $derived(i18n.t.tasks);
 
@@ -121,7 +137,7 @@
 		const found = whats.map((what) => whole?.querySelector<HTMLElement>(what));
 		found.find((one) => one)?.focus();
 	}
-	const leave = () => goto(taskAddress(task.id), { replace: true, reset: false, refreshAll: true });
+	const leave = () => goto(address(), { replace: true, reset: false, refreshAll: true });
 
 	const send =
 		(renew: () => Promise<void>): SubmitFunction =>
@@ -146,7 +162,7 @@
 
 	async function close(back: string) {
 		wrong = undefined;
-		await goto(taskAddress(task.id), { replace: true, reset: false });
+		await goto(address(), { replace: true, reset: false });
 		await focusOn(back);
 	}
 </script>
@@ -154,7 +170,7 @@
 {#snippet opener(what: TaskAsk, Icon: typeof IconLink, words: string)}
 	<a
 		class="text-link {what}"
-		href={taskAddress(task.id, what)}
+		href={address(what)}
 		data-sveltekit-reset="false"
 		data-sveltekit-replacestate
 		onclick={() => (text = '')}
@@ -298,6 +314,7 @@
 			{who}
 			{freeze}
 			{wrong}
+			{find}
 			send={send(leave)}
 			onleave={close}
 		/>
@@ -312,7 +329,7 @@
 			bind:text
 			{wrong}
 			onsend={send(leave)}
-			cancel={taskAddress(task.id)}
+			cancel={address()}
 			oncancel={() => void close('.link')}
 		/>
 	{:else if ask === 'highlight'}
@@ -325,7 +342,7 @@
 			bind:text
 			{wrong}
 			onsend={send(leave)}
-			cancel={taskAddress(task.id)}
+			cancel={address()}
 			oncancel={() => void close('.highlight')}
 		>
 			<input type="hidden" name="wanted" value="yes" />

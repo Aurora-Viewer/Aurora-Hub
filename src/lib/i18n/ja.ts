@@ -546,6 +546,7 @@ export const ja: Messages = {
 			relateThis: (title) => `「${title}」を関連付ける`,
 			add: (column) => `「${column}」に追加`,
 			remove: (title) => `「${title}」の関連付けを外す`,
+			already: 'もう関連付けられています。',
 			many: '関連するタスクは100件までです。'
 		},
 		said: 'コメント',
