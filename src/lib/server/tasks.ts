@@ -54,6 +54,7 @@ import {
 	taskStep,
 	work
 } from './db/schema.ts';
+import { linkEntries } from './entry-links.ts';
 import type { Given } from './giving.ts';
 import { issueFollowsTask } from './github/issues.ts';
 import { putLabel } from './labels.ts';
@@ -734,9 +735,13 @@ export async function readTask(
 		readTaskComments(db, id, who.id, now),
 		readHistory(db, id)
 	]);
+	const [written = [], ...comments] = await linkEntries(db, [
+		readWritten(text.task.body),
+		...said.map((one) => one.written)
+	]);
 	return {
 		...found.row,
-		written: readWritten(text.task.body),
+		written,
 		typed: text.task.body,
 		pictures,
 		version: versionOf(text.task),
@@ -748,7 +753,7 @@ export async function readTask(
 		mayTake: mayTake(who, open),
 		workers,
 		done,
-		said,
+		said: said.map((one, turn) => ({ ...one, written: comments[turn] ?? [] })),
 		history
 	};
 }

@@ -661,6 +661,8 @@ instead (7.3).
 - **Undo** for an hour, by who did it, also for what their agent took out: the Archive shows them what
   left within the hour. After that its words are erased for good. Its number and the day stay, so that
   `/tasks/archive/5690` still says that it is done, and so that it never comes back.
+- **`AV-5690` in a task or in a comment on a task** leads to that entry, which says so once it is done. A
+  number that never came to the Archive stays plain text. Nothing is related to an entry: it is read only.
 - The activity log says who took it out, with the name of their agent. It keeps the number and the title.
 
 ### 7.5 Bugfix freeze

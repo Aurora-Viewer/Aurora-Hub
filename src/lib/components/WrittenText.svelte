@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { entryAddress } from '#lib/address.ts';
 	import type { ArticleBlock, Inline } from '#lib/writing/written.ts';
 	import '#lib/writing/written.css';
 
@@ -21,7 +22,9 @@
 				{@render line(one.inside)}
 			</em>{:else if one.kind === 'strike'}<s>
 				{@render line(one.inside)}
-			</s>{:else}<!-- eslint-disable svelte/no-navigation-without-resolve -- it leaves the hub --><a
+			</s>{:else if one.kind === 'entry'}<a href={entryAddress(one.number)}>
+				{one.text}
+			</a>{:else}<!-- eslint-disable svelte/no-navigation-without-resolve -- it leaves the hub --><a
 				href={one.address}
 				target="_blank"
 				rel={article ? 'noopener' : 'nofollow ugc noopener'}

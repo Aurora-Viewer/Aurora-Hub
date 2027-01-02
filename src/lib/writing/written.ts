@@ -8,6 +8,8 @@ export type Inline =
 	| { kind: 'text'; text: string }
 	| { kind: 'code'; text: string }
 	| { kind: 'break' }
+	/** The number of an entry of the archive, which leads to it: src/lib/server/entry-links.ts. */
+	| { kind: 'entry'; number: number; text: string }
 	| { kind: 'bold'; inside: Inline[] }
 	| { kind: 'italic'; inside: Inline[] }
 	| { kind: 'strike'; inside: Inline[] }

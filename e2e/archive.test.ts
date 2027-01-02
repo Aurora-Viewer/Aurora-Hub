@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import type { ArchivedEntry } from '../src/lib/archive.ts';
-import { another, isPhone, isReadable, nameFor, open, signIn } from './open.ts';
+import { another, isPhone, isReadable, nameFor, open, signIn, write } from './open.ts';
 
 // The archive of the old tasks: src/lib/server/db/made-up-archive.ts has those of these tests. Each test
 // takes out entries of its own, one on a computer and another on a phone.
@@ -99,6 +99,32 @@ test('the menu shows a column, a label or an epic, and the address keeps it', as
 	await expect(main(page).getByRole('article')).toHaveCount(20);
 	await main(page).getByRole('link', { name: 'Show more' }).click();
 	await expect.poll(() => main(page).getByRole('article').count()).toBeGreaterThan(20);
+});
+
+test('its number in a task leads to the entry', async ({ page }) => {
+	const title = isPhone(page) ? 'Read the old map' : 'Read the old letters';
+	await signIn(page, nameFor(page, 'developer.follows'));
+	await open(page, '/tasks');
+	await main(page).getByRole('textbox', { name: 'Write a new task' }).fill(title);
+	await page.keyboard.press('Enter');
+	await main(page).getByRole('link', { name: 'Open it' }).click();
+	await expect(main(page).getByRole('heading', { level: 1, name: title })).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	const address = page.url();
+	await main(page).getByRole('link', { name: 'Change the title or the text' }).click();
+	await write(
+		main(page).getByRole('textbox', { name: 'Details' }),
+		'What is left of AV-80001, not of AV-1.'
+	);
+	await main(page).getByRole('button', { name: 'Save' }).click();
+	await expect(main(page)).toContainText('What is left of AV-80001, not of AV-1.');
+	await expect(main(page).getByRole('link', { name: /^AV-/ })).toHaveCount(1);
+	await isReadable(page, 'a task with the number of an entry');
+	await main(page).getByRole('link', { name: 'AV-80001' }).click();
+	await expect(page).toHaveURL('/tasks/archive/80001');
+	await expect(main(page)).toContainText('Faster arrivals');
+	await page.goBack();
+	await expect(page).toHaveURL(address);
 });
 
 test('an entry says all that it had, and leads to those it is linked to', async ({ page }) => {
