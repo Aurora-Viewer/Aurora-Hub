@@ -548,6 +548,10 @@ instead (7.3).
 - **A task** follows the same rules, with its column in place of the status: who takes one from
   "Backlog" or "To do" starts it, so it moves to "In progress". Being given one does not start it.
   Once done it is nobody's work any more, and theirs again if it moves back. Cancelling it ends that.
+- **An agent** can take a task for its owner, and let go of what its owner holds (section 11). It never
+  gives one to someone else, and never takes one that someone holds, even when its owner may. An agent
+  of a developer takes only while the switch is on, like its owner. The history says which agent did it,
+  and its owner has the Undo.
 - **What ends it by itself**: the post is hidden, not planned or merged into another one, or the
   person gets a role that does not work on posts, or deletes their account. An Undo of the first
   ones, or their role given back within the hour, gives the work back. A post that is fixed is
@@ -606,6 +610,9 @@ instead (7.3).
   dragged.
 - **It can be for a problem or an idea**, found by its number or its address. The task is then on the
   page of the post, in the team's half.
+- **A name after "@"** in a comment tells that person (section 10) and is in bold. Only who manages tasks
+  can be told, because nobody else can open the page: another name stays plain text. A name that is added
+  when the comment is changed counts as there from the start: who read the task since hears nothing.
 - Undo follows what is easy to do by mistake: moved, given, highlighted, removed.
 - When two people change the same thing at once, the second one is told. A text is never lost: theirs
   stays in the field, with the other one under it.
@@ -1010,8 +1017,8 @@ Later:
   also hears that it is published, or not, and whoever wrote a post that the team hid hears that,
   and nothing else about it. Also answers to their requests and reviews. For the team: a post or a
   task assigned to them, a highlight on one they hold, with its reason, a comment on a task they
-  hold or wrote, and a reply in a private request they have. A request has one row too, read once it
-  is open.
+  hold or wrote, their name after "@" in a comment on any task (7.4), and a reply in a private request
+  they have. A request has one row too, read once it is open.
 - Of the Test bench: a test that asks for them, or asks again because its steps changed, but not
   what their group was asked before they first signed in. Whoever
   wrote it hears that someone answered "Failed", or that it is all good. One row per test, which goes
@@ -1043,12 +1050,13 @@ date.
 | Who | What |
 |---|---|
 | Anyone signed in | Read problems, ideas, tasks, labels, epics, and crash **groups** (signatures and counts) |
-| The dev team | Also read single crash reports, tests and the Archive; write comments and team questions, change the status, labels and GitHub links of posts, create and change tasks, link crash groups to problems, take out of the Archive what is done |
+| The dev team | Also read single crash reports, tests and the Archive; write comments and team questions, change the status, labels and GitHub links of posts, create and change tasks, take a free one for their owner and let go of it, link crash groups to problems, take out of the Archive what is done |
 
-- **Never through the API**: approving or refusing a problem or an idea, assigning or
-  highlighting work, epics, creating or answering tests, the bugfix freeze, merging
-  duplicates, moderating, deleting (but for the line below), roles, publishing, private requests, the
-  team feed, sessions. A person does these on the hub.
+- **Never through the API**: approving or refusing a problem or an idea, giving work to someone
+  else or taking it from them, highlighting, epics, creating or answering tests, the bugfix freeze,
+  merging duplicates, moderating, deleting (but for the line below), roles, publishing, private
+  requests, the team feed, sessions. A person does these on the hub.
+- **Taking a task** (7.2): only for the owner of the token, and only one that nobody holds.
 - **The one thing an agent can remove**: an entry of the Archive that it finished (7.4). Its owner can put it
   back for an hour, and MCP says of this tool alone that it removes something.
 - **A whole list can be read in one go**: the problems and ideas, the tasks, and the Archive. 500 a
@@ -1084,6 +1092,10 @@ How it works:
   earlier ones that say "initialize" first.
 - `/api/v1` is the same list of tools for a script, each at its own address. `GET /api/v1` describes it
   (OpenAPI) and is open to everyone, like the page that lists the tools (`/agents/tools`).
+- `my_work`, which an agent reads first, says whom it works for and what they hold. For who manages
+  tasks, it also gives the news of their bell about tasks, the 30 newest, each with its day and whether
+  they read it. The bell stays as it is: what an agent read is still new for its owner. The rest of the
+  bell is not there, private requests and the Team feed least of all.
 - An agent gets only the tools it may use. What a resident's agent reads of a task has no holder
   and no comment.
 - 60 reads and 10 changes a minute, for all the agents of a person together. Comments on posts also

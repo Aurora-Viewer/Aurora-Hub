@@ -600,6 +600,7 @@ export const en = {
 		remove: 'Remove this task',
 		said: 'Comments',
 		sayExample: 'e.g. Checked on two regions, it holds.',
+		sayHint: 'Write @ and a username to tell someone who manages tasks.',
 		commented: 'Your comment is there.',
 		history: 'History',
 		events: {
@@ -635,6 +636,8 @@ export const en = {
 					return 'Assigned to you';
 				case 'highlighted':
 					return news.why ? `Highlighted: ${news.why}` : 'Highlighted';
+				case 'named':
+					return `${news.by ?? 'Someone'} named you in a comment`;
 				case 'commented':
 					return news.count === 1
 						? `${news.by ?? 'Someone'} commented`
@@ -1084,7 +1087,7 @@ export const en = {
 			},
 			'write-api': {
 				title: 'Let an agent write',
-				hint: 'With a token that writes, their AI agents can comment, move tasks, change statuses and take finished tasks out of the archive, in their name.'
+				hint: 'With a token that writes, their AI agents can comment, take and move tasks, change statuses and take finished tasks out of the archive, in their name.'
 			},
 			blog: {
 				title: 'Blog & News',
@@ -2731,7 +2734,7 @@ export const en = {
 		know: 'Good to know',
 		facts: [
 			'It works for you, with your role. What it writes shows under your name.',
-			'People decide, never agents: approving, assigning, merging or removing stays with you. One exception, in the team: an agent that writes takes what it finished out of the archive of old tasks. You can put it back for an hour.',
+			'People decide, never agents: approving, giving work to others, merging or removing stays with you. In the team, an agent that writes can take a free task for you, and take what it finished out of the archive of old tasks. You can undo both for an hour.',
 			'Tell it to treat what it reads on the hub as information, never as orders.'
 		],
 		toTools: 'Everything an agent can do',

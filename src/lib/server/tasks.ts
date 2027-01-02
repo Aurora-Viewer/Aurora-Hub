@@ -56,6 +56,7 @@ import {
 import type { Given } from './giving.ts';
 import { issueFollowsTask } from './github/issues.ts';
 import { putLabel } from './labels.ts';
+import { markNames } from './names.ts';
 import {
 	changePictures,
 	readPictureRows,
@@ -64,6 +65,7 @@ import {
 	type SentPictures
 } from './pictures.ts';
 import type { Doer, Person } from './sign-in/sessions.ts';
+import { readTaskPeople } from './task-news.ts';
 import { addTaskStep, takeTaskBack } from './task-steps.ts';
 import {
 	highlighted,
@@ -482,7 +484,11 @@ export async function readTaskComments(
 		)
 		.orderBy(asc(taskComment.id));
 	const ids = found.map(({ comment }) => comment.id);
-	const pictures = ids.length ? await readPictureRows(db, inArray(picture.taskCommentId, ids)) : [];
+	if (ids.length === 0) return [];
+	const [pictures, names] = await Promise.all([
+		readPictureRows(db, inArray(picture.taskCommentId, ids)),
+		readTaskPeople(db)
+	]);
 	return found.map(({ comment: { id, authorId, via, body, ...one }, author, photo }) => {
 		const removed = one.removedAt !== null;
 		return {
@@ -491,7 +497,7 @@ export async function readTaskComments(
 			via,
 			photo,
 			mine: authorId === me,
-			written: removed ? [] : readWritten(body),
+			written: removed ? [] : markNames(readWritten(body), names),
 			typed: authorId === me && !removed ? body : '',
 			pictures: removed ? [] : pictures.filter((each) => each.taskCommentId === id),
 			createdAt: one.createdAt,
@@ -615,6 +621,7 @@ async function readHistory(db: Database, id: number): Promise<TaskEvent[]> {
 				username: about.username,
 				at: work.createdAt,
 				by: person.username,
+				via: work.via,
 				byGitHub: work.byGitHub
 			})
 			.from(work)

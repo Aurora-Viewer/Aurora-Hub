@@ -2,12 +2,13 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { readTitle } from '../../address.ts';
 import { boardOf, LONGEST_BODY, LONGEST_COMMENT, LONGEST_TITLE, STATUSES } from '../../board.ts';
 import { LONGEST_SENTENCES, readVersion } from '../../progress.ts';
-import { COLUMNS } from '../../tasks.ts';
+import { COLUMNS, type Column } from '../../tasks.ts';
+import { canHold } from '../../work.ts';
 import { addComment, isEmpty } from '../comments.ts';
 import { decideCrash } from '../crashes/decide.ts';
 import type { Database } from '../db/index.ts';
 import { task } from '../db/schema.ts';
-import type { Given } from '../giving.ts';
+import { giveTo, takeTask, type Given } from '../giving.ts';
 import { readMeans } from '../github/connection.ts';
 import { findIssue } from '../github/link.ts';
 import { tellGitHubNow } from '../github/tell.ts';
@@ -16,14 +17,15 @@ import { readLabels, setLabel } from '../labels.ts';
 import { HourlyLimit } from '../limit.ts';
 import { moveTo, postUpdate, startWork } from '../steps.ts';
 import { addTask, addTaskComment, editTask, linkTask, moveTask, setTaskLabel } from '../tasks.ts';
+import { readHolder } from '../work.ts';
 import { findPost } from './read-posts.ts';
 import { Refused } from './refused.ts';
 import { crashAt, postAt, taskAt } from './shapes.ts';
 import { tool } from './tool.ts';
 
-// What an agent changes, for someone of the team. Decisions are not here: approving, refusing, assigning,
-// merging, hiding, removing, publishing. A person takes them on the hub. What an agent finished in the
-// archive is the one thing it removes: archive.ts beside this one.
+// What an agent changes, for someone of the team. Decisions are not here: approving, refusing, giving
+// work to someone else, merging, hiding, removing, publishing. A person takes them on the hub. What an
+// agent finished in the archive is the one thing it removes: archive.ts beside this one.
 
 /** The comments the agents of one person write under posts: everyone who follows a post hears of them. */
 const written = new HourlyLimit(30);
@@ -253,7 +255,7 @@ const createTask = tool({
 	name: 'create_task',
 	title: 'Write a task down',
 	about:
-		'Adds a task to the backlog of the team. Look with list_tasks first: it may be there. A person gives it to someone on the hub.',
+		'Adds a task to the backlog of the team. Look with list_tasks first: it may be there. take_task takes it for the person you work for.',
 	method: 'POST',
 	path: '/tasks',
 	takes: {
@@ -355,6 +357,74 @@ const moveOneTask = tool({
 	}
 });
 
+/** Where it is once its work changed hands. */
+async function columnOf(db: Database, id: number): Promise<Column | undefined> {
+	const [found] = await db.select({ column: task.column }).from(task).where(eq(task.id, id));
+	return found?.column;
+}
+
+const takeOneTask = tool({
+	name: 'take_task',
+	title: 'Take a task',
+	about:
+		'Says that the person you work for is on it now. Only when nobody holds it: you cannot take it from someone, nor give it to anyone else. From backlog or todo it moves to doing. When they hold it already, nothing changes: move_task moves it.',
+	method: 'POST',
+	path: '/tasks/{task}/take',
+	takes: { task: TASK },
+	writes: true,
+	right: 'tasks',
+	run: async ({ db, site, agent: { person }, now }, { task: id }) => {
+		if (!canHold(person.role)) {
+			throw new Refused(403, 'The role of the person you work for does not hold work.');
+		}
+		const answer = async (done: 'taken' | 'theirs already') => ({
+			done,
+			column: await columnOf(db, id),
+			address: taskAt(site, id)
+		});
+		const done = await takeTask(db, person, id, now);
+		if (done === 'gone') throw gone('task', id);
+		if (done === 'not-theirs') {
+			throw new Refused(
+				403,
+				'Developers cannot take work themselves now. A project manager turns it on in "My work".'
+			);
+		}
+		if (done === 'changed') {
+			const holder = await readHolder(db, { task: id });
+			if (holder?.id === person.id) return answer('theirs already');
+			throw new Refused(
+				409,
+				holder
+					? `${holder.username} has it. Ask them in a comment, or tell the person you work for.`
+					: 'It is done or cancelled: nobody takes it any more.'
+			);
+		}
+		await tellGitHub(db);
+		return answer('taken');
+	}
+});
+
+const letGoOfTask = tool({
+	name: 'let_go_task',
+	title: 'Let go of a task',
+	about:
+		'Says that the person you work for is not on it any more. Its column stays: move_task moves it. What is done or cancelled is let go by itself.',
+	method: 'POST',
+	path: '/tasks/{task}/let-go',
+	takes: { task: TASK },
+	writes: true,
+	right: 'tasks',
+	run: async ({ db, site, agent: { person }, now }, { task: id }) => {
+		const giving = { from: person.id, to: undefined };
+		const done = await giveTo(db, person, { task: id }, giving, now);
+		if (done === 'gone') throw gone('task', id);
+		if (done !== 'done') throw new Refused(409, 'The person you work for does not hold it.');
+		await tellGitHub(db);
+		return { done: 'let go', column: await columnOf(db, id), address: taskAt(site, id) };
+	}
+});
+
 const labelTask = tool({
 	name: 'label_task',
 	title: 'Label a task',
@@ -378,7 +448,7 @@ const commentOnTask = tool({
 	name: 'comment_on_task',
 	title: 'Comment on a task',
 	about:
-		'Writes a comment that only the team reads: where the work stands, what is left, a pull request. Markdown works.',
+		'Writes a comment that only the team reads: where the work stands, what is left, a pull request. Write @ and a username to tell someone who manages tasks. Markdown works.',
 	method: 'POST',
 	path: '/tasks/{task}/comments',
 	takes: {
@@ -426,6 +496,8 @@ export const writes = [
 	createTask,
 	editOneTask,
 	moveOneTask,
+	takeOneTask,
+	letGoOfTask,
 	labelTask,
 	commentOnTask,
 	linkCrash

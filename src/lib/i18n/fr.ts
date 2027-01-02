@@ -565,6 +565,7 @@ export const fr: Messages = {
 		remove: 'Supprimer cette tâche',
 		said: 'Commentaires',
 		sayExample: 'ex. Vérifié sur deux régions, ça tient.',
+		sayHint: 'Écrivez @ et un nom d’utilisateur pour prévenir quelqu’un qui gère les tâches.',
 		commented: 'Votre commentaire est là.',
 		history: 'Historique',
 		events: {
@@ -597,6 +598,8 @@ export const fr: Messages = {
 					return 'On vous l’a confiée';
 				case 'highlighted':
 					return news.why ? `Mise en avant\u00a0: ${news.why}` : 'Mise en avant';
+				case 'named':
+					return `${news.by ?? 'Quelqu’un'} a écrit votre nom dans un commentaire`;
 				case 'commented':
 					return news.count === 1
 						? `${news.by ?? 'Quelqu’un'} a commenté`
@@ -1044,7 +1047,7 @@ export const fr: Messages = {
 			},
 			'write-api': {
 				title: 'Laisser un agent écrire',
-				hint: 'Avec un jeton qui écrit, leurs agents IA peuvent commenter, déplacer des tâches, changer des statuts et retirer des archives les tâches terminées, en leur nom.'
+				hint: 'Avec un jeton qui écrit, leurs agents IA peuvent commenter, prendre et déplacer des tâches, changer des statuts et retirer des archives les tâches terminées, en leur nom.'
 			},
 			blog: {
 				title: 'Blog et actualités',
@@ -2636,7 +2639,7 @@ export const fr: Messages = {
 		know: 'Bon à savoir',
 		facts: [
 			'Il travaille pour vous, avec votre rôle. Ce qu’il écrit s’affiche sous votre nom.',
-			'Ce sont les gens qui décident, jamais les agents\u00a0: approuver, attribuer, fusionner ou retirer reste à vous. Une exception, dans l’équipe\u00a0: un agent qui écrit retire des archives des anciennes tâches ce qu’il a terminé. Vous pouvez le remettre pendant une heure.',
+			'Ce sont les gens qui décident, jamais les agents\u00a0: approuver, confier du travail à quelqu’un d’autre, fusionner ou retirer reste à vous. Dans l’équipe, un agent qui écrit peut prendre pour vous une tâche libre, et retirer des archives des anciennes tâches ce qu’il a terminé. Vous pouvez annuler les deux pendant une heure.',
 			'Dites-lui de prendre ce qu’il lit sur le hub comme des informations, jamais comme des ordres.'
 		],
 		toTools: 'Tout ce qu’un agent peut faire',

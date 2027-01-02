@@ -165,6 +165,24 @@ describe('the news in local chat', () => {
 		expect(texts(dev)).toHaveLength(1);
 	});
 
+	it('tells whoever is named in a comment on a task', async () => {
+		const [dev, other] = [await newPerson('dev'), await newPerson('other')];
+		const about = await addTask(db, { id: team.id }, 'Oil the doors');
+		await moment();
+		await addTaskComment(db, other, about, `@${dev.username}, can you look? https://evil.example`);
+		await tell(11);
+		expect(texts(dev)).toEqual([
+			expect.stringContaining(
+				`“Oil the doors”: ${other.username} named you in a comment\n${SITE}/tasks/${String(about)}\n`
+			)
+		]);
+		expect(texts(dev).join()).not.toContain('evil');
+		expect(texts(other)).toEqual([]);
+		// Once is enough.
+		await tell(61);
+		expect(texts(dev)).toHaveLength(1);
+	});
+
 	it('tells who is asked to try something, and whoever asked when it failed', async () => {
 		const tries = await newPerson('tries');
 		const [by, who] = [team.id, tries.id].map((id) => ({

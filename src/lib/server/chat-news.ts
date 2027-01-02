@@ -27,7 +27,7 @@ import { readChoices } from './members.ts';
 import { readRequestNews } from './requests.ts';
 import { readPullNews } from './reviews.ts';
 import { ObjectAway, type InWorld } from './sign-in/relay.ts';
-import { readTaskNews } from './task-news.ts';
+import { readTaskNews, toldByNames } from './task-news.ts';
 import { readTestNews, toldByTests } from './test-news.ts';
 
 // The news of the bell, said in local chat in Second Life (docs/SPEC.md, section 10). Nothing waits
@@ -212,6 +212,8 @@ async function findConcerned(db: Database, now: number): Promise<string[]> {
 				union all
 				${toldByFeed(lately)}
 				union all
+				${toldByNames(lately)}
+				union all
 				${toldByTests(lately)}
 				union all
 				select touched.created_at, theirs.person_id
@@ -282,8 +284,8 @@ export async function tellNews(
 			const rows = await readFresh(db, id, after, until);
 			const requests = await readRequestNews(db, { id, rights }, { after, until });
 			const pulls = await readPullNews(db, id, { after, until });
-			const tasks = await readTaskNews(db, { id, rights }, { after, until });
 			const { username, role } = who;
+			const tasks = await readTaskNews(db, { id, username, rights }, { after, until });
 			const feed = await readFeedNews(db, { id, username, role }, { after, until });
 			const tests = await readTestNews(db, { id, role, rights }, { after, until });
 			const mine = { requests, pulls, tasks, feed, tests };

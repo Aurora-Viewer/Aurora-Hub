@@ -24,7 +24,7 @@ import {
 	type LinkedPost
 } from '../feed.ts';
 import { typed } from '../form.ts';
-import { isTeam, leads, ROLES, type Role } from '../roles.ts';
+import { isTeam, leads, TEAM, type Role } from '../roles.ts';
 import { plainText, readWritten } from '../writing/written.ts';
 import { keepChange } from './activity.ts';
 import { isShown } from './board.ts';
@@ -65,8 +65,6 @@ export interface Teammate {
 /** The two things people write on the wall. */
 const TABLES = { post: feedPost, comment: feedComment } as const;
 export type Written = keyof typeof TABLES;
-
-const TEAM = ROLES.filter((role) => isTeam(role));
 
 /** Nobody gets them back any more. */
 export async function eraseRemovedFromFeed(db: Database, now: Date): Promise<void> {

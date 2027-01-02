@@ -1,6 +1,7 @@
 import type { Block, Inline } from '../writing/written.ts';
 
-// "@nova.wren" in what the team writes for itself: src/lib/server/feed.ts.
+// "@nova.wren" in what the team writes for itself: on its wall (feed.ts), and in the comments on tasks
+// (task-news.ts).
 
 /** Not in an e-mail address nor in the address of a page. */
 const NAMED = /(?<![a-z0-9.@/])@([a-z0-9]+(?:\.[a-z0-9]+)?)/gi;

@@ -8,10 +8,11 @@ import { HIGHLIGHTS, HOLDERS, HOLDS, isToDo, mayTake, onceHeld, type Thing } fro
 import { isShown } from './board.ts';
 import type { Database } from './db/index.ts';
 import { epic, githubAccount, person, post, task, work } from './db/schema.ts';
-import type { Person } from './sign-in/sessions.ts';
+import type { Doer, Person } from './sign-in/sessions.ts';
 import { addStep, takeBack } from './steps.ts';
 import { addTaskStep, takeTaskBack } from './task-steps.ts';
 import {
+	asTaker,
 	highlighted,
 	holding,
 	readHighlight,
@@ -24,7 +25,7 @@ import {
 // posts and for tasks. What ends a hold by itself is in work.ts.
 
 /** Whoever does it. */
-type By = Pick<Person, 'id' | 'role' | 'rights'>;
+type By = Doer & Pick<Person, 'role' | 'rights'>;
 
 interface Giving {
 	/** Who held it for the person who does this. Someone else may have given it since. */
@@ -56,7 +57,7 @@ interface Held {
 	it: { postId: number } | { taskId: number };
 	isToDo: boolean;
 	/** Someone has it now, and everyone sees it. Gives the step this made, if it made one. */
-	goesOn(by: Me, taken: boolean): Promise<Partial<Pick<Said, 'stepId' | 'taskStepId'>>>;
+	goesOn(by: Doer, taken: boolean): Promise<Partial<Pick<Said, 'stepId' | 'taskStepId'>>>;
 	/** That step is taken back. It stays when something else happened since. */
 	goesBack(by: Me, said: Said): Promise<void>;
 }
@@ -139,7 +140,7 @@ export async function giveTo(
 		if (holder !== from || !found.isToDo) return 'changed';
 		if (holder === to) return 'done';
 
-		const made = { ...found.it, personId: by.id, createdAt: now };
+		const made = { ...found.it, personId: by.id, via: by.via, createdAt: now };
 		if (!to) {
 			const what = lets ? 'let-go' : 'unassigned';
 			await step.insert(work).values({ ...made, what, aboutId: holder });
@@ -152,6 +153,15 @@ export async function giveTo(
 		await step.insert(work).values({ ...made, ...came, what, aboutId: to });
 		return 'done';
 	});
+}
+
+/**
+ * "I'll take it", said by an agent for its owner. What someone holds stays theirs, whoever asks: that is
+ * "changed", also when it is the owner who holds it.
+ */
+export async function takeTask(db: Database, by: By, id: number, now = new Date()): Promise<Given> {
+	const giving = { from: undefined, to: by.id };
+	return giveTo(db, await asTaker(db, by), { task: id }, giving, now);
 }
 
 /** GitHub says when something moved to the second. */

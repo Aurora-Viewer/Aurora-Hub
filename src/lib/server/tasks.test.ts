@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { UNDO_LASTS } from '../progress.ts';
 import { rightsOf, type Role } from '../roles.ts';
 import type { Column, Priority } from '../tasks.ts';
+import { readActivity } from './activity.ts';
 import { REMOVED_LASTS } from './comments.ts';
 import type { Database } from './db/index.ts';
 import { label, person, picture, post, roleRight, setting, task } from './db/schema.ts';
@@ -237,6 +238,21 @@ describe('the work on a task', () => {
 		expect(await page()).toMatchObject({ column: 'backlog', holder: undefined });
 	});
 
+	it('says which agent took it, in its history and in the activity log', async () => {
+		await setTaking(db, manager, true);
+		const agent = { ...dev, via: 'Forge' };
+		await giveTo(db, agent, { task: id }, { from: undefined, to: dev.id }, next());
+		const { history } = await page();
+		expect(history.slice(0, 2)).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({ what: 'taken', by: dev.username, via: 'Forge' }),
+				expect.objectContaining({ what: 'moved', column: 'doing', via: 'Forge' })
+			])
+		);
+		const { rows } = await readActivity(db, 20);
+		expect(rows.find((row) => row.deed.is === 'taken')).toMatchObject({ via: 'Forge' });
+	});
+
 	it('is over once it is done, and theirs again when it is opened again', async () => {
 		await give(manager, dev);
 		await highlight(db, manager, { task: id }, true, 'Everyone sees it', next());
@@ -361,6 +377,19 @@ describe('the comments of a task', () => {
 		expect(await putTaskCommentBack(db, mine, new Date(clock + REMOVED_LASTS + 1000))).toBe(false);
 		expect(await putTaskCommentBack(db, mine, next())).toBe(true);
 		expect(await said(other)).toHaveLength(1);
+	});
+
+	it('have the names of those they tell in bold, and no other', async () => {
+		const qa = await newPerson('qa');
+		const text = `@${dev.username}, and @${qa.username} or @nobody`;
+		await addTaskComment(db, other, id, text, [], next());
+		const [one] = await said();
+		const bold = { kind: 'bold', inside: [{ kind: 'text', text: `@${dev.username}` }] };
+		const rest = { kind: 'text', text: `, and @${qa.username} or @nobody` };
+		expect(one?.written).toEqual([{ kind: 'paragraph', inside: [bold, rest] }]);
+		// Not any more once the founders close the tasks to them.
+		await db.insert(roleRight).values({ role: 'developer', right: 'tasks', has: false });
+		expect(JSON.stringify((await said(manager))[0]?.written)).not.toContain('bold');
 	});
 
 	it('have pictures, for who manages tasks', async () => {

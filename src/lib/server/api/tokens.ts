@@ -17,7 +17,8 @@ const DAY = 24 * 60 * MINUTE;
 
 /**
  * What an agent has of the rights of its owner. The others are decisions: a person takes them on the
- * hub, so an agent cannot approve, assign, moderate or go past a freeze even by mistake.
+ * hub, so an agent cannot approve, give work, moderate or go past a freeze even by mistake. That it can
+ * take a task for its owner is in giving.ts.
  */
 const TO_READ: readonly Right[] = ['tasks', 'crashes', 'test-bench'];
 const TO_WRITE: readonly Right[] = ['change-posts', 'link-github', 'write-api'];

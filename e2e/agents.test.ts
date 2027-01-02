@@ -93,6 +93,34 @@ test('what an agent writes has its name', async ({ page, request }) => {
 	await isReadable(page, 'a task written by an agent');
 });
 
+test('an agent takes a task for its owner, who can take that back', async ({ page, request }) => {
+	const screen = isPhone(page) ? 'phone' : 'desktop';
+	const name = nameFor(page, 'manager.takes');
+	await signIn(page, name);
+	await open(page, '/agents');
+	const token = await connect(page, 'Claude at home', true);
+	const use = async (tool: string, given: object) => {
+		const made = await tell(request, token, 'tools/call', { name: tool, arguments: given });
+		return made.structuredContent as { task: number; column: string };
+	};
+	const { task } = await use('create_task', { title: `Taken by an agent on a ${screen}` });
+	expect(await use('take_task', { task })).toMatchObject({ done: 'taken', column: 'doing' });
+
+	await open(page, `/tasks/${String(task)}`);
+	await expect(main(page).getByText(`${name} (via Claude at home) took it`)).toBeVisible();
+	const column = main(page).getByRole('combobox', { name: 'Column' });
+	await expect(column).toHaveValue('doing');
+	await isReadable(page, 'a task taken by an agent');
+	await button(page, 'Undo').click();
+	await expect(column).toHaveValue('backlog');
+	await expect(main(page).getByText('took it')).toBeHidden();
+
+	await use('take_task', { task });
+	expect(await use('let_go_task', { task })).toMatchObject({ done: 'let go', column: 'doing' });
+	await open(page, `/tasks/${String(task)}`);
+	await expect(main(page).getByText(`${name} (via Claude at home) let it go`)).toBeVisible();
+});
+
 test('an agent of a resident only reads, until it is stopped', async ({ page, request }) => {
 	await signIn(page, nameFor(page, 'ada.agent'));
 	await open(page, '/agents');

@@ -1,4 +1,5 @@
 import { asc, eq, inArray } from 'drizzle-orm';
+import { MOST_ROWS_IN_BELL } from '../../bell.ts';
 import { LONGEST_SEARCH } from '../../board.ts';
 import { callCrash, type CrashRow } from '../../crashes.ts';
 import { en } from '../../i18n/en.ts';
@@ -11,9 +12,10 @@ import { task, taskComment, testAnswer } from '../db/schema.ts';
 import { readEpic, readEpics } from '../epics.ts';
 import { readIssue } from '../github/issues.ts';
 import { readLabels } from '../labels.ts';
+import { readTaskNews } from '../task-news.ts';
 import { readTask, readTaskList, readTaskPart } from '../tasks.ts';
 import { readClosedTests, readTest, readTests, readTestsFor } from '../tests.ts';
-import { readMyWork } from '../work.ts';
+import { asTaker, readMyWork } from '../work.ts';
 import { Refused } from './refused.ts';
 import {
 	crashAt,
@@ -21,6 +23,7 @@ import {
 	nameEpic,
 	nameLinked,
 	namePost,
+	showNews,
 	showTask,
 	taskAt,
 	testAt
@@ -48,13 +51,16 @@ const myWork = tool({
 	name: 'my_work',
 	title: 'Who you work for, and what is on their plate',
 	about:
-		'Whom this token belongs to, what it may do, and until when. For the team, also what its owner holds and what nobody holds yet. Read it first.',
+		'Whom this token belongs to, what it may do, and until when. For the team, also what its owner holds, what nobody holds yet, and what is new on their tasks: reading it here leaves it new for them. Read it first.',
 	method: 'GET',
 	path: '/me',
 	takes: {},
 	run: async ({ db, site, agent }) => {
 		const { person, writes, endsAt } = agent;
-		const work = can(person, 'tasks') ? await readMyWork(db, person, 30) : undefined;
+		// Of the bell, the tasks alone: what is private never leaves the hub this way.
+		const [work, news] = can(person, 'tasks')
+			? await Promise.all([readMyWork(db, await asTaker(db, person), 30), readTaskNews(db, person)])
+			: [];
 		return {
 			owner: person.username,
 			role: person.role,
@@ -62,7 +68,8 @@ const myWork = tool({
 			access: writes ? 'read and write' : 'read only',
 			until: endsAt,
 			holds: work?.mine?.map((row) => showWork(site, row)),
-			free: work?.free?.rows.map((row) => showWork(site, row))
+			free: work?.free?.rows.map((row) => showWork(site, row)),
+			news: news?.slice(0, MOST_ROWS_IN_BELL).map((one) => showNews(site, one))
 		};
 	}
 });
