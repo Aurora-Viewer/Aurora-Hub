@@ -70,12 +70,14 @@ export interface FeedNews {
 	by: string | null;
 }
 
-/** What is new on a task, for who has it or wrote it. */
+/** What is new on a task, for who has it, wrote it or is named in it. */
 export type TaskWhat =
 	/** Someone gave it to them. */
 	| { what: 'assigned' }
 	| { what: 'highlighted'; why: string | null }
-	/** The last one to say something, and how many comments they did not read. */
+	/** The last one to write their name in a comment. */
+	| { what: 'named'; by: string | null }
+	/** The last one to say something else, and how many of these comments they did not read. */
 	| { what: 'commented'; by: string | null; count: number };
 
 /** One line about a task, however much happened to it. */

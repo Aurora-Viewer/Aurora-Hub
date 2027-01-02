@@ -438,7 +438,7 @@ const commentOnTask = tool({
 	name: 'comment_on_task',
 	title: 'Comment on a task',
 	about:
-		'Writes a comment that only the team reads: where the work stands, what is left, a pull request. Markdown works.',
+		'Writes a comment that only the team reads: where the work stands, what is left, a pull request. Write @ and a username to tell someone who manages tasks. Markdown works.',
 	method: 'POST',
 	path: '/tasks/{task}/comments',
 	takes: {

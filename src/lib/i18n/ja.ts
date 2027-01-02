@@ -538,6 +538,7 @@ export const ja: Messages = {
 		remove: 'このタスクを削除',
 		said: 'コメント',
 		sayExample: '例：2 つのリージョンで確認しました。問題ありません。',
+		sayHint: '@ とユーザー名を書くと、タスクを管理する人に知らせます。',
 		commented: 'コメントを追加しました。',
 		history: '履歴',
 		events: {
@@ -570,6 +571,8 @@ export const ja: Messages = {
 					return 'あなたが担当になりました';
 				case 'highlighted':
 					return news.why ? `最優先：${news.why}` : '最優先になりました';
+				case 'named':
+					return `${news.by ? `${news.by} さん` : '誰か'}がコメントであなたの名前を書きました`;
 				case 'commented':
 					return news.count === 1
 						? `${news.by ? `${news.by} さん` : '誰か'}がコメントしました`

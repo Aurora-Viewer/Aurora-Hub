@@ -73,8 +73,10 @@ export const SWITCHES = {
 } as const satisfies Record<string, readonly Right[]>;
 export type Switched = (typeof SWITCHES)[keyof typeof SWITCHES][number];
 
+export const TEAM = ROLES.filter((role) => isTeam(role));
+
 /** The roles they can switch them for. A founder keeps everything, so the hub never locks itself. */
-export const SWITCHED_ROLES = ROLES.filter((role) => isTeam(role) && role !== 'founder');
+export const SWITCHED_ROLES = TEAM.filter((role) => role !== 'founder');
 
 /** A right a role has or not because a founder said so. */
 export interface Choice {

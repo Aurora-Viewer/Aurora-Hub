@@ -610,6 +610,8 @@ instead (7.3).
   dragged.
 - **It can be for a problem or an idea**, found by its number or its address. The task is then on the
   page of the post, in the team's half.
+- **A name after "@"** in a comment tells that person (section 10) and is in bold. Only who manages tasks
+  can be told, because nobody else can open the page: another name stays plain text.
 - Undo follows what is easy to do by mistake: moved, given, highlighted, removed.
 - When two people change the same thing at once, the second one is told. A text is never lost: theirs
   stays in the field, with the other one under it.
@@ -1014,8 +1016,8 @@ Later:
   also hears that it is published, or not, and whoever wrote a post that the team hid hears that,
   and nothing else about it. Also answers to their requests and reviews. For the team: a post or a
   task assigned to them, a highlight on one they hold, with its reason, a comment on a task they
-  hold or wrote, and a reply in a private request they have. A request has one row too, read once it
-  is open.
+  hold or wrote, their name after "@" in a comment on any task (7.4), and a reply in a private request
+  they have. A request has one row too, read once it is open.
 - Of the Test bench: a test that asks for them, or asks again because its steps changed, but not
   what their group was asked before they first signed in. Whoever
   wrote it hears that someone answered "Failed", or that it is all good. One row per test, which goes

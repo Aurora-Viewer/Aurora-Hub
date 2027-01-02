@@ -145,6 +145,7 @@
 				action="?/comment"
 				label={i18n.t.comments.add}
 				placeholder={t.sayExample}
+				describedby="task-comment-hint"
 				send={i18n.t.comments.send}
 				sending={i18n.t.comments.sending}
 				refused={form?.why && form.comment === undefined && form.text !== undefined
@@ -152,6 +153,7 @@
 					: undefined}
 				ondone={() => say('commented')}
 			/>
+			<p id="task-comment-hint">{t.sayHint}</p>
 		</div>
 	</section>
 
@@ -275,6 +277,13 @@
 
 	.write {
 		margin-top: 16px;
+	}
+
+	.write > p {
+		margin-top: 8px;
+		color: var(--text-3);
+		font-size: 14px;
+		line-height: 20px;
 	}
 
 	.history h2 {

@@ -565,6 +565,7 @@ export const fr: Messages = {
 		remove: 'Supprimer cette tâche',
 		said: 'Commentaires',
 		sayExample: 'ex. Vérifié sur deux régions, ça tient.',
+		sayHint: 'Écrivez @ et un nom d’utilisateur pour prévenir quelqu’un qui gère les tâches.',
 		commented: 'Votre commentaire est là.',
 		history: 'Historique',
 		events: {
@@ -597,6 +598,8 @@ export const fr: Messages = {
 					return 'On vous l’a confiée';
 				case 'highlighted':
 					return news.why ? `Mise en avant\u00a0: ${news.why}` : 'Mise en avant';
+				case 'named':
+					return `${news.by ?? 'Quelqu’un'} a écrit votre nom dans un commentaire`;
 				case 'commented':
 					return news.count === 1
 						? `${news.by ?? 'Quelqu’un'} a commenté`

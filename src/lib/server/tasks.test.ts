@@ -379,6 +379,19 @@ describe('the comments of a task', () => {
 		expect(await said(other)).toHaveLength(1);
 	});
 
+	it('have the names of those they tell in bold, and no other', async () => {
+		const qa = await newPerson('qa');
+		const text = `@${dev.username}, and @${qa.username} or @nobody`;
+		await addTaskComment(db, other, id, text, [], next());
+		const [one] = await said();
+		const bold = { kind: 'bold', inside: [{ kind: 'text', text: `@${dev.username}` }] };
+		const rest = { kind: 'text', text: `, and @${qa.username} or @nobody` };
+		expect(one?.written).toEqual([{ kind: 'paragraph', inside: [bold, rest] }]);
+		// Not any more once the founders close the tasks to them.
+		await db.insert(roleRight).values({ role: 'developer', right: 'tasks', has: false });
+		expect(JSON.stringify((await said(manager))[0]?.written)).not.toContain('bold');
+	});
+
 	it('have pictures, for who manages tasks', async () => {
 		const dot = await makeAgain(
 			Buffer.from(

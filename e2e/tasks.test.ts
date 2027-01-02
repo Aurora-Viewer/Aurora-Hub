@@ -243,6 +243,29 @@ test('a project manager gives a task, and the developer hears of it', async ({ p
 	await expect(page.getByRole('link', { name: title })).toContainText(`${name} commented`);
 });
 
+test('a name in a comment tells them', async ({ page, browser }) => {
+	const title = isPhone(page) ? 'Water the glass roses' : 'Tie the silver kites';
+	const name = nameFor(page, 'developer.named');
+	const developer = await another(browser, page, 'developer.named');
+	await signIn(page, nameFor(page, 'manager.names'));
+	const address = await addTask(page, title);
+	const field = main(page).getByRole('textbox', { name: 'Add a comment' });
+	await expect(field).toHaveAccessibleDescription(/Write @ and a username/);
+	await write(field, `@${name}, can you look? Or @nobody.`);
+	await main(page).getByRole('button', { name: 'Comment', exact: true }).click();
+	await expect(main(page).locator('strong', { hasText: '@' })).toHaveText(`@${name}`);
+	await isReadable(page, 'a task with a name in a comment');
+
+	await open(developer, '/problems');
+	await bell(developer).click();
+	const news = developer.getByRole('link', { name: title });
+	await expect(news).toContainText('named you in a comment');
+	await news.click();
+	await expect(developer).toHaveURL(address);
+	await expect(main(developer)).toContainText('can you look?');
+	await expect(bell(developer)).toHaveAccessibleName('Notifications');
+});
+
 test('tasks work without JavaScript too', async ({ page, browser }) => {
 	const title = isPhone(page) ? 'Sort the lost buttons' : 'Weigh the evening fog';
 	const plain = await another(browser, page, 'developer.plain', false);

@@ -88,6 +88,40 @@ describe('the news of a task', () => {
 		expect(await news(other)).toEqual([]);
 	});
 
+	it('tells whoever is named in a comment, whose ever the task is', async () => {
+		await say(other, `@${dev.username.toUpperCase()}, can you look?`);
+		expect(await readTaskNews(db, dev)).toMatchObject([
+			{ id, title: 'Shadows flicker', unread: true, news: [{ what: 'named', by: other.username }] }
+		]);
+		// Whoever wrote the task hears of a comment, as before.
+		expect(await news(manager)).toEqual([{ what: 'commented', by: other.username, count: 1 }]);
+		expect(await news(other)).toEqual([]);
+		// Nobody tells themselves.
+		await say(dev, `I am @${dev.username}.`);
+		expect(await news(dev)).toEqual([{ what: 'named', by: other.username }]);
+	});
+
+	it('says the most important first when there is more', async () => {
+		await give(undefined, dev);
+		await say(other);
+		await say(other, `And @${dev.username}?`);
+		const named = { what: 'named', by: other.username };
+		expect(await news(dev)).toEqual([{ what: 'assigned' }, named]);
+		await markTaskRead(db, dev.id, id, next());
+		await say(other, `@${dev.username}!`);
+		await say(manager);
+		expect(await news(dev)).toEqual([named, { what: 'commented', by: manager.username, count: 1 }]);
+	});
+
+	it('tells nobody who does not manage tasks, nor about a comment that went', async () => {
+		const qa = await newPerson('qa');
+		await say(other, `@${qa.username} @${dev.username}`);
+		expect(await news(qa)).toEqual([]);
+		const [said] = (await readTask(db, id, other, next()))?.said ?? [];
+		await removeTaskComment(db, { task: id, id: said?.id ?? 0, by: other }, next());
+		expect(await news(dev)).toEqual([]);
+	});
+
 	it('goes with what was taken back', async () => {
 		await give(undefined, dev);
 		await say(other);

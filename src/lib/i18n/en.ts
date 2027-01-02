@@ -600,6 +600,7 @@ export const en = {
 		remove: 'Remove this task',
 		said: 'Comments',
 		sayExample: 'e.g. Checked on two regions, it holds.',
+		sayHint: 'Write @ and a username to tell someone who manages tasks.',
 		commented: 'Your comment is there.',
 		history: 'History',
 		events: {
@@ -635,6 +636,8 @@ export const en = {
 					return 'Assigned to you';
 				case 'highlighted':
 					return news.why ? `Highlighted: ${news.why}` : 'Highlighted';
+				case 'named':
+					return `${news.by ?? 'Someone'} named you in a comment`;
 				case 'commented':
 					return news.count === 1
 						? `${news.by ?? 'Someone'} commented`

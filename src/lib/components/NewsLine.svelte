@@ -45,6 +45,7 @@
 		helped: { icon: IconThumb, color: 'var(--success)' },
 		update: { icon: IconMessage, color: 'var(--text-2)' },
 		answer: { icon: IconMessage, color: 'var(--text-2)' },
+		named: { icon: IconNamed, color: 'var(--violet-text)' },
 		commented: { icon: IconMessage, color: 'var(--text-2)' }
 	};
 	const STEP_OF = {
@@ -56,7 +57,7 @@
 	const REQUEST: Look = { icon: IconRequest, color: 'var(--violet-text)' };
 	const FEED: Record<FeedNews['what'], Look> = {
 		commented: { icon: IconMessage, color: 'var(--violet-text)' },
-		named: { icon: IconNamed, color: 'var(--violet-text)' }
+		named: LOOKS_LIKE.named
 	};
 	const ASKED: Look = { icon: IconTest, color: 'var(--violet-text)' };
 	const TEST: Record<TestNews['what'], Look> = {
