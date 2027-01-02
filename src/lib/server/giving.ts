@@ -8,7 +8,7 @@ import { HIGHLIGHTS, HOLDERS, HOLDS, isToDo, mayTake, onceHeld, type Thing } fro
 import { isShown } from './board.ts';
 import type { Database } from './db/index.ts';
 import { epic, githubAccount, person, post, task, work } from './db/schema.ts';
-import type { Person } from './sign-in/sessions.ts';
+import type { Doer, Person } from './sign-in/sessions.ts';
 import { addStep, takeBack } from './steps.ts';
 import { addTaskStep, takeTaskBack } from './task-steps.ts';
 import {
@@ -24,7 +24,7 @@ import {
 // posts and for tasks. What ends a hold by itself is in work.ts.
 
 /** Whoever does it. */
-type By = Pick<Person, 'id' | 'role' | 'rights'>;
+type By = Doer & Pick<Person, 'role' | 'rights'>;
 
 interface Giving {
 	/** Who held it for the person who does this. Someone else may have given it since. */
@@ -56,7 +56,7 @@ interface Held {
 	it: { postId: number } | { taskId: number };
 	isToDo: boolean;
 	/** Someone has it now, and everyone sees it. Gives the step this made, if it made one. */
-	goesOn(by: Me, taken: boolean): Promise<Partial<Pick<Said, 'stepId' | 'taskStepId'>>>;
+	goesOn(by: Doer, taken: boolean): Promise<Partial<Pick<Said, 'stepId' | 'taskStepId'>>>;
 	/** That step is taken back. It stays when something else happened since. */
 	goesBack(by: Me, said: Said): Promise<void>;
 }
@@ -139,7 +139,7 @@ export async function giveTo(
 		if (holder !== from || !found.isToDo) return 'changed';
 		if (holder === to) return 'done';
 
-		const made = { ...found.it, personId: by.id, createdAt: now };
+		const made = { ...found.it, personId: by.id, via: by.via, createdAt: now };
 		if (!to) {
 			const what = lets ? 'let-go' : 'unassigned';
 			await step.insert(work).values({ ...made, what, aboutId: holder });

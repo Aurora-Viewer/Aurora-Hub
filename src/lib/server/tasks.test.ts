@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { UNDO_LASTS } from '../progress.ts';
 import { rightsOf, type Role } from '../roles.ts';
 import type { Column, Priority } from '../tasks.ts';
+import { readActivity } from './activity.ts';
 import { REMOVED_LASTS } from './comments.ts';
 import type { Database } from './db/index.ts';
 import { label, person, picture, post, roleRight, setting, task } from './db/schema.ts';
@@ -235,6 +236,21 @@ describe('the work on a task', () => {
 		expect(done.work.what).toBe('taken');
 		expect(await undoWork(db, dev, done.work.id, next())).toBe(true);
 		expect(await page()).toMatchObject({ column: 'backlog', holder: undefined });
+	});
+
+	it('says which agent took it, in its history and in the activity log', async () => {
+		await setTaking(db, manager, true);
+		const agent = { ...dev, via: 'Forge' };
+		await giveTo(db, agent, { task: id }, { from: undefined, to: dev.id }, next());
+		const { history } = await page();
+		expect(history.slice(0, 2)).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({ what: 'taken', by: dev.username, via: 'Forge' }),
+				expect.objectContaining({ what: 'moved', column: 'doing', via: 'Forge' })
+			])
+		);
+		const { rows } = await readActivity(db, 20);
+		expect(rows.find((row) => row.deed.is === 'taken')).toMatchObject({ via: 'Forge' });
 	});
 
 	it('is over once it is done, and theirs again when it is opened again', async () => {

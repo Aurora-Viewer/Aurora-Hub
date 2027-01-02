@@ -136,11 +136,12 @@ async function readWorkDone(db: Database, rows: number): Promise<ActivityRow[]> 
 		.orderBy(desc(work.createdAt), desc(work.id))
 		.limit(rows);
 	return found.flatMap(({ work: one, post, task, username, who }) => {
-		const { id, what, byGitHub, createdAt, undoneAt } = one;
+		const { id, what, byGitHub, via, createdAt, undoneAt } = one;
 		const it = post ? { post } : task && { task: nameTask(task) };
 		if (!it) return [];
 		const deed = { is: what, username, undone: undoneAt !== null, ...it };
-		return { key: `work ${String(id)}`, who: byGitHub ? 'GitHub' : who, at: createdAt, deed };
+		const key = `work ${String(id)}`;
+		return { key, who: byGitHub ? 'GitHub' : who, via, at: createdAt, deed };
 	});
 }
 

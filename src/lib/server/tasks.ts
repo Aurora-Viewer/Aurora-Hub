@@ -615,6 +615,7 @@ async function readHistory(db: Database, id: number): Promise<TaskEvent[]> {
 				username: about.username,
 				at: work.createdAt,
 				by: person.username,
+				via: work.via,
 				byGitHub: work.byGitHub
 			})
 			.from(work)
