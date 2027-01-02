@@ -548,6 +548,10 @@ instead (7.3).
 - **A task** follows the same rules, with its column in place of the status: who takes one from
   "Backlog" or "To do" starts it, so it moves to "In progress". Being given one does not start it.
   Once done it is nobody's work any more, and theirs again if it moves back. Cancelling it ends that.
+- **An agent** can take a task for its owner, and let go of what its owner holds (section 11). It never
+  gives one to someone else, and never takes one that someone holds, even when its owner may. An agent
+  of a developer takes only while the switch is on, like its owner. The history says which agent did it,
+  and its owner has the Undo.
 - **What ends it by itself**: the post is hidden, not planned or merged into another one, or the
   person gets a role that does not work on posts, or deletes their account. An Undo of the first
   ones, or their role given back within the hour, gives the work back. A post that is fixed is
@@ -1043,12 +1047,13 @@ date.
 | Who | What |
 |---|---|
 | Anyone signed in | Read problems, ideas, tasks, labels, epics, and crash **groups** (signatures and counts) |
-| The dev team | Also read single crash reports, tests and the Archive; write comments and team questions, change the status, labels and GitHub links of posts, create and change tasks, link crash groups to problems, take out of the Archive what is done |
+| The dev team | Also read single crash reports, tests and the Archive; write comments and team questions, change the status, labels and GitHub links of posts, create and change tasks, take a free one for their owner and let go of it, link crash groups to problems, take out of the Archive what is done |
 
-- **Never through the API**: approving or refusing a problem or an idea, assigning or
-  highlighting work, epics, creating or answering tests, the bugfix freeze, merging
-  duplicates, moderating, deleting (but for the line below), roles, publishing, private requests, the
-  team feed, sessions. A person does these on the hub.
+- **Never through the API**: approving or refusing a problem or an idea, giving work to someone
+  else or taking it from them, highlighting, epics, creating or answering tests, the bugfix freeze,
+  merging duplicates, moderating, deleting (but for the line below), roles, publishing, private
+  requests, the team feed, sessions. A person does these on the hub.
+- **Taking a task** (7.2): only for the owner of the token, and only one that nobody holds.
 - **The one thing an agent can remove**: an entry of the Archive that it finished (7.4). Its owner can put it
   back for an hour, and MCP says of this tool alone that it removes something.
 - **A whole list can be read in one go**: the problems and ideas, the tasks, and the Archive. 500 a

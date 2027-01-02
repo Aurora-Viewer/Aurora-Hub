@@ -27,10 +27,11 @@ import {
 	taskStep
 } from '../db/schema.ts';
 import { openForTests } from '../db/testing.ts';
-import { giveTo } from '../giving.ts';
+import { giveTo, undoWork } from '../giving.ts';
 import { anEntry } from '../import/testing-archive.ts';
-import { addTask, addTaskComment, moveTask, removeTask } from '../tasks.ts';
+import { addTask, addTaskComment, moveTask, readTask, removeTask } from '../tasks.ts';
 import { addTest } from '../tests.ts';
+import { readHolder, setTaking } from '../work.ts';
 import { wordsOf } from '../words.ts';
 import { asJson, list, type Json } from './fixtures.ts';
 import { Refused } from './refused.ts';
@@ -139,11 +140,13 @@ describe('the list of tools', () => {
 			'finish_archived',
 			'label_post',
 			'label_task',
+			'let_go_task',
 			'link_crash',
 			'link_post_to_issue',
 			'move_post',
 			'move_task',
-			'post_update'
+			'post_update',
+			'take_task'
 		]);
 		expect(new Set(TOOLS.map((one) => one.name)).size).toBe(TOOLS.length);
 		expect(new Set(TOOLS.map((one) => `${one.method} ${one.path}`)).size).toBe(TOOLS.length);
@@ -685,6 +688,91 @@ describe('what the team changes', () => {
 		const given = { post: problem, issue: 12 };
 		expect(await why('developer', 'link_post_to_issue', given)).toContain('409 The hub is not');
 		expect(await db.$count(issue)).toBe(0);
+	});
+});
+
+describe('a task that an agent takes', () => {
+	const free = (title: string) => addTask(db, { id: ids.manager }, title, {}, NOW);
+	const mayTakeWork = (wanted: boolean) => setTaking(db, { id: ids.manager }, wanted, NOW);
+	const holderOf = async (id: number) => (await readHolder(db, { task: id }))?.username;
+
+	it('is for its owner, when they may take work', async () => {
+		const one = await free('Hang the lanterns');
+		await mayTakeWork(false);
+		expect(await why('developer', 'take_task', { task: one })).toContain('403 Developers');
+		await mayTakeWork(true);
+		expect(await ask('developer', 'take_task', { task: one })).toMatchObject({
+			done: 'taken',
+			column: 'doing',
+			address: `${SITE}/tasks/${String(one)}`
+		});
+		// Again changes nothing.
+		expect(await why('developer', 'take_task', { task: one })).toBe('fine');
+		const read = await ask('developer', 'read_task', { task: one });
+		expect(read.holder).toBe('developer.one');
+		expect(list(read.history).filter((event) => String(event.what) === 'taken')).toMatchObject([
+			{ by: 'developer.one', agent: 'Lantern bot' }
+		]);
+	});
+
+	it('is never one that someone holds, even for a project manager', async () => {
+		const one = await free('Light the lanterns');
+		await mayTakeWork(false);
+		// A project manager takes work whatever the switch says, and so does their agent.
+		expect(await why('manager', 'take_task', { task: one })).toBe('fine');
+		await mayTakeWork(true);
+		for (const role of ['developer', 'founder'] as const) {
+			expect(await why(role, 'take_task', { task: one })).toContain('409 manager.one has it');
+			expect(await why(role, 'let_go_task', { task: one })).toContain(
+				'409 The person you work for'
+			);
+		}
+		expect(await holderOf(one)).toBe('manager.one');
+	});
+
+	it('goes to one of two agents that ask at once', async () => {
+		const one = await free('Carry the lanterns');
+		await mayTakeWork(true);
+		const both = await Promise.all([
+			why('developer', 'take_task', { task: one }),
+			why('manager', 'take_task', { task: one })
+		]);
+		expect(both.filter((answer) => answer === 'fine')).toHaveLength(1);
+		expect(both.filter((answer) => /^409 \w+\.one has it/.test(answer))).toHaveLength(1);
+	});
+
+	it('is let go, and its column stays', async () => {
+		const one = await free('Store the lanterns');
+		await mayTakeWork(true);
+		await ask('developer', 'take_task', { task: one });
+		expect(await ask('developer', 'let_go_task', { task: one })).toMatchObject({
+			done: 'let go',
+			column: 'doing'
+		});
+		expect(await holderOf(one)).toBeUndefined();
+		expect(await why('developer', 'let_go_task', { task: one })).toContain('409');
+	});
+
+	it('can be taken back by its owner', async () => {
+		const one = await free('Wrap the lanterns');
+		await mayTakeWork(true);
+		await ask('developer', 'take_task', { task: one });
+		const owner = { id: ids.developer, role: 'developer', rights: rightsOf('developer') } as const;
+		const done = (await readTask(db, one, owner, NOW))?.done;
+		if (!done || !('work' in done)) throw new Error('No Undo');
+		expect(await undoWork(db, owner, done.work.id, NOW)).toBe(true);
+		expect(await holderOf(one)).toBeUndefined();
+		expect((await ask('developer', 'read_task', { task: one })).column).toBe('backlog');
+	});
+
+	it('is not one that is over, nor one that is not there', async () => {
+		const one = await free('Sell the lanterns');
+		await moveTask(db, { id: ids.manager }, one, { from: 'backlog', to: 'done' }, NOW);
+		expect(await why('manager', 'take_task', { task: one })).toContain('409 It is done');
+		expect(await why('manager', 'take_task', { task: 999_999 })).toContain('404');
+		expect(await why('manager', 'let_go_task', { task: 999_999 })).toContain('404');
+		expect(await why('resident', 'take_task', { task: one })).toContain('403');
+		expect(await why('developer', 'take_task', { task: one }, false)).toContain('403 This token');
 	});
 });
 
