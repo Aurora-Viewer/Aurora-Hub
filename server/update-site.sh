@@ -139,7 +139,10 @@ done
 # The page for an address that leads nowhere: ours, until the site has its own.
 [[ -e work/files/404.html ]] || cp -- "$tools/not-found.html" work/files/404.html
 
-version=$(date --utc +%Y-%m-%dT%H%M%S.%3N)-$wanted
+# The time comes from bash: the "date" of Ubuntu 26.04 loses the zeros in front of the milliseconds, and
+# writes 39.269 for 39.002. https://github.com/uutils/coreutils/issues/15697
+now=$EPOCHREALTIME
+version=$(TZ=UTC printf '%(%Y-%m-%dT%H%M%S)T' "${now%[.,]*}").${now: -6:3}-$wanted
 mv -- work/files "versions/$version"
 show "$version" || {
 	problem=$?

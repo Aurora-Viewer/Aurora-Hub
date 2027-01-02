@@ -765,6 +765,25 @@ shown=(/var/lib/aurora-site/shown/*)
 ((${#shown[@]} == 2)) || fail "More than the site and the one before: ${shown[*]}"
 took
 
+step "The names of the versions sort from old to new, whatever the millisecond"
+# "back" and the clean-up rely on it. A name goes wrong in the first tenth of a second, when the zeros
+# of its milliseconds are lost: new versions come, at any moment of a second, until one is made there.
+names=()
+for number in {1..100}; do
+	page "moment $number" >"$website/index.html"
+	change "moment $number"
+	sleep "0.$((RANDOM % 10))"
+	update_site
+	version=$(basename -- "$(readlink "$online")")
+	version=${version%+*}
+	[[ $version =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}\.[0-9]{3}-[0-9a-f]{40}$ ]] || fail "A strange name: $version"
+	names+=("$version")
+	[[ $version != *.0* ]] || break
+done
+[[ $version == *.0* ]] || fail "No name has a zero after its seconds: ${names[*]}"
+printf '%s\n' "${names[@]}" | sort --check || fail "They do not sort from old to new: ${names[*]}"
+took
+
 step "Installing the site again keeps it"
 version=$(readlink "$online")
 sudo "$here/install-site.sh" http://127.0.0.1:8083
