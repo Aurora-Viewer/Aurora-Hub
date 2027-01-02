@@ -15,7 +15,7 @@ import { readLabels } from '../labels.ts';
 import { readTaskNews } from '../task-news.ts';
 import { readTask, readTaskList, readTaskPart } from '../tasks.ts';
 import { readClosedTests, readTest, readTests, readTestsFor } from '../tests.ts';
-import { readMyWork } from '../work.ts';
+import { asTaker, readMyWork } from '../work.ts';
 import { Refused } from './refused.ts';
 import {
 	crashAt,
@@ -59,7 +59,7 @@ const myWork = tool({
 		const { person, writes, endsAt } = agent;
 		// Of the bell, the tasks alone: what is private never leaves the hub this way.
 		const [work, news] = can(person, 'tasks')
-			? await Promise.all([readMyWork(db, person, 30), readTaskNews(db, person)])
+			? await Promise.all([readMyWork(db, await asTaker(db, person), 30), readTaskNews(db, person)])
 			: [];
 		return {
 			owner: person.username,

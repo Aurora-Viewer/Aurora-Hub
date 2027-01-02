@@ -184,6 +184,16 @@ export async function readWorkers(
 		.orderBy(desc(asks), asc(person.username), asc(person.id));
 }
 
+/**
+ * An agent never has the right to give work (api/tokens.ts). Whether its owner may take some is then read
+ * from their role. Only for what ends with "I'll take it": with this, they could also give work.
+ */
+export async function asTaker<Who extends By>(db: Database, who: Who): Promise<Who> {
+	if (!canHold(who.role) || can(who, 'assign')) return who;
+	const gives = rightsOf(who.role, await readChoices(db)).includes('assign');
+	return gives ? { ...who, rights: [...who.rights, 'assign'] } : who;
+}
+
 const SWITCH = 'take-work';
 
 /** "Developers can take work themselves": off until someone who gives work says so. */

@@ -611,7 +611,8 @@ instead (7.3).
 - **It can be for a problem or an idea**, found by its number or its address. The task is then on the
   page of the post, in the team's half.
 - **A name after "@"** in a comment tells that person (section 10) and is in bold. Only who manages tasks
-  can be told, because nobody else can open the page: another name stays plain text.
+  can be told, because nobody else can open the page: another name stays plain text. A name that is added
+  when the comment is changed counts as there from the start: who read the task since hears nothing.
 - Undo follows what is easy to do by mistake: moved, given, highlighted, removed.
 - When two people change the same thing at once, the second one is told. A text is never lost: theirs
   stays in the field, with the other one under it.

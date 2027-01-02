@@ -3,6 +3,7 @@ import { readTitle } from '../../address.ts';
 import { boardOf, LONGEST_BODY, LONGEST_COMMENT, LONGEST_TITLE, STATUSES } from '../../board.ts';
 import { LONGEST_SENTENCES, readVersion } from '../../progress.ts';
 import { COLUMNS, type Column } from '../../tasks.ts';
+import { canHold } from '../../work.ts';
 import { addComment, isEmpty } from '../comments.ts';
 import { decideCrash } from '../crashes/decide.ts';
 import type { Database } from '../db/index.ts';
@@ -366,13 +367,21 @@ const takeOneTask = tool({
 	name: 'take_task',
 	title: 'Take a task',
 	about:
-		'Says that the person you work for is on it now. Only when nobody holds it: you cannot take it from someone, nor give it to anyone else. From backlog or todo it moves to doing.',
+		'Says that the person you work for is on it now. Only when nobody holds it: you cannot take it from someone, nor give it to anyone else. From backlog or todo it moves to doing. When they hold it already, nothing changes: move_task moves it.',
 	method: 'POST',
 	path: '/tasks/{task}/take',
 	takes: { task: TASK },
 	writes: true,
 	right: 'tasks',
 	run: async ({ db, site, agent: { person }, now }, { task: id }) => {
+		if (!canHold(person.role)) {
+			throw new Refused(403, 'The role of the person you work for does not hold work.');
+		}
+		const answer = async (done: 'taken' | 'theirs already') => ({
+			done,
+			column: await columnOf(db, id),
+			address: taskAt(site, id)
+		});
 		const done = await takeTask(db, person, id, now);
 		if (done === 'gone') throw gone('task', id);
 		if (done === 'not-theirs') {
@@ -383,6 +392,7 @@ const takeOneTask = tool({
 		}
 		if (done === 'changed') {
 			const holder = await readHolder(db, { task: id });
+			if (holder?.id === person.id) return answer('theirs already');
 			throw new Refused(
 				409,
 				holder
@@ -391,7 +401,7 @@ const takeOneTask = tool({
 			);
 		}
 		await tellGitHub(db);
-		return { done: 'taken', column: await columnOf(db, id), address: taskAt(site, id) };
+		return answer('taken');
 	}
 });
 

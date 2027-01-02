@@ -24,6 +24,7 @@ import {
 	postLabel,
 	postStep,
 	request,
+	roleRight,
 	setting,
 	task,
 	taskComment,
@@ -781,8 +782,11 @@ describe('a task that an agent takes', () => {
 			column: 'doing',
 			address: `${SITE}/tasks/${String(one)}`
 		});
-		// Again changes nothing.
-		expect(await why('developer', 'take_task', { task: one })).toBe('fine');
+		// Again changes nothing, and says so.
+		expect(await ask('developer', 'take_task', { task: one })).toMatchObject({
+			done: 'theirs already',
+			column: 'doing'
+		});
 		const read = await ask('developer', 'read_task', { task: one });
 		expect(read.holder).toBe('developer.one');
 		expect(read.history).toEqual(
@@ -817,6 +821,58 @@ describe('a task that an agent takes', () => {
 		]);
 		expect(both.filter((answer) => answer === 'fine')).toHaveLength(1);
 		expect(both.filter((answer) => /^409 \w+\.one has it/.test(answer))).toHaveLength(1);
+	});
+
+	it('is among what nobody holds, for whoever may take it', async () => {
+		const one = await free('Number the lanterns');
+		await moveTask(db, { id: ids.manager }, one, { from: 'backlog', to: 'todo' }, NOW);
+		const offered = async (role: Role) => {
+			const work = await ask(role, 'my_work', {}, false);
+			return list(work.free).some((row) => Number(row.task) === one);
+		};
+		await mayTakeWork(false);
+		expect(await offered('developer')).toBe(false);
+		for (const role of ['manager', 'founder'] as const) expect(await offered(role)).toBe(true);
+		await mayTakeWork(true);
+		expect(await offered('developer')).toBe(true);
+	});
+
+	it('was given to its owner before: that does not start it', async () => {
+		const one = await free('Paint the lanterns');
+		const manager = { id: ids.manager, role: 'manager', rights: rightsOf('manager') } as const;
+		await giveTo(db, manager, { task: one }, { from: undefined, to: ids.developer }, NOW);
+		expect(await ask('developer', 'take_task', { task: one })).toMatchObject({
+			done: 'theirs already',
+			column: 'backlog'
+		});
+	});
+
+	it('is the same answer twice when its owner has two agents', async () => {
+		const one = await free('Fold the lanterns');
+		await mayTakeWork(true);
+		const both = await Promise.all(
+			[1, 2].map(() => ask('developer', 'take_task', { task: one }).then(({ done }) => done))
+		);
+		expect(both.toSorted()).toEqual(['taken', 'theirs already']);
+	});
+
+	it('is not for a role that holds no work, whatever the founders let it do', async () => {
+		const one = await free('Weigh the lanterns');
+		await mayTakeWork(true);
+		const rights = ['tasks', 'write-api', 'assign'] as const;
+		const desk = deskOf('moderator');
+		const person = { ...desk.agent.person, rights: [...desk.agent.person.rights, ...rights] };
+		await db
+			.insert(roleRight)
+			.values(rights.map((right) => ({ role: 'moderator' as const, right, has: true })));
+		const take = TOOLS.find(({ name }) => name === 'take_task');
+		if (!take) throw new Error('No tool');
+		const asked = use({ ...desk, agent: { ...desk.agent, person, writes: true } }, take, {
+			task: one
+		});
+		await expect(asked).rejects.toThrow('The role of the person you work for does not hold work.');
+		await db.delete(roleRight);
+		expect(await holderOf(one)).toBeUndefined();
 	});
 
 	it('is let go, and its column stays', async () => {

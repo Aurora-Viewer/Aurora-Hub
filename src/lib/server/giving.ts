@@ -2,17 +2,17 @@ import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { boardOf } from '../board.ts';
 import { typed } from '../form.ts';
 import { canUndo } from '../progress.ts';
-import { can, rightsOf, type Role } from '../roles.ts';
+import { can, type Role } from '../roles.ts';
 import { isTaskOver, onceTaken } from '../tasks.ts';
 import { HIGHLIGHTS, HOLDERS, HOLDS, isToDo, mayTake, onceHeld, type Thing } from '../work.ts';
 import { isShown } from './board.ts';
 import type { Database } from './db/index.ts';
 import { epic, githubAccount, person, post, task, work } from './db/schema.ts';
-import { readChoices } from './members.ts';
 import type { Doer, Person } from './sign-in/sessions.ts';
 import { addStep, takeBack } from './steps.ts';
 import { addTaskStep, takeTaskBack } from './task-steps.ts';
 import {
+	asTaker,
 	highlighted,
 	holding,
 	readHighlight,
@@ -156,15 +156,12 @@ export async function giveTo(
 }
 
 /**
- * "I'll take it", said by an agent for its owner. An agent never has the right to give work, so their
- * role says whether they may take some. What someone holds stays theirs, whoever asks.
+ * "I'll take it", said by an agent for its owner. What someone holds stays theirs, whoever asks: that is
+ * "changed", also when it is the owner who holds it.
  */
 export async function takeTask(db: Database, by: By, id: number, now = new Date()): Promise<Given> {
-	const thing = { task: id };
-	if ((await readHolder(db, thing))?.id === by.id) return 'done';
-	const gives = rightsOf(by.role, await readChoices(db)).includes('assign');
-	const rights = gives ? [...by.rights, 'assign' as const] : by.rights;
-	return giveTo(db, { ...by, rights }, thing, { from: undefined, to: by.id }, now);
+	const giving = { from: undefined, to: by.id };
+	return giveTo(db, await asTaker(db, by), { task: id }, giving, now);
 }
 
 /** GitHub says when something moved to the second. */
