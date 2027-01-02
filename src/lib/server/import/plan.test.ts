@@ -120,6 +120,14 @@ describe('a task of the old list', () => {
 		expect(entry?.comments.map((one) => one.body)).toEqual(['First.', 'Second.']);
 	});
 
+	it('is read at once, however long a word in it is', () => {
+		const description = `${'b'.repeat(150_000)} or ada.stone@example.com`;
+		const from = performance.now();
+		const entry = toEntry(anIssue({ description }), SETUP, NOTHING, ['clockwork'], ['Clockwork']);
+		expect(performance.now() - from).toBeLessThan(1000);
+		expect(entry?.body).not.toContain('ada');
+	});
+
 	it('is cut where the hub stops, and says so', () => {
 		const entry = toEntry(
 			anIssue({ title: 'a'.repeat(300), description: 'b'.repeat(70_000) }),

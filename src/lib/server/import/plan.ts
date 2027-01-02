@@ -2,7 +2,7 @@ import type { ArchivedColumn, ArchivedEntry } from '../../archive.ts';
 import { LONGEST_BROUGHT, LONGEST_BROUGHT_TITLE } from '../../importing.ts';
 import { PRIORITIES } from '../../tasks.ts';
 import { pause } from './asking.ts';
-import { withoutNames } from './texts.ts';
+import { MAIL, withoutNames } from './texts.ts';
 
 // It's a Plan, the task list of the team before the hub, and how a task of it becomes an entry of the
 // archive (docs/SPEC.md, section 12). Only scripts/import reads this, on a PC.
@@ -66,7 +66,7 @@ function columnOf({ columns }: PlanSetup, id: number): ArchivedColumn | undefine
 
 /** Nobody's name, nor an e-mail address. A name in the address of a page stays: it would lead nowhere. */
 function withoutPeople(text: string, names: string[], always: string[]): string {
-	const words = text.replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/gi, '…');
+	const words = text.replace(MAIL, '…');
 	return always.reduce(
 		(said, name) =>
 			said.replace(
